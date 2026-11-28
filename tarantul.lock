@@ -1,5 +1,5 @@
 {
-  "catalog": {"from": "git@github.com:zephyr-m/saltic-registry.git", "commit": "8274db838838ef00a11f1e1c5a609b60d85e51e5"},
+  "catalog": {"from": "git@github.com:zephyr-m/saltic-registry.git", "commit": "69cf46353d09f06a880c2d0edf4ab1239a69ba62"},
   "packages": {
     "i2c_esp32": {"version": "3", "source": "registry/adapters/esp32/i2c", "fingerprint": "crc32 f26eba12", "required_by": "project"},
     "ssd1306": {"version": "4", "source": "registry/adapters/esp32/ssd1306", "fingerprint": "crc32 e63c29cf", "required_by": "project"},
@@ -7,8 +7,8 @@
     "uiengine": {"version": "15", "source": "registry/libraries/uiengine", "fingerprint": "crc32 e07ded0e", "required_by": "project"},
     "rtl8111": {"version": "4", "source": "registry/adapters/uefi_x86_64/rtl8111", "fingerprint": "crc32 d6eb936c", "required_by": "project"},
     "intel_gpu": {"version": "5", "source": "registry/adapters/uefi_x86_64/intel_gpu", "fingerprint": "crc32 9d5a1fcd", "required_by": "project"},
-    "qca9377": {"version": "8", "source": "registry/adapters/uefi_x86_64/qca9377", "fingerprint": "crc32 23826465", "required_by": "project"},
-    "usb": {"version": "7", "source": "registry/adapters/uefi_x86_64/usb", "fingerprint": "crc32 648d82b6", "required_by": "project"},
+    "qca9377": {"version": "9", "source": "registry/adapters/uefi_x86_64/qca9377", "fingerprint": "crc32 305f023b", "required_by": "project"},
+    "usb": {"version": "8", "source": "registry/adapters/uefi_x86_64/usb", "fingerprint": "crc32 4fddab05", "required_by": "project"},
     "camera": {"version": "6", "source": "registry/adapters/uefi_x86_64/camera", "fingerprint": "crc32 6f0688b2", "required_by": "project"},
     "pointer": {"version": "5", "source": "registry/adapters/uefi_x86_64/pointer", "fingerprint": "crc32 3d256347", "required_by": "project"},
     "firmware": {"version": "3", "source": "registry/adapters/uefi_x86_64/firmware", "fingerprint": "crc32 56acee25", "required_by": "project"},
@@ -18,7 +18,7 @@
     "icons": {"version": "5", "source": "registry/libraries/icons", "fingerprint": "crc32 1ec49a10", "required_by": "project"},
     "input": {"version": "7", "source": "registry/libraries/input", "fingerprint": "crc32 ad8c2b05", "required_by": "project"},
     "lettering": {"version": "5", "source": "registry/libraries/lettering", "fingerprint": "crc32 67a042f3", "required_by": "project"},
-    "net": {"version": "3", "source": "registry/adapters/uefi_x86_64/net", "fingerprint": "crc32 3d1ce34b", "required_by": "project"},
+    "net": {"version": "4", "source": "registry/adapters/uefi_x86_64/net", "fingerprint": "crc32 6e68ff45", "required_by": "project"},
     "files": {"version": "4", "source": "registry/adapters/uefi_x86_64/files", "fingerprint": "crc32 381460f3", "required_by": "project"},
     "ink": {"version": "3", "source": "registry/libraries/ink", "fingerprint": "crc32 ac2ee539", "required_by": "project"},
     "qemu_virt": {"version": "3", "source": "registry/adapters/qemu_virt", "fingerprint": "crc32 071224b1", "required_by": "project"},

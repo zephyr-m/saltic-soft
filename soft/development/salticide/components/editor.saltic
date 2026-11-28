@@ -60,7 +60,8 @@ Editor = Box {
     tabs = [],
     active = "",
     dirty = no,
-    writable = yes
+    writable = yes,
+    parse_ops = parse.TextParse {}
 
     skill token(text, tone) {
         @fade = ""
@@ -200,7 +201,7 @@ Editor = Box {
         (str.starts_with(id, LINE) == no) {
             out no
         }
-        light = parse.parse_size(str.slice(id, str.bytes(LINE), str.bytes(id)))
+        light = parse_ops.parse_size(str.slice(id, str.bytes(LINE), str.bytes(id)))
         column = (x - GUTTER + advance / 2) / advance
         (column < 0) {
             column = 0

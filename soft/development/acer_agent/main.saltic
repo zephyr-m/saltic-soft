@@ -211,8 +211,9 @@ skill trim_bay(agent, size) {
 }
 
 skill begin_upload(agent, words) {
+    @parse_ops = parse.TextParse {}
     (group.count(words) < 2) { out "как: upload <байт>" }
-    @size = parse.parse_size(group.get(words, 1))
+    @size = parse_ops.parse_size(group.get(words, 1))
     (size < 1) { out "плохой размер" }
     (size > agent.limit) {
         @limit = agent.limit
@@ -278,10 +279,11 @@ skill launch(agent) {
 }
 
 skill memory_dump(agent, words) {
+    @parse_ops = parse.TextParse {}
     (group.count(words) < 2) { out "как: mem <адрес hex> [байт]" }
-    @at = parse.parse_hex(group.get(words, 1)) rescue |err| { out "плохой адрес: {err}" }
+    @at = parse_ops.parse_hex(group.get(words, 1)) rescue |err| { out "плохой адрес: {err}" }
     @count = parse.MEMORY_DEFAULT
-    (group.count(words) > 2) { count = parse.parse_count(group.get(words, 2)) }
+    (group.count(words) > 2) { count = parse_ops.parse_count(group.get(words, 2)) }
     @dump = []
     @row = ""
     drum (count) {
@@ -363,27 +365,28 @@ skill information(agent) {
 }
 
 skill info_fields(info) {
+    @data_ops = data.MrpcData {}
     @duplex = "half"
     (info.full == yes) { duplex = "full" }
-    @link = [data.answer("up", info.up), data.number("mbps", info.mbps), data.text("duplex", duplex)]
-    @screen = [data.number("columns", info.columns), data.number("rows", info.rows)]
+    @link = [data_ops.answer_member("up", info.up), data_ops.number_member("mbps", info.mbps), data_ops.text_member("duplex", duplex)]
+    @screen = [data_ops.number_member("columns", info.columns), data_ops.number_member("rows", info.rows)]
     out [
-        data.number("agent", VERSION),
-        data.text("mac", info.mac),
-        data.text("ip", info.ip),
-        data.object("link", link),
-        data.text("arena", info.arena),
-        data.text("bay", info.bay),
-        data.number("bay_kb", info.held),
-        data.number("limit", info.limit),
-        data.number("frames", info.frames),
-        data.number("commands", info.handled),
-        data.number("arp", info.arp),
-        data.object("screen", screen),
-        data.object("heap", [data.number("used", mem.heap(0)), data.number("escapes", mem.heap(1)), data.number("quota", mem.heap(2))]),
-        data.number("failures", info.failures),
-        data.text("last_error", info.last_error),
-        data.text("wifi", info.wifi)
+        data_ops.number_member("agent", VERSION),
+        data_ops.text_member("mac", info.mac),
+        data_ops.text_member("ip", info.ip),
+        data_ops.object_member("link", link),
+        data_ops.text_member("arena", info.arena),
+        data_ops.text_member("bay", info.bay),
+        data_ops.number_member("bay_kb", info.held),
+        data_ops.number_member("limit", info.limit),
+        data_ops.number_member("frames", info.frames),
+        data_ops.number_member("commands", info.handled),
+        data_ops.number_member("arp", info.arp),
+        data_ops.object_member("screen", screen),
+        data_ops.object_member("heap", [data_ops.number_member("used", mem.heap(0)), data_ops.number_member("escapes", mem.heap(1)), data_ops.number_member("quota", mem.heap(2))]),
+        data_ops.number_member("failures", info.failures),
+        data_ops.text_member("last_error", info.last_error),
+        data_ops.text_member("wifi", info.wifi)
     ]
 }
 
@@ -620,26 +623,29 @@ skill execute(agent, text, payload) {
 }
 
 skill mrpc_reply(agent, packet) {
+    @utf8_ops = utf8.Utf8 {}
+    @mrpc_ops = mrpc.Mrpc {}
+    @data_ops = data.MrpcData {}
     @started = day_second(agent.card.base)
-    @call = mrpc.decode(packet.text)
+    @call = mrpc_ops.decode(packet.text)
     @registry = commands.REGISTRY
-    (call.ok == no) { out mrpc.failure(call, "invalid_param", call.message, "", 0) }
-    (call.cmd == "help") { out mrpc.help(call, registry, 0, REPLY_LIMIT) }
-    (call.cmd == "describe") { out mrpc.describe(call, registry, 0) }
-    (call.cmd == "info") { out data.reply(call, info_fields(gather(agent)), 0) }
-    @command = mrpc.find(registry, call.cmd)
-    (command == none) { out mrpc.unknown(call, registry, 0) }
-    @line = mrpc.line(call, command)
-    (line.ok == no) { out mrpc.failure(call, "missing_param", "нужен параметр {line.param}", line.param, 0) }
-    @said = execute(agent, line.text, utf8.encode(line.text)) rescue |err| {
+    (call.ok == no) { out mrpc_ops.mrpc_failure(call, "invalid_param", call.message, "", 0) }
+    (call.cmd == "help") { out mrpc_ops.help(call, registry, 0, REPLY_LIMIT) }
+    (call.cmd == "describe") { out mrpc_ops.describe(call, registry, 0) }
+    (call.cmd == "info") { out data_ops.reply(call, info_fields(gather(agent)), 0) }
+    @command = mrpc_ops.find(registry, call.cmd)
+    (command == none) { out mrpc_ops.unknown(call, registry, 0) }
+    @line = mrpc_ops.line(call, command)
+    (line.ok == no) { out mrpc_ops.mrpc_failure(call, "missing_param", "нужен параметр {line.param}", line.param, 0) }
+    @said = execute(agent, line.text, utf8_ops.encode(line.text)) rescue |err| {
         @spent = (day_second(agent.card.base) - started + DAY_SECONDS) % DAY_SECONDS * 1000
-        out mrpc.failure(call, "internal", "{err}", "", spent)
+        out mrpc_ops.mrpc_failure(call, "internal", "{err}", "", spent)
     }
-    @bytes = utf8.encode(said)
+    @bytes = utf8_ops.encode(said)
     (group.count(agent.output) > 0) { bytes = group.concat(group.add(bytes, 10), agent.output) }
     agent.output = []
     @ms = (day_second(agent.card.base) - started + DAY_SECONDS) % DAY_SECONDS * 1000
-    out mrpc.success(call, bytes, ms, REPLY_LIMIT)
+    out mrpc_ops.success(call, bytes, ms, REPLY_LIMIT)
 }
 
 skill key_reply(base, text) {
@@ -672,17 +678,19 @@ skill restart_later(agent) {
 }
 
 skill answer(agent, bytes) {
+    @parse_ops = parse.TextParse {}
+    @mrpc_ops = mrpc.Mrpc {}
     @packet = net.udp(bytes)
     (str.starts_with(packet.text, SHOT_PREFIX) == yes) {
         (agent.via == "wifi") {
-            @piece = shot.chunk_frame(agent.wifi.mac, agent.wifi.ip, agent.card.base, agent.shot_bytes, packet, parse.parse_size(str.slice(packet.text, str.bytes(SHOT_PREFIX), str.bytes(packet.text))))
+            @piece = shot.chunk_frame(agent.wifi.mac, agent.wifi.ip, agent.card.base, agent.shot_bytes, packet, parse_ops.parse_size(str.slice(packet.text, str.bytes(SHOT_PREFIX), str.bytes(packet.text))))
             (piece) |piece| { inputs.transmit(agent, piece) }
             out agent
         }
-        shot.send_chunk(agent.card, agent.shot_bytes, packet, parse.parse_size(str.slice(packet.text, str.bytes(SHOT_PREFIX), str.bytes(packet.text))))
+        shot.send_chunk(agent.card, agent.shot_bytes, packet, parse_ops.parse_size(str.slice(packet.text, str.bytes(SHOT_PREFIX), str.bytes(packet.text))))
         out agent
     }
-    (mrpc.is_request(packet.payload) == no) {
+    (mrpc_ops.is_request(packet.payload) == no) {
         @first = group.get(str.split(packet.text, " "), 0)
         (commands.known(first) == no) { out trace.note(agent.trace, agent.card.base, "udp 5555: not mRPC, not a command - ignored") }
     }
@@ -695,8 +703,8 @@ skill answer(agent, bytes) {
     feed.show_command(agent, who, packet.payload)
     trace.ask(agent.trace, agent.card.base, packet.payload)
     @reply_bytes = []
-    (mrpc.is_request(packet.payload) == yes) { reply_bytes = mrpc_reply(agent, packet) }
-    (mrpc.is_request(packet.payload) == no) {
+    (mrpc_ops.is_request(packet.payload) == yes) { reply_bytes = mrpc_reply(agent, packet) }
+    (mrpc_ops.is_request(packet.payload) == no) {
         @said = execute(agent, command, packet.payload) rescue |err| { "ошибка: {err}" }
         reply_bytes = feed.text_bytes(said, REPLY_LIMIT)
         (group.count(agent.output) > 0) { reply_bytes = group.concat(group.add(reply_bytes, 10), agent.output) }

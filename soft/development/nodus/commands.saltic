@@ -42,9 +42,11 @@ COMMANDS = [
 ]
 
 skill given(call, name) {
-    @found = value.get(call.request, name)
+    @mrpc_ops = mrpc.Mrpc {}
+    @value_ops = value.JsonValue {}
+    @found = value_ops.get(call.request, name)
     (found.found == no) { out none }
-    out mrpc.plain(found.value)
+    out mrpc_ops.plain(found.value)
 }
 
 skill number(call, name, fallback) {
@@ -54,13 +56,15 @@ skill number(call, name, fallback) {
 }
 
 skill names(call, name, fallback) {
-    @found = value.get(call.request, name)
+    @mrpc_ops = mrpc.Mrpc {}
+    @value_ops = value.JsonValue {}
+    @found = value_ops.get(call.request, name)
     (found.found == no) { out fallback }
-    (value.is_kind(found.value, json.JsonKind.ARRAY) == no) { out [mrpc.plain(found.value)] }
+    (value_ops.is_kind(found.value, json.JsonKind.ARRAY) == no) { out [mrpc_ops.plain(found.value)] }
     @made = []
     drum (found.value.items) {
         @item_2 = group.get(found.value.items, beat)
-        made = group.add(made, mrpc.plain(item_2))
+        made = group.add(made, mrpc_ops.plain(item_2))
     }
     out made
 }

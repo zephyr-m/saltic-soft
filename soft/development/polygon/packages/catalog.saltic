@@ -43,12 +43,15 @@ Passport = Box {
     state = "",
     made_for = "",
     depends = "",
-    does = ""
+    does = "",
+    reader_ops = reader.JsonReader {},
+    value_ops = value.JsonValue {},
+    mrpc_ops = mrpc.Mrpc {}
 
     skill taken(document, key) {
-        @found = value.get(document, key)
+        @found = value_ops.get(document, key)
         (found.found == no) { out "" }
-        out mrpc.plain(found.value)
+        out mrpc_ops.plain(found.value)
     }
 
     skill read(path) {
@@ -56,7 +59,7 @@ Passport = Box {
             title = "паспорта нет — {err}"
             out none
         }
-        @parsed = reader.parse(text)
+        @parsed = reader_ops.parse(text)
         (parsed.ok == no) {
             title = "паспорт не JSON — {parsed.message}"
             out none
@@ -111,12 +114,14 @@ Package = Box {
 
 Catalog = Box {
     packages = [],
-    trouble = ""
+    trouble = "",
+    reader_ops = reader.JsonReader {},
+    value_ops = value.JsonValue {}
 
     skill document(path) {
-        @text = file.read(path) rescue |err| { out value.object([]) }
-        @parsed = reader.parse(text)
-        (parsed.ok == no) { out value.object([]) }
+        @text = file.read(path) rescue |err| { out value_ops.object([]) }
+        @parsed = reader_ops.parse(text)
+        (parsed.ok == no) { out value_ops.object([]) }
         out parsed.value
     }
 

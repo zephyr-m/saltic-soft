@@ -47,11 +47,12 @@ skill desk_limit() {
 }
 
 skill desk_bytes(desk) {
+    @utf8_ops = utf8.Utf8 {}
     @found = []
     drum (desk.names) {
         found = group.add(found, ZERO + group.get(desk.columns, beat))
         found = group.add(found, BAR)
-        found = group.concat(found, utf8.encode(group.get(desk.names, beat)))
+        found = group.concat(found, utf8_ops.encode(group.get(desk.names, beat)))
         found = group.add(found, LINE_END)
         @item_2s = group.get(desk.items, beat)
         drum (item_2s) {
@@ -60,7 +61,7 @@ skill desk_bytes(desk) {
             (group.get(item_2, 0) == yes) { mark = TICK }
             found = group.concat(found, [SPACE, SPACE, OPEN, mark, CLOSE])
             found = stamped(found, group.get(item_2, 2))
-            found = group.concat(found, utf8.encode(group.get(item_2, 1)))
+            found = group.concat(found, utf8_ops.encode(group.get(item_2, 1)))
             found = group.add(found, LINE_END)
         }
         @events_2 = group.get(desk.events, beat)
@@ -68,7 +69,7 @@ skill desk_bytes(desk) {
             @event = group.get(events_2, beat)
             found = group.concat(found, [SPACE, SPACE, AT])
             found = stamped(found, group.get(event, 0))
-            found = group.concat(found, utf8.encode(group.get(event, 1)))
+            found = group.concat(found, utf8_ops.encode(group.get(event, 1)))
             found = group.add(found, LINE_END)
         }
         @messages_2 = group.get(desk.messages, beat)
@@ -76,8 +77,8 @@ skill desk_bytes(desk) {
             @message = group.get(messages_2, beat)
             found = group.concat(found, [SPACE, SPACE, QUOTED])
             found = stamped(found, group.get(message, 0))
-            found = group.add(group.concat(found, utf8.encode(group.get(message, 1))), BAR)
-            found = group.concat(found, utf8.encode(group.get(message, 2)))
+            found = group.add(group.concat(found, utf8_ops.encode(group.get(message, 1))), BAR)
+            found = group.concat(found, utf8_ops.encode(group.get(message, 2)))
             found = group.add(found, LINE_END)
         }
     }
@@ -85,8 +86,9 @@ skill desk_bytes(desk) {
 }
 
 skill stamped(found, stamp) {
+    @utf8_ops = utf8.Utf8 {}
     @made = found
-    (str.bytes(stamp) > 0) { made = group.concat(group.add(made, SPACE), utf8.encode(stamp)) }
+    (str.bytes(stamp) > 0) { made = group.concat(group.add(made, SPACE), utf8_ops.encode(stamp)) }
     out group.add(made, BAR)
 }
 
@@ -98,8 +100,9 @@ skill bar_after(stored, from, end) {
 }
 
 skill stamp_between(stored, from, bar) {
+    @utf8_ops = utf8.Utf8 {}
     (bar - from < 2) { out "" }
-    out utf8.decode(stored, from + 1, bar - from - 1)
+    out utf8_ops.decode_char(stored, from + 1, bar - from - 1)
 }
 
 skill drop_old(base, folder) {
@@ -154,6 +157,7 @@ skill stored_bytes(base) {
 }
 
 skill under(desk, last, stored, start, end) {
+    @utf8_ops = utf8.Utf8 {}
     @event = group.get(stored, start + 2) == AT
     @message = group.get(stored, start + 2) == QUOTED
     @from = start + 5
@@ -162,12 +166,12 @@ skill under(desk, last, stored, start, end) {
     @bar = bar_after(stored, from, end)
     (bar < 0) { out none }
     @stamp = stamp_between(stored, from, bar)
-    @text = utf8.decode(stored, bar + 1, end - bar - 1)
+    @text = utf8_ops.decode_char(stored, bar + 1, end - bar - 1)
     (event == yes) { out board.note_event(desk, last, stamp, text) }
     (message == yes) {
         @split = bar_after(stored, bar + 1, end)
         (split < 0) { out none }
-        board.post(desk, last, stamp, utf8.decode(stored, bar + 1, split - bar - 1), utf8.decode(stored, split + 1, end - split - 1))
+        board.post(desk, last, stamp, utf8_ops.decode_char(stored, bar + 1, split - bar - 1), utf8_ops.decode_char(stored, split + 1, end - split - 1))
         out none
     }
     @place = board.add_item(desk, last, text, stamp)
@@ -176,6 +180,7 @@ skill under(desk, last, stored, start, end) {
 }
 
 skill load_desk(base) {
+    @utf8_ops = utf8.Utf8 {}
     @stored = stored_bytes(base)
     (group.count(stored) == 0) { out board.starting_board() }
     @desk = board.Board {}
@@ -186,7 +191,7 @@ skill load_desk(base) {
             (item == no) {
                 (beat - start > 2) {
                     @column = group.get(stored, start) - ZERO
-                    board.put_task(desk, column, utf8.decode(stored, start + 2, beat - start - 2))
+                    board.put_task(desk, column, utf8_ops.decode_char(stored, start + 2, beat - start - 2))
                 }
             }
             (item == yes) {

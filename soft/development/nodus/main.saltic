@@ -242,7 +242,8 @@ skill show(desk) {
 }
 
 skill answer(desk, link, packet) {
-    @call = mrpc.decode(packet.text)
+    @mrpc_ops = mrpc.Mrpc {}
+    @call = mrpc_ops.decode(packet.text)
     @text = commands.run(desk, call) rescue |err| {
         remote.fail_mrpc(link, packet, "{err}")
         out none

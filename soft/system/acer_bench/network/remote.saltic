@@ -141,6 +141,8 @@ skill reply_text(remote, packet, text) {
 }
 
 skill answer(remote, bytes) {
+    @parse_ops = parse.TextParse {}
+    @mrpc_ops = mrpc.Mrpc {}
     (remote.via == "wifi") { traffic.answer_arp(remote.wifi, remote.wifi.point, bytes) }
     (net.is_arp_request_for(bytes, MY_IP) == yes) {
         (remote.via == "cable") { rtl8111.send(remote.card, net.arp_reply(remote.card.mac, MY_IP, bytes)) }
@@ -150,15 +152,15 @@ skill answer(remote, bytes) {
     @packet = net.udp(bytes)
     (str.starts_with(packet.text, PART) == yes) {
         (remote.via == "wifi") {
-            @piece = shot.chunk_frame(remote.wifi.mac, remote.wifi.ip, remote.card.base, remote.shot_bytes, packet, parse.parse_size(str.slice(packet.text, str.bytes(PART), str.bytes(packet.text))))
+            @piece = shot.chunk_frame(remote.wifi.mac, remote.wifi.ip, remote.card.base, remote.shot_bytes, packet, parse_ops.parse_size(str.slice(packet.text, str.bytes(PART), str.bytes(packet.text))))
             (piece) |piece| { transmit(remote, piece) }
             out none
         }
-        shot.send_chunk(remote.card, remote.shot_bytes, packet, parse.parse_size(str.slice(packet.text, str.bytes(PART), str.bytes(packet.text))))
+        shot.send_chunk(remote.card, remote.shot_bytes, packet, parse_ops.parse_size(str.slice(packet.text, str.bytes(PART), str.bytes(packet.text))))
         out none
     }
     logged(remote, journal.ASK, packet.payload)
-    (mrpc.is_request(packet.payload) == yes) {
+    (mrpc_ops.is_request(packet.payload) == yes) {
         (theirs(remote, packet) == yes) { out packet }
         answer_mrpc(remote, packet)
         out none
@@ -214,15 +216,17 @@ skill key_reply(text) {
 }
 
 skill answer_mrpc(remote, packet) {
-    @call = mrpc.decode(packet.text)
-    (call.ok == no) { out send_to(remote, packet, packet.from_port, mrpc.failure(call, "invalid_param", call.message, "", 0)) }
+    @utf8_ops = utf8.Utf8 {}
+    @mrpc_ops = mrpc.Mrpc {}
+    @call = mrpc_ops.decode(packet.text)
+    (call.ok == no) { out send_to(remote, packet, packet.from_port, mrpc_ops.mrpc_failure(call, "invalid_param", call.message, "", 0)) }
     (call.cmd == "state") {
         @told = remote.state
         (str.bytes(told) == 0) { told = QUIET_STATE }
-        out send_to(remote, packet, packet.from_port, mrpc.success(call, utf8.encode(told), 0, REPLY_LIMIT))
+        out send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode(told), 0, REPLY_LIMIT))
     }
     (call.cmd == "quit") {
-        send_to(remote, packet, packet.from_port, mrpc.success(call, utf8.encode("выхожу на главный экран"), 0, REPLY_LIMIT))
+        send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode("выхожу на главный экран"), 0, REPLY_LIMIT))
         drum (remote.owned) {
             @entry = group.get(remote.owned, beat)
             uefi.free_pages(firmware.guest_base(), group.get(entry, 0), group.get(entry, 1))
@@ -231,13 +235,13 @@ skill answer_mrpc(remote, packet) {
         out none
     }
     (call.cmd == "key") {
-        @asked = mrpc.line(call, mrpc.find(COMMANDS, "key"))
-        (asked.ok == no) { out send_to(remote, packet, packet.from_port, mrpc.failure(call, "missing_param", "нужен параметр key", "key", 0)) }
-        out send_to(remote, packet, packet.from_port, mrpc.success(call, utf8.encode(key_reply(str.slice(asked.text, 4, str.bytes(asked.text)))), 0, REPLY_LIMIT))
+        @asked = mrpc_ops.line(call, mrpc_ops.find(COMMANDS, "key"))
+        (asked.ok == no) { out send_to(remote, packet, packet.from_port, mrpc_ops.mrpc_failure(call, "missing_param", "нужен параметр key", "key", 0)) }
+        out send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode(key_reply(str.slice(asked.text, 4, str.bytes(asked.text)))), 0, REPLY_LIMIT))
     }
     @registry = group.concat(COMMANDS, remote.commands)
-    (call.cmd == "help") { out send_to(remote, packet, packet.from_port, mrpc.help(call, registry, 0, REPLY_LIMIT)) }
-    out send_to(remote, packet, packet.from_port, mrpc.unknown(call, registry, 0))
+    (call.cmd == "help") { out send_to(remote, packet, packet.from_port, mrpc_ops.help(call, registry, 0, REPLY_LIMIT)) }
+    out send_to(remote, packet, packet.from_port, mrpc_ops.unknown(call, registry, 0))
 }
 
 skill serve(remote) {
@@ -304,26 +308,31 @@ skill offer(remote, commands) {
 }
 
 skill theirs(remote, packet) {
-    @call = mrpc.decode(packet.text)
+    @mrpc_ops = mrpc.Mrpc {}
+    @call = mrpc_ops.decode(packet.text)
     (call.ok == no) { out no }
-    @found = mrpc.find(remote.commands, call.cmd)
+    @found = mrpc_ops.find(remote.commands, call.cmd)
     (found) |found| { out yes }
     out no
 }
 
 skill reply_mrpc(remote, packet, text) {
-    @call = mrpc.decode(packet.text)
-    out send_to(remote, packet, packet.from_port, mrpc.success(call, utf8.encode(text), 0, REPLY_LIMIT))
+    @utf8_ops = utf8.Utf8 {}
+    @mrpc_ops = mrpc.Mrpc {}
+    @call = mrpc_ops.decode(packet.text)
+    out send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode(text), 0, REPLY_LIMIT))
 }
 
 skill reply_data(remote, packet, fields) {
-    @call = mrpc.decode(packet.text)
-    out send_to(remote, packet, packet.from_port, mrpc.success_data(call, fields, 0, REPLY_LIMIT))
+    @mrpc_ops = mrpc.Mrpc {}
+    @call = mrpc_ops.decode(packet.text)
+    out send_to(remote, packet, packet.from_port, mrpc_ops.success_data(call, fields, 0, REPLY_LIMIT))
 }
 
 skill fail_mrpc(remote, packet, message) {
-    @call = mrpc.decode(packet.text)
-    out send_to(remote, packet, packet.from_port, mrpc.failure(call, "invalid_param", message, "", 0))
+    @mrpc_ops = mrpc.Mrpc {}
+    @call = mrpc_ops.decode(packet.text)
+    out send_to(remote, packet, packet.from_port, mrpc_ops.mrpc_failure(call, "invalid_param", message, "", 0))
 }
 
 skill painted(remote) {

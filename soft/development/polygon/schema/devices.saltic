@@ -40,7 +40,9 @@ Device = Box {
     tone = "quiet",
     first = "",
     second = "",
-    alive = no
+    alive = no,
+    value_ops = value.JsonValue {},
+    mrpc_ops = mrpc.Mrpc {}
 
     skill number(text) {
         @result = 0
@@ -118,11 +120,11 @@ Device = Box {
             first = "молчит дольше секунды"
             out none
         }
-        @agent = value.get(answer.data, "agent")
-        @version = mrpc.plain(agent.value)
-        @heap = value.get(answer.data, "heap")
-        @used = value.get(heap.value, "used")
-        @kb = mrpc.plain(used.value)
+        @agent = value_ops.get(answer.data, "agent")
+        @version = mrpc_ops.plain(agent.value)
+        @heap = value_ops.get(answer.data, "heap")
+        @used = value_ops.get(heap.value, "used")
+        @kb = mrpc_ops.plain(used.value)
         state = "в сети"
         tone = "up"
         kind = "x86-64 · UEFI · агент {version}"

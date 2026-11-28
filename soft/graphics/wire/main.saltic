@@ -264,11 +264,12 @@ skill make_cache(base, shapes) {
 }
 
 skill load_view(base, scene) {
+    @parse_ops = parse.TextParse {}
     @saved = notes.load_note(base, VIEW_NOTE) rescue |err| { "" }
     @words = str.split(saved, " ")
     (group.count(words) < 2) { out no }
-    scene.turn = parse.parse_size(group.get(words, 0)) % 360
-    scene.tilt = parse.parse_size(str.slice(group.get(words, 1), 0, 3)) % 360
+    scene.turn = parse_ops.parse_size(group.get(words, 0)) % 360
+    scene.tilt = parse_ops.parse_size(str.slice(group.get(words, 1), 0, 3)) % 360
     out yes
 }
 

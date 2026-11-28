@@ -56,7 +56,8 @@ skill source(desk, look) {
 }
 
 skill tail(id, prefix) {
-    out parse.parse_size(str.slice(id, str.bytes(prefix), str.bytes(id)))
+    @parse_ops = parse.TextParse {}
+    out parse_ops.parse_size(str.slice(id, str.bytes(prefix), str.bytes(id)))
 }
 
 skill act(desk, look, id) {

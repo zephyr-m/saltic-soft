@@ -71,13 +71,16 @@ Desk = Box {
 }
 
 skill text_of(item, name) {
-    @found = value.get(item, name)
+    @mrpc_ops = mrpc.Mrpc {}
+    @value_ops = value.JsonValue {}
+    @found = value_ops.get(item, name)
     (found.found == no) { out "" }
-    out mrpc.plain(found.value)
+    out mrpc_ops.plain(found.value)
 }
 
 skill number_of(item, name) {
-    out parse.parse_size(text_of(item, name))
+    @parse_ops = parse.TextParse {}
+    out parse_ops.parse_size(text_of(item, name))
 }
 
 skill flag_of(item, name) {
@@ -85,6 +88,9 @@ skill flag_of(item, name) {
 }
 
 skill pages(desk, cmd, params, field) {
+    @parse_ops = parse.TextParse {}
+    @mrpc_ops = mrpc.Mrpc {}
+    @value_ops = value.JsonValue {}
     @found = []
     @from = 0
     @more = yes
@@ -97,14 +103,14 @@ skill pages(desk, cmd, params, field) {
                 desk.problem = answer.message
                 out none
             }
-            @list = value.get(answer.data, field)
+            @list = value_ops.get(answer.data, field)
             drum (list.value.items) {
                 @item_2 = group.get(list.value.items, beat)
                 found = group.add(found, item_2)
             }
-            @next = value.get(answer.data, "next")
+            @next = value_ops.get(answer.data, "next")
             more = next.found
-            (more == yes) { from = parse.parse_size(mrpc.plain(next.value)) }
+            (more == yes) { from = parse_ops.parse_size(mrpc_ops.plain(next.value)) }
         }
     }
     out found

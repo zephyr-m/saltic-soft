@@ -35,7 +35,8 @@ skill drop_note(base, folder, name) {
 }
 
 skill save_note(base, name, text) {
-    @written = utf8.encode(text)
+    @utf8_ops = utf8.Utf8 {}
+    @written = utf8_ops.encode(text)
     (group.count(written) > note_limit()) { out error.NoteTooBig }
     @buffer = note_buffer(base)
     drum (written) {
@@ -57,6 +58,7 @@ skill save_note(base, name, text) {
 }
 
 skill load_note(base, name) {
+    @utf8_ops = utf8.Utf8 {}
     @root = files.saltic_root(base)
     @file = files.open_child(base, root, str.concat("SALTIC\\", name)) rescue |err| {
         files.close_file(base, root)
@@ -74,5 +76,5 @@ skill load_note(base, name) {
     drum (size) {
         found = group.add(found, firmware.read8(buffer, base, beat))
     }
-    out utf8.decode(found, 0, size)
+    out utf8_ops.decode_char(found, 0, size)
 }
