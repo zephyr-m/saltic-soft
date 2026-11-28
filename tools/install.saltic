@@ -100,7 +100,8 @@ skill painted(px, py, lines) {
 skill picture(found, icons, name) {
     (group.get(found, 5) == "logo") {
         @drawn = "{icons}/saltic-{name}.png"
-        file.write_bytes(drawn, png.encode(logo(), SIZE, SIZE, INK))
+        @png_ops = png.Png {}
+        file.write_bytes(drawn, png_ops.encode(logo(), SIZE, SIZE, INK))
         out drawn
     }
     @icon = group.get(found, 5)

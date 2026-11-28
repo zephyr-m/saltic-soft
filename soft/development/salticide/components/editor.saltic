@@ -82,8 +82,9 @@ Editor = Box {
         (number == light) {
             placed = no
         }
-        drum (syntax.line(group.get(lines, number - 1), number, info)) {
-            @piece = beat
+        @pieces = syntax.line(group.get(lines, number - 1), number, info)
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
             @count = str.count(piece.value)
             @inside = (placed == no) ○ (column <= spent + count)
             pick {
