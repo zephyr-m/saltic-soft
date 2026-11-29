@@ -78,13 +78,21 @@ TasksApp = Box {
     task_view_ops = task_view.TaskView {},
     store_ops = store.Store {},
     view_ops = view.View {},
-    answers_ops = answers.Answers {}
+    answers_ops = answers.Answers {},
+    firmware_ops = firmware.Firmware {},
+    clock_ops = clock.Calendar {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    atoms_ops = atoms.Atoms {},
+    jtml_ops = jtml.Jtml {},
+    read_ops = read.Sheet {},
+    themes_ops = themes.Themes {}
 
     skill dressed(base, link, session) {
         @screen = session.frames.back
-        @plain = themes.named("light", screen)
+        @plain = themes_ops.theme_named("light", screen)
         session.palette = plain
-        @typed = atoms.with_fonts(themes.named("light", screen), base) rescue |err| {
+        @typed = atoms_ops.with_fonts(themes_ops.theme_named("light", screen), base) rescue |err| {
             session.note = "шрифты TTF не загрузились ({err}), Spleen"
             out none
         }
@@ -110,9 +118,9 @@ TasksApp = Box {
     }
 
     skill stamp() {
-        @moment = clock.local_time(uefi.now(firmware.guest_base()))
-        @day = clock.date_text(moment)
-        @time = str.slice(clock.clock_text(moment), 0, 5)
+        @moment = clock_ops.local_time(uefi_ops.uefi_now(firmware_ops.guest_base()))
+        @day = clock_ops.date_text(moment)
+        @time = str.slice(clock_ops.local_clock_text(moment), 0, 5)
         out "{day} {time}"
     }
 
@@ -127,9 +135,9 @@ TasksApp = Box {
             shown = task_view_ops.task_jtml(desk, session.note)
         }
         @screen = session.frames.back
-        @tree = atoms.fitted(read.page(shown), no, session.palette)
-        atoms.draw(screen, jtml.mount(screen, tree), session.palette)
-        session.painted = gop.present(session.frames)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(shown), no, session.palette)
+        atoms_ops.ui_draw(screen, jtml_ops.mount(screen, tree), session.palette)
+        session.painted = gop_ops.present(session.frames)
         (link) |link| {
             remote_ops.tell(link, state_text(desk, session))
         }
@@ -420,7 +428,7 @@ TasksApp = Box {
     }
 
     skill press(base, desk, session) {
-        @key = uefi.poll_key(base, PAUSE)
+        @key = uefi_ops.poll_key(base, PAUSE)
         (session.idle < CALM) {
             session.idle = session.idle + 1
         }
@@ -520,18 +528,22 @@ TasksApp = Box {
 }
 
 program() {
+    @themes_ops = themes.Themes {}
+    @gop_ops = gop.Gop {}
+    @uefi_ops = uefi.Uefi {}
+    @firmware_ops = firmware.Firmware {}
     @store_ops = store.Store {}
     @board_ops = board.BoardOwner {}
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
     @tasks_tool = TasksApp {}
-    @base = firmware.guest_base()
-    uefi.forget_keys(base)
+    @base = firmware_ops.guest_base()
+    uefi_ops.forget_keys(base)
     @desk = store_ops.load_desk(base) rescue |err| { board_ops.starting_board() }
     @session = Session {
-        frames = gop.open_frames(base)
+        frames = gop_ops.open_frames(base)
     }
-    session.palette = themes.named("light", session.frames.back)
+    session.palette = themes_ops.theme_named("light", session.frames.back)
     @link = remote_ops.open_remote() rescue |err| { none }
     tasks_tool.dressed(base, link, session)
     (link == none) {
@@ -547,7 +559,7 @@ program() {
         tasks_tool.tick(base, link, desk, session)
         (session.quit == yes) {
             @total = group.count(desk.names)
-            gop.close_frames(session.frames)
+            gop_ops.close_frames(session.frames)
             reply_ops.home("Задачи: {total} на доске")
             out none
         }

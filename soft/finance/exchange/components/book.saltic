@@ -17,11 +17,12 @@ STEP = 950
 Book = Box {
     price = market.START,
     tick = 0,
-    market_ops = market.MarketOwner {}
+    market_ops = market.MarketOwner {},
+    calls_ops = calls.Calls {}
 
     skill row(level, amount, tone) {
         @bar = market_ops.within(amount * BOOK_BAR / DEEPEST, 1, BOOK_BAR)
-        out calls.call("book-row", [["price", calls.quoted(market_ops.money(level))], ["amount", calls.quoted(market_ops.coins(amount))], ["tone", calls.quoted(tone)], ["bar", "{bar}"]])
+        out calls_ops.jtml_call("book-row", [["price", calls_ops.quoted(market_ops.money(level))], ["amount", calls_ops.quoted(market_ops.coins(amount))], ["tone", calls_ops.quoted(tone)], ["bar", "{bar}"]])
     }
 
     skill jtml() {
@@ -34,6 +35,6 @@ Book = Box {
         drum (ROWS) {
             bids = group.add(bids, row(price - (beat + 1) * STEP, market_ops.noise(tick * 17 + beat) * 3 + 20, "up"))
         }
-        out calls.call("order-book", [["asks", calls.listed(asks)], ["mid", calls.quoted(market_ops.money(price))], ["bids", calls.listed(bids)]])
+        out calls_ops.jtml_call("order-book", [["asks", calls_ops.listed(asks)], ["mid", calls_ops.quoted(market_ops.money(price))], ["bids", calls_ops.listed(bids)]])
     }
 }

@@ -5,6 +5,7 @@ use core.str
 use core.group
 use core.bytes
 use tarantul.fonts.spleen
+use tarantul.fonts.spleen_large
 use tarantul.wayland.wayland.wire
 
 EIGHT = [128, 64, 32, 16, 8, 4, 2, 1]
@@ -22,7 +23,7 @@ BODY = Mark {
     ink_h = 16
 }
 LARGE = Mark {
-    ink_glyphs = spleen.GLYPHS_16X32,
+    ink_glyphs = spleen_large.GLYPHS_16X32,
     ink_w = 16,
     ink_h = 32
 }
@@ -41,6 +42,8 @@ program() {
 }
 
 Ink = Box {
+    wire_ops = wire.Wire {}
+
     skill pixel(buffer, width, x, y, color) {
         (x < 0) {
             out none
@@ -51,7 +54,7 @@ Ink = Box {
         (x >= width) {
             out none
         }
-        wire.put32(buffer, (y * width + x) * 4, color)
+        wire_ops.put32(buffer, (y * width + x) * 4, color)
         out none
     }
 

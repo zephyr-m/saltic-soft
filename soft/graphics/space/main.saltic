@@ -49,6 +49,9 @@ Model = Box {
 }
 
 Space = Box {
+    font_ops = font.Font {},
+    graphics_ops = graphics.Pixels {}
+
     skill points(count) {
         @result = []
         drum (count) {
@@ -134,9 +137,9 @@ Space = Box {
     skill edge(screen, points, from, to, ink) {
         @left = group.get(points, from)
         @right = group.get(points, to)
-        graphics.graphics_line(screen, left.x, left.y, right.x, right.y, ink)
-        graphics.graphics_line(screen, left.x + 1, left.y, right.x + 1, right.y, ink)
-        graphics.graphics_line(screen, left.x, left.y + 1, right.x, right.y + 1, ink)
+        graphics_ops.graphics_line(screen, left.x, left.y, right.x, right.y, ink)
+        graphics_ops.graphics_line(screen, left.x + 1, left.y, right.x + 1, right.y, ink)
+        graphics_ops.graphics_line(screen, left.x, left.y + 1, right.x, right.y + 1, ink)
         out none
     }
 
@@ -160,7 +163,7 @@ Space = Box {
         @a = group.get(model.triangle, 0)
         @b = group.get(model.triangle, 1)
         @c = group.get(model.triangle, 2)
-        graphics.graphics_triangle(screen, a.x, a.y, b.x, b.y, c.x, c.y, ink)
+        graphics_ops.graphics_triangle(screen, a.x, a.y, b.x, b.y, c.x, c.y, ink)
         out none
     }
 
@@ -171,11 +174,11 @@ Space = Box {
     }
 
     skill draw_space(screen, model) {
-        graphics.graphics_fill(screen, graphics.Ink.BACKGROUND)
-        font.graphics_text(screen, 180, 140, "## SALTIC SPACE", graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, 180, 214, "TRIANGLE", graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, 1120, 214, "CUBE", graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, 180, 940, "INTEGER PERSPECTIVE / TWO FORMS / DIRECT SPACE", graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_fill(screen, graphics.Ink.BACKGROUND)
+        font_ops.graphics_text(screen, 180, 140, "## SALTIC SPACE", graphics.Ink.FOREGROUND)
+        font_ops.graphics_body_text(screen, 180, 214, "TRIANGLE", graphics.Ink.FOREGROUND)
+        font_ops.graphics_body_text(screen, 1120, 214, "CUBE", graphics.Ink.FOREGROUND)
+        font_ops.graphics_body_text(screen, 180, 940, "INTEGER PERSPECTIVE / TWO FORMS / DIRECT SPACE", graphics.Ink.FOREGROUND)
         place(model)
         draw_shapes(screen, model, graphics.Ink.FOREGROUND)
         out none

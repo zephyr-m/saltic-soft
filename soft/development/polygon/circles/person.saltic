@@ -7,9 +7,10 @@ use tarantul.uiengine.jtml.calls
 
 Person = Box {
     letters = "",
-    tone = "accent"
+    tone = "accent",
+    calls_ops = calls.Calls {}
 
     skill jtml() {
-        out calls.call("avatar", [["letters", calls.quoted(letters)], ["tone", calls.quoted(tone)]])
+        out calls_ops.jtml_call("avatar", [["letters", calls_ops.quoted(letters)], ["tone", calls_ops.quoted(tone)]])
     }
 }

@@ -91,7 +91,10 @@ Jumper = Box {
     spider_ops = spider.Spider {},
     canvas_ops = canvas.Canvas {},
     fonts_ops = fonts.Fonts {},
-    shapes_ops = shapes.Shapes {}
+    shapes_ops = shapes.Shapes {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    graphics_ops = graphics.Graphics {}
 
     skill random(game, limit) {
         game.seed = (game.seed * 75 + 74) % 65537
@@ -101,16 +104,16 @@ Jumper = Box {
     skill mark_color(screen, mark) {
         pick {
             (mark == "Y") {
-                out graphics.color(screen, 250, 204, 21)
+                out graphics_ops.color(screen, 250, 204, 21)
             }
             (mark == "K") {
-                out graphics.color(screen, 24, 24, 27)
+                out graphics_ops.color(screen, 24, 24, 27)
             }
             (mark == "g") {
-                out graphics.color(screen, 203, 213, 225)
+                out graphics_ops.color(screen, 203, 213, 225)
             }
             (mark == "k") {
-                out graphics.color(screen, 39, 39, 42)
+                out graphics_ops.color(screen, 39, 39, 42)
             }
         }
         out spider_ops.paint_color(screen, mark)
@@ -123,7 +126,7 @@ Jumper = Box {
             drum (str.bytes(row)) {
                 @mark = str.get(row, beat)
                 ((mark == ".") == no) {
-                    gop.fill(screen, x + beat * scale, top, scale, scale, mark_color(screen, mark))
+                    gop_ops.gop_fill(screen, x + beat * scale, top, scale, scale, mark_color(screen, mark))
                 }
             }
         }
@@ -131,7 +134,7 @@ Jumper = Box {
     }
 
     skill clear_box(screen, x, y, width, height) {
-        out gop.fill(screen, x, y, width, height, canvas_ops.paint(screen, canvas.PAPER))
+        out gop_ops.gop_fill(screen, x, y, width, height, canvas_ops.paint(screen, canvas.PAPER))
     }
 
     skill ground(screen) {
@@ -221,7 +224,7 @@ Jumper = Box {
 
     skill read_keys(game, screen, base) {
         drum (KEYS_PER_FRAME) {
-            @key = uefi.poll_key(base, 0)
+            @key = uefi_ops.poll_key(base, 0)
             (key.ready == no) {
                 out none
             }
@@ -311,7 +314,7 @@ Jumper = Box {
         move_wasp(game, screen)
         move_spider(game, screen, old_x, old_y)
         remote_ops.serve(link)
-        steer(game, screen, uefi.poll_key(base, PAUSE))
+        steer(game, screen, uefi_ops.poll_key(base, PAUSE))
         out none
     }
 
@@ -358,7 +361,7 @@ Jumper = Box {
     skill again(base, link) {
         always {
             remote_ops.serve(link)
-            @key = uefi.poll_key(base, PAUSE)
+            @key = uefi_ops.poll_key(base, PAUSE)
             (key.scan == SCAN_ESCAPE) {
                 out no
             }
@@ -379,14 +382,17 @@ Jumper = Box {
 }
 
 program() {
+    @gop_ops = gop.Gop {}
+    @uefi_ops = uefi.Uefi {}
+    @firmware_ops = firmware.Firmware {}
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
     @jumper_tool = Jumper {}
-    @base = firmware.guest_base()
-    @screen = gop.open(base)
-    uefi.forget_keys(base)
+    @base = firmware_ops.guest_base()
+    @screen = gop_ops.gop_open(base)
+    uefi_ops.forget_keys(base)
     @link = remote_ops.open_remote()
-    @moment = uefi.now(base)
+    @moment = uefi_ops.uefi_now(base)
     @seed = moment.minute * 60 + moment.second + 1
     @best = 0
     @rounds = 0

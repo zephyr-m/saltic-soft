@@ -44,7 +44,19 @@ Replies = Box {
     shot_ops = shot.Shot {},
     system_panel_ops = system_panel.SystemPanel {},
     trace_ops = trace.TraceOwner {},
-    desk_ops = desk.Desk {}
+    desk_ops = desk.Desk {},
+    camera_ops = camera.UsbCamera {},
+    files_ops = files.Files {},
+    firmware_ops = firmware.Firmware {},
+    clock_ops = clock.Calendar {},
+    keys_ops = keys.Keys {},
+    pci_ops = pci.Pci {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    handoff_ops = handoff.Handoff {},
+    rtl8111_ops = rtl8111.Rtl {},
+    usb_ops = usb.Usb {},
+    graphics_ops = graphics.Graphics {}
 
     skill begin_upload(agent, words) {
         @parse_ops = parse.TextParse {}
@@ -85,9 +97,9 @@ Replies = Box {
         desk_ops.log(agent, "run: starting uploaded image, {size} bytes")
         system_panel_ops.flush(agent.card.base, agent.card) rescue |err| { none }
         (agent.wifi) |wifi| {
-            handoff.write_counters(wifi)
+            handoff_ops.write_counters(wifi)
         }
-        @launched = uefi.start_image(agent.card.base, agent.bay, size)
+        @launched = uefi_ops.start_image(agent.card.base, agent.bay, size)
         agent.output = launched.output
         agent.lent = yes
         @outcome = launched.outcome
@@ -100,13 +112,13 @@ Replies = Box {
         agent.expected = 0
         agent.received = 0
         agent.spent = yes
-        rtl8111.configure(agent.card)
-        rtl8111.wait_link(agent.card) rescue |err| { none }
+        rtl8111_ops.configure(agent.card)
+        rtl8111_ops.wait_link(agent.card) rescue |err| { none }
         agent.linked = desk_ops.has_link(agent.card)
         desk_ops.log(agent, "run: card configured again, listening")
         trace_ops.urgent(agent.trace, agent.card.base, "program returned code {code}, firmware failure {outcome.failed}; card configured again")
         (agent.wifi) |wifi| {
-            handoff.take_back(wifi)
+            handoff_ops.take_back(wifi)
             (inputs_ops.wifi_alive(agent) == no) {
                 desk_ops.log(agent, "run: Wi-Fi was reset by the program, bringing it up again")
                 inputs_ops.wifi_up(agent, desk.WIFI_NETWORK, desk.VERSION) rescue |err| { none }
@@ -190,10 +202,10 @@ Replies = Box {
                 (beat > 0) {
                     dump = group.add(dump, row)
                 }
-                @where = firmware.phys_text(firmware.add(at, beat))
+                @where = firmware_ops.phys_text(firmware_ops.add(at, beat))
                 row = "{where}:"
             }
-            @value = firmware.hex(firmware.read8(at, agent.card.base, beat), 2)
+            @value = firmware_ops.hex(firmware_ops.read8(at, agent.card.base, beat), 2)
             row = "{row} {value}"
         }
         dump = group.add(dump, row)
@@ -202,7 +214,7 @@ Replies = Box {
 
     skill prepare_disk(agent, words) {
         @base = agent.card.base
-        @target = disk_ops.find_target(base, files.handles_with(base, files.BY_PROTOCOL, files.BLOCK_IO_GUID), files.BLOCK_IO_GUID)
+        @target = disk_ops.find_target(base, files_ops.handles_with(base, files.BY_PROTOCOL, files.BLOCK_IO_GUID), files.BLOCK_IO_GUID)
         @size = target.megabytes
         (group.count(words) < 2) {
             out "будет стёрт целый несъёмный диск, около {size} МБ. Чтобы стереть и разметить: prepare-disk {ERASE_WORD}"
@@ -215,7 +227,7 @@ Replies = Box {
         desk_ops.log(agent, "disk: writing FAT32")
         disk_ops.write_fat(base, target)
         disk_ops.reconnect(base, target)
-        out str.concat("диск размечен: GPT, раздел EFI 512 МБ, FAT32 'SALTIC'\n", files.report(base))
+        out str.concat("диск размечен: GPT, раздел EFI 512 МБ, FAT32 'SALTIC'\n", files_ops.report(base))
     }
 
     skill install_image(agent) {
@@ -225,15 +237,15 @@ Replies = Box {
         ((agent.received == agent.expected) == no) {
             out str.concat("приём не закончен: ", desk_ops.upload_state(agent))
         }
-        @written = files.install(agent.card.base, agent.bay, agent.expected)
+        @written = files_ops.install(agent.card.base, agent.bay, agent.expected)
         system_panel_ops.measure_disk(agent.card.base) rescue |err| { none }
         out "записал \\EFI\\BOOT\\BOOTX64.EFI на том SALTIC: {written} байт"
     }
 
     skill time_reply(agent) {
-        @moment = clock.local_time(uefi.now(agent.card.base))
-        @moment_text = clock.clock_text(moment)
-        @date = clock.date_text(moment)
+        @moment = clock_ops.local_time(uefi_ops.uefi_now(agent.card.base))
+        @moment_text = clock_ops.local_clock_text(moment)
+        @date = clock_ops.date_text(moment)
         out "{date} {moment_text} (UTC+5, по часам ноутбука)"
     }
 
@@ -246,24 +258,24 @@ Replies = Box {
 
     skill device_list(agent) {
         @base = agent.card.base
-        out str.join(pci.device_lines(base, firmware.ecam(base)), "\n")
+        out str.join(pci_ops.device_lines(base, firmware_ops.ecam(base)), "\n")
     }
 
     skill draw_test(agent) {
-        @screen = gop.open(agent.card.base)
-        @gray = graphics.color(screen, 161, 161, 170)
+        @screen = gop_ops.gop_open(agent.card.base)
+        @gray = graphics_ops.color(screen, 161, 161, 170)
         @left = (screen.width - 400) / 2
         @top = (screen.height - 260) / 2
-        gop.fill(screen, left - 4, top - 4, 408, 208, graphics.color(screen, 250, 250, 250))
-        gop.fill(screen, left, top, 400, 200, gray)
-        gop.fill(screen, left, top + 220, 120, 40, graphics.color(screen, 239, 68, 68))
-        gop.fill(screen, left + 140, top + 220, 120, 40, graphics.color(screen, 34, 197, 94))
-        gop.fill(screen, left + 280, top + 220, 120, 40, graphics.color(screen, 59, 130, 246))
+        gop_ops.gop_fill(screen, left - 4, top - 4, 408, 208, graphics_ops.color(screen, 250, 250, 250))
+        gop_ops.gop_fill(screen, left, top, 400, 200, gray)
+        gop_ops.gop_fill(screen, left, top + 220, 120, 40, graphics_ops.color(screen, 239, 68, 68))
+        gop_ops.gop_fill(screen, left + 140, top + 220, 120, 40, graphics_ops.color(screen, 34, 197, 94))
+        gop_ops.gop_fill(screen, left + 280, top + 220, 120, 40, graphics_ops.color(screen, 59, 130, 246))
         @width = screen.width
         @height = screen.height
         @stride = screen.stride
-        @format = graphics.format_name(screen)
-        @frame = firmware.phys_text(screen.frame)
+        @format = graphics_ops.format_name(screen)
+        @frame = firmware_ops.phys_text(screen.frame)
         out "графика: {width} × {height}, формат {format}, строка {stride} пикселей, кадр по адресу {frame}\nнарисовал серый прямоугольник 400 × 200 и красный, зелёный, синий квадраты"
     }
 
@@ -273,7 +285,7 @@ Replies = Box {
         (group.count(agent.names) > 0) {
             chosen = group.get(agent.names, agent.chosen)
         }
-        @link = desk_ops.link_russian(rtl8111.status(agent.card))
+        @link = desk_ops.link_russian(rtl8111_ops.status(agent.card))
         out "главный экран агента {desk.VERSION}; программы в панели: {shelf_list}; выбрана: {chosen}; линк: {link}"
     }
 
@@ -306,7 +318,7 @@ Replies = Box {
     }
 
     skill key_reply(base, text) {
-        @count = keys.push(base, text) rescue |err| {
+        @count = keys_ops.keys_push(base, text) rescue |err| {
             out "клавиша не принята: {err}"
         }
         out "принято нажатий: {count}"
@@ -347,10 +359,10 @@ Replies = Box {
                 out desk_ops.clear_screen(agent)
             }
             (name == "volumes") {
-                out files.report(agent.card.base)
+                out files_ops.report(agent.card.base)
             }
             (name == "usb") {
-                out usb.report(agent.card.base)
+                out usb_ops.report(agent.card.base)
             }
             (name == "code") {
                 out show_code(agent, payload)
@@ -368,10 +380,10 @@ Replies = Box {
                 out home_state(agent)
             }
             (name == "camera") {
-                out camera.report(agent.card.base)
+                out camera_ops.report(agent.card.base)
             }
             (name == "protocols") {
-                out usb.protocols(agent.card.base, words)
+                out usb_ops.protocols(agent.card.base, words)
             }
             (name == "time") {
                 out time_reply(agent)

@@ -56,11 +56,20 @@ Console = Box {
     netlog_ops = netlog.Netlog {},
     remote_ops = remote.RemoteOwner {},
     stream_ops = stream.Stream {},
-    system_panel_ops = system_panel.SystemPanel {}
+    system_panel_ops = system_panel.SystemPanel {},
+    firmware_ops = firmware.Firmware {},
+    clock_ops = clock.Calendar {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    read_ops = read.Sheet {},
+    themes_ops = themes.Themes {}
 
     skill dressed(whole, base, link) {
-        @plain = themes.named("soft", whole)
-        @typed = atoms.with_fonts(themes.named("soft", whole), base) rescue |err| {
+        @plain = themes_ops.theme_named("soft", whole)
+        @typed = atoms_ops.with_fonts(themes_ops.theme_named("soft", whole), base) rescue |err| {
             (link) |link| {
                 stream_ops.send(link.card, "пульт: шрифты TTF не загрузились ({err}), рисую Spleen")
             }
@@ -71,7 +80,7 @@ Console = Box {
             remote_ops.own(link, typed.bold.place, typed.bold.pages)
             remote_ops.own(link, typed.mono.place, typed.mono.pages)
         }
-        @sheet = typeface.load_icons(base) rescue |err| {
+        @sheet = typeface_ops.load_icons(base) rescue |err| {
             (link) |link| {
                 stream_ops.send(link.card, "пульт: значки не загрузились ({err}), рисую без них")
             }
@@ -80,26 +89,26 @@ Console = Box {
         (link) |link| {
             remote_ops.own(link, sheet.place, sheet.pages)
         }
-        out atoms.with_icons(typed, sheet.set)
+        out atoms_ops.with_icons(typed, sheet.set)
     }
 
     skill skinned(desk, look) {
-        @skin = themes.named("soft", desk.whole)
+        @skin = themes_ops.theme_named("soft", desk.whole)
         (look.armor == yes) {
-            skin = themes.named("armor", desk.whole)
+            skin = themes_ops.theme_named("armor", desk.whole)
         }
         @fonted = desk.fonted
         (fonted.typed == yes) {
-            skin = atoms.with_faces(skin, fonted.regular, fonted.bold, fonted.mono)
+            skin = atoms_ops.with_faces(skin, fonted.regular, fonted.bold, fonted.mono)
         }
         (fonted.iconed == yes) {
-            skin = atoms.with_icons(skin, fonted.icons)
+            skin = atoms_ops.with_icons(skin, fonted.icons)
         }
         out skin
     }
 
     skill clock_text(desk, look) {
-        @shown = clock.clock_text(clock.local_time(uefi.now(desk.base)))
+        @shown = clock_ops.local_clock_text(clock_ops.local_time(uefi_ops.uefi_now(desk.base)))
         (look.still == yes) {
             out str.slice(shown, 0, 5)
         }
@@ -108,7 +117,7 @@ Console = Box {
 
     skill heard(base) {
         @log = netlog_ops.find_netlog(base)
-        out firmware.read16(log, base, 0) + firmware.read16(log, base, 2) * 100
+        out firmware_ops.read16(log, base, 0) + firmware_ops.read16(log, base, 2) * 100
     }
 
     skill steer(desk, key) {
@@ -144,9 +153,9 @@ Console = Box {
             told = system_panel_ops.facts(desk.base, link.card, link.meter)
         }
         @source = page_ops.deck(look, desk.chosen, clock_text(desk, look), netlog_ops.entries(desk.base), told)
-        @tree = atoms.fitted(read.page(source), no, palette)
-        atoms.draw(desk.back, jtml.mount(desk.back, tree), palette)
-        gop.push(desk.base, desk.whole, desk.back)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(source), no, palette)
+        atoms_ops.ui_draw(desk.back, jtml_ops.mount(desk.back, tree), palette)
+        gop_ops.gop_push(desk.base, desk.whole, desk.back)
         (link) |link| {
             remote_ops.tell(link, "пульт: вид «{look.name}»")
         }
@@ -155,16 +164,19 @@ Console = Box {
 }
 
 program() {
+    @gop_ops = gop.Gop {}
+    @uefi_ops = uefi.Uefi {}
+    @firmware_ops = firmware.Firmware {}
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
     @console_tool = Console {}
-    @base = firmware.guest_base()
-    uefi.forget_keys(base)
-    @whole = gop.open_whole(base)
-    @back = gop.buffer_like(base, whole)
+    @base = firmware_ops.guest_base()
+    uefi_ops.forget_keys(base)
+    @whole = gop_ops.open_whole(base)
+    @back = gop_ops.buffer_like(base, whole)
     @link = remote_ops.open_remote() rescue |err| { none }
     (link) |link| {
-        remote_ops.own(link, back.frame, gop.buffer_pages(whole))
+        remote_ops.own(link, back.frame, gop_ops.buffer_pages(whole))
         remote_ops.own_panels(link)
     }
     @desk = Desk {
@@ -181,8 +193,8 @@ program() {
                 
             }
         }
-        (console_tool.steer(desk, uefi.poll_key(base, PAUSE)) == yes) {
-            uefi.free_pages(base, back.frame, gop.buffer_pages(whole))
+        (console_tool.steer(desk, uefi_ops.poll_key(base, PAUSE)) == yes) {
+            uefi_ops.free_pages(base, back.frame, gop_ops.buffer_pages(whole))
             reply_ops.home("пульт: вышел")
             out none
         }

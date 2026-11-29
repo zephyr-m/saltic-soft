@@ -52,14 +52,15 @@ Schema = Box {
     took = 0,
     asked = no,
     pending = no,
-    wide = 1159
+    wide = 1159,
+    calls_ops = calls.Calls {}
 
     skill wire(x, y, width, height, tone) {
-        out calls.call("wire", [["x", "{x}"], ["y", "{y}"], ["width", "{width}"], ["height", "{height}"], ["tone", calls.quoted(tone)]])
+        out calls_ops.jtml_call("wire", [["x", "{x}"], ["y", "{y}"], ["width", "{width}"], ["height", "{height}"], ["tone", calls_ops.quoted(tone)]])
     }
 
     skill label(x, y, text) {
-        out calls.call("wire-label", [["x", "{x}"], ["y", "{y}"], ["text", calls.quoted(text)]])
+        out calls_ops.jtml_call("wire-label", [["x", "{x}"], ["y", "{y}"], ["text", calls_ops.quoted(text)]])
     }
 
     skill survey() {
@@ -102,7 +103,7 @@ Schema = Box {
         parts = group.add(parts, laptop.card(0, middle, ROW))
         parts = group.add(parts, phone.card(2, right, ROW))
         parts = group.add(parts, board.card(3, middle, drop))
-        @inside = calls.join(parts)
+        @inside = calls_ops.jtml_join(parts)
         @stage = "\{\"box\": \{\"height\": {STAGE_HIGH}, \"gap\": 0, \"children\": [{inside}]\}\}"
         @alive = 0
         @entries = [laptop, acer, phone, board]
@@ -112,7 +113,7 @@ Schema = Box {
                 alive = alive + 1
             }
         }
-        @head = calls.call("page-head", [["title", calls.quoted("Устройства")], ["note", calls.quoted("живой опрос — щёлкни по карточке, чтобы спросить заново")], ["badge", calls.quoted("на связи {alive} из 4 · {took} мс")], ["tone", calls.quoted("up")]])
-        out calls.listed([head, stage])
+        @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Устройства")], ["note", calls_ops.quoted("живой опрос — щёлкни по карточке, чтобы спросить заново")], ["badge", calls_ops.quoted("на связи {alive} из 4 · {took} мс")], ["tone", calls_ops.quoted("up")]])
+        out calls_ops.listed([head, stage])
     }
 }

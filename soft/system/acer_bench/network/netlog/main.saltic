@@ -40,17 +40,22 @@ SLOTS = 32
 SLOT = 256
 
 Netlog = Box {
+    firmware_ops = firmware.Firmware {},
+    clock_ops = clock.Calendar {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {}
+
     skill create(base) {
-        @place = uefi.pages_below_4g(base, PAGES)
+        @place = uefi_ops.pages_below_4g(base, PAGES)
         drum (HEADER) {
-            firmware.write8(place, base, beat, 0)
+            firmware_ops.write8(place, base, beat, 0)
         }
-        uefi.add_table(base, GUID, place)
+        uefi_ops.add_table(base, GUID, place)
         out place
     }
 
     skill find_netlog(base) {
-        @place = uefi.find_table(base, GUID)
+        @place = uefi_ops.find_table(base, GUID)
         (place == 0) {
             out create(base)
         }
@@ -59,20 +64,20 @@ Netlog = Box {
 
     skill add_netlog(base, kind, bytes) {
         @journal_ops = journal.Journal {}
-        out put(base, kind, journal_ops.entry_journal(kind, clock.clock_text(clock.local_time(uefi.now(base))), bytes, SLOT - 2))
+        out put(base, kind, journal_ops.entry_journal(kind, clock_ops.local_clock_text(clock_ops.local_time(uefi_ops.uefi_now(base))), bytes, SLOT - 2))
     }
 
     skill entries(base) {
         @log = find_netlog(base)
-        @next = firmware.read16(log, base, 0)
+        @next = firmware_ops.read16(log, base, 0)
         @found = []
-        drum (firmware.read16(log, base, 2)) {
-            @slot = firmware.add(log, HEADER + (next - 1 - beat + SLOTS) % SLOTS * SLOT)
+        drum (firmware_ops.read16(log, base, 2)) {
+            @slot = firmware_ops.add(log, HEADER + (next - 1 - beat + SLOTS) % SLOTS * SLOT)
             @bytes = []
-            drum (firmware.read8(slot, base, 1)) {
-                bytes = group.add(bytes, firmware.read8(slot, base, 2 + beat))
+            drum (firmware_ops.read8(slot, base, 1)) {
+                bytes = group.add(bytes, firmware_ops.read8(slot, base, 2 + beat))
             }
-            found = group.add(found, [firmware.read8(slot, base, 0), bytes])
+            found = group.add(found, [firmware_ops.read8(slot, base, 0), bytes])
         }
         out found
     }
@@ -84,25 +89,25 @@ Netlog = Box {
 
     skill put(base, kind, line) {
         @log = find_netlog(base)
-        @next = firmware.read16(log, base, 0)
-        @filled = firmware.read16(log, base, 2)
-        @slot = firmware.add(log, HEADER + next * SLOT)
-        firmware.write8(slot, base, 0, kind)
-        firmware.write8(slot, base, 1, group.count(line))
+        @next = firmware_ops.read16(log, base, 0)
+        @filled = firmware_ops.read16(log, base, 2)
+        @slot = firmware_ops.add(log, HEADER + next * SLOT)
+        firmware_ops.write8(slot, base, 0, kind)
+        firmware_ops.write8(slot, base, 1, group.count(line))
         drum (line) {
-            firmware.write8(slot, base, 2 + beat, group.get(line, beat))
+            firmware_ops.write8(slot, base, 2 + beat, group.get(line, beat))
         }
-        firmware.write16(log, base, 0, (next + 1) % SLOTS)
+        firmware_ops.write16(log, base, 0, (next + 1) % SLOTS)
         (filled < SLOTS) {
-            firmware.write16(log, base, 2, filled + 1)
+            firmware_ops.write16(log, base, 2, filled + 1)
         }
         out none
     }
 
     skill clear(base) {
         @log = find_netlog(base)
-        firmware.write16(log, base, 0, 0)
-        out firmware.write16(log, base, 2, 0)
+        firmware_ops.write16(log, base, 0, 0)
+        out firmware_ops.write16(log, base, 2, 0)
     }
 
     skill ask_netlog(base, bytes) {
@@ -119,27 +124,27 @@ Netlog = Box {
     }
 
     skill number_at(base, log, offset) {
-        out firmware.read16(log, base, offset) + firmware.read16(log, base, offset + 2) * 65536
+        out firmware_ops.read16(log, base, offset) + firmware_ops.read16(log, base, offset + 2) * 65536
     }
 
     skill set_number(base, log, offset, value) {
-        firmware.write16(log, base, offset, value % 65536)
-        out firmware.write16(log, base, offset + 2, value / 65536)
+        firmware_ops.write16(log, base, offset, value % 65536)
+        out firmware_ops.write16(log, base, offset + 2, value / 65536)
     }
 
     skill canvas(base, offset, width, whole) {
         @log = find_netlog(base)
-        @place = firmware.read32(log, base, offset)
+        @place = firmware_ops.fw_read32(log, base, offset)
         (place > 0) {
-            @seen = firmware.guest(place, base) rescue |err| { [] }
+            @seen = firmware_ops.guest(place, base) rescue |err| { [] }
             (group.count(seen) == 0) {
                 place = 0
             }
         }
         (place == 0) {
-            place = uefi.pages_in_window(base, (width * whole.height * graphics.PIXEL_BYTES + 4095) / 4096)
-            firmware.write_phys32(log, base, offset, place)
+            place = uefi_ops.pages_in_window(base, (width * whole.height * graphics.PIXEL_BYTES + 4095) / 4096)
+            firmware_ops.write_phys32(log, base, offset, place)
         }
-        out gop.canvas_at(base, place, width, whole.height, whole)
+        out gop_ops.canvas_at(base, place, width, whole.height, whole)
     }
 }

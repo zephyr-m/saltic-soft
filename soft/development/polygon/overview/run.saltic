@@ -11,9 +11,10 @@ Run = Box {
     state = "",
     tone = "quiet",
     author = "",
-    time = ""
+    time = "",
+    calls_ops = calls.Calls {}
 
     skill jtml() {
-        out calls.call("build-row", [["name", calls.quoted(name)], ["target", calls.quoted(target)], ["state", calls.quoted(state)], ["tone", calls.quoted(tone)], ["author", calls.quoted(author)], ["time", calls.quoted(time)]])
+        out calls_ops.jtml_call("build-row", [["name", calls_ops.quoted(name)], ["target", calls_ops.quoted(target)], ["state", calls_ops.quoted(state)], ["tone", calls_ops.quoted(tone)], ["author", calls_ops.quoted(author)], ["time", calls_ops.quoted(time)]])
     }
 }

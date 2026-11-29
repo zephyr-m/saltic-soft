@@ -76,20 +76,29 @@ View = Box {
 }
 
 Look = Box {
+    firmware_ops = firmware.Firmware {},
+    graphics_ops = graphics.Graphics {},
+    geometry_ops = geometry.Geometry {},
+    lettering_ops = lettering.Lettering {},
+    atoms_ops = atoms.Atoms {},
+    jtml_ops = jtml.Jtml {},
+    calls_ops = calls.Calls {},
+    read_ops = read.Sheet {}
+
     skill palette(screen) {
         out Palette {
-            back = graphics.color(screen, 12, 15, 22),
-            dot = graphics.color(screen, 38, 44, 58),
-            card = graphics.color(screen, 26, 30, 42),
-            edge = graphics.color(screen, 68, 76, 96),
-            chosen = graphics.color(screen, 222, 170, 40),
-            title = graphics.color(screen, 226, 230, 238),
-            label = graphics.color(screen, 140, 150, 172),
-            value = graphics.color(screen, 245, 245, 250),
-            link = graphics.color(screen, 104, 128, 168),
-            port = graphics.color(screen, 150, 172, 210),
-            bar = graphics.color(screen, 20, 23, 32),
-            hint = graphics.color(screen, 150, 156, 170)
+            back = graphics_ops.color(screen, 12, 15, 22),
+            dot = graphics_ops.color(screen, 38, 44, 58),
+            card = graphics_ops.color(screen, 26, 30, 42),
+            edge = graphics_ops.color(screen, 68, 76, 96),
+            chosen = graphics_ops.color(screen, 222, 170, 40),
+            title = graphics_ops.color(screen, 226, 230, 238),
+            label = graphics_ops.color(screen, 140, 150, 172),
+            value = graphics_ops.color(screen, 245, 245, 250),
+            link = graphics_ops.color(screen, 104, 128, 168),
+            port = graphics_ops.color(screen, 150, 172, 210),
+            bar = graphics_ops.color(screen, 20, 23, 32),
+            hint = graphics_ops.color(screen, 150, 156, 170)
         }
     }
 
@@ -116,13 +125,13 @@ Look = Box {
         (bottom <= top) {
             out none
         }
-        out graphics.fill(screen, left, top, right - left, bottom - top, color)
+        out graphics_ops.gfx_fill(screen, left, top, right - left, bottom - top, color)
     }
 
     skill disc(screen, cx, cy, r, color) {
         drum (2 * r + 1) {
             @dy = beat - r
-            @half = geometry.root(r * r - dy * dy)
+            @half = geometry_ops.root(r * r - dy * dy)
             rect(screen, cx - half, cy + dy, 2 * half + 1, 1, color)
         }
         out none
@@ -140,7 +149,7 @@ Look = Box {
                 dy = row - (height - r - 1)
             }
             (dy > 0) {
-                inset = r - geometry.root(r * r - dy * dy)
+                inset = r - geometry_ops.root(r * r - dy * dy)
             }
             rect(screen, x + inset, y + row, width - 2 * inset, 1, color)
         }
@@ -157,7 +166,7 @@ Look = Box {
         (y + face.height > screen.height - BAR) {
             out none
         }
-        out lettering.paint_text(screen, face, x, y, text, ink)
+        out lettering_ops.paint_text(screen, face, x, y, text, ink)
     }
 
     skill fit(text, letters) {
@@ -185,7 +194,7 @@ Look = Box {
     skill segment(screen, x0, y0, x1, y1, color) {
         @dx = x1 - x0
         @dy = y1 - y0
-        @steps = geometry.root(dx * dx + dy * dy) + 1
+        @steps = geometry_ops.root(dx * dx + dy * dy) + 1
         drum (steps + 1) {
             rect(screen, x0 + dx * beat / steps, y0 + dy * beat / steps, 2, 2, color)
         }
@@ -239,7 +248,7 @@ Look = Box {
         drum (width / 4) {
             @step = (beat + 1) * 4
             @angle = (step * geometry.TURN * 2 / width) % geometry.TURN
-            @ny = y + height / 2 - geometry.sine(angle) * (height / 2 - 4) / geometry.ONE
+            @ny = y + height / 2 - geometry_ops.sine(angle) * (height / 2 - 4) / geometry.ONE
             segment(screen, px, py, x + step, ny, color)
             px = x + step
             py = ny
@@ -356,14 +365,14 @@ Look = Box {
         @words = (zoom >= LABELS)
         @head = []
         (zoom >= TITLES) {
-            head = [calls.call("figure", [["text", calls.quoted(node.title)], ["size", "13"], ["tone", calls.quoted(ink)]])]
+            head = [calls_ops.jtml_call("figure", [["text", calls_ops.quoted(node.title)], ["size", "13"], ["tone", calls_ops.quoted(ink)]])]
             @kind = node.kind
             @plain = (kind == graph.PLAIN)
             (kind == graph.RING) {
                 plain = yes
             }
             (plain == no) {
-                head = group.add(head, calls.call("badge", [["text", calls.quoted(group.get(graph.KINDS, kind))], ["tone", calls.quoted("mustard")]]))
+                head = group.add(head, calls_ops.jtml_call("badge", [["text", calls_ops.quoted(group.get(graph.KINDS, kind))], ["tone", calls_ops.quoted("mustard")]]))
             }
         }
         @lead = 0 - border - 23
@@ -386,18 +395,18 @@ Look = Box {
                     right = group.get(node.outputs, beat)
                 }
             }
-            rows = group.add(rows, calls.call("port-row", [["left", calls.quoted(left)], ["right", calls.quoted(right)], ["left_tone", calls.quoted(left_tone)], ["right_tone", calls.quoted(right_tone)], ["label", calls.quoted("quiet")], ["height", "{row}"], ["lead", "{lead}"], ["wide", "{wide}"], ["size", "11"]]))
+            rows = group.add(rows, calls_ops.jtml_call("port-row", [["left", calls_ops.quoted(left)], ["right", calls_ops.quoted(right)], ["left_tone", calls_ops.quoted(left_tone)], ["right_tone", calls_ops.quoted(right_tone)], ["label", calls_ops.quoted("quiet")], ["height", "{row}"], ["lead", "{lead}"], ["wide", "{wide}"], ["size", "11"]]))
         }
         @footer = graph_ops.height(node) * zoom / 100 - header - 4 - graph_ops.rows(node) * row - 6 - border
         @value = ""
         ((words == yes) ○ (graph_ops.curvy(node) == no) ○ (graph_ops.screen(node) == no)) {
             value = shown_look(node)
         }
-        @bottom = calls.call("value-line", [["text", calls.quoted(value)], ["tone", calls.quoted("ink")], ["height", "{footer}"]])
+        @bottom = calls_ops.jtml_call("value-line", [["text", calls_ops.quoted(value)], ["tone", calls_ops.quoted("ink")], ["height", "{footer}"]])
         @top = header - border
         @x = group.get(place, 0)
         @y = group.get(place, 1)
-        out calls.call("node-card", [["id", calls.quoted("")], ["x", "{x}"], ["y", "{y}"], ["width", "{width}"], ["rim", calls.quoted(rim)], ["border", "{border}"], ["header", "{top}"], ["head", calls.listed(head)], ["rows", calls.listed(rows)], ["footer", bottom]])
+        out calls_ops.jtml_call("node-card", [["id", calls_ops.quoted("")], ["x", "{x}"], ["y", "{y}"], ["width", "{width}"], ["rim", calls_ops.quoted(rim)], ["border", "{border}"], ["header", "{top}"], ["head", calls_ops.listed(head)], ["rows", calls_ops.listed(rows)], ["footer", bottom]])
     }
 
     skill inside(screen, node, sx, sy, palette, zoom) {
@@ -424,7 +433,7 @@ Look = Box {
             stride = screen.stride,
             format = screen.format,
             frame = frame,
-            memory = firmware.guest(frame, base),
+            memory = firmware_ops.guest(frame, base),
             accel = screen.accel
         }
     }
@@ -438,10 +447,10 @@ Look = Box {
             (beat == open) {
                 kind = "file-row-current"
             }
-            rows = group.add(rows, calls.call(kind, [["id", calls.quoted("")], ["name", calls.quoted(group.get(names, beat))], ["indent", "0"]]))
+            rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("")], ["name", calls_ops.quoted(group.get(names, beat))], ["indent", "0"]]))
         }
         @wide = LIST - 1
-        out calls.call("side-list", [["title", calls.quoted("программы")], ["rows", calls.listed(rows)], ["hint", calls.quoted("[ ] — листать")], ["width", "{wide}"]])
+        out calls_ops.jtml_call("side-list", [["title", calls_ops.quoted("программы")], ["rows", calls_ops.listed(rows)], ["hint", calls_ops.quoted("[ ] — листать")], ["width", "{wide}"]])
     }
 
     skill page(nodes_graph, view, status, programs) {
@@ -454,8 +463,8 @@ Look = Box {
                 cards = group.add(cards, card(node, (beat == view.chosen), view.zoom, [x, y]))
             }
         }
-        @bar = calls.call("status-bar", [["text", calls.quoted(status)], ["height", "{BAR}"]])
-        out calls.call("nodus-deck", [["list", programs_list(programs)], ["cards", calls.listed(cards)], ["bar", bar]])
+        @bar = calls_ops.jtml_call("status-bar", [["text", calls_ops.quoted(status)], ["height", "{BAR}"]])
+        out calls_ops.jtml_call("nodus-deck", [["list", programs_list(programs)], ["cards", calls_ops.listed(cards)], ["bar", bar]])
     }
 
     skill ring(screen, node, view, palette, chosen) {
@@ -517,8 +526,8 @@ Look = Box {
                 joint(screen, group.get(nodes, link.from), group.get(nodes, link.to), link, view, palette)
             }
         }
-        @tree = atoms.fitted(read.page(page(nodes_graph, view, status, programs)), no, skin)
-        atoms.paint(whole_screen, jtml.mount(whole_screen, tree), skin)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(page(nodes_graph, view, status, programs)), no, skin)
+        atoms_ops.ui_paint(whole_screen, jtml_ops.mount(whole_screen, tree), skin)
         drum (nodes) {
             @node = group.get(nodes, beat)
             ((node.kind == graph.RING) == no) {

@@ -20,11 +20,12 @@ Machine = Box {
     second_value = "",
     second_share = 0,
     second_tone = "accent",
-    track = 248
+    track = 248,
+    calls_ops = calls.Calls {}
 
     skill jtml() {
         @one = first_share * track / 100
         @two = second_share * track / 100
-        out calls.call("device-card", [["name", calls.quoted(name)], ["kind", calls.quoted(kind)], ["state", calls.quoted(state)], ["tone", calls.quoted(tone)], ["grow", "1"], ["one", calls.quoted(first)], ["one_value", calls.quoted(first_value)], ["one_fill", "{one}"], ["one_tone", calls.quoted(first_tone)], ["two", calls.quoted(second)], ["two_value", calls.quoted(second_value)], ["two_fill", "{two}"], ["two_tone", calls.quoted(second_tone)]])
+        out calls_ops.jtml_call("device-card", [["name", calls_ops.quoted(name)], ["kind", calls_ops.quoted(kind)], ["state", calls_ops.quoted(state)], ["tone", calls_ops.quoted(tone)], ["grow", "1"], ["one", calls_ops.quoted(first)], ["one_value", calls_ops.quoted(first_value)], ["one_fill", "{one}"], ["one_tone", calls_ops.quoted(first_tone)], ["two", calls_ops.quoted(second)], ["two_value", calls_ops.quoted(second_value)], ["two_fill", "{two}"], ["two_tone", calls_ops.quoted(second_tone)]])
     }
 }

@@ -40,7 +40,8 @@ Run = Box {
 
 Builds = Box {
     runs = [],
-    target = "linux"
+    target = "linux",
+    calls_ops = calls.Calls {}
 
     skill demo(path) {
         @time = clock.stamp()
@@ -79,26 +80,26 @@ Builds = Box {
             (run_2.ok == yes) {
                 icon = "circle-check"
             }
-            rows = group.add(rows, calls.call("menu-row", [["id", calls.quoted("")], ["icon", calls.quoted(icon)], ["text", calls.quoted(run_2.time)], ["count", calls.quoted(run_2.seconds)]]))
+            rows = group.add(rows, calls_ops.jtml_call("menu-row", [["id", calls_ops.quoted("")], ["icon", calls_ops.quoted(icon)], ["text", calls_ops.quoted(run_2.time)], ["count", calls_ops.quoted(run_2.seconds)]]))
         }
         @hint = "ещё не собирали"
         (group.count(runs) > 0) {
             hint = ""
         }
-        out calls.call("side-list", [["title", calls.quoted("запуски")], ["rows", calls.listed(rows)], ["hint", calls.quoted(hint)], ["width", "{SIDE}"]])
+        out calls_ops.jtml_call("side-list", [["title", calls_ops.quoted("запуски")], ["rows", calls_ops.listed(rows)], ["hint", calls_ops.quoted(hint)], ["width", "{SIDE}"]])
     }
 
     skill journal() {
-        @lines = [calls.call("hint", [["text", calls.quoted("F5 или «собрать» справа — журнал сборки появится здесь, ошибка — щелчком к строке")]])]
+        @lines = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("F5 или «собрать» справа — журнал сборки появится здесь, ошибка — щелчком к строке")]])]
         (group.count(runs) > 0) {
             lines = []
             @last = group.get(runs, 0)
             drum (last.lines) {
                 @line_2 = group.get(last.lines, beat)
-                lines = group.add(lines, calls.call("log-line", [["time", calls.quoted(group.get(line_2, 0))], ["text", calls.quoted(group.get(line_2, 1))], ["tone", calls.quoted(group.get(line_2, 2))]]))
+                lines = group.add(lines, calls_ops.jtml_call("log-line", [["time", calls_ops.quoted(group.get(line_2, 0))], ["text", calls_ops.quoted(group.get(line_2, 1))], ["tone", calls_ops.quoted(group.get(line_2, 2))]]))
             }
         }
-        @inside = calls.join(lines)
+        @inside = calls_ops.jtml_join(lines)
         out "\{\"plate\": \{\"tone\": \"ground\", \"grow\": 1, \"children\": [\{\"box\": \{\"padding\": 16, \"gap\": 6, \"grow\": 1, \"children\": [{inside}]\}\}]\}\}"
     }
 
@@ -112,7 +113,7 @@ Builds = Box {
             parts = group.add(parts, "\{\"box\": \{\"at\": [4, {at}], \"width\": 6, \"height\": 2, \"fill\": \"{tone}\", \"gap\": 0\}\}")
             parts = group.add(parts, "\{\"box\": \{\"at\": [38, {at}], \"width\": 6, \"height\": 2, \"fill\": \"{tone}\", \"gap\": 0\}\}")
         }
-        @inside = calls.join(parts)
+        @inside = calls_ops.jtml_join(parts)
         out "\{\"box\": \{\"width\": 48, \"height\": 48, \"gap\": 0, \"children\": [{inside}]\}\}"
     }
 
@@ -126,42 +127,42 @@ Builds = Box {
             edge = "accent"
             tone = "accent"
         }
-        @title = calls.call("words", [["text", calls.quoted(group.get(item, 2))], ["tone", calls.quoted("ink")], ["weight", calls.quoted("bold")], ["grow", "0"]])
-        @note = calls.call("hint", [["text", calls.quoted(group.get(item, 3))]])
+        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(group.get(item, 2))], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
+        @note = calls_ops.jtml_call("hint", [["text", calls_ops.quoted(group.get(item, 3))]])
         @drawn = chip(group.get(item, 1), tone)
         @inside = "\{\"box\": \{\"padding\": 8, \"gap\": 4, \"align\": \"center\", \"children\": [{title}, {note}, {drawn}]\}\}"
-        @look = calls.call("cell", [["fill", calls.quoted(fill)], ["edge", calls.quoted(edge)], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
+        @look = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted(fill)], ["edge", calls_ops.quoted(edge)], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
         out "\{\"box\": \{\"id\": \"{AIM}{name}\", \"width\": {TILE}, \"gap\": 0, \"children\": [{look}]\}\}"
     }
 
     skill tools() {
-        @go = calls.call("pill-go", [["text", calls.quoted("собрать")]])
-        @run = calls.call("pill", [["text", calls.quoted("запустить")]])
-        @parts = [calls.call("caption", [["text", calls.quoted("цель")]])]
+        @go = calls_ops.jtml_call("pill-go", [["text", calls_ops.quoted("собрать")]])
+        @run = calls_ops.jtml_call("pill", [["text", calls_ops.quoted("запустить")]])
+        @parts = [calls_ops.jtml_call("caption", [["text", calls_ops.quoted("цель")]])]
         @row = []
         drum (TARGETS) {
             @chosen = group.get(TARGETS, beat)
             row = group.add(row, tile(chosen))
             (group.count(row) == 2) {
-                @pair = calls.join(row)
+                @pair = calls_ops.jtml_join(row)
                 parts = group.add(parts, "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{pair}]\}\}")
                 row = []
             }
         }
         (group.count(row) > 0) {
-            @rest = calls.join(row)
+            @rest = calls_ops.jtml_join(row)
             parts = group.add(parts, "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{rest}]\}\}")
         }
         parts = group.add(parts, "\{\"box\": \{\"height\": 8, \"gap\": 0\}\}")
         parts = group.add(parts, "\{\"box\": \{\"id\": \"{BUILD}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{go}]\}\}")
         parts = group.add(parts, "\{\"box\": \{\"id\": \"{RUN}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{run}]\}\}")
-        @inside = calls.join(parts)
+        @inside = calls_ops.jtml_join(parts)
         out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"width\": {TOOLS}, \"padding\": 12, \"gap\": 8, \"grow\": 1, \"children\": [{inside}]\}\}]\}\}"
     }
 
     skill jtml() {
-        @upright = calls.call("bar", [["width", "1"], ["tone", calls.quoted("line")]])
-        @inside = calls.join([side(), upright, journal(), upright, tools()])
+        @upright = calls_ops.jtml_call("bar", [["width", "1"], ["tone", calls_ops.quoted("line")]])
+        @inside = calls_ops.jtml_join([side(), upright, journal(), upright, tools()])
         out "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
     }
 }

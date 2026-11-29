@@ -33,7 +33,8 @@ View = Box {
 
 Page = Box {
     task_view_ops = task_view.TaskView {},
-    view_ops = view.View {}
+    view_ops = view.View {},
+    calls_ops = calls.Calls {}
 
     skill note_of(desk) {
         @host = desk.link.host
@@ -46,14 +47,14 @@ Page = Box {
     skill column_jtml(desk, look) {
         @mirror_ops = mirror.Mirror {}
         @made = mirror_ops.board_of(desk)
-        @head = calls.call("board-head", [["title", calls.quoted("Задачи Saltic")], ["note", calls.quoted(note_of(desk))]])
-        @parts = [head, calls.call("label", [["text", calls.quoted("свайп — колонки · касание — открыть")]])]
+        @head = calls_ops.jtml_call("board-head", [["title", calls_ops.quoted("Задачи Saltic")], ["note", calls_ops.quoted(note_of(desk))]])
+        @parts = [head, calls_ops.jtml_call("label", [["text", calls_ops.quoted("свайп — колонки · касание — открыть")]])]
         (str.bytes(desk.problem) > 0) {
-            @problem = calls.quoted(view_ops.safe(desk.problem))
+            @problem = calls_ops.quoted(view_ops.safe(desk.problem))
             parts = group.add(parts, "\{\"text\": \{\"value\": {problem}, \"size\": 13, \"tone\": \"down\", \"cut\": \"yes\"\}\}")
         }
         parts = group.add(parts, view_ops.column_card(made, look.column, WIDE))
-        @inside = calls.join(parts)
+        @inside = calls_ops.jtml_join(parts)
         out "\{\"box\": \{\"fill\": \"ground\", \"padding\": 16, \"gap\": 12, \"children\": [{inside}]\}\}"
     }
 

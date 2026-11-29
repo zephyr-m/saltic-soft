@@ -18,6 +18,9 @@ DONE = 0
 HOME = 2
 
 Reply = Box {
+    firmware_ops = firmware.Firmware {},
+    uefi_ops = uefi.Uefi {}
+
     skill finish(text) {
         out exit_with(text, DONE)
     }
@@ -27,19 +30,19 @@ Reply = Box {
     }
 
     skill exit_with(text, status) {
-        @base = firmware.guest_base()
-        @services = uefi.boot_services(base)
+        @base = firmware_ops.guest_base()
+        @services = uefi_ops.boot_services(base)
         @size = str.bytes(text) + 2
-        @pool_at = firmware.scratch(base, SCRATCH_POOL)
-        @got = firmware.call(base, firmware.pointer(services, base, BOOT_ALLOCATE_POOL), [firmware.number(LOADER_DATA), firmware.number(size), pool_at])
+        @pool_at = firmware_ops.scratch(base, SCRATCH_POOL)
+        @got = firmware_ops.fw_call(base, firmware_ops.pointer(services, base, BOOT_ALLOCATE_POOL), [firmware_ops.number(LOADER_DATA), firmware_ops.number(size), pool_at])
         (got.failed == yes) {
             out error.MemoryExhausted
         }
-        @data = firmware.pointer(pool_at, base, 0)
-        firmware.write16(data, base, 0, 0)
+        @data = firmware_ops.pointer(pool_at, base, 0)
+        firmware_ops.write16(data, base, 0, 0)
         drum (str.bytes(text)) {
-            firmware.write8(data, base, 2 + beat, str.byte(text, beat))
+            firmware_ops.write8(data, base, 2 + beat, str.byte(text, beat))
         }
-        out firmware.call(base, firmware.pointer(services, base, BOOT_EXIT), [firmware.image_handle(), firmware.number(status), firmware.number(size), data])
+        out firmware_ops.fw_call(base, firmware_ops.pointer(services, base, BOOT_EXIT), [firmware_ops.image_handle(), firmware_ops.number(status), firmware_ops.number(size), data])
     }
 }

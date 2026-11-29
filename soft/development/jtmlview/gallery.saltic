@@ -64,7 +64,12 @@ Gallery = Box {
     offset = 0,
     wide = 1336,
     high = 0,
-    view = 900
+    view = 900,
+    atoms_ops = atoms.Atoms {},
+    calls_ops = calls.Calls {},
+    measure_ops = measure.Measure {},
+    read_ops = read.Sheet {},
+    library_ops = library.Library {}
 
     skill choose(id) {
         (str.starts_with(id, LEVEL) == no) {
@@ -91,23 +96,23 @@ Gallery = Box {
     }
 
     skill sized(palette) {
-        @tree = atoms.fitted(read.page(content()), no, palette)
-        high = measure.node_intrinsic_height(tree)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(content()), no, palette)
+        high = measure_ops.node_intrinsic_height(tree)
         out none
     }
 
     skill card(index) {
         @name = group.get(library.NAMES, index)
-        @text = library.find(name)
+        @text = library_ops.library_find(name)
         @names = gallery_ops.params(text)
         @pairs = []
         drum (names) {
             @name_2 = group.get(names, beat)
             pairs = group.add(pairs, [name_2, gallery_ops.sample(text, name_2)])
         }
-        @made = calls.call(name, pairs)
+        @made = calls_ops.jtml_call(name, pairs)
         @inside = made
-        read.page(made) rescue |err| { inside = calls.call("label", [["text", calls.quoted("не развернулся: {err}")]]) }
+        read_ops.sheet_page(made) rescue |err| { inside = calls_ops.jtml_call("label", [["text", calls_ops.quoted("не развернулся: {err}")]]) }
         @list = str.join(names, ", ")
         (group.count(names) == 0) {
             list = "без параметров"
@@ -122,10 +127,10 @@ Gallery = Box {
                     tone = group.get(TONES, group.get(library.LEVELS, beat))
                 }
             }
-            marks = group.add(marks, calls.call("badge", [["text", calls.quoted(used)], ["tone", calls.quoted(tone)]]))
+            marks = group.add(marks, calls_ops.jtml_call("badge", [["text", calls_ops.quoted(used)], ["tone", calls_ops.quoted(tone)]]))
         }
         @raw = gallery_ops.atoms_in(text)
-        marks = group.add(marks, calls.call("badge", [["text", calls.quoted("атомов {raw}")], ["tone", calls.quoted("quiet")]]))
+        marks = group.add(marks, calls_ops.jtml_call("badge", [["text", calls_ops.quoted("атомов {raw}")], ["tone", calls_ops.quoted("quiet")]]))
         @padded = gallery_ops.place(text, "\"padding\"")
         @nested = gallery_ops.place(text, "\"children\"")
         (nested < 0) {
@@ -134,10 +139,10 @@ Gallery = Box {
         ((padded >= 0) ○ (padded < nested)) {
             inside = "\{\"box\": \{\"gap\": 0, \"align\": \"start\", \"children\": [{inside}]\}\}"
         }
-        @meta = calls.call("console-line", [["text", calls.quoted(list)], ["tone", calls.quoted("quiet")], ["size", "11"]])
-        @made_of = calls.call("strip", [["gap", "6"], ["children", calls.listed(marks)]])
+        @meta = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(list)], ["tone", calls_ops.quoted("quiet")], ["size", "11"]])
+        @made_of = calls_ops.jtml_call("strip", [["gap", "6"], ["children", calls_ops.listed(marks)]])
         @width = (wide - GAP * (COLUMNS - 1)) / COLUMNS
-        out calls.call("console-panel", [["title", calls.quoted(name)], ["note", calls.quoted("уровень {level}")], ["width", "{width}"], ["radius", "14"], ["grow", "0"], ["children", calls.listed([meta, made_of, inside])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted(name)], ["note", calls_ops.quoted("уровень {level}")], ["width", "{width}"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed([meta, made_of, inside])]])
     }
 
     skill atom_cards() {
@@ -145,8 +150,8 @@ Gallery = Box {
         @width = (wide - GAP * (COLUMNS - 1)) / COLUMNS
         drum (ATOM_SAMPLES) {
             @atom_sample = group.get(ATOM_SAMPLES, beat)
-            @note = calls.call("console-line", [["text", calls.quoted("атом — рисует движок, жителем не бывает")], ["tone", calls.quoted("quiet")], ["size", "11"]])
-            made = group.add(made, calls.call("console-panel", [["title", calls.quoted(group.get(atom_sample, 0))], ["note", calls.quoted("уровень 1")], ["width", "{width}"], ["radius", "14"], ["grow", "0"], ["children", calls.listed([note, group.get(atom_sample, 1)])]]))
+            @note = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted("атом — рисует движок, жителем не бывает")], ["tone", calls_ops.quoted("quiet")], ["size", "11"]])
+            made = group.add(made, calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted(group.get(atom_sample, 0))], ["note", calls_ops.quoted("уровень 1")], ["width", "{width}"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed([note, group.get(atom_sample, 1)])]]))
         }
         out made
     }
@@ -171,11 +176,11 @@ Gallery = Box {
                 (end > group.count(cards)) {
                     end = group.count(cards)
                 }
-                rows = group.add(rows, calls.call("strip", [["gap", "{GAP}"], ["justify", calls.quoted("start")], ["children", calls.listed(group.slice(cards, at, end))]]))
+                rows = group.add(rows, calls_ops.jtml_call("strip", [["gap", "{GAP}"], ["justify", calls_ops.quoted("start")], ["children", calls_ops.listed(group.slice(cards, at, end))]]))
                 at = end
             }
         }
-        out calls.call("stack", [["gap", "{GAP}"], ["justify", calls.quoted("start")], ["grow", "0"], ["children", calls.listed(rows)]])
+        out calls_ops.jtml_call("stack", [["gap", "{GAP}"], ["justify", calls_ops.quoted("start")], ["grow", "0"], ["children", calls_ops.listed(rows)]])
     }
 
     skill side() {
@@ -191,22 +196,25 @@ Gallery = Box {
             (number == 1) {
                 name = "атомы · 5"
             }
-            rows = group.add(rows, calls.call(kind, [["id", calls.quoted("{LEVEL}{number}")], ["name", calls.quoted(name)], ["indent", "0"]]))
+            rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{LEVEL}{number}")], ["name", calls_ops.quoted(name)], ["indent", "0"]]))
         }
-        out calls.call("side-list", [["title", calls.quoted("уровни")], ["rows", calls.listed(rows)], ["hint", calls.quoted("колесо — листать")], ["width", "232"]])
+        out calls_ops.jtml_call("side-list", [["title", calls_ops.quoted("уровни")], ["rows", calls_ops.listed(rows)], ["hint", calls_ops.quoted("колесо — листать")], ["width", "232"]])
     }
 
     skill jtml() {
-        @title = calls.call("figure", [["text", calls.quoted("Жители UIEngine")], ["size", "20"], ["tone", calls.quoted("ink")]])
+        @title = calls_ops.jtml_call("figure", [["text", calls_ops.quoted("Жители UIEngine")], ["size", "20"], ["tone", calls_ops.quoted("ink")]])
         @total = group.count(library.NAMES)
-        @count = calls.call("badge", [["text", calls.quoted("{total}")], ["tone", calls.quoted("mustard")]])
-        @hint = calls.call("label", [["text", calls.quoted("метки — из каких жителей собран (цвет — их уровень), «атомов» — сколько сырых")]])
-        @head = calls.call("strip", [["gap", "12"], ["children", calls.listed([title, count, hint])]])
-        out calls.call("viewer-deck", [["side", side()], ["head", head], ["content", content()], ["offset", "{offset}"], ["wide", "{wide}"]])
+        @count = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("{total}")], ["tone", calls_ops.quoted("mustard")]])
+        @hint = calls_ops.jtml_call("label", [["text", calls_ops.quoted("метки — из каких жителей собран (цвет — их уровень), «атомов» — сколько сырых")]])
+        @head = calls_ops.jtml_call("strip", [["gap", "12"], ["children", calls_ops.listed([title, count, hint])]])
+        out calls_ops.jtml_call("viewer-deck", [["side", side()], ["head", head], ["content", content()], ["offset", "{offset}"], ["wide", "{wide}"]])
     }
 }
 
 GalleryOwner = Box {
+    calls_ops = calls.Calls {},
+    reader_ops = reader.Reader {}
+
     skill place(text, needle) {
         @size = str.bytes(needle)
         drum (str.bytes(text) - size + 1) {
@@ -291,7 +299,7 @@ GalleryOwner = Box {
         @key = group.get(where, 1)
         pick {
             (kind == "list") {
-                out calls.listed([calls.call("label", [["text", calls.quoted("образец")]])])
+                out calls_ops.listed([calls_ops.jtml_call("label", [["text", calls_ops.quoted("образец")]])])
             }
             (kind == "value") {
                 (group.contains(COLORS, key) == yes) {
@@ -300,21 +308,21 @@ GalleryOwner = Box {
                             ((param == "fill") ○ (place(text, "\"width\": \"\{fill\}\"") >= 0)) {
                                 out "80"
                             }
-                            out calls.quoted("accent_soft")
+                            out calls_ops.quoted("accent_soft")
                         }
                         (key == "edge") {
-                            out calls.quoted("accent_rim")
+                            out calls_ops.quoted("accent_rim")
                         }
                     }
-                    out calls.quoted("accent")
+                    out calls_ops.quoted("accent")
                 }
                 (key == "icon") {
-                    out calls.quoted("box")
+                    out calls_ops.quoted("box")
                 }
                 drum (ENUMS) {
                     @variant = group.get(ENUMS, beat)
                     (group.get(variant, 0) == key) {
-                        out calls.quoted(group.get(variant, 1))
+                        out calls_ops.quoted(group.get(variant, 1))
                     }
                 }
                 (key == "at") {
@@ -324,15 +332,15 @@ GalleryOwner = Box {
                     out number_of(param, number_of(key, "8"))
                 }
                 (key == "value") {
-                    out calls.quoted(param)
+                    out calls_ops.quoted(param)
                 }
             }
         }
-        out calls.quoted(param)
+        out calls_ops.quoted(param)
     }
 
     skill params(text) {
-        @root = reader.read_jtml(text)
+        @root = reader_ops.read_jtml(text)
         @found = []
         drum (root.keys) {
             (group.get(root.keys, beat) == "component") {
@@ -419,7 +427,7 @@ GalleryOwner = Box {
     }
 
     skill atoms_in(text) {
-        @root = reader.read_jtml(text)
+        @root = reader_ops.read_jtml(text)
         @about = group.get(root.items, 0)
         @body = none
         drum (about.keys) {

@@ -80,15 +80,21 @@ TraceOwner = Box {
     journal_ops = journal.Journal {},
     netlog_ops = netlog.Netlog {},
     stream_ops = stream.Stream {},
-    sides_ops = sides.Sides {}
+    sides_ops = sides.Sides {},
+    files_ops = files.Files {},
+    firmware_ops = firmware.Firmware {},
+    clock_ops = clock.Calendar {},
+    uefi_ops = uefi.Uefi {},
+    net_ops = net.Net {},
+    rtl8111_ops = rtl8111.Rtl {}
 
     skill open_on(base, handle) {
-        @root = files.open_root(base, handle)
-        @home = files.create(base, root, FOLDER, files.DIRECTORY)
-        @file = files.create(base, home, NAME, 0)
-        files.close_file(base, home)
-        files.close_file(base, root)
-        @moved = firmware.call_wide(base, firmware.pointer(file, base, FILE_SET_POSITION), [file, LOW], [0, LOW])
+        @root = files_ops.open_root(base, handle)
+        @home = files_ops.files_create(base, root, FOLDER, files.DIRECTORY)
+        @file = files_ops.files_create(base, home, NAME, 0)
+        files_ops.close_file(base, home)
+        files_ops.close_file(base, root)
+        @moved = firmware_ops.call_wide(base, firmware_ops.pointer(file, base, FILE_SET_POSITION), [file, LOW], [0, LOW])
         (moved.failed == yes) {
             out error.SeekFailed
         }
@@ -97,8 +103,8 @@ TraceOwner = Box {
     }
 
     skill write_file(base, file, bytes) {
-        @buffer = firmware.scratch(base, CHUNK_AT)
-        @size_at = firmware.scratch(base, files.SCRATCH_SIZE)
+        @buffer = firmware_ops.scratch(base, CHUNK_AT)
+        @size_at = firmware_ops.scratch(base, files.SCRATCH_SIZE)
         @done = 0
         @total = group.count(bytes)
         drum ((total + CHUNK - 1) / CHUNK) {
@@ -107,16 +113,16 @@ TraceOwner = Box {
                 size = CHUNK
             }
             drum (size) {
-                firmware.write8(buffer, base, beat, group.get(bytes, done + beat))
+                firmware_ops.write8(buffer, base, beat, group.get(bytes, done + beat))
             }
-            firmware.write64(size_at, base, 0, firmware.number(size))
-            @written = firmware.call(base, firmware.pointer(file, base, files.FILE_WRITE), [file, size_at, buffer])
+            firmware_ops.write64(size_at, base, 0, firmware_ops.number(size))
+            @written = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_WRITE), [file, size_at, buffer])
             (written.failed == yes) {
                 out error.WriteFailed
             }
             done = done + size
         }
-        @flushed = firmware.call(base, firmware.pointer(file, base, files.FILE_FLUSH), [file])
+        @flushed = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_FLUSH), [file])
         (flushed.failed == yes) {
             out error.FlushFailed
         }
@@ -124,11 +130,11 @@ TraceOwner = Box {
     }
 
     skill label_of(base, handle) {
-        @root = files.open_root(base, handle) rescue |err| {
+        @root = files_ops.open_root(base, handle) rescue |err| {
             out "?"
         }
-        @label = files.volume_label(base, root)
-        files.close_file(base, root)
+        @label = files_ops.volume_label(base, root)
+        files_ops.close_file(base, root)
         out label
     }
 
@@ -148,13 +154,13 @@ TraceOwner = Box {
                 trace.screen = beat
             }
         }
-        set_clock(trace, uefi.now(base)) rescue |err| { none }
-        @handles = files.file_systems(base)
+        set_clock(trace, uefi_ops.uefi_now(base)) rescue |err| { none }
+        @handles = files_ops.file_systems(base)
         @seen = ""
         drum (handles) {
             @handle_3 = group.get(handles, beat)
             @kind = "usb"
-            (files.fixed_volume(base, handle_3) == yes) {
+            (files_ops.fixed_volume(base, handle_3) == yes) {
                 kind = "internal"
             }
             @label = label_of(base, handle_3)
@@ -164,14 +170,14 @@ TraceOwner = Box {
             @wanted = group.get(FLASH_LABELS, beat)
             drum (handles) {
                 @handle_2 = group.get(handles, beat)
-                ((trace.file == 0) ○ (files.fixed_volume(base, handle_2) == no) ○ (label_of(base, handle_2) == wanted)) {
+                ((trace.file == 0) ○ (files_ops.fixed_volume(base, handle_2) == no) ○ (label_of(base, handle_2) == wanted)) {
                     attempt(trace, base, handle_2, "usb '{wanted}'")
                 }
             }
         }
         drum (handles) {
             @handle = group.get(handles, beat)
-            ((trace.file == 0) ○ (files.fixed_volume(base, handle) == yes)) {
+            ((trace.file == 0) ○ (files_ops.fixed_volume(base, handle) == yes)) {
                 attempt(trace, base, handle, "internal disk (no writable flash)")
             }
         }
@@ -184,7 +190,7 @@ TraceOwner = Box {
     }
 
     skill set_clock(trace, moment) {
-        @local = clock.local_time(moment)
+        @local = clock_ops.local_time(moment)
         trace.hour = local.hour
         trace.minute = local.minute
         trace.second = moment.second
@@ -192,9 +198,9 @@ TraceOwner = Box {
     }
 
     skill clock_text(trace) {
-        @hours = clock.two(trace.hour)
-        @minutes = clock.two(trace.minute)
-        @seconds = clock.two(trace.second)
+        @hours = clock_ops.two(trace.hour)
+        @minutes = clock_ops.two(trace.minute)
+        @seconds = clock_ops.two(trace.second)
         out "{hours}:{minutes}:{seconds}"
     }
 
@@ -279,7 +285,7 @@ TraceOwner = Box {
     }
 
     skill urgent(trace, base, text) {
-        set_clock(trace, uefi.now(base)) rescue |err| { none }
+        set_clock(trace, uefi_ops.uefi_now(base)) rescue |err| { none }
         event(trace, base, text)
         out flush(trace, base)
     }
@@ -293,7 +299,7 @@ TraceOwner = Box {
     }
 
     skill ip(bytes, at) {
-        out net.ip_text(net.slice_bytes(bytes, at, 4))
+        out net_ops.ip_text(net_ops.slice_bytes(bytes, at, 4))
     }
 
     skill frame(trace, base, bytes, via) {
@@ -301,14 +307,14 @@ TraceOwner = Box {
         (length < 14) {
             out note_trace(trace, base, "rx {via}: runt frame, {length} bytes")
         }
-        @from = net.mac_text(net.slice_bytes(bytes, 6, 6))
-        @kind = net.word(bytes, 12)
+        @from = net_ops.mac_text(net_ops.slice_bytes(bytes, 6, 6))
+        @kind = net_ops.net_word(bytes, 12)
         pick {
             (kind == net.TYPE_ARP) {
                 (length < 42) {
                     out note_trace(trace, base, "rx {via}: ARP short, {length} bytes from {from}")
                 }
-                @op = net.word(bytes, 20)
+                @op = net_ops.net_word(bytes, 20)
                 @sender = ip(bytes, 28)
                 @wanted = ip(bytes, 38)
                 out note_trace(trace, base, "rx {via}: ARP op {op} {sender} asks {wanted}, from {from}, {length} bytes")
@@ -321,8 +327,8 @@ TraceOwner = Box {
                 @target = ip(bytes, 30)
                 @protocol = group.get(bytes, 23)
                 (protocol == net.PROTOCOL_UDP) {
-                    @source_port = net.word(bytes, 34)
-                    @port = net.word(bytes, 36)
+                    @source_port = net_ops.net_word(bytes, 34)
+                    @port = net_ops.net_word(bytes, 36)
                     (port == UPLOAD_PORT) {
                         out none
                     }
@@ -331,18 +337,18 @@ TraceOwner = Box {
                 out note_trace(trace, base, "rx {via}: IPv4 proto {protocol} {source} -> {target}, {length} bytes")
             }
         }
-        @code = firmware.hex(kind, 4)
+        @code = firmware_ops.hex(kind, 4)
         out note_trace(trace, base, "rx {via}: other type 0x{code} from {from}, {length} bytes")
     }
 
     skill phy_text(raw) {
-        @hex = firmware.hex(raw, 2)
-        @state = rtl8111.link_text(raw)
+        @hex = firmware_ops.hex(raw, 2)
+        @state = rtl8111_ops.link_text(raw)
         out "{state} (PHY status 0x{hex})"
     }
 
     skill link(trace, card) {
-        @raw = rtl8111.status(card)
+        @raw = rtl8111_ops.status(card)
         (raw == trace.phy) {
             out none
         }
@@ -356,8 +362,8 @@ TraceOwner = Box {
     }
 
     skill counters(trace, card) {
-        @isr = firmware.hex(rtl8111.interrupts(card), 4)
-        @rings = rtl8111.rings(card)
+        @isr = firmware_ops.hex(rtl8111_ops.interrupts(card), 4)
+        @rings = rtl8111_ops.rtl_rings(card)
         @sent = card.sent_bytes
         @got = card.received_bytes
         @rounds = trace.rounds
@@ -365,7 +371,7 @@ TraceOwner = Box {
         @heap_escapes = mem.heap(1)
         note_trace(trace, card.base, "heap: used {heap_used} escapes {heap_escapes} bytes")
         @head = "card: isr 0x{isr} {rings}, driver tx {sent} rx {got} bytes, {rounds} rounds/s"
-        @count = rtl8111.tally(card) rescue |err| {
+        @count = rtl8111_ops.tally(card) rescue |err| {
             out note_trace(trace, card.base, "{head}, tally failed ({err})")
         }
         @tx = count.tx_ok
@@ -382,7 +388,7 @@ TraceOwner = Box {
 
     skill second(trace, card, rounds) {
         trace.rounds = trace.rounds + rounds
-        @moment = uefi.now(card.base)
+        @moment = uefi_ops.uefi_now(card.base)
         (moment.second == trace.second) {
             out no
         }

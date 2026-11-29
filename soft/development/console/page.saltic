@@ -61,7 +61,8 @@ LOOKS = [
 ]
 
 Page = Box {
-    panels_ops = panels.Panels {}
+    panels_ops = panels.Panels {},
+    calls_ops = calls.Calls {}
 
     skill top(look, chosen, clock) {
         @buttons = []
@@ -77,16 +78,16 @@ Page = Box {
                 }
             }
             @number = beat + 1
-            buttons = group.add(buttons, calls.call("chip", [["text", calls.quoted("{number} {one.name}")], ["fill", calls.quoted(fill)], ["tone", calls.quoted(tone)]]))
+            buttons = group.add(buttons, calls_ops.jtml_call("chip", [["text", calls_ops.quoted("{number} {one.name}")], ["fill", calls_ops.quoted(fill)], ["tone", calls_ops.quoted(tone)]]))
         }
-        @title = calls.call("figure", [["text", calls.quoted("Пульт · Saltic")], ["size", "20"], ["tone", calls.quoted("ink")]])
-        @looks = calls.call("strip", [["gap", "6"], ["children", calls.listed(buttons)]])
-        @time = calls.call("strip", [["gap", "8"], ["children", calls.listed([calls.call("dot", [["tone", calls.quoted("up")]]), calls.call("number", [["text", calls.quoted(clock)], ["tone", calls.quoted("ink")]])])]])
-        out calls.call("strip", [["gap", "16"], ["justify", calls.quoted("between")], ["children", calls.listed([title, looks, time])]])
+        @title = calls_ops.jtml_call("figure", [["text", calls_ops.quoted("Пульт · Saltic")], ["size", "20"], ["tone", calls_ops.quoted("ink")]])
+        @looks = calls_ops.jtml_call("strip", [["gap", "6"], ["children", calls_ops.listed(buttons)]])
+        @time = calls_ops.jtml_call("strip", [["gap", "8"], ["children", calls_ops.listed([calls_ops.jtml_call("dot", [["tone", calls_ops.quoted("up")]]), calls_ops.jtml_call("number", [["text", calls_ops.quoted(clock)], ["tone", calls_ops.quoted("ink")]])])]])
+        out calls_ops.jtml_call("strip", [["gap", "16"], ["justify", calls_ops.quoted("between")], ["children", calls_ops.listed([title, looks, time])]])
     }
 
     skill deck(look, chosen, clock, lines, told) {
-        @middle = calls.call("gap", [["grow", "1"]])
+        @middle = calls_ops.jtml_call("gap", [["grow", "1"]])
         @sizes = panels.Look {
             radius = look.radius,
             line = look.line,
@@ -95,6 +96,6 @@ Page = Box {
             wide = SIDE,
             high = LOG_HIGH
         }
-        out calls.call("console-deck", [["top", top(look, chosen, clock)], ["left", panels_ops.network(sizes, lines)], ["middle", middle], ["right", panels_ops.system(sizes, told)]])
+        out calls_ops.jtml_call("console-deck", [["top", top(look, chosen, clock)], ["left", panels_ops.network(sizes, lines)], ["middle", middle], ["right", panels_ops.system(sizes, told)]])
     }
 }

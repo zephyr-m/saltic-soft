@@ -17,10 +17,11 @@ CENTS_PER_PIXEL = 1000
 Chart = Box {
     price = market.START,
     tick = 0,
-    market_ops = market.MarketOwner {}
+    market_ops = market.MarketOwner {},
+    calls_ops = calls.Calls {}
 
     skill candle(height, size, space, tone) {
-        out calls.call("candle", [["space", "{space}"], ["size", "{size}"], ["tone", calls.quoted(tone)], ["height", "{height}"]])
+        out calls_ops.jtml_call("candle", [["space", "{space}"], ["size", "{size}"], ["tone", calls_ops.quoted(tone)], ["height", "{height}"]])
     }
 
     skill price_candle(t) {
@@ -59,14 +60,14 @@ Chart = Box {
         @quarter = CHART / 4
         @segment = quarter - 1
         drum (4) {
-            grid = group.add(grid, calls.call("bar", [["height", "1"], ["tone", calls.quoted("select")]]))
-            grid = group.add(grid, calls.call("gap", [["height", "{segment}"]]))
+            grid = group.add(grid, calls_ops.jtml_call("bar", [["height", "1"], ["tone", calls_ops.quoted("select")]]))
+            grid = group.add(grid, calls_ops.jtml_call("gap", [["height", "{segment}"]]))
             @mark_price = price + (at - beat * quarter) * CENTS_PER_PIXEL
-            labels = group.add(labels, calls.call("scale-mark", [["text", calls.quoted(market_ops.money(mark_price))], ["height", "{quarter}"]]))
+            labels = group.add(labels, calls_ops.jtml_call("scale-mark", [["text", calls_ops.quoted(market_ops.money(mark_price))], ["height", "{quarter}"]]))
         }
         @tag = market_ops.within(at - 8, 0, CHART - 20)
-        @line = calls.call("price-line", [["space", "{at}"]])
-        @mark = calls.call("price-mark", [["space", "{tag}"], ["price", calls.quoted(market_ops.money(price))]])
-        out calls.call("chart", [["title", calls.quoted("BTC/USDT · 15 мин")], ["height", "{CHART}"], ["grid", calls.listed(grid)], ["candles", calls.listed(candles)], ["line", calls.listed([line])], ["mark", calls.listed([mark])], ["labels", calls.listed(labels)], ["volume", "{VOLUME}"], ["volumes", calls.listed(volumes)]])
+        @line = calls_ops.jtml_call("price-line", [["space", "{at}"]])
+        @mark = calls_ops.jtml_call("price-mark", [["space", "{tag}"], ["price", calls_ops.quoted(market_ops.money(price))]])
+        out calls_ops.jtml_call("chart", [["title", calls_ops.quoted("BTC/USDT · 15 мин")], ["height", "{CHART}"], ["grid", calls_ops.listed(grid)], ["candles", calls_ops.listed(candles)], ["line", calls_ops.listed([line])], ["mark", calls_ops.listed([mark])], ["labels", calls_ops.listed(labels)], ["volume", "{VOLUME}"], ["volumes", calls_ops.listed(volumes)]])
     }
 }

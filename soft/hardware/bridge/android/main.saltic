@@ -27,6 +27,12 @@ use tarantul.uiengine.themes
 GREETING = "Привет, Зэф!"
 FILES = "/sdcard/Android/data/dev.saltic.bridge/files/"
 Android = Box {
+    clib_ops = clib.Calls {},
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    calls_ops = calls.Calls {},
+    themes_ops = themes.Themes {}
+
     skill canvas() {
         out graphics.Screen {
             width = cpu.firmware(1),
@@ -40,16 +46,16 @@ Android = Box {
 
     skill line(text) {
         io.show("bridge: {text}")
-        out calls.call("label", [["text", calls.quoted(text)]])
+        out calls_ops.jtml_call("label", [["text", calls_ops.quoted(text)]])
     }
 
     skill face_android(name) {
-        out typeface.from_bytes(file.read_bytes("{FILES}{name}"))
+        out typeface_ops.from_bytes(file.read_bytes("{FILES}{name}"))
     }
 
     skill dressed(screen) {
-        @plain = themes.named("light", screen)
-        @typed = atoms.with_faces(themes.named("light", screen), face_android("INTER.TTF"), face_android("INTERB.TTF"), face_android("MONO.TTF")) rescue |err| {
+        @plain = themes_ops.theme_named("light", screen)
+        @typed = atoms_ops.with_faces(themes_ops.theme_named("light", screen), face_android("INTER.TTF"), face_android("INTERB.TTF"), face_android("MONO.TTF")) rescue |err| {
             io.show("bridge: шрифтов нет в {FILES} ({err}), рисую Spleen")
             out plain
         }
@@ -57,22 +63,22 @@ Android = Box {
     }
 
     skill tried(bridge) {
-        @lines = [calls.call("section-title", [["text", calls.quoted("Мост к функциям C")]])]
-        @pid = clib.find(bridge, "libc.so", "getpid") rescue |err| {
+        @lines = [calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Мост к функциям C")]])]
+        @pid = clib_ops.clib_find(bridge, "libc.so", "getpid") rescue |err| {
             out group.add(lines, line("getpid не найдена: {err}"))
         }
-        @got = clib.small(clib.call(bridge, pid, [])) rescue |err| {
+        @got = clib_ops.small(clib_ops.clib_call(bridge, pid, [])) rescue |err| {
             out group.add(lines, line("getpid: ответ не число ({err})"))
         }
         lines = group.add(lines, line("getpid -> {got}"))
-        @length = clib.find(bridge, "libc.so", "strlen") rescue |err| {
+        @length = clib_ops.clib_find(bridge, "libc.so", "strlen") rescue |err| {
             out group.add(lines, line("strlen не найдена: {err}"))
         }
-        @counted = clib.small(clib.call(bridge, length, [clib.put_text(bridge, GREETING)])) rescue |err| {
+        @counted = clib_ops.small(clib_ops.clib_call(bridge, length, [clib_ops.put_text(bridge, GREETING)])) rescue |err| {
             out group.add(lines, line("strlen: ответ не число ({err})"))
         }
         lines = group.add(lines, line("strlen -> {counted} байт"))
-        @camera = clib.find(bridge, "libcamera2ndk.so", "ACameraManager_create") rescue |err| {
+        @camera = clib_ops.clib_find(bridge, "libcamera2ndk.so", "ACameraManager_create") rescue |err| {
             out group.add(lines, line("камера: {err}"))
         }
         out group.add(lines, line("камера: ACameraManager_create есть"))
@@ -80,19 +86,24 @@ Android = Box {
 }
 
 program() {
+    @read_ops = read.Sheet {}
+    @calls_ops = calls.Calls {}
+    @jtml_ops = jtml.Jtml {}
+    @atoms_ops = atoms.Atoms {}
+    @clib_ops = clib.Calls {}
     @android_tool = Android {}
-    @bridge = clib.open() rescue |err| {
+    @bridge = clib_ops.clib_open() rescue |err| {
         out io.show("bridge: нет памяти под мост ({err})")
     }
     @lines = android_tool.tried(bridge)
-    @card = calls.call("card", [["gap", "10"], ["padding", "16"], ["children", calls.listed(group.slice(lines, 1, group.count(lines)))]])
+    @card = calls_ops.jtml_call("card", [["gap", "10"], ["padding", "16"], ["children", calls_ops.listed(group.slice(lines, 1, group.count(lines)))]])
     @title = group.get(lines, 0)
     @page = "\{\"box\": \{\"fill\": \"ground\", \"padding\": [56, 16, 16, 16], \"gap\": 14, \"children\": [{title}, {card}]\}\}"
     @screen = android_tool.canvas()
     @palette = android_tool.dressed(screen)
-    @runtime = jtml.mount(screen, atoms.fitted(read.page(page), no, palette))
+    @runtime = jtml_ops.mount(screen, atoms_ops.fitted(read_ops.sheet_page(page), no, palette))
     always {
-        atoms.draw(android_tool.canvas(), runtime, palette)
+        atoms_ops.ui_draw(android_tool.canvas(), runtime, palette)
         cpu.wait()
     }
     out none

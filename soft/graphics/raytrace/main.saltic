@@ -65,7 +65,9 @@ Shade = Box {
     blue = 0
 }
 Raytrace = Box {
-    remote_ops = remote.RemoteOwner {}
+    remote_ops = remote.RemoteOwner {},
+    uefi_ops = uefi.Uefi {},
+    graphics_ops = graphics.Graphics {}
 
     skill root(value) {
         (value < 2) {
@@ -339,7 +341,7 @@ Raytrace = Box {
         @start = row * screen.stride * graphics.PIXEL_BYTES
         drum (screen.width) {
             @color = blended(beat, row, screen.width, screen.height)
-            mem.store32(address.from(screen.memory), usize.from(start + beat * graphics.PIXEL_BYTES), u32.from(graphics.color(screen, color.red, color.green, color.blue)))
+            mem.store32(address.from(screen.memory), usize.from(start + beat * graphics.PIXEL_BYTES), u32.from(graphics_ops.color(screen, color.red, color.green, color.blue)))
         }
         out none
     }
@@ -347,7 +349,7 @@ Raytrace = Box {
     skill wait_escape(base, link) {
         always {
             remote_ops.serve(link)
-            @key = uefi.poll_key(base, PAUSE)
+            @key = uefi_ops.poll_key(base, PAUSE)
             (key.scan == SCAN_ESCAPE) {
                 out none
             }
@@ -357,12 +359,15 @@ Raytrace = Box {
 }
 
 program() {
+    @gop_ops = gop.Gop {}
+    @uefi_ops = uefi.Uefi {}
+    @firmware_ops = firmware.Firmware {}
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
     @raytrace_tool = Raytrace {}
-    @base = firmware.guest_base()
-    @screen = gop.open(base)
-    uefi.forget_keys(base)
+    @base = firmware_ops.guest_base()
+    @screen = gop_ops.gop_open(base)
+    uefi_ops.forget_keys(base)
     @link = remote_ops.open_remote()
     drum (screen.height) {
         raytrace_tool.trace_row(screen, beat)

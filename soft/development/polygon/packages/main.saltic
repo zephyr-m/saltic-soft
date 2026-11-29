@@ -31,14 +31,15 @@ Packages = Box {
     catalog = catalog.Catalog {},
     query = "",
     opened = [],
-    folded = []
+    folded = [],
+    calls_ops = calls.Calls {}
 
     skill refresh() {
         out catalog.refresh()
     }
 
     skill column(items) {
-        @inside = calls.join(items)
+        @inside = calls_ops.jtml_join(items)
         out "\{\"box\": \{\"gap\": 0, \"children\": [{inside}]\}\}"
     }
 
@@ -135,7 +136,7 @@ Packages = Box {
                     total = total + 1
                 }
             }
-            made = group.add(made, calls.call("tree-group", [["id", calls.quoted("{GROUP}{role}")], ["chevron", calls.quoted(chevron)], ["text", calls.quoted(group.get(role_2, 1))], ["count", calls.quoted("{total}")]]))
+            made = group.add(made, calls_ops.jtml_call("tree-group", [["id", calls_ops.quoted("{GROUP}{role}")], ["chevron", calls_ops.quoted(chevron)], ["text", calls_ops.quoted(group.get(role_2, 1))], ["count", calls_ops.quoted("{total}")]]))
             (shut == no) {
                 drum (catalog.packages) {
                     @package = group.get(catalog.packages, beat)
@@ -159,7 +160,7 @@ Packages = Box {
     skill jtml() {
         @total = group.count(catalog.packages)
         @many = found()
-        @head = calls.call("page-head", [["title", calls.quoted("Пакеты")], ["note", calls.quoted("реестр tarantul — адаптеры и библиотеки, паспорта настоящие")], ["badge", calls.quoted("найдено {many} из {total}")], ["tone", calls.quoted("accent")]])
+        @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Пакеты")], ["note", calls_ops.quoted("реестр tarantul — адаптеры и библиотеки, паспорта настоящие")], ["badge", calls_ops.quoted("найдено {many} из {total}")], ["tone", calls_ops.quoted("accent")]])
         @shown = "{query}|"
         @hint = "набери имя, заголовок или путь · Backspace — стереть"
         @rim = "line"
@@ -167,11 +168,11 @@ Packages = Box {
             hint = "{many} подходит"
             rim = "accent_rim"
         }
-        @search = calls.call("search-box", [["text", calls.quoted(shown)], ["hint", calls.quoted(hint)], ["tone", calls.quoted(rim)]])
-        @tree = calls.call("console-panel", [["title", calls.quoted("реестр")], ["note", calls.quoted("щёлкни по пакету — его паспорт")], ["radius", "16"], ["children", calls.listed([column(rows())])]])
+        @search = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted(shown)], ["hint", calls_ops.quoted(hint)], ["tone", calls_ops.quoted(rim)]])
+        @tree = calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("реестр")], ["note", calls_ops.quoted("щёлкни по пакету — его паспорт")], ["radius", "16"], ["children", calls_ops.listed([column(rows())])]])
         ((catalog.trouble == "") == no) {
-            tree = calls.call("page-head", [["title", calls.quoted("Реестр не прочитался")], ["note", calls.quoted(catalog.trouble)], ["badge", calls.quoted("ошибка")], ["tone", calls.quoted("down")]])
+            tree = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Реестр не прочитался")], ["note", calls_ops.quoted(catalog.trouble)], ["badge", calls_ops.quoted("ошибка")], ["tone", calls_ops.quoted("down")]])
         }
-        out calls.listed([head, search, tree])
+        out calls_ops.listed([head, search, tree])
     }
 }

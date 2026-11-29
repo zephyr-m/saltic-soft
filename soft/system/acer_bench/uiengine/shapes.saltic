@@ -36,6 +36,10 @@ LOADER_DATA = 2
 POOL_AT = 96
 
 Shapes = Box {
+    firmware_ops = firmware.Firmware {},
+    uefi_ops = uefi.Uefi {},
+    graphics_ops = graphics.Graphics {}
+
     skill coverage(column, row, radius) {
         @limit = 64 * radius * radius
         @inside = 0
@@ -64,13 +68,13 @@ Shapes = Box {
                 (from_edge < radius) {
                     drum (radius) {
                         @shade = canvas_ops.paint(screen, canvas_ops.mix(under, color, coverage(beat, from_edge, radius), FULL))
-                        graphics.fill(screen, x + beat, y + row, 1, 1, shade)
-                        graphics.fill(screen, x + width - 1 - beat, y + row, 1, 1, shade)
+                        graphics_ops.gfx_fill(screen, x + beat, y + row, 1, 1, shade)
+                        graphics_ops.gfx_fill(screen, x + width - 1 - beat, y + row, 1, 1, shade)
                     }
-                    graphics.fill(screen, x + radius, y + row, width - 2 * radius, 1, solid)
+                    graphics_ops.gfx_fill(screen, x + radius, y + row, width - 2 * radius, 1, solid)
                 }
                 {
-                    graphics.fill(screen, x, y + row, width, 1, solid)
+                    graphics_ops.gfx_fill(screen, x, y + row, width, 1, solid)
                 }
             }
         }
@@ -87,7 +91,7 @@ Shapes = Box {
 
     skill hairline(screen, x, y, width, color) {
         @canvas_ops = canvas.Canvas {}
-        out graphics.fill(screen, x, y, width, 1, canvas_ops.paint(screen, color))
+        out graphics_ops.gfx_fill(screen, x, y, width, 1, canvas_ops.paint(screen, color))
     }
 
     skill shadow(screen, x, y, width, height, radius, under, blur) {
@@ -185,40 +189,40 @@ Shapes = Box {
     }
 
     skill keep_rows(screen, x, y, width, rows) {
-        @base = firmware.guest_base()
-        @services = uefi.boot_services(base)
+        @base = firmware_ops.guest_base()
+        @services = uefi_ops.boot_services(base)
         @row_bytes = width * graphics.PIXEL_BYTES
-        @at = firmware.scratch(base, POOL_AT)
-        @got = firmware.call(base, firmware.pointer(services, base, BOOT_ALLOCATE_POOL), [firmware.number(LOADER_DATA), firmware.number(row_bytes * rows), at])
+        @at = firmware_ops.scratch(base, POOL_AT)
+        @got = firmware_ops.fw_call(base, firmware_ops.pointer(services, base, BOOT_ALLOCATE_POOL), [firmware_ops.number(LOADER_DATA), firmware_ops.number(row_bytes * rows), at])
         (got.failed == yes) {
             out error.MemoryExhausted
         }
-        @pool = firmware.pointer(at, base, 0)
+        @pool = firmware_ops.pointer(at, base, 0)
         drum (rows) {
-            copy_row(screen, services, firmware.add(pool, beat * row_bytes), x, y + beat, width, yes)
+            copy_row(screen, services, firmware_ops.add(pool, beat * row_bytes), x, y + beat, width, yes)
         }
         out pool
     }
 
     skill put_back_rows(screen, pool, x, y, width, rows) {
-        @base = firmware.guest_base()
-        @services = uefi.boot_services(base)
+        @base = firmware_ops.guest_base()
+        @services = uefi_ops.boot_services(base)
         @row_bytes = width * graphics.PIXEL_BYTES
         drum (rows) {
-            copy_row(screen, services, firmware.add(pool, beat * row_bytes), x, y + beat, width, no)
+            copy_row(screen, services, firmware_ops.add(pool, beat * row_bytes), x, y + beat, width, no)
         }
-        out firmware.call(base, firmware.pointer(services, base, BOOT_FREE_POOL), [pool])
+        out firmware_ops.fw_call(base, firmware_ops.pointer(services, base, BOOT_FREE_POOL), [pool])
     }
 
     skill copy_row(screen, services, place, x, y, width, saving) {
-        @base = firmware.guest_base()
-        @pixel = firmware.add(screen.frame, (y * screen.stride + x) * graphics.PIXEL_BYTES)
-        @copy = firmware.pointer(services, base, BOOT_COPY_MEM)
-        @bytes = firmware.number(width * graphics.PIXEL_BYTES)
+        @base = firmware_ops.guest_base()
+        @pixel = firmware_ops.add(screen.frame, (y * screen.stride + x) * graphics.PIXEL_BYTES)
+        @copy = firmware_ops.pointer(services, base, BOOT_COPY_MEM)
+        @bytes = firmware_ops.number(width * graphics.PIXEL_BYTES)
         (saving == yes) {
-            out firmware.call(base, copy, [place, pixel, bytes])
+            out firmware_ops.fw_call(base, copy, [place, pixel, bytes])
         }
-        out firmware.call(base, copy, [pixel, place, bytes])
+        out firmware_ops.fw_call(base, copy, [pixel, place, bytes])
     }
 
     skill glass(screen, x, y, width, height, radius, tint, amount) {

@@ -71,7 +71,12 @@ Shell = Box {
 }
 
 Launcher = Box {
-    todo_ops = todo.Todo {}
+    todo_ops = todo.Todo {},
+    sound_ops = sound.SoundKit {},
+    timer_ops = timer.Timer {},
+    font_ops = font.Font {},
+    graphics_ops = graphics.Pixels {},
+    jtml_ops = jtml.Jtml {}
 
     skill inside(x, y, left, top, width, height) {
         (x < left) {
@@ -97,7 +102,7 @@ Launcher = Box {
         @task_model = todo_ops.new()
         out Shell {
             task_model = task_model,
-            task_ui = jtml.mount(screen, todo_ops.view(task_model, "")),
+            task_ui = jtml_ops.mount(screen, todo_ops.view(task_model, "")),
             snake_model = snake_ops.new_snake(),
             colony_model = colony_ops.new(),
             piano_model = piano_ops.new_piano(),
@@ -107,41 +112,41 @@ Launcher = Box {
     }
 
     skill draw_tasks_icon(screen) {
-        graphics.graphics_frame(screen, TASKS_X + 40, CARD_Y + 56, 82, 106, 3, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, TASKS_X + 58, CARD_Y + 82, 46, 3, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, TASKS_X + 58, CARD_Y + 104, 46, 3, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, TASKS_X + 58, CARD_Y + 126, 32, 3, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_frame(screen, TASKS_X + 40, CARD_Y + 56, 82, 106, 3, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, TASKS_X + 58, CARD_Y + 82, 46, 3, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, TASKS_X + 58, CARD_Y + 104, 46, 3, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, TASKS_X + 58, CARD_Y + 126, 32, 3, graphics.Ink.FOREGROUND)
         out none
     }
 
     skill draw_snake_icon(screen) {
         @x = SNAKE_X + 40
         @y = CARD_Y + 72
-        graphics.graphics_rect(screen, x, y, 24, 24, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x + 22, y, 24, 24, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x + 44, y, 24, 24, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x + 44, y + 22, 24, 24, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x + 66, y + 22, 24, 24, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x + 84, y + 30, 7, 7, graphics.Ink.BACKGROUND)
+        graphics_ops.graphics_rect(screen, x, y, 24, 24, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x + 22, y, 24, 24, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x + 44, y, 24, 24, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x + 44, y + 22, 24, 24, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x + 66, y + 22, 24, 24, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x + 84, y + 30, 7, 7, graphics.Ink.BACKGROUND)
         out none
     }
 
     skill draw_colony_icon(screen) {
         @x = COLONY_X + 42
         @y = CARD_Y + 68
-        graphics.graphics_frame(screen, x + 26, y + 16, 46, 46, 3, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x, y + 6, 7, 7, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x + 10, y + 4, 9, 11, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x + 22, y + 6, 6, 7, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x + 76, y + 58, 7, 7, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x + 86, y + 56, 9, 11, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, x + 98, y + 58, 6, 7, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_frame(screen, x + 26, y + 16, 46, 46, 3, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x, y + 6, 7, 7, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x + 10, y + 4, 9, 11, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x + 22, y + 6, 6, 7, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x + 76, y + 58, 7, 7, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x + 86, y + 56, 9, 11, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, x + 98, y + 58, 6, 7, graphics.Ink.FOREGROUND)
         out none
     }
 
     skill draw_type_icon(screen) {
-        font.graphics_text(screen, TYPE_X + 42, CARD_Y + 52, "## Aa", graphics.Ink.FOREGROUND)
-        font.graphics_text(screen, TYPE_X + 42, CARD_Y + 106, "#### Aa", graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, TYPE_X + 42, CARD_Y + 52, "## Aa", graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, TYPE_X + 42, CARD_Y + 106, "#### Aa", graphics.Ink.FOREGROUND)
         out none
     }
 
@@ -149,32 +154,32 @@ Launcher = Box {
         @left = PIANO_CARD_X + 42
         @top = PIANO_CARD_Y + 58
         drum (7) {
-            graphics.graphics_frame(screen, left + beat * 15, top, 16, 72, 2, graphics.Ink.FOREGROUND)
+            graphics_ops.graphics_frame(screen, left + beat * 15, top, 16, 72, 2, graphics.Ink.FOREGROUND)
         }
-        graphics.graphics_rect(screen, left + 11, top, 9, 42, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, left + 41, top, 9, 42, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, left + 56, top, 9, 42, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, left + 86, top, 9, 42, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, left + 11, top, 9, 42, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, left + 41, top, 9, 42, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, left + 56, top, 9, 42, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, left + 86, top, 9, 42, graphics.Ink.FOREGROUND)
         out none
     }
 
     skill draw_space_icon(screen) {
         @left = SPACE_CARD_X + 48
         @top = SPACE_CARD_Y + 62
-        graphics.graphics_frame(screen, left, top + 18, 62, 62, 2, graphics.Ink.FOREGROUND)
-        graphics.graphics_frame(screen, left + 28, top, 62, 62, 2, graphics.Ink.FOREGROUND)
-        graphics.graphics_line(screen, left, top + 18, left + 28, top, graphics.Ink.FOREGROUND)
-        graphics.graphics_line(screen, left + 62, top + 18, left + 90, top, graphics.Ink.FOREGROUND)
-        graphics.graphics_line(screen, left, top + 80, left + 28, top + 62, graphics.Ink.FOREGROUND)
-        graphics.graphics_line(screen, left + 62, top + 80, left + 90, top + 62, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_frame(screen, left, top + 18, 62, 62, 2, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_frame(screen, left + 28, top, 62, 62, 2, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_line(screen, left, top + 18, left + 28, top, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_line(screen, left + 62, top + 18, left + 90, top, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_line(screen, left, top + 80, left + 28, top + 62, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_line(screen, left + 62, top + 80, left + 90, top + 62, graphics.Ink.FOREGROUND)
         out none
     }
 
     skill draw_card_at(screen, x, y, title, line) {
-        graphics.graphics_frame(screen, x, y, CARD_WIDTH, CARD_HEIGHT, 3, graphics.Ink.FOREGROUND)
-        font.graphics_text(screen, x + 150, y + 52, title, graphics.Ink.FOREGROUND)
-        font.graphics_text(screen, x + 150, y + 100, line, graphics.Ink.FOREGROUND)
-        font.graphics_text(screen, x + 150, y + 136, "CLICK TO OPEN", graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_frame(screen, x, y, CARD_WIDTH, CARD_HEIGHT, 3, graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, x + 150, y + 52, title, graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, x + 150, y + 100, line, graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, x + 150, y + 136, "CLICK TO OPEN", graphics.Ink.FOREGROUND)
         out none
     }
 
@@ -183,9 +188,9 @@ Launcher = Box {
     }
 
     skill draw_home(screen) {
-        graphics.graphics_fill(screen, graphics.Ink.BACKGROUND)
-        font.graphics_text(screen, 864, 150, "# SALTIC", graphics.Ink.FOREGROUND)
-        font.graphics_text(screen, 924, 230, "ПРОГРАММЫ", graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_fill(screen, graphics.Ink.BACKGROUND)
+        font_ops.graphics_text(screen, 864, 150, "# SALTIC", graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, 924, 230, "ПРОГРАММЫ", graphics.Ink.FOREGROUND)
         draw_card(screen, TASKS_X, "## TASKS", "PLAN AND TRACK")
         draw_tasks_icon(screen)
         draw_card(screen, TYPE_X, "## TYPOGRAPHY", "SPLEEN / MD")
@@ -198,14 +203,14 @@ Launcher = Box {
         draw_piano_icon(screen)
         draw_card_at(screen, SPACE_CARD_X, SPACE_CARD_Y, "## SPACE", "TWO FORMS")
         draw_space_icon(screen)
-        font.graphics_text(screen, 880, 1000, "ГОЛОЕ ЖЕЛЕЗО / RV32I", graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, 880, 1000, "ГОЛОЕ ЖЕЛЕЗО / RV32I", graphics.Ink.FOREGROUND)
         out none
     }
 
     skill draw_home_button(screen) {
-        graphics.graphics_rect(screen, HOME_X, HOME_Y, HOME_WIDTH, HOME_HEIGHT, graphics.Ink.BACKGROUND)
-        graphics.graphics_frame(screen, HOME_X, HOME_Y, HOME_WIDTH, HOME_HEIGHT, 2, graphics.Ink.FOREGROUND)
-        font.graphics_text(screen, HOME_X + 44, HOME_Y + 12, "HOME", graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, HOME_X, HOME_Y, HOME_WIDTH, HOME_HEIGHT, graphics.Ink.BACKGROUND)
+        graphics_ops.graphics_frame(screen, HOME_X, HOME_Y, HOME_WIDTH, HOME_HEIGHT, 2, graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, HOME_X + 44, HOME_Y + 12, "HOME", graphics.Ink.FOREGROUND)
         out none
     }
 
@@ -219,11 +224,11 @@ Launcher = Box {
                 draw_home(screen)
             }
             (shell.active == App.TASKS) {
-                jtml.draw(screen, shell.task_ui)
+                jtml_ops.jtml_draw(screen, shell.task_ui)
                 draw_home_button(screen)
             }
             (shell.active == App.TYPOGRAPHY) {
-                jtml.draw(screen, shell.type_ui)
+                jtml_ops.jtml_draw(screen, shell.type_ui)
                 draw_home_button(screen)
             }
             (shell.active == App.SNAKE) {
@@ -255,19 +260,19 @@ Launcher = Box {
         }
         (inside(x, y, SNAKE_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
             shell.active = App.SNAKE
-            shell.last_tick = timer.timer_now()
+            shell.last_tick = timer_ops.timer_now()
             draw(screen, shell)
             out shell
         }
         (inside(x, y, COLONY_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
             shell.active = App.COLONY
-            shell.last_tick = timer.timer_now()
+            shell.last_tick = timer_ops.timer_now()
             draw(screen, shell)
             out shell
         }
         (inside(x, y, TYPE_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
             shell.active = App.TYPOGRAPHY
-            shell.type_ui = jtml.mount(screen, typography_ops.view_typography())
+            shell.type_ui = jtml_ops.mount(screen, typography_ops.view_typography())
             draw(screen, shell)
         }
         (inside(x, y, PIANO_CARD_X, PIANO_CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
@@ -276,14 +281,14 @@ Launcher = Box {
         }
         (inside(x, y, SPACE_CARD_X, SPACE_CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
             shell.active = App.SPACE
-            shell.last_tick = timer.timer_now()
+            shell.last_tick = timer_ops.timer_now()
             draw(screen, shell)
         }
         out shell
     }
 
     skill draw_task_change(screen, shell, target) {
-        jtml.draw_root_child(screen, shell.task_ui, 0)
+        jtml_ops.draw_root_child(screen, shell.task_ui, 0)
         @filter_changed = (target == todo.FILTER_ALL_ID)
         pick {
             (target == todo.FILTER_ACTIVE_ID) {
@@ -295,10 +300,10 @@ Launcher = Box {
         }
         pick {
             (filter_changed == yes) {
-                jtml.draw_root_child(screen, shell.task_ui, 1)
+                jtml_ops.draw_root_child(screen, shell.task_ui, 1)
             }
             (filter_changed == no) {
-                jtml.draw_root_grandchild(screen, shell.task_ui, 1, 1)
+                jtml_ops.draw_root_grandchild(screen, shell.task_ui, 1, 1)
             }
         }
         draw_home_button(screen)
@@ -306,16 +311,16 @@ Launcher = Box {
     }
 
     skill task_click(screen, shell, x, y) {
-        @hit = jtml.hit(shell.task_ui, x, y)
+        @hit = jtml_ops.jtml_hit(shell.task_ui, x, y)
         pick {
             (hit.found == yes) {
-                @draft = jtml.value(shell.task_ui, "command")
+                @draft = jtml_ops.value(shell.task_ui, "command")
                 shell.task_model = todo_ops.activate(shell.task_model, hit.id)
-                shell.task_ui = jtml.mount(screen, todo_ops.view(shell.task_model, draft.value))
+                shell.task_ui = jtml_ops.mount(screen, todo_ops.view(shell.task_model, draft.value))
                 draw_task_change(screen, shell, hit.id)
             }
             (hit.found == no) {
-                shell.task_ui = jtml.focus_at(shell.task_ui, x, y)
+                shell.task_ui = jtml_ops.focus_at(shell.task_ui, x, y)
             }
         }
         out shell
@@ -328,7 +333,7 @@ Launcher = Box {
             out open_at(screen, shell, x, y)
         }
         (inside(x, y, HOME_X, HOME_Y, HOME_WIDTH, HOME_HEIGHT) == yes) {
-            sound.sound_all_notes_off(shell.sound_device)
+            sound_ops.sound_all_notes_off(shell.sound_device)
             shell.active = App.HOME
             draw_home(screen)
             out shell
@@ -357,19 +362,19 @@ Launcher = Box {
 
     skill task_key(screen, shell, code, shift) {
         (code == keymap_us.KEY_ENTER) {
-            @command = jtml.value(shell.task_ui, "command")
+            @command = jtml_ops.value(shell.task_ui, "command")
             (command.found == yes) {
                 shell.task_model = todo_ops.add(shell.task_model, command.value)
-                shell.task_ui = jtml.mount(screen, todo_ops.view(shell.task_model, ""))
-                jtml.draw_root_child(screen, shell.task_ui, 0)
-                jtml.draw_root_grandchild(screen, shell.task_ui, 1, 1)
-                jtml.draw_focused(screen, shell.task_ui)
+                shell.task_ui = jtml_ops.mount(screen, todo_ops.view(shell.task_model, ""))
+                jtml_ops.draw_root_child(screen, shell.task_ui, 0)
+                jtml_ops.draw_root_grandchild(screen, shell.task_ui, 1, 1)
+                jtml_ops.draw_focused(screen, shell.task_ui)
                 draw_home_button(screen)
             }
             out shell
         }
-        shell.task_ui = jtml.key(shell.task_ui, code, shift)
-        jtml.draw_focused(screen, shell.task_ui)
+        shell.task_ui = jtml_ops.jtml_key(shell.task_ui, code, shift)
+        jtml_ops.draw_focused(screen, shell.task_ui)
         out shell
     }
 
@@ -396,7 +401,7 @@ Launcher = Box {
             (shell.active == App.SNAKE) {
                 ((code == keymap_us.KEY_ENTER) ○ (shell.snake_model.alive == no)) {
                     shell.snake_model = snake_ops.new_snake()
-                    shell.last_tick = timer.timer_now()
+                    shell.last_tick = timer_ops.timer_now()
                     snake_ops.draw_snake(screen, shell.snake_model)
                     draw_home_button(screen)
                 }
@@ -407,7 +412,7 @@ Launcher = Box {
             (shell.active == App.COLONY) {
                 (code == keymap_us.KEY_ENTER) {
                     shell.colony_model = colony_ops.new()
-                    shell.last_tick = timer.timer_now()
+                    shell.last_tick = timer_ops.timer_now()
                     colony_ops.draw(screen, shell.colony_model)
                     draw_home_button(screen)
                 }

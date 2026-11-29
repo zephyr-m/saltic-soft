@@ -73,17 +73,18 @@ Circles = Box {
         name = "упал",
         tone = "down"
     }],
-    sample = "образец"
+    sample = "образец",
+    calls_ops = calls.Calls {}
 
     skill lay(flow, gap, align, items) {
-        @inside = calls.join(items)
+        @inside = calls_ops.jtml_join(items)
         out "\{\"box\": \{\"flow\": \"{flow}\", \"gap\": {gap}, \"align\": \"{align}\", \"children\": [{inside}]\}\}"
     }
 
     skill panel(title, items) {
-        @inside = calls.join(items)
+        @inside = calls_ops.jtml_join(items)
         @row = "\{\"box\": \{\"flow\": \"row\", \"gap\": 28, \"justify\": \"between\", \"align\": \"center\", \"padding\": [6, 8, 6, 8], \"children\": [{inside}]\}\}"
-        out calls.call("console-panel", [["title", calls.quoted(title)], ["note", calls.quoted(sample)], ["radius", "16"], ["grow", "1"], ["children", calls.listed([row])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted(title)], ["note", calls_ops.quoted(sample)], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([row])]])
     }
 
     skill shapes() {
@@ -97,7 +98,7 @@ Circles = Box {
             @state = group.get(states, beat)
             words = group.add(words, state.jtml())
         }
-        out [calls.call("donut", [["size", "130"], ["first", "200"], ["second", "110"], ["third", "110"], ["note", calls.quoted("код")]]), calls.call("pie", [["size", "130"], ["first", "150"], ["second", "120"], ["third", "60"]]), calls.call("target", [["size", "136"], ["tone", calls.quoted("down")]]), lay("column", 14, "center", [lay("row", 10, "center", faces), lay("column", 8, "start", words)])]
+        out [calls_ops.jtml_call("donut", [["size", "130"], ["first", "200"], ["second", "110"], ["third", "110"], ["note", calls_ops.quoted("код")]]), calls_ops.jtml_call("pie", [["size", "130"], ["first", "150"], ["second", "120"], ["third", "60"]]), calls_ops.jtml_call("target", [["size", "136"], ["tone", calls_ops.quoted("down")]]), lay("column", 14, "center", [lay("row", 10, "center", faces), lay("column", 8, "start", words)])]
     }
 
     skill jtml() {
@@ -111,7 +112,7 @@ Circles = Box {
             @dial_2 = group.get(dials, beat)
             gauges = group.add(gauges, dial_2.jtml())
         }
-        @head = calls.call("page-head", [["title", calls.quoted("Круги")], ["note", calls.quoted("пятый атом circle и жители на нём — числа образец")], ["badge", calls.quoted("атом 5")], ["tone", calls.quoted("info")]])
-        out calls.listed([head, panel("кольца прогресса", progress), panel("спидометры", gauges), panel("бублик, круговая, мишень, аватары, статусы", shapes())])
+        @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Круги")], ["note", calls_ops.quoted("пятый атом circle и жители на нём — числа образец")], ["badge", calls_ops.quoted("атом 5")], ["tone", calls_ops.quoted("info")]])
+        out calls_ops.listed([head, panel("кольца прогресса", progress), panel("спидометры", gauges), panel("бублик, круговая, мишень, аватары, статусы", shapes())])
     }
 }

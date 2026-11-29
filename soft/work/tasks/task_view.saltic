@@ -23,7 +23,8 @@ MESSAGES = 4
 UNKNOWN = "время неизвестно"
 
 TaskView = Box {
-    view_ops = view.View {}
+    view_ops = view.View {},
+    calls_ops = calls.Calls {}
 
     skill when(stamp) {
         (str.bytes(stamp) < 16) {
@@ -35,11 +36,11 @@ TaskView = Box {
     }
 
     skill card(rows) {
-        out calls.call("card", [["gap", "8"], ["padding", "12"], ["children", calls.listed(rows)]])
+        out calls_ops.jtml_call("card", [["gap", "8"], ["padding", "12"], ["children", calls_ops.listed(rows)]])
     }
 
     skill hint(text) {
-        out calls.call("label", [["text", calls.quoted(text)]])
+        out calls_ops.jtml_call("label", [["text", calls_ops.quoted(text)]])
     }
 
     skill item_rows(desk, list) {
@@ -57,7 +58,7 @@ TaskView = Box {
                 mark = "[x]"
             }
             @number = beat + 1
-            found = group.add(found, calls.call("item-row", [["id", calls.quoted("item-{number}")], ["number", calls.quoted("{number}")], ["mark", calls.quoted(mark)], ["text", calls.quoted(view_ops.safe(group.get(item, 1)))], ["time", calls.quoted(when(group.get(item, 2)))], ["fill", calls.quoted(fill)], ["tone", calls.quoted(tone)]]))
+            found = group.add(found, calls_ops.jtml_call("item-row", [["id", calls_ops.quoted("item-{number}")], ["number", calls_ops.quoted("{number}")], ["mark", calls_ops.quoted(mark)], ["text", calls_ops.quoted(view_ops.safe(group.get(item, 1)))], ["time", calls_ops.quoted(when(group.get(item, 2)))], ["fill", calls_ops.quoted(fill)], ["tone", calls_ops.quoted(tone)]]))
         }
         out found
     }
@@ -80,10 +81,10 @@ TaskView = Box {
             @one = group.get(list, first + beat)
             pick {
                 (kind == "message-row") {
-                    found = group.add(found, calls.call(kind, [["time", calls.quoted(when(group.get(one, 0)))], ["author", calls.quoted(view_ops.safe(group.get(one, 1)))], ["text", calls.quoted(view_ops.safe(group.get(one, 2)))]]))
+                    found = group.add(found, calls_ops.jtml_call(kind, [["time", calls_ops.quoted(when(group.get(one, 0)))], ["author", calls_ops.quoted(view_ops.safe(group.get(one, 1)))], ["text", calls_ops.quoted(view_ops.safe(group.get(one, 2)))]]))
                 }
                 {
-                    found = group.add(found, calls.call(kind, [["time", calls.quoted(when(group.get(one, 0)))], ["text", calls.quoted(view_ops.safe(group.get(one, 1)))]]))
+                    found = group.add(found, calls_ops.jtml_call(kind, [["time", calls_ops.quoted(when(group.get(one, 0)))], ["text", calls_ops.quoted(view_ops.safe(group.get(one, 1)))]]))
                 }
             }
         }
@@ -108,10 +109,10 @@ TaskView = Box {
         (group.count(talk) == 0) {
             talk = [hint("сообщений нет · по сети: tasks-message")]
         }
-        @head = calls.call("board-head", [["title", calls.quoted("№{number}")], ["note", calls.quoted(view_ops.safe(note))]])
-        @name = calls.quoted(view_ops.safe(group.get(desk.names, number - 1)))
-        @parts = [head, hint("стрелки — пункт · Enter — галочка · Esc — на доску"), "\{\"text\": \{\"id\": \"back\", \"value\": {name}, \"size\": 14, \"cut\": \"yes\"\}\}", card(items), hint("сделано {done} из {total}"), calls.call("caption", [["text", calls.quoted("События")]]), card(happened), calls.call("caption", [["text", calls.quoted("Сообщения")]]), card(talk)]
-        @inside = calls.join(parts)
+        @head = calls_ops.jtml_call("board-head", [["title", calls_ops.quoted("№{number}")], ["note", calls_ops.quoted(view_ops.safe(note))]])
+        @name = calls_ops.quoted(view_ops.safe(group.get(desk.names, number - 1)))
+        @parts = [head, hint("стрелки — пункт · Enter — галочка · Esc — на доску"), "\{\"text\": \{\"id\": \"back\", \"value\": {name}, \"size\": 14, \"cut\": \"yes\"\}\}", card(items), hint("сделано {done} из {total}"), calls_ops.jtml_call("caption", [["text", calls_ops.quoted("События")]]), card(happened), calls_ops.jtml_call("caption", [["text", calls_ops.quoted("Сообщения")]]), card(talk)]
+        @inside = calls_ops.jtml_join(parts)
         out "\{\"box\": \{\"fill\": \"ground\", \"padding\": 16, \"gap\": 12, \"children\": [{inside}]\}\}"
     }
 }

@@ -12,6 +12,7 @@ use tarantul.ink.graphics
 use tarantul.uiengine.jtml
 
 program() {
+    @jtml_ops = jtml.Jtml {}
     @todo_ops = todo.Todo {}
     @exam = mantis.Exam {}
     @model = todo_ops.new()
@@ -47,8 +48,8 @@ program() {
         width = 1280,
         height = 720
     }
-    @runtime = jtml.mount(screen, todo_ops.view(model, "draft"))
-    @draft = jtml.value(runtime, "command")
+    @runtime = jtml_ops.mount(screen, todo_ops.view(model, "draft"))
+    @draft = jtml_ops.value(runtime, "command")
     exam.equal("tasks: черновик попал в поле", draft.value, "draft")
     exam.equal("tasks: фильтры кликабельны", group.count(runtime.targets), 3)
 

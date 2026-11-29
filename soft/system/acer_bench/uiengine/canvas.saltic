@@ -160,6 +160,8 @@ STONE = Rgb {
 }
 
 Canvas = Box {
+    graphics_ops = graphics.Graphics {}
+
     skill mix(under, over, cover, full) {
         @rest = full - cover
         out Rgb {
@@ -170,7 +172,7 @@ Canvas = Box {
     }
 
     skill paint(screen, color) {
-        out graphics.color(screen, color.red, color.green, color.blue)
+        out graphics_ops.color(screen, color.red, color.green, color.blue)
     }
 
     skill unpack(screen, value) {

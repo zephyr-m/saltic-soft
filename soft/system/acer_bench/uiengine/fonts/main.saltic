@@ -107,6 +107,8 @@ HEADING = Face {
 }
 
 Fonts = Box {
+    lettering_ops = lettering.Lettering {}
+
     skill glyph_of(code) {
         ((code > 31) ○ (code < 127)) {
             out code - 32
@@ -147,7 +149,7 @@ Fonts = Box {
         @index = 0
         drum (bytes) {
             (index < group.count(bytes)) {
-                @point = lettering.decode(bytes, index)
+                @point = lettering_ops.letters_decode(bytes, index)
                 pen = pen + group.get(face.advance, glyph_of(point.value))
                 index = index + point.width
             }
@@ -193,7 +195,7 @@ Fonts = Box {
         @index = 0
         drum (bytes) {
             (index < group.count(bytes)) {
-                @point = lettering.decode(bytes, index)
+                @point = lettering_ops.letters_decode(bytes, index)
                 @glyph = glyph_of(point.value)
                 draw_glyph(screen, (pen + 8) / 16 + group.get(face.left, glyph), y + face.ascent + group.get(face.top, glyph), glyph, ink, face)
                 pen = pen + group.get(face.advance, glyph)

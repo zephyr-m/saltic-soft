@@ -5,11 +5,12 @@ use io
 use tarantul.ssd1306.ssd1306
 
 program() {
-    (ssd1306.start() == no) {
+    @ssd1306_ops = ssd1306.Display {}
+    (ssd1306_ops.start() == no) {
         io.show("экран не ответил: проверь SDA — 23, SCL — 22, VCC — 3V3, GND")
         out none
     }
-    ssd1306.lines(["Привет, Зэф!", "", "Saltic на ESP32", "Xtensa LX6", "", "экран SSD1306", "I2C ногодрыгом"])
+    ssd1306_ops.lines(["Привет, Зэф!", "", "Saltic на ESP32", "Xtensa LX6", "", "экран SSD1306", "I2C ногодрыгом"])
     io.show("экран: текст выведен")
     out none
 }

@@ -46,11 +46,12 @@ Places = Box {
         title = "Эльфийский лес",
         rank = "",
         note = "Духи: 0 / 6 · закрыто"
-    }]
+    }],
+    calls_ops = calls.Calls {}
 
     skill jtml() {
-        @first = calls.call("section-title", [["text", calls.quoted("Локации")]])
-        @second = calls.call("section-title", [["text", calls.quoted("Особые места")]])
+        @first = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Локации")]])
+        @second = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Особые места")]])
         @upper = places_ops.cards(main, [columns, width, height])
         @lower = places_ops.cards(special, [columns, width, height])
         out "\{\"box\": \{\"grow\": 1, \"gap\": 14, \"children\": [{first}, {upper}, {second}, {lower}]\}\}"
@@ -58,6 +59,8 @@ Places = Box {
 }
 
 PlacesOwner = Box {
+    calls_ops = calls.Calls {}
+
     skill cards(list, shape) {
         @columns = group.get(shape, 0)
         @width = group.get(shape, 1)
@@ -67,14 +70,14 @@ PlacesOwner = Box {
         drum (list) {
             @entry = group.get(list, beat)
             @kind = "location-card"
-            @pairs = [["title", calls.quoted(entry.title)], ["note", calls.quoted(entry.note)], ["width", "{width}"], ["height", "{height}"]]
+            @pairs = [["title", calls_ops.quoted(entry.title)], ["note", calls_ops.quoted(entry.note)], ["width", "{width}"], ["height", "{height}"]]
             (str.bytes(entry.rank) > 0) {
-                pairs = group.add(pairs, ["rank", calls.quoted(entry.rank)])
+                pairs = group.add(pairs, ["rank", calls_ops.quoted(entry.rank)])
             }
             (str.bytes(entry.rank) == 0) {
                 kind = "special-card"
             }
-            made = group.add(made, calls.call(kind, pairs))
+            made = group.add(made, calls_ops.jtml_call(kind, pairs))
             (group.count(made) == columns) {
                 rows = group.add(rows, row(made))
                 made = []
@@ -83,12 +86,12 @@ PlacesOwner = Box {
         (group.count(made) > 0) {
             rows = group.add(rows, row(made))
         }
-        @inside = calls.join(rows)
+        @inside = calls_ops.jtml_join(rows)
         out "\{\"box\": \{\"gap\": 12, \"children\": [{inside}]\}\}"
     }
 
     skill row(made) {
-        @inside = calls.join(made)
+        @inside = calls_ops.jtml_join(made)
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"children\": [{inside}]\}\}"
     }
 }

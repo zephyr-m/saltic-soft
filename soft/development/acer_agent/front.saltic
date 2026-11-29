@@ -50,7 +50,14 @@ Entry = Box {
 
 Front = Box {
     journal_ops = journal.Journal {},
-    panels_ops = panels.Panels {}
+    panels_ops = panels.Panels {},
+    clock_ops = clock.Calendar {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    atoms_ops = atoms.Atoms {},
+    jtml_ops = jtml.Jtml {},
+    calls_ops = calls.Calls {},
+    read_ops = read.Sheet {}
 
     skill remember(agent, entry) {
         @kept = group.add(agent.lines, entry)
@@ -76,12 +83,12 @@ Front = Box {
     }
 
     skill head_front(agent, moment) {
-        @title = calls.call("figure", [["text", calls.quoted("Saltic")], ["size", "20"], ["tone", calls.quoted("ink")]])
-        @badge = calls.call("badge", [["text", calls.quoted(agent.badge)], ["tone", calls.quoted("mustard")]])
-        @where = calls.call("label", [["text", calls.quoted(agent.address)]])
-        @left = calls.call("strip", [["gap", "12"], ["children", calls.listed([title, badge, where])]])
-        @time = calls.call("strip", [["gap", "8"], ["children", calls.listed([calls.call("dot", [["tone", calls.quoted("up")]]), calls.call("number", [["text", calls.quoted(moment)], ["tone", calls.quoted("ink")]])])]])
-        out calls.call("strip", [["gap", "16"], ["justify", calls.quoted("between")], ["children", calls.listed([left, time])]])
+        @title = calls_ops.jtml_call("figure", [["text", calls_ops.quoted("Saltic")], ["size", "20"], ["tone", calls_ops.quoted("ink")]])
+        @badge = calls_ops.jtml_call("badge", [["text", calls_ops.quoted(agent.badge)], ["tone", calls_ops.quoted("mustard")]])
+        @where = calls_ops.jtml_call("label", [["text", calls_ops.quoted(agent.address)]])
+        @left = calls_ops.jtml_call("strip", [["gap", "12"], ["children", calls_ops.listed([title, badge, where])]])
+        @time = calls_ops.jtml_call("strip", [["gap", "8"], ["children", calls_ops.listed([calls_ops.jtml_call("dot", [["tone", calls_ops.quoted("up")]]), calls_ops.jtml_call("number", [["text", calls_ops.quoted(moment)], ["tone", calls_ops.quoted("ink")]])])]])
+        out calls_ops.jtml_call("strip", [["gap", "16"], ["justify", calls_ops.quoted("between")], ["children", calls_ops.listed([left, time])]])
     }
 
     skill answers(agent, wide, high) {
@@ -112,10 +119,10 @@ Front = Box {
                 @piece = panels_ops.text_of(group.get(pieces, count - 1 - beat))
                 pick {
                     (entry.kind == BIG) {
-                        rows = group.add(rows, calls.call("figure", [["text", calls.quoted(piece)], ["size", "18"], ["tone", calls.quoted("ink")]]))
+                        rows = group.add(rows, calls_ops.jtml_call("figure", [["text", calls_ops.quoted(piece)], ["size", "18"], ["tone", calls_ops.quoted("ink")]]))
                     }
                     {
-                        rows = group.add(rows, calls.call("console-line", [["text", calls.quoted(piece)], ["tone", calls.quoted(tone)], ["size", "{LINE}"]]))
+                        rows = group.add(rows, calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(piece)], ["tone", calls_ops.quoted(tone)], ["size", "{LINE}"]]))
                     }
                 }
             }
@@ -125,10 +132,10 @@ Front = Box {
             shown = group.add(shown, group.get(rows, group.count(rows) - 1 - beat))
         }
         (group.count(shown) == 0) {
-            shown = [calls.call("label", [["text", calls.quoted("пока тихо")]])]
+            shown = [calls_ops.jtml_call("label", [["text", calls_ops.quoted("пока тихо")]])]
         }
-        @body = calls.call("stack", [["gap", "4"], ["justify", calls.quoted("end")], ["grow", "1"], ["children", calls.listed(shown)]])
-        out calls.call("console-panel", [["title", calls.quoted("Ответы")], ["note", calls.quoted("команды и ответы агента")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls.listed([body])]])
+        @body = calls_ops.jtml_call("stack", [["gap", "4"], ["justify", calls_ops.quoted("end")], ["grow", "1"], ["children", calls_ops.listed(shown)]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("Ответы")], ["note", calls_ops.quoted("команды и ответы агента")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls_ops.listed([body])]])
     }
 
     skill progress(agent, wide) {
@@ -143,7 +150,7 @@ Front = Box {
             text = "принята целиком: {total} КБ"
         }
         @fill = (wide - panels.INSET) * percent / 100
-        out [calls.call("gauge", [["label", calls.quoted("приём программы")], ["fill", "{fill}"], ["tone", calls.quoted("accent")], ["text", calls.quoted(text)], ["size", "14"], ["small", "12"]])]
+        out [calls_ops.jtml_call("gauge", [["label", calls_ops.quoted("приём программы")], ["fill", "{fill}"], ["tone", calls_ops.quoted("accent")], ["text", calls_ops.quoted(text)], ["size", "14"], ["small", "12"]])]
     }
 
     skill programs(agent, wide) {
@@ -155,7 +162,7 @@ Front = Box {
             @name = group.get(agent.names, beat)
             @size = tile_width(name)
             ((used + size > room) ○ (group.count(line) > 0)) {
-                lines = group.add(lines, calls.call("strip", [["gap", "8"], ["children", calls.listed(line)]]))
+                lines = group.add(lines, calls_ops.jtml_call("strip", [["gap", "8"], ["children", calls_ops.listed(line)]]))
                 line = []
                 used = 0
             }
@@ -165,39 +172,39 @@ Front = Box {
                 fill = "mustard"
                 tone = "ground"
             }
-            line = group.add(line, calls.call("program-tile", [["name", calls.quoted(name)], ["icon", calls.quoted(icon_of(name))], ["fill", calls.quoted(fill)], ["tone", calls.quoted(tone)]]))
+            line = group.add(line, calls_ops.jtml_call("program-tile", [["name", calls_ops.quoted(name)], ["icon", calls_ops.quoted(icon_of(name))], ["fill", calls_ops.quoted(fill)], ["tone", calls_ops.quoted(tone)]]))
             used = used + size + 8
         }
         (group.count(line) > 0) {
-            lines = group.add(lines, calls.call("strip", [["gap", "8"], ["children", calls.listed(line)]]))
+            lines = group.add(lines, calls_ops.jtml_call("strip", [["gap", "8"], ["children", calls_ops.listed(line)]]))
         }
         (group.count(lines) == 0) {
-            lines = [calls.call("label", [["text", calls.quoted("пока пусто: залей программу и скажи keep <имя>")]])]
+            lines = [calls_ops.jtml_call("label", [["text", calls_ops.quoted("пока пусто: залей программу и скажи keep <имя>")]])]
         }
-        out calls.call("console-panel", [["title", calls.quoted("Программы")], ["note", calls.quoted("← → выбрать · Enter — открыть")], ["width", "0"], ["radius", "14"], ["grow", "0"], ["children", calls.listed(lines)]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("Программы")], ["note", calls_ops.quoted("← → выбрать · Enter — открыть")], ["width", "0"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(lines)]])
     }
 
     skill draw_front(agent) {
         @base = agent.card.base
-        @whole = gop.open_whole(base)
-        @side = gop.side_width(whole.width)
+        @whole = gop_ops.open_whole(base)
+        @side = gop_ops.side_width(whole.width)
         @width = whole.width - 2 * side
         (agent.back == 0) {
-            agent.back = uefi.pages_in_window(base, (width * whole.height * graphics.PIXEL_BYTES + 4095) / 4096)
+            agent.back = uefi_ops.pages_in_window(base, (width * whole.height * graphics.PIXEL_BYTES + 4095) / 4096)
         }
-        @screen = gop.canvas_at(base, agent.back, width, whole.height, whole)
+        @screen = gop_ops.canvas_at(base, agent.back, width, whole.height, whole)
         @wide = screen.width - 2 * PAD
-        @moment = clock.clock_text(clock.local_time(uefi.now(agent.card.base)))
+        @moment = clock_ops.local_clock_text(clock_ops.local_time(uefi_ops.uefi_now(agent.card.base)))
         @extra = progress(agent, wide)
         @high = screen.height - 2 * PAD - HEAD - SHELF - 60
         (group.count(extra) > 0) {
             high = high - GAUGE
         }
-        @text = calls.call("agent-deck", [["head", head_front(agent, moment)], ["feed", answers(agent, wide, high)], ["extra", calls.listed(extra)], ["programs", programs(agent, wide)]])
+        @text = calls_ops.jtml_call("agent-deck", [["head", head_front(agent, moment)], ["feed", answers(agent, wide, high)], ["extra", calls_ops.listed(extra)], ["programs", programs(agent, wide)]])
         @tracer = agent.trace
         @palette = tracer.skin
-        @tree = atoms.fitted(read.page(text), no, palette)
-        atoms.draw(screen, jtml.mount(screen, tree), palette)
-        out gop.put(base, screen, whole, side)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(text), no, palette)
+        atoms_ops.ui_draw(screen, jtml_ops.mount(screen, tree), palette)
+        out gop_ops.gop_put(base, screen, whole, side)
     }
 }

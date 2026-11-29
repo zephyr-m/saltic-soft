@@ -28,7 +28,8 @@ Form = Box {
     share = 25,
     leverage = 3,
     focus = 0,
-    market_ops = market.MarketOwner {}
+    market_ops = market.MarketOwner {},
+    calls_ops = calls.Calls {}
 
     skill typed(text, char) {
         (char == BACKSPACE) {
@@ -89,6 +90,6 @@ Form = Box {
     }
 
     skill jtml() {
-        out calls.call("order-form", [["price", calls.quoted(price_text)], ["amount", calls.quoted(amount_text)], ["share", "{share}"], ["leverage", "{leverage}"], ["total", calls.quoted("итог: цена x кол-во x {leverage}")]])
+        out calls_ops.jtml_call("order-form", [["price", calls_ops.quoted(price_text)], ["amount", calls_ops.quoted(amount_text)], ["share", "{share}"], ["leverage", "{leverage}"], ["total", calls_ops.quoted("итог: цена x кол-во x {leverage}")]])
     }
 }

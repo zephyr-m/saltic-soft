@@ -94,7 +94,10 @@ Web = Box {
     spider_ops = spider.Spider {},
     canvas_ops = canvas.Canvas {},
     fonts_ops = fonts.Fonts {},
-    shapes_ops = shapes.Shapes {}
+    shapes_ops = shapes.Shapes {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    graphics_ops = graphics.Graphics {}
 
     skill ink_color(ink) {
         pick {
@@ -209,10 +212,10 @@ Web = Box {
         @shake = spinner.frames % 3 - 1
         @x = group.get(p, 0) + shake
         @y = group.get(p, 1)
-        @wing = graphics.color(stage.frame, 200, 214, 235)
-        gop.fill(stage.frame, x - 5, y - 4, 4, 3, wing)
-        gop.fill(stage.frame, x + 2, y - 4, 4, 3, wing)
-        out gop.fill(stage.frame, x - 2, y - 2, 5, 5, graphics.color(stage.frame, 132, 204, 22))
+        @wing = graphics_ops.color(stage.frame, 200, 214, 235)
+        gop_ops.gop_fill(stage.frame, x - 5, y - 4, 4, 3, wing)
+        gop_ops.gop_fill(stage.frame, x + 2, y - 4, 4, 3, wing)
+        out gop_ops.gop_fill(stage.frame, x - 2, y - 2, 5, 5, graphics_ops.color(stage.frame, 132, 204, 22))
     }
 
     skill compose(stage, rect, spinner, base) {
@@ -238,24 +241,24 @@ Web = Box {
         (bottom < top) {
             out none
         }
-        gop.copy_rect(base, stage.frame, stage.layer, left, top, right - left + 1, bottom - top + 1)
+        gop_ops.copy_rect(base, stage.frame, stage.layer, left, top, right - left + 1, bottom - top + 1)
         (spinner.fly >= 0) {
             draw_fly(stage, spinner)
         }
-        @aim = graphics.color(stage.frame, 248, 113, 113)
+        @aim = graphics_ops.color(stage.frame, 248, 113, 113)
         ((spinner.phase == Phase.WEAVE) == no) {
-            gop.fill(stage.frame, spinner.aim_x - 8, spinner.aim_y, 17, 1, aim)
-            gop.fill(stage.frame, spinner.aim_x, spinner.aim_y - 8, 1, 17, aim)
+            gop_ops.gop_fill(stage.frame, spinner.aim_x - 8, spinner.aim_y, 17, 1, aim)
+            gop_ops.gop_fill(stage.frame, spinner.aim_x, spinner.aim_y - 8, 1, 17, aim)
         }
         spider_ops.paint_spider(stage.frame, sprite_left(stage, spinner.x), sprite_top(stage, spinner.y), 1)
-        gop.copy_rect(base, stage.front, stage.frame, left, top, right - left + 1, bottom - top + 1)
+        gop_ops.copy_rect(base, stage.front, stage.frame, left, top, right - left + 1, bottom - top + 1)
         out none
     }
 
     skill draw_hud(stage, spinner) {
         @layer = stage.layer
         @top = layer.height - HUD
-        gop.fill(layer, 0, top, layer.width, HUD, canvas_ops.paint(layer, BACKGROUND))
+        gop_ops.gop_fill(layer, 0, top, layer.width, HUD, canvas_ops.paint(layer, BACKGROUND))
         @flies = spinner.flies
         fonts_ops.draw_text(layer, 16, top + 10, "Паутина · мух поймано: {flies} · ← → ↑ ↓ прицел, Enter — муха, Esc — выход", TEXT, fonts.SMALL)
         out [0, top, layer.width - 1, layer.height - 1]
@@ -351,7 +354,7 @@ Web = Box {
     skill tick_web(spinner, stage, base, link) {
         @rect = around(stage, spinner, [stage.front.width, stage.front.height, 0, 0])
         remote_ops.serve(link)
-        @keyed = steer(spinner, stage, uefi.poll_key(base, PAUSE))
+        @keyed = steer(spinner, stage, uefi_ops.poll_key(base, PAUSE))
         rect = grow(rect, group.get(keyed, 0), group.get(keyed, 1), group.get(keyed, 2), group.get(keyed, 3))
         ((spinner.phase == Phase.WAIT) == no) {
             @drawn = step(spinner, stage)
@@ -377,13 +380,13 @@ Web = Box {
     skill broken(spinner, stage, base, link, problem) {
         @layer = stage.layer
         @top = layer.height - HUD
-        gop.fill(layer, 0, top, layer.width, HUD, canvas_ops.paint(layer, BACKGROUND))
+        gop_ops.gop_fill(layer, 0, top, layer.width, HUD, canvas_ops.paint(layer, BACKGROUND))
         fonts_ops.draw_text(layer, 16, top + 10, "Паутина упала: {problem} · Esc — выход", ink_color(FLASH), fonts.SMALL)
         compose(stage, [0, top, layer.width - 1, layer.height - 1], spinner, base)
         remote_ops.tell(link, "паутина упала: {problem}")
         always {
             remote_ops.serve(link)
-            @key = uefi.poll_key(base, PAUSE)
+            @key = uefi_ops.poll_key(base, PAUSE)
             (key.scan == SCAN_ESCAPE) {
                 spinner.quit = yes
                 out none
@@ -394,18 +397,21 @@ Web = Box {
 }
 
 program() {
+    @gop_ops = gop.Gop {}
+    @uefi_ops = uefi.Uefi {}
+    @firmware_ops = firmware.Firmware {}
     @canvas_ops = canvas.Canvas {}
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
     @weave_ops = weave.Weave {}
     @web_tool = Web {}
-    @base = firmware.guest_base()
-    @front = gop.open(base)
-    uefi.forget_keys(base)
+    @base = firmware_ops.guest_base()
+    @front = gop_ops.gop_open(base)
+    uefi_ops.forget_keys(base)
     @link = remote_ops.open_remote()
-    @layer = gop.buffer_like(base, front)
-    @frame = gop.buffer_like(base, front)
-    @pages = gop.buffer_pages(front)
+    @layer = gop_ops.buffer_like(base, front)
+    @frame = gop_ops.buffer_like(base, front)
+    @pages = gop_ops.buffer_pages(front)
     remote_ops.own(link, layer.frame, pages)
     remote_ops.own(link, frame.frame, pages)
     @stage = Stage {
@@ -413,8 +419,8 @@ program() {
         layer = layer,
         frame = frame
     }
-    gop.fill(layer, 0, 0, layer.width, layer.height, canvas_ops.paint(layer, BACKGROUND))
-    @moment = uefi.now(base)
+    gop_ops.gop_fill(layer, 0, 0, layer.width, layer.height, canvas_ops.paint(layer, BACKGROUND))
+    @moment = uefi_ops.uefi_now(base)
     @web = weave_ops.design(front.width, front.height - HUD, moment.minute * 60 + moment.second + 1)
     @spinner = Spinner {
         web = web,
@@ -429,8 +435,8 @@ program() {
     always {
         web_tool.tick_web(spinner, stage, base, link) rescue |problem| { web_tool.broken(spinner, stage, base, link, problem) }
         (spinner.quit == yes) {
-            uefi.free_pages(base, layer.frame, pages)
-            uefi.free_pages(base, frame.frame, pages)
+            uefi_ops.free_pages(base, layer.frame, pages)
+            uefi_ops.free_pages(base, frame.frame, pages)
             @flies = spinner.flies
             reply_ops.home("паутина: мух поймано {flies}")
             out none

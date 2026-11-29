@@ -27,7 +27,8 @@ STEP = 20
 
 Calendar = Box {
     weeks = [],
-    first = 0
+    first = 0,
+    calls_ops = calls.Calls {}
 
     skill grid(today) {
         first = today.number - (WEEKS - 1) * 7 - today.weekday()
@@ -137,30 +138,30 @@ Calendar = Box {
     }
 
     skill shelf(flow, gap, items) {
-        @inside = calls.join(items)
+        @inside = calls_ops.jtml_join(items)
         out "\{\"box\": \{\"flow\": \"{flow}\", \"gap\": {gap}, \"children\": [{inside}]\}\}"
     }
 
     skill months() {
-        @made = [calls.call("tick-label", [["text", calls.quoted("")], ["width", "28"]])]
+        @made = [calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted("")], ["width", "28"]])]
         drum (weeks) {
             @week_2 = group.get(weeks, beat)
-            made = group.add(made, calls.call("tick-label", [["text", calls.quoted(week_2.month())], ["width", "{STEP}"]]))
+            made = group.add(made, calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted(week_2.month())], ["width", "{STEP}"]]))
         }
         out shelf("row", 0, made)
     }
 
     skill legend() {
-        @made = [calls.call("tick-label", [["text", calls.quoted("меньше")], ["width", "52"]])]
+        @made = [calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted("меньше")], ["width", "52"]])]
         @entries = [0, 1, 10, 25]
         drum (entries) {
             @entry = group.get(entries, beat)
             @sample = day.Day {
                 commits = entry
             }
-            made = group.add(made, calls.call("heat-cell", [["id", calls.quoted("")], ["tone", calls.quoted(sample.tone())]]))
+            made = group.add(made, calls_ops.jtml_call("heat-cell", [["id", calls_ops.quoted("")], ["tone", calls_ops.quoted(sample.tone())]]))
         }
-        made = group.add(made, calls.call("tick-label", [["text", calls.quoted("больше")], ["width", "52"]]))
+        made = group.add(made, calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted("больше")], ["width", "52"]]))
         out shelf("row", 4, made)
     }
 
@@ -181,7 +182,7 @@ Calendar = Box {
         @labels = []
         drum (MARKS) {
             @mark = group.get(MARKS, beat)
-            labels = group.add(labels, calls.call("tick-label", [["text", calls.quoted(mark)], ["width", "28"], ["height", "16"]]))
+            labels = group.add(labels, calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted(mark)], ["width", "28"], ["height", "16"]]))
         }
         @columns = [shelf("column", 4, labels)]
         drum (weeks) {
@@ -189,6 +190,6 @@ Calendar = Box {
             columns = group.add(columns, week_2.cells())
         }
         @grid = shelf("column", 6, [months(), shelf("row", 4, columns)])
-        out calls.call("console-panel", [["title", calls.quoted("календарь коммитов")], ["note", calls.quoted("53 недели · наведи на день")], ["radius", "16"], ["children", calls.listed([grid, legend()])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("календарь коммитов")], ["note", calls_ops.quoted("53 недели · наведи на день")], ["radius", "16"], ["children", calls_ops.listed([grid, legend()])]])
     }
 }

@@ -26,38 +26,47 @@ use tarantul.fonts.fonts
 HOST = "10.0.0.2"
 PORT = 5555
 Linux = Box {
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    read_ops = read.Sheet {}
+
     skill face(path) {
-        out typeface.from_bytes(file.read_bytes(path))
+        out typeface_ops.from_bytes(file.read_bytes(path))
     }
 
     skill drawn(canvas, desk, view, palette) {
         @page_ops = page.Page {}
-        @tree = atoms.fitted(read.page(page_ops.source(desk, view)), no, palette)
-        @runtime = jtml.mount(canvas, tree)
-        atoms.draw(canvas, runtime, palette)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(page_ops.source(desk, view)), no, palette)
+        @runtime = jtml_ops.mount(canvas, tree)
+        atoms_ops.ui_draw(canvas, runtime, palette)
         out runtime
     }
 }
 
 program() {
+    @themes_ops = themes.Themes {}
+    @jtml_ops = jtml.Jtml {}
+    @atoms_ops = atoms.Atoms {}
+    @screen_ops = screen.WaylandScreen {}
     @linux_tool = Linux {}
     @wire_ops = wire.Wire {}
     @page_ops = page.Page {}
     @mirror_ops = mirror.Mirror {}
-    @host = screen.open()
+    @host = screen_ops.wayland_open()
     (group.count(host) == 0) {
         out none
     }
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
-    @palette = atoms.with_faces(themes.named("light", canvas), linux_tool.face(fonts.REGULAR), linux_tool.face(fonts.BOLD), linux_tool.face(fonts.MONO))
+    @palette = atoms_ops.with_faces(themes_ops.theme_named("light", canvas), linux_tool.face(fonts.REGULAR), linux_tool.face(fonts.BOLD), linux_tool.face(fonts.MONO))
     @desk = mirror.Desk {
         link = wire_ops.open_wire(HOST, PORT)
     }
     @view = page.View {}
     mirror_ops.refresh(desk)
     @runtime = linux_tool.drawn(canvas, desk, view, palette)
-    screen.present(link)
+    screen_ops.present(link)
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)
     @joined = bytes.new(12288)
@@ -70,13 +79,13 @@ program() {
         }
         (link.way_clicked == yes) {
             link.way_clicked = no
-            @hit = jtml.hit(runtime, link.way_click_x, link.way_click_y)
+            @hit = jtml_ops.jtml_hit(runtime, link.way_click_x, link.way_click_y)
             (page_ops.act(desk, view, hit.id) == yes) {
                 runtime = linux_tool.drawn(canvas, desk, view, palette)
-                screen.present(link)
+                screen_ops.present(link)
             }
         }
-        screen.pump(link, packet, hold, joined)
+        screen_ops.pump(link, packet, hold, joined)
         socket.sleep(50)
     }
     out none

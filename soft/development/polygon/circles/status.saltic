@@ -7,11 +7,12 @@ use tarantul.uiengine.jtml.calls
 
 Status = Box {
     name = "",
-    tone = "up"
+    tone = "up",
+    calls_ops = calls.Calls {}
 
     skill jtml() {
-        @dot = calls.call("status-dot", [["tone", calls.quoted(tone)]])
-        @word = calls.call("words", [["text", calls.quoted(name)], ["tone", calls.quoted("quiet")]])
+        @dot = calls_ops.jtml_call("status-dot", [["tone", calls_ops.quoted(tone)]])
+        @word = calls_ops.jtml_call("words", [["text", calls_ops.quoted(name)], ["tone", calls_ops.quoted("quiet")]])
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"align\": \"center\", \"children\": [{dot}, {word}]\}\}"
     }
 }

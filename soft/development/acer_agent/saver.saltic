@@ -46,10 +46,11 @@ Dream = Box {
 
 Saver = Box {
     forms_ops = forms.Forms {},
-    stage_ops = stage.StageOwner {}
+    stage_ops = stage.StageOwner {},
+    gop_ops = gop.Gop {}
 
     skill start(base) {
-        @set = stage_ops.open_stage(base, gop.open_whole(base))
+        @set = stage_ops.open_stage(base, gop_ops.open_whole(base))
         out Dream {
             set = set,
             made = stage_ops.moment(base)

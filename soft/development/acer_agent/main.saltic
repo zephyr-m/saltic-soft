@@ -181,7 +181,15 @@ AcerAgent = Box {
     system_panel_ops = system_panel.SystemPanel {},
     disk_ops = disk.Disk {},
     desk_ops = desk.Desk {},
-    replies_ops = replies.Replies {}
+    replies_ops = replies.Replies {},
+    firmware_ops = firmware.Firmware {},
+    arena_map_ops = arena_map.ArenaMap {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    net_ops = net.Net {},
+    traffic_ops = traffic.Traffic {},
+    rtl8111_ops = rtl8111.Rtl {},
+    themes_ops = themes.Themes {}
 
     skill open_program(agent) {
         (group.count(agent.names) == 0) {
@@ -202,7 +210,7 @@ AcerAgent = Box {
 
     skill dream(agent, seen) {
         poll_wifi(agent)
-        press(agent, uefi.poll_key(agent.card.base, 0))
+        press(agent, uefi_ops.poll_key(agent.card.base, 0))
         (agent.saver == no) {
             out none
         }
@@ -241,9 +249,9 @@ AcerAgent = Box {
     }
 
     skill wait_second(base) {
-        @first = uefi.now(base)
+        @first = uefi_ops.uefi_now(base)
         drum (SECOND_WAIT) {
-            @moment = uefi.now(base)
+            @moment = uefi_ops.uefi_now(base)
             ((moment.second == first.second) == no) {
                 out none
             }
@@ -264,7 +272,7 @@ AcerAgent = Box {
     skill answer(agent, bytes) {
         @parse_ops = parse.TextParse {}
         @mrpc_ops = mrpc.Mrpc {}
-        @packet = net.udp(bytes)
+        @packet = net_ops.udp(bytes)
         (str.starts_with(packet.text, SHOT_PREFIX) == yes) {
             (agent.via == "wifi") {
                 @piece = shot_ops.chunk_frame(agent.wifi.mac, agent.wifi.ip, agent.card.base, agent.shot_bytes, packet, parse_ops.parse_size(str.slice(packet.text, str.bytes(SHOT_PREFIX), str.bytes(packet.text))))
@@ -285,7 +293,7 @@ AcerAgent = Box {
         ((packet.text == "shot") == no) {
             desk_ops.wake(agent)
         }
-        @who = net.ip_text(packet.from_ip)
+        @who = net_ops.ip_text(packet.from_ip)
         @command = packet.text
         desk_ops.log(agent, "command from {who}: {command}")
         @asked = journal_ops.cut_journal(journal_ops.first_line(packet.payload), 80)
@@ -309,7 +317,7 @@ AcerAgent = Box {
         }
         feed_ops.show_reply(agent, reply_bytes)
         trace_ops.say_trace(agent.trace, agent.card.base, reply_bytes)
-        @frame = net.udp_frame_bytes(inputs_ops.our_mac(agent), inputs_ops.my_ip(agent), packet.from_mac, packet.from_ip, PORT, packet.from_port, reply_bytes)
+        @frame = net_ops.udp_frame_bytes(inputs_ops.our_mac(agent), inputs_ops.my_ip(agent), packet.from_mac, packet.from_ip, PORT, packet.from_port, reply_bytes)
         @sent = inputs_ops.transmit(agent, frame) rescue |err| { "NOT sent ({err})" }
         @size = group.count(reply_bytes)
         desk_ops.log(agent, "  replied {sent} bytes")
@@ -321,7 +329,7 @@ AcerAgent = Box {
         }
         (agent.restart == yes) {
             countdown(agent, desk.COUNTDOWN) rescue |err| { none }
-            uefi.restart(agent.card.base)
+            uefi_ops.restart(agent.card.base)
         }
         out agent
     }
@@ -330,18 +338,18 @@ AcerAgent = Box {
         agent.frames = agent.frames + 1
         trace_ops.frame(agent.trace, agent.card.base, bytes, agent.via)
         (agent.via == "wifi") {
-            traffic.answer_arp(agent.wifi, agent.wifi.point, bytes)
-            (net.is_udp_to(bytes, PORT) == yes) {
+            traffic_ops.answer_arp(agent.wifi, agent.wifi.point, bytes)
+            (net_ops.is_udp_to(bytes, PORT) == yes) {
                 out answer(agent, bytes)
             }
-            (net.is_udp_to(bytes, desk.DATA_PORT) == yes) {
+            (net_ops.is_udp_to(bytes, desk.DATA_PORT) == yes) {
                 out desk_ops.store_chunk(agent, bytes)
             }
             out agent
         }
-        (net.is_arp_request_for(bytes, desk.MY_IP) == yes) {
-            @asker = net.ip_text(net.slice_bytes(bytes, 28, 4))
-            @told = inputs_ops.transmit(agent, net.arp_reply(agent.card.mac, desk.MY_IP, bytes)) rescue |err| {
+        (net_ops.is_arp_request_for(bytes, desk.MY_IP) == yes) {
+            @asker = net_ops.ip_text(net_ops.slice_bytes(bytes, 28, 4))
+            @told = inputs_ops.transmit(agent, net_ops.arp_reply(agent.card.mac, desk.MY_IP, bytes)) rescue |err| {
                 out trace_ops.urgent(agent.trace, agent.card.base, "arp: reply to {asker} NOT sent ({err})")
             }
             agent.arp = agent.arp + 1
@@ -349,10 +357,10 @@ AcerAgent = Box {
             trace_ops.note_trace(agent.trace, agent.card.base, "arp: reply to {asker} sent, {told} bytes")
             out agent
         }
-        (net.is_udp_to(bytes, PORT) == yes) {
+        (net_ops.is_udp_to(bytes, PORT) == yes) {
             out answer(agent, bytes)
         }
-        (net.is_udp_to(bytes, desk.DATA_PORT) == yes) {
+        (net_ops.is_udp_to(bytes, desk.DATA_PORT) == yes) {
             out desk_ops.store_chunk(agent, bytes)
         }
         out agent
@@ -370,7 +378,7 @@ AcerAgent = Box {
             out none
         }
         drum (WIFI_FRAMES) {
-            @bytes = traffic.poll(agent.wifi)
+            @bytes = traffic_ops.poll(agent.wifi)
             (bytes == none) {
                 leave
             }
@@ -386,7 +394,7 @@ AcerAgent = Box {
     }
 
     skill greet(card) {
-        rtl8111.send(card, net.udp_frame(card.mac, desk.MY_IP, net.BROADCAST_MAC, [255, 255, 255, 255], PORT, PORT, "агент Saltic {desk.VERSION} слушает 10.0.0.2:5555, скажи help"))
+        rtl8111_ops.rtl_send(card, net_ops.udp_frame(card.mac, desk.MY_IP, net.BROADCAST_MAC, [255, 255, 255, 255], PORT, PORT, "агент Saltic {desk.VERSION} слушает 10.0.0.2:5555, скажи help"))
         out none
     }
 
@@ -409,9 +417,9 @@ AcerAgent = Box {
     skill tick(agent) {
         @seen = agent.frames
         drum (rtl8111.RX_COUNT) {
-            (rtl8111.received(agent.card, beat) == yes) {
-                @bytes = rtl8111.read_frame(agent.card, beat)
-                rtl8111.release(agent.card, beat)
+            (rtl8111_ops.received(agent.card, beat) == yes) {
+                @bytes = rtl8111_ops.read_frame(agent.card, beat)
+                rtl8111_ops.rtl_release(agent.card, beat)
                 handle(agent, bytes)
             }
         }
@@ -426,7 +434,7 @@ AcerAgent = Box {
             poll_wifi(agent)
         }
         (agent.rounds % KEY_EVERY == 0) {
-            press(agent, uefi.poll_key(agent.card.base, 0))
+            press(agent, uefi_ops.poll_key(agent.card.base, 0))
         }
         (agent.rounds == CLOCK_EVERY) {
             agent.rounds = 0
@@ -450,14 +458,14 @@ AcerAgent = Box {
         (desk_ops.has_link(card) == no) {
             out none
         }
-        rtl8111.send(card, net.udp_frame(card.mac, desk.MY_IP, net.BROADCAST_MAC, [255, 255, 255, 255], PORT, PORT, message))
+        rtl8111_ops.rtl_send(card, net_ops.udp_frame(card.mac, desk.MY_IP, net.BROADCAST_MAC, [255, 255, 255, 255], PORT, PORT, message))
         out none
     }
 
     skill survive(agent) {
         tick(agent) rescue |err| {
             (agent.restart == yes) {
-                uefi.restart(agent.card.base)
+                uefi_ops.restart(agent.card.base)
             }
             agent.failures = agent.failures + 1
             agent.last_error = "{err}"
@@ -476,19 +484,19 @@ AcerAgent = Box {
     }
 
     skill run() {
-        @screen = uefi.wide_console(firmware.guest_base())
+        @screen = uefi_ops.wide_console(firmware_ops.guest_base())
         @columns = screen.columns
         @rows = screen.rows
-        @tracer = trace_ops.open_trace(firmware.guest_base())
-        trace_ops.urgent(tracer, firmware.guest_base(), "agent {desk.VERSION} starting")
-        @card = rtl8111.open() rescue |err| {
-            trace_ops.urgent(tracer, firmware.guest_base(), "card: open failed ({err})")
+        @tracer = trace_ops.open_trace(firmware_ops.guest_base())
+        trace_ops.urgent(tracer, firmware_ops.guest_base(), "agent {desk.VERSION} starting")
+        @card = rtl8111_ops.rtl_open() rescue |err| {
+            trace_ops.urgent(tracer, firmware_ops.guest_base(), "card: open failed ({err})")
             out err
         }
-        @mmio = firmware.phys_text(card.mmio)
-        @mac = net.mac_text(card.mac)
+        @mmio = firmware_ops.phys_text(card.mmio)
+        @mac = net_ops.mac_text(card.mac)
         trace_ops.event(tracer, card.base, "card: mmio {mmio}, mac {mac}")
-        rtl8111.configure(card) rescue |err| {
+        rtl8111_ops.configure(card) rescue |err| {
             trace_ops.urgent(tracer, card.base, "card: configure failed ({err})")
             out err
         }
@@ -496,10 +504,10 @@ AcerAgent = Box {
         trace_ops.link(tracer, card)
         tracer.skin = sides_ops.load_fonts(card.base) rescue |err| {
             trace_ops.urgent(tracer, card.base, "fonts: TTF for side panels failed ({err}), Spleen")
-            themes.named("soft", gop.open_whole(card.base))
+            themes_ops.theme_named("soft", gop_ops.open_whole(card.base))
         }
-        arena_map.check()
-        @bay = firmware.region(card.base, "bay")
+        arena_map_ops.check()
+        @bay = firmware_ops.fw_region(card.base, "bay")
         @agent = Agent {
             card = card,
             columns = columns,
@@ -525,12 +533,13 @@ AcerAgent = Box {
 }
 
 program() {
+    @firmware_ops = firmware.Firmware {}
     @feed_ops = feed.Feed {}
     @agent_tool = AcerAgent {}
     io.show("Saltic agent: commands over the network")
     @done = agent_tool.run() rescue |err| {
         io.show("FAILED: {err}")
-        feed_ops.banner(firmware.guest_base(), "агент не запустился: {err}") rescue |again| { none }
+        feed_ops.banner(firmware_ops.guest_base(), "агент не запустился: {err}") rescue |again| { none }
         none
     }
     io.show("")

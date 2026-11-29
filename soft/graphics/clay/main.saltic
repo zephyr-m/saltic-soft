@@ -73,7 +73,10 @@ Clay = Box {
     remote_ops = remote.RemoteOwner {},
     forms_ops = forms.Forms {},
     stage_ops = stage.StageOwner {},
-    fonts_ops = fonts.Fonts {}
+    fonts_ops = fonts.Fonts {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    graphics_ops = graphics.Graphics {}
 
     skill steer(orbit, key) {
         pick {
@@ -167,7 +170,7 @@ Clay = Box {
 
     skill tick_clay(set, orbit, base, link) {
         remote_ops.serve(link)
-        steer(orbit, uefi.poll_key(base, PAUSE))
+        steer(orbit, uefi_ops.poll_key(base, PAUSE))
         (since(clock(set, base), orbit.made) >= RENEW * HZ) {
             orbit.remake = yes
         }
@@ -223,7 +226,7 @@ Clay = Box {
 
     skill broken(set, orbit, base, link, problem) {
         @front = set.front
-        gop.fill(front, 0, 0, front.width, 40, graphics.color(front, 20, 22, 28))
+        gop_ops.gop_fill(front, 0, 0, front.width, 40, graphics_ops.color(front, 20, 22, 28))
         fonts_ops.draw_text(front, 16, 12, "Пластилин упал: {problem} · Esc — выход", canvas.Rgb {
             red = 250,
             green = 204,
@@ -232,7 +235,7 @@ Clay = Box {
         remote_ops.tell(link, "пластилин упал: {problem}")
         always {
             remote_ops.serve(link)
-            @key = uefi.poll_key(base, PAUSE)
+            @key = uefi_ops.poll_key(base, PAUSE)
             (key.scan == SCAN_ESCAPE) {
                 orbit.quit = yes
                 out none
@@ -243,14 +246,17 @@ Clay = Box {
 }
 
 program() {
+    @gop_ops = gop.Gop {}
+    @uefi_ops = uefi.Uefi {}
+    @firmware_ops = firmware.Firmware {}
     @fonts_ops = fonts.Fonts {}
     @stage_ops = stage.StageOwner {}
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
     @clay_tool = Clay {}
-    @base = firmware.guest_base()
-    @front = gop.open(base)
-    uefi.forget_keys(base)
+    @base = firmware_ops.guest_base()
+    @front = gop_ops.gop_open(base)
+    uefi_ops.forget_keys(base)
     @link = remote_ops.open_remote()
     fonts_ops.draw_text(front, 16, 12, "Пластилин: леплю полянку…", canvas.ZINC_900, fonts.REGULAR)
     @set = stage_ops.open_stage(base, front)

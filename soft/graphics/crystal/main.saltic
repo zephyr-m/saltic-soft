@@ -54,10 +54,12 @@ Window = Box {
     shown = -1,
     packet = bytes.new(8192),
     hold = bytes.new(4096),
-    joined = bytes.new(12288)
+    joined = bytes.new(12288),
+    screen_ops = screen.WaylandScreen {},
+    graphics_ops = graphics.Graphics {}
 
     skill open() {
-        @host = screen.sized(TITLE, workshop.frame.width, workshop.frame.height)
+        @host = screen_ops.wayland_sized(TITLE, workshop.frame.width, workshop.frame.height)
         (group.count(host) == 0) {
             out error.NoWindow
         }
@@ -67,9 +69,9 @@ Window = Box {
         @entries = look.palette()
         drum (entries) {
             @entry = group.get(entries, beat)
-            colors = group.add(colors, graphics.color(canvas, group.get(entry, 0), group.get(entry, 1), group.get(entry, 2)))
+            colors = group.add(colors, graphics_ops.color(canvas, group.get(entry, 0), group.get(entry, 1), group.get(entry, 2)))
         }
-        graphics.fill(canvas, 0, 0, canvas.width, canvas.height, graphics.color(canvas, 0, 0, 0))
+        graphics_ops.gfx_fill(canvas, 0, 0, canvas.width, canvas.height, graphics_ops.color(canvas, 0, 0, 0))
         started = time.now()
         drum (studio.FRAMES) {
             frames = group.add(frames, [])
@@ -156,14 +158,14 @@ Window = Box {
         }
         shown = index
         draw(group.get(ready, index))
-        out screen.present(link)
+        out screen_ops.present(link)
     }
 
     skill turn() {
         ((link.way_closed == yes) ○○ (link.way_failed == yes)) {
             out no
         }
-        screen.pump(link, packet, hold, joined)
+        screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
         (waiting > 0) {

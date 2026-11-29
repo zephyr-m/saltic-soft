@@ -42,7 +42,12 @@ ABOVE = 40
 BELOW = 48
 PIXEL_BYTES = 4
 Android = Box {
-    page_ops = page.Page {}
+    page_ops = page.Page {},
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    read_ops = read.Sheet {},
+    themes_ops = themes.Themes {}
 
     skill inner() {
         @stride = cpu.firmware(3)
@@ -69,12 +74,12 @@ Android = Box {
     }
 
     skill face(name) {
-        out typeface.from_bytes(file.read_bytes("{FILES}{name}"))
+        out typeface_ops.from_bytes(file.read_bytes("{FILES}{name}"))
     }
 
     skill dressed(screen) {
-        @plain = themes.named("light", screen)
-        @typed = atoms.with_faces(themes.named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
+        @plain = themes_ops.theme_named("light", screen)
+        @typed = atoms_ops.with_faces(themes_ops.theme_named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
             io.show("taskdesk: шрифтов нет в {FILES} ({err}), рисую Spleen")
             out plain
         }
@@ -100,7 +105,7 @@ Android = Box {
     }
 
     skill mounted(desk, look, palette) {
-        out jtml.mount(inner(), atoms.fitted(read.page(page_ops.source(desk, look)), no, palette))
+        out jtml_ops.mount(inner(), atoms_ops.fitted(read_ops.sheet_page(page_ops.source(desk, look)), no, palette))
     }
 
     skill gesture(desk, look, runtime) {
@@ -113,12 +118,14 @@ Android = Box {
         (moved < 0 - SWIPE) {
             out page_ops.swipe(desk, look, 1)
         }
-        @hit = jtml.hit(runtime, from_x, from_y - ABOVE)
+        @hit = jtml_ops.jtml_hit(runtime, from_x, from_y - ABOVE)
         out page_ops.act(desk, look, hit.id)
     }
 }
 
 program() {
+    @atoms_ops = atoms.Atoms {}
+    @graphics_ops = graphics.Graphics {}
     @wire_ops = wire.Wire {}
     @mirror_ops = mirror.Mirror {}
     @android_tool = Android {}
@@ -138,8 +145,8 @@ program() {
     io.show("taskdesk: Acer {host}; окно {wide}×{high}, шаг {stride}, буфер {memory}")
     always {
         @screen = android_tool.whole()
-        graphics.fill(screen, 0, 0, screen.width, screen.height, palette.ground)
-        atoms.draw(android_tool.inner(), runtime, palette)
+        graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, palette.ground)
+        atoms_ops.ui_draw(android_tool.inner(), runtime, palette)
         cpu.wait()
         @released = cpu.firmware(9)
         ((released == seen) == no) {

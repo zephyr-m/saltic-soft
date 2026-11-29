@@ -21,6 +21,8 @@ BACKSLASH = 92
 COLUMN_WIDE = 200
 
 View = Box {
+    calls_ops = calls.Calls {}
+
     skill safe(words) {
         @clean = ""
         drum (str.bytes(words)) {
@@ -60,7 +62,7 @@ View = Box {
             }
         }
         @name = safe(group.get(desk.names, number - 1))
-        out calls.call("task-card", [["id", calls.quoted("task-{number}")], ["number", calls.quoted("{number}")], ["name", calls.quoted(name)], ["fill", calls.quoted(fill)], ["tone", calls.quoted(tone)]])
+        out calls_ops.jtml_call("task-card", [["id", calls_ops.quoted("task-{number}")], ["number", calls_ops.quoted("{number}")], ["name", calls_ops.quoted(name)], ["fill", calls_ops.quoted(fill)], ["tone", calls_ops.quoted(tone)]])
     }
 
     skill column_card(desk, column, width) {
@@ -73,7 +75,7 @@ View = Box {
             cards = group.add(cards, task_card(desk, number))
         }
         @total = group.count(numbers)
-        out calls.call("task-column", [["title", calls.quoted(title)], ["count", calls.quoted("{total}")], ["width", "{width}"], ["cards", calls.listed(cards)]])
+        out calls_ops.jtml_call("task-column", [["title", calls_ops.quoted(title)], ["count", calls_ops.quoted("{total}")], ["width", "{width}"], ["cards", calls_ops.listed(cards)]])
     }
 
     skill board_jtml(desk, note) {
@@ -81,10 +83,10 @@ View = Box {
         drum (3) {
             columns = group.add(columns, column_card(desk, beat, COLUMN_WIDE))
         }
-        @row = calls.join(columns)
-        @head = calls.call("board-head", [["title", calls.quoted("Задачи Saltic")], ["note", calls.quoted(safe(note))]])
-        @hints = calls.call("label", [["text", calls.quoted("стрелки — выбор · Enter — взять и положить · Пробел — открыть · Esc — выход")]])
-        @chosen = calls.quoted(chosen_line(desk))
+        @row = calls_ops.jtml_join(columns)
+        @head = calls_ops.jtml_call("board-head", [["title", calls_ops.quoted("Задачи Saltic")], ["note", calls_ops.quoted(safe(note))]])
+        @hints = calls_ops.jtml_call("label", [["text", calls_ops.quoted("стрелки — выбор · Enter — взять и положить · Пробел — открыть · Esc — выход")]])
+        @chosen = calls_ops.quoted(chosen_line(desk))
         out "\{\"box\": \{\"fill\": \"ground\", \"padding\": 16, \"gap\": 12, \"children\": [{head}, {hints}, \{\"text\": \{\"value\": {chosen}, \"size\": 14, \"cut\": \"yes\"\}\}, \{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"children\": [{row}]\}\}]\}\}"
     }
 }

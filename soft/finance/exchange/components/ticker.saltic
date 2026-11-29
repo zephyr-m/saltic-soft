@@ -9,7 +9,8 @@ use tarantul.uiengine.jtml.calls
 Ticker = Box {
     price = market.START,
     user = "Зефир",
-    market_ops = market.MarketOwner {}
+    market_ops = market.MarketOwner {},
+    calls_ops = calls.Calls {}
 
     skill jtml() {
         @change = price - market.START
@@ -22,6 +23,6 @@ Ticker = Box {
         @whole = percent / 100
         @part = market_ops.two(percent % 100)
         @tone = market_ops.direction(market_ops.change_sign(price - market.START))
-        out calls.call("ticker", [["price", calls.quoted(market_ops.money(price))], ["change", calls.quoted("{sign}{whole}.{part} %")], ["tone", calls.quoted(tone)], ["high", calls.quoted(market_ops.money(market.START + 60770))], ["low", calls.quoted(market_ops.money(market.START - 153250))], ["volume", calls.quoted("12 840 BTC")], ["user", calls.quoted(user)]])
+        out calls_ops.jtml_call("ticker", [["price", calls_ops.quoted(market_ops.money(price))], ["change", calls_ops.quoted("{sign}{whole}.{part} %")], ["tone", calls_ops.quoted(tone)], ["high", calls_ops.quoted(market_ops.money(market.START + 60770))], ["low", calls_ops.quoted(market_ops.money(market.START - 153250))], ["volume", calls_ops.quoted("12 840 BTC")], ["user", calls_ops.quoted(user)]])
     }
 }

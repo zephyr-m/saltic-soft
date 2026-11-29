@@ -117,20 +117,27 @@ RemoteOwner = Box {
     shot_ops = shot.Shot {},
     stream_ops = stream.Stream {},
     sides_ops = sides.Sides {},
-    system_panel_ops = system_panel.SystemPanel {}
+    system_panel_ops = system_panel.SystemPanel {},
+    firmware_ops = firmware.Firmware {},
+    keys_ops = keys.Keys {},
+    uefi_ops = uefi.Uefi {},
+    net_ops = net.Net {},
+    handoff_ops = handoff.Handoff {},
+    traffic_ops = traffic.Traffic {},
+    rtl8111_ops = rtl8111.Rtl {}
 
     skill open_remote() {
-        @card = rtl8111.open()
-        rtl8111.configure(card)
-        rtl8111.wait_link(card) rescue |err| { none }
-        @cabled = rtl8111.has_bit(rtl8111.status(card), rtl8111.PHY_LINK)
+        @card = rtl8111_ops.rtl_open()
+        rtl8111_ops.configure(card)
+        rtl8111_ops.wait_link(card) rescue |err| { none }
+        @cabled = rtl8111_ops.has_bit(rtl8111_ops.status(card), rtl8111.PHY_LINK)
         @remote = Remote {
             card = card,
             cabled = cabled
         }
-        @rings = rtl8111.rings(card)
+        @rings = rtl8111_ops.rtl_rings(card)
         stream_ops.send(card, "программа: сеть открыта, кабель {cabled}, {rings}")
-        @wifi = handoff.adopt(card.base) rescue |err| { none }
+        @wifi = handoff_ops.adopt(card.base) rescue |err| { none }
         remote.wifi = wifi
         (cabled == no) {
             (wifi == none) {
@@ -157,35 +164,35 @@ RemoteOwner = Box {
 
     skill transmit(remote, frame) {
         (remote.via == "wifi") {
-            traffic.send(remote.wifi, remote.wifi.point, frame)
+            traffic_ops.traffic_send(remote.wifi, remote.wifi.point, frame)
             out group.count(frame)
         }
-        out rtl8111.send(remote.card, frame)
+        out rtl8111_ops.rtl_send(remote.card, frame)
     }
 
     skill reply_text(remote, packet, text) {
         @journal_ops = journal.Journal {}
         logged(remote, journal.SAY, journal_ops.bytes_of(text))
         stream_ops.send(remote.card, "программа: ответ «{text}»")
-        out transmit(remote, net.udp_frame(our_mac(remote), my_ip(remote), packet.from_mac, packet.from_ip, PORT, packet.from_port, text))
+        out transmit(remote, net_ops.udp_frame(our_mac(remote), my_ip(remote), packet.from_mac, packet.from_ip, PORT, packet.from_port, text))
     }
 
     skill answer(remote, bytes) {
         @parse_ops = parse.TextParse {}
         @mrpc_ops = mrpc.Mrpc {}
         (remote.via == "wifi") {
-            traffic.answer_arp(remote.wifi, remote.wifi.point, bytes)
+            traffic_ops.answer_arp(remote.wifi, remote.wifi.point, bytes)
         }
-        (net.is_arp_request_for(bytes, MY_IP) == yes) {
+        (net_ops.is_arp_request_for(bytes, MY_IP) == yes) {
             (remote.via == "cable") {
-                rtl8111.send(remote.card, net.arp_reply(remote.card.mac, MY_IP, bytes))
+                rtl8111_ops.rtl_send(remote.card, net_ops.arp_reply(remote.card.mac, MY_IP, bytes))
             }
             out none
         }
-        (net.is_udp_to(bytes, PORT) == no) {
+        (net_ops.is_udp_to(bytes, PORT) == no) {
             out none
         }
-        @packet = net.udp(bytes)
+        @packet = net_ops.udp(bytes)
         (str.starts_with(packet.text, PART) == yes) {
             (remote.via == "wifi") {
                 @piece = shot_ops.chunk_frame(remote.wifi.mac, remote.wifi.ip, remote.card.base, remote.shot_bytes, packet, parse_ops.parse_size(str.slice(packet.text, str.bytes(PART), str.bytes(packet.text))))
@@ -247,7 +254,7 @@ RemoteOwner = Box {
                 reply_text(remote, packet, "выхожу на главный экран")
                 drum (remote.owned) {
                     @entry = group.get(remote.owned, beat)
-                    uefi.free_pages(firmware.guest_base(), group.get(entry, 0), group.get(entry, 1))
+                    uefi_ops.free_pages(firmware_ops.guest_base(), group.get(entry, 0), group.get(entry, 1))
                 }
                 reply_ops.home("вышла по команде quit")
                 out none
@@ -257,7 +264,7 @@ RemoteOwner = Box {
     }
 
     skill key_reply(text) {
-        @count = keys.push(firmware.guest_base(), text) rescue |err| {
+        @count = keys_ops.keys_push(firmware_ops.guest_base(), text) rescue |err| {
             out "клавиша не принята: {err}"
         }
         out "принято нажатий: {count}"
@@ -282,7 +289,7 @@ RemoteOwner = Box {
                 send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode("выхожу на главный экран"), 0, REPLY_LIMIT))
                 drum (remote.owned) {
                     @entry = group.get(remote.owned, beat)
-                    uefi.free_pages(firmware.guest_base(), group.get(entry, 0), group.get(entry, 1))
+                    uefi_ops.free_pages(firmware_ops.guest_base(), group.get(entry, 0), group.get(entry, 1))
                 }
                 reply_ops.home("вышла по команде quit")
                 out none
@@ -305,13 +312,13 @@ RemoteOwner = Box {
     skill serve(remote) {
         remote.rounds = remote.rounds + 1
         @rounds = remote.rounds
-        @pending = rtl8111.interrupts(remote.card)
-        (rtl8111.has_bit(pending, rtl8111.RX_RING_FULL) == yes) {
-            @isr = firmware.hex(pending, 4)
+        @pending = rtl8111_ops.interrupts(remote.card)
+        (rtl8111_ops.has_bit(pending, rtl8111.RX_RING_FULL) == yes) {
+            @isr = firmware_ops.hex(pending, 4)
             stream_ops.send(remote.card, "программа: круг {rounds}, isr 0x{isr} — кольцо приёма было полным, сбросила")
         }
         (rounds % HEARTBEAT == 0) {
-            @rings = rtl8111.rings(remote.card)
+            @rings = rtl8111_ops.rtl_rings(remote.card)
             stream_ops.send(remote.card, "программа: круг {rounds}, {rings}")
         }
         @meter = remote.meter
@@ -328,9 +335,9 @@ RemoteOwner = Box {
         }
         @packets = []
         drum (rtl8111.RX_COUNT) {
-            (rtl8111.received(remote.card, beat) == yes) {
-                @bytes = rtl8111.read_frame(remote.card, beat)
-                rtl8111.release(remote.card, beat)
+            (rtl8111_ops.received(remote.card, beat) == yes) {
+                @bytes = rtl8111_ops.read_frame(remote.card, beat)
+                rtl8111_ops.rtl_release(remote.card, beat)
                 @size = group.count(bytes)
                 stream_ops.send(remote.card, "программа: круг {rounds}, принят кадр {size} байт в ячейке {beat}")
                 remote.via = "cable"
@@ -344,7 +351,7 @@ RemoteOwner = Box {
             out packets
         }
         drum (WIFI_FRAMES) {
-            @bytes = traffic.poll(remote.wifi)
+            @bytes = traffic_ops.poll(remote.wifi)
             (bytes == none) {
                 leave
             }
@@ -354,7 +361,7 @@ RemoteOwner = Box {
                 packets = group.add(packets, packet)
             }
         }
-        handoff.write_counters(remote.wifi)
+        handoff_ops.write_counters(remote.wifi)
         out packets
     }
 
@@ -362,7 +369,7 @@ RemoteOwner = Box {
         logged(remote, journal.SAY, text_bytes)
         @size = group.count(text_bytes)
         stream_ops.send(remote.card, "программа: ответ {size} байт на порт {port}")
-        out transmit(remote, net.udp_frame_bytes(our_mac(remote), my_ip(remote), packet.from_mac, packet.from_ip, PORT, port, text_bytes))
+        out transmit(remote, net_ops.udp_frame_bytes(our_mac(remote), my_ip(remote), packet.from_mac, packet.from_ip, PORT, port, text_bytes))
     }
 
     skill tell(remote, text) {

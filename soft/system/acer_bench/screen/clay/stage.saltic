@@ -62,8 +62,15 @@ Stage = Box {
 }
 
 StageOwner = Box {
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    intel_gpu_ops = intel_gpu.GpuKit {},
+    render_ops = render.Render {},
+    graphics_ops = graphics.Graphics {},
+    geometry_ops = geometry.Geometry {}
+
     skill paint_stage(screen, color) {
-        out graphics.color(screen, group.get(color, 0), group.get(color, 1), group.get(color, 2))
+        out graphics_ops.color(screen, group.get(color, 0), group.get(color, 1), group.get(color, 2))
     }
 
     skill circle(screen, cx, cy, r, bottom, color) {
@@ -71,7 +78,7 @@ StageOwner = Box {
             @dy = beat - r
             @y = cy + dy
             ((y >= 0) ○ (y < bottom)) {
-                @half = geometry.root(r * r - dy * dy)
+                @half = geometry_ops.root(r * r - dy * dy)
                 @left = cx - half
                 @right = cx + half
                 (left < 0) {
@@ -81,7 +88,7 @@ StageOwner = Box {
                     right = screen.width - 1
                 }
                 (right >= left) {
-                    gop.fill(screen, left, y, right - left + 1, 1, color)
+                    gop_ops.gop_fill(screen, left, y, right - left + 1, 1, color)
                 }
             }
         }
@@ -114,7 +121,7 @@ StageOwner = Box {
         @season_ops = season.SeasonOwner {}
         @dice_ops = dice.DiceOwner {}
         drum (screen.height) {
-            gop.fill(screen, 0, beat, screen.width, 1, paint_stage(screen, season_ops.mix_season(world.top, world.low, beat * 100 / screen.height)))
+            gop_ops.gop_fill(screen, 0, beat, screen.width, 1, paint_stage(screen, season_ops.mix_season(world.top, world.low, beat * 100 / screen.height)))
         }
         @luck = dice.Dice {
             state = world.seed + 3
@@ -138,11 +145,11 @@ StageOwner = Box {
         (group.count(back.accel) == 0) {
             out -1
         }
-        out intel_gpu.frames(group.get(back.accel, 0))
+        out intel_gpu_ops.frames(group.get(back.accel, 0))
     }
 
     skill moment(base) {
-        @clock = uefi.now(base)
+        @clock = uefi_ops.uefi_now(base)
         out clock.hour * 3600 + clock.minute * 60 + clock.second
     }
 
@@ -163,11 +170,11 @@ StageOwner = Box {
     skill open_stage(base, front) {
         @dice_ops = dice.DiceOwner {}
         @cast_ops = cast.CastOwner {}
-        @sky = gop.buffer_like(base, front)
-        @back = gop.buffer_like(base, front)
+        @sky = gop_ops.buffer_like(base, front)
+        @back = gop_ops.buffer_like(base, front)
         @painter = []
         (group.count(back.accel) > 0) {
-            @made = render.painter(group.get(back.accel, 0), base) rescue |err| { none }
+            @made = render_ops.painter(group.get(back.accel, 0), base) rescue |err| { none }
             (made) |made| {
                 painter = [made]
             }
@@ -183,13 +190,13 @@ StageOwner = Box {
             cast = cast_ops.open_cast(base),
             painter = painter
         }
-        make(stage, base, dice_ops.seed(uefi.now(base)))
+        make(stage, base, dice_ops.seed(uefi_ops.uefi_now(base)))
         out stage
     }
 
     skill remake(stage, base) {
         @dice_ops = dice.DiceOwner {}
-        out make(stage, base, (stage.seed * 7 + dice_ops.seed(uefi.now(base)) + 1) % 1000000007)
+        out make(stage, base, (stage.seed * 7 + dice_ops.seed(uefi_ops.uefi_now(base)) + 1) % 1000000007)
     }
 
     skill season_number(chosen) {
@@ -203,16 +210,16 @@ StageOwner = Box {
     }
 
     skill pages(stage) {
-        out gop.buffer_pages(stage.front)
+        out gop_ops.buffer_pages(stage.front)
     }
 
     skill close_stage(base, stage) {
         @cast_ops = cast.CastOwner {}
         @sky = stage.sky
         @back = stage.back
-        uefi.free_pages(base, sky.frame, pages(stage))
+        uefi_ops.free_pages(base, sky.frame, pages(stage))
         cast_ops.close(base, stage.cast)
-        out uefi.free_pages(base, back.frame, pages(stage))
+        out uefi_ops.free_pages(base, back.frame, pages(stage))
     }
 
     skill mark(stage, part, from) {
@@ -248,10 +255,10 @@ StageOwner = Box {
         @cast_ops = cast.CastOwner {}
         @back = stage.back
         @at = ticks(stage)
-        gop.copy_rect(base, back, stage.sky, 0, 0, back.width, back.height)
+        gop_ops.copy_rect(base, back, stage.sky, 0, 0, back.width, back.height)
         at = mark(stage, 0, at)
         @camera = stage.camera
-        @from = [RADIUS * geometry.cosine(angle) / geometry.ONE, lift, RADIUS * geometry.sine(angle) / geometry.ONE]
+        @from = [RADIUS * geometry_ops.cosine(angle) / geometry.ONE, lift, RADIUS * geometry_ops.sine(angle) / geometry.ONE]
         mesh_ops.look_mesh(camera, from, LOOK)
         @set = stage.cast
         @flats = cast_ops.flats(set)
@@ -263,7 +270,7 @@ StageOwner = Box {
         }
         (gpu_ok == yes) {
             @painter = group.get(stage.painter, 0)
-            render.begin(painter)
+            render_ops.begin(painter)
             cast_ops.ground_collect(set, painter, camera, scene.CELLS)
             drum (flats) {
                 cast_ops.collect_cast(set, painter, camera, group.get(flats, beat))
@@ -272,8 +279,8 @@ StageOwner = Box {
                 cast_ops.collect_cast(set, painter, camera, group.get(bodies, beat))
             }
             at = mark(stage, 1, at)
-            @tails = intel_gpu.tails(group.get(back.accel, 0))
-            @drawn = render.triangles(painter, render.Surface {
+            @tails = intel_gpu_ops.tails(group.get(back.accel, 0))
+            @drawn = render_ops.triangles(painter, render.Surface {
                 at = back.frame,
                 pitch = back.stride * graphics.PIXEL_BYTES,
                 width = back.width,
@@ -291,7 +298,7 @@ StageOwner = Box {
             (drawn == yes) {
                 out at
             }
-            gop.copy_rect(base, back, stage.sky, 0, 0, back.width, back.height)
+            gop_ops.copy_rect(base, back, stage.sky, 0, 0, back.width, back.height)
         }
         cast_ops.ground_draw(set, back, camera, scene.CELLS)
         drum (flats) {
@@ -305,7 +312,7 @@ StageOwner = Box {
 
     skill render(stage, angle, lift, base) {
         @at = compose(stage, angle, lift, base)
-        gop.push(base, stage.front, stage.back)
+        gop_ops.gop_push(base, stage.front, stage.back)
         out mark(stage, 3, at)
     }
 }

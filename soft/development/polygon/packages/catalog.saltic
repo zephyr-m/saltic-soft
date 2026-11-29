@@ -85,7 +85,8 @@ Package = Box {
     path = "",
     source = "",
     role = "",
-    passport = Passport {}
+    passport = Passport {},
+    calls_ops = calls.Calls {}
 
     skill dress() {
         passport = Passport {}
@@ -106,18 +107,18 @@ Package = Box {
     }
 
     skill row(chevron, icon, tone, id) {
-        out calls.call("tree-row", [["id", calls.quoted(id)], ["chevron", calls.quoted(chevron)], ["icon", calls.quoted(icon)], ["tone", calls.quoted(tone)], ["name", calls.quoted(name)], ["title", calls.quoted(passport.title)], ["version", calls.quoted("v{passport.version}")], ["state", calls.quoted(passport.state)]])
+        out calls_ops.jtml_call("tree-row", [["id", calls_ops.quoted(id)], ["chevron", calls_ops.quoted(chevron)], ["icon", calls_ops.quoted(icon)], ["tone", calls_ops.quoted(tone)], ["name", calls_ops.quoted(name)], ["title", calls_ops.quoted(passport.title)], ["version", calls_ops.quoted("v{passport.version}")], ["state", calls_ops.quoted(passport.state)]])
     }
 
     skill details() {
-        @rows = [calls.call("detail-row", [["label", calls.quoted("путь")], ["value", calls.quoted(path)]])]
-        rows = group.add(rows, calls.call("detail-row", [["label", calls.quoted("что умеет")], ["value", calls.quoted(passport.does)]]))
-        rows = group.add(rows, calls.call("detail-row", [["label", calls.quoted("для чего собирается")], ["value", calls.quoted(passport.made_for)]]))
-        rows = group.add(rows, calls.call("detail-row", [["label", calls.quoted("зависит от")], ["value", calls.quoted(passport.depends)]]))
-        rows = group.add(rows, calls.call("detail-row", [["label", calls.quoted("состояние")], ["value", calls.quoted(passport.state)]]))
-        @inside = calls.join(rows)
+        @rows = [calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("путь")], ["value", calls_ops.quoted(path)]])]
+        rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("что умеет")], ["value", calls_ops.quoted(passport.does)]]))
+        rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("для чего собирается")], ["value", calls_ops.quoted(passport.made_for)]]))
+        rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("зависит от")], ["value", calls_ops.quoted(passport.depends)]]))
+        rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("состояние")], ["value", calls_ops.quoted(passport.state)]]))
+        @inside = calls_ops.jtml_join(rows)
         @body = "\{\"box\": \{\"padding\": [10, 14, 10, 14], \"gap\": 0, \"children\": [{inside}]\}\}"
-        @cell = calls.call("cell", [["fill", calls.quoted("well")], ["edge", calls.quoted("line")], ["children", calls.listed([body])]])
+        @cell = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("well")], ["edge", calls_ops.quoted("line")], ["children", calls_ops.listed([body])]])
         out "\{\"box\": \{\"padding\": [0, 8, 8, 46], \"gap\": 0, \"children\": [{cell}]\}\}"
     }
 }

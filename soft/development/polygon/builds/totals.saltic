@@ -9,10 +9,11 @@ use tarantul.uiengine.jtml.calls
 use soft.development.polygon.builds.calendar
 
 Totals = Box {
-    calendar = calendar.Calendar {}
+    calendar = calendar.Calendar {},
+    calls_ops = calls.Calls {}
 
     skill stat(label, value, tone, size, note, grow) {
-        out calls.call("stat-panel", [["label", calls.quoted(label)], ["value", calls.quoted(value)], ["tone", calls.quoted(tone)], ["size", "{size}"], ["note", calls.quoted(note)], ["grow", "{grow}"]])
+        out calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted(label)], ["value", calls_ops.quoted(value)], ["tone", calls_ops.quoted(tone)], ["size", "{size}"], ["note", calls_ops.quoted(note)], ["grow", "{grow}"]])
     }
 
     skill jtml() {
@@ -21,7 +22,7 @@ Totals = Box {
         @longest = calendar.streak()
         @best = calendar.best()
         @items = [stat("коммитов за год", "{total}", "accent", 64, "настоящие — из git log этого репозитория", 2), stat("дней с коммитами", "{active}", "up", 34, "из 371 в сетке", 1), stat("самая длинная серия", "{longest}", "mustard", 34, "дней подряд", 1), stat("лучший день", "{best.commits}", "info", 34, best.named(), 1)]
-        @inside = calls.join(items)
+        @inside = calls_ops.jtml_join(items)
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 14, \"children\": [{inside}]\}\}"
     }
 }

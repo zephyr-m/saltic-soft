@@ -20,50 +20,56 @@ use tarantul.qemu_virt.qemu_virt.timer
 use tarantul.qemu_virt.qemu_virt.uart
 
 program() {
+    @graphics_ops = graphics.Pixels {}
+    @uart_ops = uart.Uart {}
+    @timer_ops = timer.Timer {}
+    @sound_ops = sound.SoundKit {}
+    @pointer_ops = pointer.PointerKit {}
+    @keyboard_ops = keyboard.KeyboardKit {}
     @launcher_ops = launcher.Launcher {}
-    @screen = graphics.graphics_open() rescue |err| {
-        uart.uart_line("ошибка буфера кадра")
+    @screen = graphics_ops.graphics_open() rescue |err| {
+        uart_ops.uart_line("ошибка буфера кадра")
         out err
     }
 
-    @keyboard_device = keyboard.keyboard_open()
+    @keyboard_device = keyboard_ops.keyboard_open()
     (keyboard_device.ready == no) {
-        uart.uart_line("ошибка клавиатуры, этап {keyboard_device.status}")
+        uart_ops.uart_line("ошибка клавиатуры, этап {keyboard_device.status}")
         out error.KeyboardUnavailable
     }
-    @pointer_device = pointer.pointer_open(framebuffer.FRAMEBUFFER_WIDTH, framebuffer.FRAMEBUFFER_HEIGHT)
+    @pointer_device = pointer_ops.pointer_open(framebuffer.FRAMEBUFFER_WIDTH, framebuffer.FRAMEBUFFER_HEIGHT)
     (pointer_device.ready == no) {
-        uart.uart_line("ошибка мыши, этап {pointer_device.status}")
+        uart_ops.uart_line("ошибка мыши, этап {pointer_device.status}")
         out error.PointerUnavailable
     }
 
-    @sound_device = sound.sound_open()
+    @sound_device = sound_ops.sound_open()
     pick {
         (sound_device.ready == yes) {
-            uart.uart_line("звук Saltic готов")
+            uart_ops.uart_line("звук Saltic готов")
         }
         (sound_device.ready == no) {
-            uart.uart_line("звук недоступен, этап {sound_device.status}")
+            uart_ops.uart_line("звук недоступен, этап {sound_device.status}")
         }
     }
     @shell = launcher_ops.new_launcher(screen, sound_device)
     launcher_ops.draw(screen, shell)
-    pointer_device = pointer.pointer_cursor_show(screen, pointer_device)
+    pointer_device = pointer_ops.pointer_cursor_show(screen, pointer_device)
 
-    uart.uart_line("лаунчер Saltic готов")
+    uart_ops.uart_line("лаунчер Saltic готов")
     always {
-        sound.sound_update(shell.sound_device)
-        @event = keyboard.keyboard_poll(keyboard_device) rescue |err| {
+        sound_ops.sound_update(shell.sound_device)
+        @event = keyboard_ops.keyboard_poll(keyboard_device) rescue |err| {
             io.show("ошибка клавиатуры: {err}")
             out keyboard.KeyEvent {}
         }
         ((event.ready == yes) ○ (event.type == keyboard.VIRTIO_EVENT_KEY)) {
-            pointer_device = pointer.pointer_cursor_hide(screen, pointer_device)
+            pointer_device = pointer_ops.pointer_cursor_hide(screen, pointer_device)
             shell = launcher_ops.key(screen, shell, event.code, keyboard_device.shift, event.value)
-            pointer_device = pointer.pointer_cursor_show(screen, pointer_device)
+            pointer_device = pointer_ops.pointer_cursor_show(screen, pointer_device)
         }
 
-        @pointer_event = pointer.pointer_poll(pointer_device)
+        @pointer_event = pointer_ops.pointer_poll(pointer_device)
         (pointer_event.ready == yes) {
             @pointer_changed = pointer_event.moved
             (pointer_event.pressed == yes) {
@@ -73,24 +79,24 @@ program() {
                 pointer_changed = yes
             }
             (pointer_changed == yes) {
-                pointer_device = pointer.pointer_cursor_hide(screen, pointer_device)
+                pointer_device = pointer_ops.pointer_cursor_hide(screen, pointer_device)
                 (pointer_event.pressed == yes) {
                     shell = launcher_ops.click(screen, shell, pointer_event.x, pointer_event.y)
                 }
                 (pointer_event.released == yes) {
                     shell = launcher_ops.release(screen, shell, pointer_event.x, pointer_event.y)
                 }
-                pointer_device = pointer.pointer_cursor_show(screen, pointer_device)
+                pointer_device = pointer_ops.pointer_cursor_show(screen, pointer_device)
             }
         }
 
-        @now = timer.timer_now()
+        @now = timer_ops.timer_now()
         (launcher_ops.tick_due(shell, now) == yes) {
-            pointer_device = pointer.pointer_cursor_hide(screen, pointer_device)
+            pointer_device = pointer_ops.pointer_cursor_hide(screen, pointer_device)
             shell = launcher_ops.tick_launcher(screen, shell, now)
-            pointer_device = pointer.pointer_cursor_show(screen, pointer_device)
+            pointer_device = pointer_ops.pointer_cursor_show(screen, pointer_device)
         }
-        sound.sound_update(shell.sound_device)
+        sound_ops.sound_update(shell.sound_device)
     }
 
     out none

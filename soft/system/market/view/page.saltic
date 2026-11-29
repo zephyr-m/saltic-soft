@@ -27,7 +27,8 @@ PLATFORMS = [
 SIDE_WIDTH = 260
 
 Page = Box {
-    labels = shelf.Shelf {}
+    labels = shelf.Shelf {},
+    calls_ops = calls.Calls {}
 
     skill page(catalog, picked, installed) {
         @found = catalog.found(picked.category, picked.query, picked.wanted)
@@ -43,13 +44,13 @@ Page = Box {
     }
 
     skill head(picked, total) {
-        @title = calls.call("headline", [["text", calls.quoted("Маркет Saltic")], ["grow", "0"]])
+        @title = calls_ops.jtml_call("headline", [["text", calls_ops.quoted("Маркет Saltic")], ["grow", "0"]])
         @hint = "набери с клавиатуры"
-        @search = calls.call("search-box", [["text", calls.quoted(picked.query)], ["hint", calls.quoted(hint)], ["tone", calls.quoted("line")]])
+        @search = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted(picked.query)], ["hint", calls_ops.quoted(hint)], ["tone", calls_ops.quoted("line")]])
         @wide = "\{\"box\": \{\"grow\": 1, \"gap\": 0, \"children\": [{search}]\}\}"
-        @count = calls.call("chip", [["text", calls.quoted("найдено {total}")], ["fill", calls.quoted("panel")], ["tone", calls.quoted("ink")]])
+        @count = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("найдено {total}")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("ink")]])
         @row = "\{\"box\": \{\"flow\": \"row\", \"gap\": 16, \"align\": \"center\", \"children\": [{title}, {wide}, {count}]\}\}"
-        out calls.call("top-bar", [["height", "64"], ["children", calls.listed([row])]])
+        out calls_ops.jtml_call("top-bar", [["height", "64"], ["children", calls_ops.listed([row])]])
     }
 
     skill side(catalog, picked, installed) {
@@ -59,8 +60,8 @@ Page = Box {
             @category_2 = group.get(category_2s, beat)
             rows = group.add(rows, menu(category_2, labels.icon_of(category_2), labels.title_of(category_2), catalog.count_in(category_2), picked.category))
         }
-        @kinds = calls.call("section-title", [["text", calls.quoted("Категории")]])
-        @where = calls.call("section-title", [["text", calls.quoted("Платформа")]])
+        @kinds = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Категории")]])
+        @where = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Платформа")]])
         @marks = []
         drum (PLATFORMS) {
             @platform_2 = group.get(PLATFORMS, beat)
@@ -70,16 +71,16 @@ Page = Box {
             (group.contains(picked.wanted, platform) == yes) {
                 mark = "●"
             }
-            @line = calls.call("words", [["text", calls.quoted("{mark}  {word}")], ["tone", calls.quoted("ink")], ["weight", calls.quoted("regular")], ["grow", "1"]])
+            @line = calls_ops.jtml_call("words", [["text", calls_ops.quoted("{mark}  {word}")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
             marks = group.add(marks, clicked("{choice.PLATFORM}{platform}", "\{\"box\": \{\"height\": 30, \"justify\": \"center\", \"padding\": [0, 10, 0, 10], \"gap\": 0, \"children\": [{line}]\}\}"))
         }
         @own_count = group.count(installed)
-        @own = calls.call("detail-row", [["label", calls.quoted("Стоит на ноуте")], ["value", calls.quoted("{own_count}")]])
-        @list = calls.listed(rows)
-        @boxes = calls.listed(marks)
+        @own = calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("Стоит на ноуте")], ["value", calls_ops.quoted("{own_count}")]])
+        @list = calls_ops.listed(rows)
+        @boxes = calls_ops.listed(marks)
         @menus = "\{\"box\": \{\"gap\": 2, \"children\": {list}\}\}"
         @toggles = "\{\"box\": \{\"gap\": 2, \"children\": {boxes}\}\}"
-        out calls.call("side-plate", [["width", "{SIDE_WIDTH}"], ["children", calls.listed([kinds, menus, where, toggles, own])]])
+        out calls_ops.jtml_call("side-plate", [["width", "{SIDE_WIDTH}"], ["children", calls_ops.listed([kinds, menus, where, toggles, own])]])
     }
 
     skill menu(category, icon, title, count, current) {
@@ -87,7 +88,7 @@ Page = Box {
         (category == current) {
             name = "menu-row-current"
         }
-        out calls.call(name, [["id", calls.quoted("{choice.CATEGORY}{category}")], ["icon", calls.quoted(icon)], ["text", calls.quoted(title)], ["count", calls.quoted("{count}")]])
+        out calls_ops.jtml_call(name, [["id", calls_ops.quoted("{choice.CATEGORY}{category}")], ["icon", calls_ops.quoted(icon)], ["text", calls_ops.quoted(title)], ["count", calls_ops.quoted("{count}")]])
     }
 
     skill listing(found, picked) {
@@ -103,63 +104,63 @@ Page = Box {
             rows = group.add(rows, row(entry))
         }
         (total == 0) {
-            rows = [calls.call("hint", [["text", calls.quoted("ничего не нашлось — сотри поиск или сними платформы")]])]
+            rows = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("ничего не нашлось — сотри поиск или сними платформы")]])]
         }
         @first = picked.offset + 1
         (total == 0) {
             first = 0
         }
-        @title = calls.call("section-title", [["text", calls.quoted("Программы")]])
-        @where = calls.call("hint", [["text", calls.quoted("{first}–{last} из {total} · колесо листает")]])
+        @title = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Программы")]])
+        @where = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("{first}–{last} из {total} · колесо листает")]])
         @top = "\{\"box\": \{\"flow\": \"row\", \"gap\": 10, \"align\": \"center\", \"justify\": \"between\", \"children\": [{title}, {where}]\}\}"
-        @list = calls.listed(rows)
+        @list = calls_ops.listed(rows)
         @lines = "\{\"box\": \{\"gap\": 6, \"children\": {list}\}\}"
-        out calls.call("card", [["gap", "12"], ["padding", "16"], ["width", "0"], ["grow", "1"], ["children", calls.listed([top, lines])]])
+        out calls_ops.jtml_call("card", [["gap", "12"], ["padding", "16"], ["width", "0"], ["grow", "1"], ["children", calls_ops.listed([top, lines])]])
     }
 
     skill row(found) {
-        @mark = calls.call("glyph", [["icon", calls.quoted(labels.icon_of(found.category))], ["tone", calls.quoted("accent")], ["size", "20"]])
-        @name = calls.call("words", [["text", calls.quoted(found.name)], ["tone", calls.quoted("ink")], ["weight", calls.quoted("bold")], ["grow", "0"]])
-        @about = calls.call("words", [["text", calls.quoted(found.summary())], ["tone", calls.quoted("quiet")], ["weight", calls.quoted("regular")], ["grow", "1"]])
-        @where = calls.call("tag", [["text", calls.quoted(found.shown_platforms())], ["fill", calls.quoted("well")], ["tone", calls.quoted("quiet")]])
+        @mark = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted(labels.icon_of(found.category))], ["tone", calls_ops.quoted("accent")], ["size", "20"]])
+        @name = calls_ops.jtml_call("words", [["text", calls_ops.quoted(found.name)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
+        @about = calls_ops.jtml_call("words", [["text", calls_ops.quoted(found.summary())], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
+        @where = calls_ops.jtml_call("tag", [["text", calls_ops.quoted(found.shown_platforms())], ["fill", calls_ops.quoted("well")], ["tone", calls_ops.quoted("quiet")]])
         @line = "\{\"box\": \{\"flow\": \"row\", \"height\": 44, \"gap\": 12, \"align\": \"center\", \"padding\": [0, 8, 0, 8], \"children\": [{mark}, {name}, {about}, {where}]\}\}"
         out clicked("{choice.PROGRAM}{found.name}", line)
     }
 
     skill card(found, installed) {
-        @back = clicked(choice.BACK, calls.call("back-link", [["text", calls.quoted("к списку")]]))
-        @crest = calls.call("crest", [["icon", calls.quoted(labels.icon_of(found.category))]])
-        @title = calls.call("figure", [["text", calls.quoted(found.name)], ["size", "26"], ["tone", calls.quoted("ink")]])
+        @back = clicked(choice.BACK, calls_ops.jtml_call("back-link", [["text", calls_ops.quoted("к списку")]]))
+        @crest = calls_ops.jtml_call("crest", [["icon", calls_ops.quoted(labels.icon_of(found.category))]])
+        @title = calls_ops.jtml_call("figure", [["text", calls_ops.quoted(found.name)], ["size", "26"], ["tone", calls_ops.quoted("ink")]])
         @shelf_word = labels.title_of(found.category)
         @platform_words = found.shown_platforms()
-        @kind = calls.call("hint", [["text", calls.quoted("{shelf_word} · {platform_words}")]])
+        @kind = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("{shelf_word} · {platform_words}")]])
         @names = "\{\"box\": \{\"grow\": 1, \"gap\": 4, \"children\": [{title}, {kind}]\}\}"
-        @action = calls.call("hint", [["text", calls.quoted("на этом ноуте не стоит")]])
+        @action = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("на этом ноуте не стоит")]])
         (group.contains(installed, found.name) == yes) {
-            action = clicked(choice.RUN, calls.call("button", [["text", calls.quoted("Запустить")], ["fill", calls.quoted("accent")], ["tone", calls.quoted("ground")]]))
+            action = clicked(choice.RUN, calls_ops.jtml_call("button", [["text", calls_ops.quoted("Запустить")], ["fill", calls_ops.quoted("accent")], ["tone", calls_ops.quoted("ground")]]))
         }
         @top = "\{\"box\": \{\"flow\": \"row\", \"gap\": 14, \"align\": \"center\", \"children\": [{crest}, {names}, {action}]\}\}"
         @lines = []
         drum (found.about) {
             @entry = group.get(found.about, beat)
-            lines = group.add(lines, calls.call("words", [["text", calls.quoted(entry)], ["tone", calls.quoted("ink")], ["weight", calls.quoted("regular")], ["grow", "0"]]))
+            lines = group.add(lines, calls_ops.jtml_call("words", [["text", calls_ops.quoted(entry)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]]))
         }
-        @told = calls.listed(lines)
+        @told = calls_ops.listed(lines)
         @about = "\{\"box\": \{\"gap\": 4, \"children\": {told}\}\}"
         @packages = str.join(found.packages, " · ")
         (str.bytes(packages) == 0) {
             packages = "только язык"
         }
         @facts = [
-            calls.call("detail-row", [["label", calls.quoted("Стоит на")], ["value", calls.quoted(packages)]]),
-            calls.call("detail-row", [["label", calls.quoted("Входы")], ["value", calls.quoted(str.join(found.entries, "  "))]]),
-            calls.call("detail-row", [["label", calls.quoted("Проверок")], ["value", calls.quoted("{found.checks}")]]),
-            calls.call("detail-row", [["label", calls.quoted("Папка")], ["value", calls.quoted(found.folder)]])
+            calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("Стоит на")], ["value", calls_ops.quoted(packages)]]),
+            calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("Входы")], ["value", calls_ops.quoted(str.join(found.entries, "  "))]]),
+            calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("Проверок")], ["value", calls_ops.quoted("{found.checks}")]]),
+            calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("Папка")], ["value", calls_ops.quoted(found.folder)]])
         ]
-        @facts_box = calls.listed(facts)
+        @facts_box = calls_ops.listed(facts)
         @table = "\{\"box\": \{\"gap\": 6, \"children\": {facts_box}\}\}"
-        @section = calls.call("section-title", [["text", calls.quoted("О программе")]])
-        out calls.call("card", [["gap", "16"], ["padding", "20"], ["width", "0"], ["grow", "1"], ["children", calls.listed([back, top, section, about, table])]])
+        @section = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("О программе")]])
+        out calls_ops.jtml_call("card", [["gap", "16"], ["padding", "20"], ["width", "0"], ["grow", "1"], ["children", calls_ops.listed([back, top, section, about, table])]])
     }
 
     skill clicked(id, inner) {

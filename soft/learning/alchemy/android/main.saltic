@@ -30,6 +30,12 @@ use tarantul.uiengine.themes
 
 FILES = "/sdcard/Android/data/dev.saltic.alchemy/files/"
 Android = Box {
+    ttf_ops = ttf.Ttf {},
+    icons_ops = icons.IconSet {},
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    themes_ops = themes.Themes {}
+
     skill canvas() {
         out graphics.Screen {
             width = cpu.firmware(1),
@@ -42,12 +48,12 @@ Android = Box {
     }
 
     skill face_android(name) {
-        out typeface.from_bytes(file.read_bytes("{FILES}{name}"))
+        out typeface_ops.from_bytes(file.read_bytes("{FILES}{name}"))
     }
 
     skill dressed(screen) {
-        @plain = themes.named("cocoa", screen)
-        @typed = atoms.with_faces(themes.named("cocoa", screen), face_android("INTER.TTF"), face_android("INTERB.TTF"), face_android("MONO.TTF")) rescue |err| {
+        @plain = themes_ops.theme_named("cocoa", screen)
+        @typed = atoms_ops.with_faces(themes_ops.theme_named("cocoa", screen), face_android("INTER.TTF"), face_android("INTERB.TTF"), face_android("MONO.TTF")) rescue |err| {
             io.show("alchemy: шрифтов нет в {FILES} ({err}), рисую Spleen")
             out plain
         }
@@ -55,21 +61,24 @@ Android = Box {
             io.show("alchemy: значков нет в {FILES} ({err}), рисую без них")
             out typed
         }
-        out atoms.with_icons(typed, icons.open(ttf.from_bytes(sheet), bytes.count(sheet)))
+        out atoms_ops.with_icons(typed, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
     }
 }
 
 program() {
+    @read_ops = read.Sheet {}
+    @jtml_ops = jtml.Jtml {}
+    @atoms_ops = atoms.Atoms {}
     @page_ops = page.PageOwner {}
     @android_tool = Android {}
     @screen = android_tool.canvas()
     @palette = android_tool.dressed(screen)
     @view = page_ops.narrow()
-    @tree = atoms.fitted(read.page(view.jtml()), no, palette)
-    @runtime = jtml.mount(screen, tree)
+    @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
+    @runtime = jtml_ops.mount(screen, tree)
     io.show("alchemy: окно {screen.width}×{screen.height}")
     always {
-        atoms.draw(android_tool.canvas(), runtime, palette)
+        atoms_ops.ui_draw(android_tool.canvas(), runtime, palette)
         cpu.wait()
     }
     out none

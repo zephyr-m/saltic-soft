@@ -29,36 +29,47 @@ TITLE = "jtml-view"
 WIDE = 1600
 HIGH = 1000
 Jtmlview = Box {
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    read_ops = read.Sheet {}
+
     skill face_jtmlview(path) {
-        out typeface.from_bytes(file.read_bytes(path))
+        out typeface_ops.from_bytes(file.read_bytes(path))
     }
 
     skill drawn(canvas, view, palette) {
-        @tree = atoms.fitted(read.page(view.jtml()), no, palette)
-        @runtime = jtml.mount(canvas, tree)
-        atoms.draw(canvas, runtime, palette)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
+        @runtime = jtml_ops.mount(canvas, tree)
+        atoms_ops.ui_draw(canvas, runtime, palette)
         out runtime
     }
 }
 
 program() {
+    @themes_ops = themes.Themes {}
+    @jtml_ops = jtml.Jtml {}
+    @atoms_ops = atoms.Atoms {}
+    @icons_ops = icons.IconSet {}
+    @ttf_ops = ttf.Ttf {}
+    @screen_ops = screen.WaylandScreen {}
     @jtmlview_tool = Jtmlview {}
-    @host = screen.sized(TITLE, WIDE, HIGH)
+    @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
     (group.count(host) == 0) {
         out none
     }
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
-    @palette = atoms.with_faces(themes.named("soft", canvas), jtmlview_tool.face_jtmlview(fonts.REGULAR), jtmlview_tool.face_jtmlview(fonts.BOLD), jtmlview_tool.face_jtmlview(fonts.MONO))
+    @palette = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), jtmlview_tool.face_jtmlview(fonts.REGULAR), jtmlview_tool.face_jtmlview(fonts.BOLD), jtmlview_tool.face_jtmlview(fonts.MONO))
     @sheet = file.read_bytes(icons.SHEET)
-    palette = atoms.with_icons(palette, icons.open(ttf.from_bytes(sheet), bytes.count(sheet)))
+    palette = atoms_ops.with_icons(palette, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
     @view = gallery.Gallery {
         wide = WIDE - 248 - 16,
         view = HIGH - 76 - 16
     }
     view.sized(palette)
     @runtime = jtmlview_tool.drawn(canvas, view, palette)
-    screen.present(link)
+    screen_ops.present(link)
     @reader = gestures.Reader {}
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)
@@ -70,7 +81,7 @@ program() {
         (link.way_failed == yes) {
             leave
         }
-        screen.pump(link, packet, hold, joined)
+        screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
         @changed = no
@@ -78,7 +89,7 @@ program() {
             @gesture = group.get(drained.gestures, beat)
             pick {
                 (gesture.kind == gestures.Kind.CLICK) {
-                    @hit = jtml.hit(runtime, gesture.x, gesture.y)
+                    @hit = jtml_ops.jtml_hit(runtime, gesture.x, gesture.y)
                     (view.choose(hit.id) == yes) {
                         view.sized(palette)
                         changed = yes
@@ -92,7 +103,7 @@ program() {
         }
         (changed == yes) {
             runtime = jtmlview_tool.drawn(canvas, view, palette)
-            screen.present(link)
+            screen_ops.present(link)
         }
         socket.sleep(16)
     }

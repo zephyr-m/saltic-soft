@@ -12,7 +12,8 @@ TRADES = 6
 Trades = Box {
     price = market.START,
     tick = 0,
-    market_ops = market.MarketOwner {}
+    market_ops = market.MarketOwner {},
+    calls_ops = calls.Calls {}
 
     skill jtml() {
         @rows = []
@@ -27,8 +28,8 @@ Trades = Box {
             }
             @minutes = market_ops.two(minute)
             @seconds = market_ops.two(second)
-            rows = group.add(rows, calls.call("trade-row", [["time", calls.quoted("17:{minutes}:{seconds}")], ["price", calls.quoted(market_ops.money(price - market_ops.noise(tick - beat) + 500))], ["amount", calls.quoted(market_ops.coins(market_ops.noise(tick * 3 - beat) / 4 + 5))], ["side", calls.quoted(side)], ["tone", calls.quoted(tone)]]))
+            rows = group.add(rows, calls_ops.jtml_call("trade-row", [["time", calls_ops.quoted("17:{minutes}:{seconds}")], ["price", calls_ops.quoted(market_ops.money(price - market_ops.noise(tick - beat) + 500))], ["amount", calls_ops.quoted(market_ops.coins(market_ops.noise(tick * 3 - beat) / 4 + 5))], ["side", calls_ops.quoted(side)], ["tone", calls_ops.quoted(tone)]]))
         }
-        out calls.call("trades", [["rows", calls.listed(rows)]])
+        out calls_ops.jtml_call("trades", [["rows", calls_ops.listed(rows)]])
     }
 }

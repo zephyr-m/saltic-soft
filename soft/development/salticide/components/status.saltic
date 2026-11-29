@@ -21,14 +21,15 @@ StatusBar = Box {
     place = "1:1",
     note = "",
     mode = "code",
-    mark = ""
+    mark = "",
+    calls_ops = calls.Calls {}
 
     skill mode_tab(name, icon, text) {
         @kind = "mode"
         (name == mode) {
             kind = "mode-active"
         }
-        @look = calls.call(kind, [["text", calls.quoted(text)], ["icon", calls.quoted(icon)]])
+        @look = calls_ops.jtml_call(kind, [["text", calls_ops.quoted(text)], ["icon", calls_ops.quoted(icon)]])
         out "\{\"box\": \{\"id\": \"{MODE}{name}\", \"gap\": 0, \"children\": [{look}]\}\}"
     }
 
@@ -37,14 +38,14 @@ StatusBar = Box {
         ((mark == "") == no) {
             label = "сборка {mark}"
         }
-        @tabs = calls.join([mode_tab(CODE, "code", "код"), mode_tab(BUILD, "hammer", label)])
-        @items = [calls.call("cell", [["fill", calls.quoted("raise")], ["edge", calls.quoted("line")], ["border", "0"], ["grow", "0"], ["children", "[\{\"box\": \{\"flow\": \"row\", \"padding\": 3, \"gap\": 2, \"children\": [{tabs}]\}\}]"]])]
+        @tabs = calls_ops.jtml_join([mode_tab(CODE, "code", "код"), mode_tab(BUILD, "hammer", label)])
+        @items = [calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("raise")], ["edge", calls_ops.quoted("line")], ["border", "0"], ["grow", "0"], ["children", "[\{\"box\": \{\"flow\": \"row\", \"padding\": 3, \"gap\": 2, \"children\": [{tabs}]\}\}]"]])]
         ((note == "") == no) {
-            items = group.add(items, calls.call("status", [["icon", calls.quoted("info")], ["text", calls.quoted(note)], ["tone", calls.quoted("ink")], ["mono", calls.quoted("no")]]))
+            items = group.add(items, calls_ops.jtml_call("status", [["icon", calls_ops.quoted("info")], ["text", calls_ops.quoted(note)], ["tone", calls_ops.quoted("ink")], ["mono", calls_ops.quoted("no")]]))
         }
         items = group.add(items, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}")
-        items = group.add(items, calls.call("status", [["icon", calls.quoted("text-cursor")], ["text", calls.quoted(place)], ["tone", calls.quoted("quiet")], ["mono", calls.quoted("yes")]]))
-        @inside = calls.join(items)
+        items = group.add(items, calls_ops.jtml_call("status", [["icon", calls_ops.quoted("text-cursor")], ["text", calls_ops.quoted(place)], ["tone", calls_ops.quoted("quiet")], ["mono", calls_ops.quoted("yes")]]))
+        @inside = calls_ops.jtml_join(items)
         out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"flow\": \"row\", \"height\": 46, \"padding\": [0, 14, 0, 14], \"gap\": 16, \"align\": \"center\", \"children\": [{inside}]\}\}]\}\}"
     }
 }

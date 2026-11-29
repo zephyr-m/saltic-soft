@@ -36,7 +36,12 @@ Cache = Box {
 }
 
 Painter = Box {
-    solids_ops = solids.Solids {}
+    solids_ops = solids.Solids {},
+    firmware_ops = firmware.Firmware {},
+    arena_map_ops = arena_map.ArenaMap {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    graphics_ops = graphics.Graphics {}
 
     skill spot(cache, bank, shape, index) {
         out ((bank * cache.total + shape.slot + index) * 3) * WORD
@@ -90,7 +95,7 @@ Painter = Box {
         @shades = []
         drum (16) {
             @bright = 220 - beat * 11
-            shades = group.add(shades, graphics.color(screen, group.get(TINT, 0) * bright / 256, group.get(TINT, 1) * bright / 256, group.get(TINT, 2) * bright / 256))
+            shades = group.add(shades, graphics_ops.color(screen, group.get(TINT, 0) * bright / 256, group.get(TINT, 1) * bright / 256, group.get(TINT, 2) * bright / 256))
         }
         out shades
     }
@@ -174,14 +179,14 @@ Painter = Box {
     }
 
     skill clear_stamps(stamps) {
-        @base = firmware.guest_base()
-        @set = firmware.pointer(uefi.boot_services(base), base, BOOT_SET_MEM)
-        out firmware.call(base, set, [stamps.frame, firmware.number(stamps.stride * stamps.height * graphics.PIXEL_BYTES), firmware.number(0)])
+        @base = firmware_ops.guest_base()
+        @set = firmware_ops.pointer(uefi_ops.boot_services(base), base, BOOT_SET_MEM)
+        out firmware_ops.fw_call(base, set, [stamps.frame, firmware_ops.number(stamps.stride * stamps.height * graphics.PIXEL_BYTES), firmware_ops.number(0)])
     }
 
     skill scene_frame(screen, stamps, shapes, scene, shades, chosen_ink, background, cache) {
         (scene.moved == yes) {
-            gop.fill(screen, 0, 0, screen.width, screen.height, background)
+            gop_ops.gop_fill(screen, 0, 0, screen.width, screen.height, background)
             clear_stamps(stamps)
             @walls = group.get(shapes, 0)
             project(screen, walls, scene, cache, 0)
@@ -224,12 +229,12 @@ Painter = Box {
             shape.slot = total
             total = total + group.count(shape.points)
         }
-        @room = arena_map.region("wire_cache")
+        @room = arena_map_ops.arena_region("wire_cache")
         (total * 2 * 3 * WORD > room.bytes) {
             out error.CacheTooSmall
         }
         out Cache {
-            memory = firmware.guest(firmware.region(base, "wire_cache"), base),
+            memory = firmware_ops.guest(firmware_ops.fw_region(base, "wire_cache"), base),
             total = total
         }
     }

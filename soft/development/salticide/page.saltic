@@ -76,7 +76,8 @@ Page = Box {
     docs = [],
     warned = "",
     wanted = "",
-    syntax_ops = syntax.Syntax {}
+    syntax_ops = syntax.Syntax {},
+    calls_ops = calls.Calls {}
 
     skill act(name) {
         pick {
@@ -438,9 +439,9 @@ Page = Box {
     }
 
     skill jtml() {
-        @line = calls.call("bar", [["height", "1"], ["tone", calls.quoted("line")]])
-        @upright = calls.call("bar", [["width", "1"], ["tone", calls.quoted("line")]])
-        @middle = calls.join([tree.jtml(), upright, pane.jtml(), upright, builder.tools()])
+        @line = calls_ops.jtml_call("bar", [["height", "1"], ["tone", calls_ops.quoted("line")]])
+        @upright = calls_ops.jtml_call("bar", [["width", "1"], ["tone", calls_ops.quoted("line")]])
+        @middle = calls_ops.jtml_join([tree.jtml(), upright, pane.jtml(), upright, builder.tools()])
         @body = "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{middle}]\}\}"
         (foot.mode == status.BUILD) {
             body = builder.jtml()
@@ -452,7 +453,7 @@ Page = Box {
         ((menus.open == "") == no) {
             parts = group.add(parts, menus.drop())
         }
-        @inside = calls.join(parts)
+        @inside = calls_ops.jtml_join(parts)
         out "\{\"box\": \{\"fill\": \"ground\", \"gap\": 0, \"children\": [{inside}]\}\}"
     }
 }

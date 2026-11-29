@@ -67,6 +67,16 @@ Session = Box {
     last = bytes.new(0)
 }
 Android = Box {
+    camera_ops = camera.CameraKit {},
+    graphics_ops = graphics.Graphics {},
+    atoms_ops = atoms.Atoms {},
+    shapes_ops = shapes.Shapes {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    calls_ops = calls.Calls {},
+    read_ops = read.Sheet {},
+    themes_ops = themes.Themes {}
+
     skill canvas() {
         out graphics.Screen {
             width = cpu.firmware(1),
@@ -79,12 +89,12 @@ Android = Box {
     }
 
     skill face(name) {
-        out typeface.from_bytes(file.read_bytes("{FILES}{name}"))
+        out typeface_ops.from_bytes(file.read_bytes("{FILES}{name}"))
     }
 
     skill dressed(screen) {
-        @plain = themes.named("light", screen)
-        @typed = atoms.with_faces(themes.named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
+        @plain = themes_ops.theme_named("light", screen)
+        @typed = atoms_ops.with_faces(themes_ops.theme_named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
             io.show("collect: шрифтов нет в {FILES} ({err}), рисую Spleen")
             out plain
         }
@@ -123,9 +133,9 @@ Android = Box {
     }
 
     skill mounted(screen, palette, session) {
-        @line = calls.call("label", [["text", calls.quoted(status(session))]])
+        @line = calls_ops.jtml_call("label", [["text", calls_ops.quoted(status(session))]])
         @page = "\{\"box\": \{\"fill\": \"ground\", \"padding\": [56, 16, 16, 16], \"children\": [{line}]\}\}"
-        out jtml.mount(screen, atoms.fitted(read.page(page), no, palette))
+        out jtml_ops.mount(screen, atoms_ops.fitted(read_ops.sheet_page(page), no, palette))
     }
 
     skill sample(session, frame) {
@@ -137,8 +147,8 @@ Android = Box {
         bytes.set(session.buffer, at + 1, x / 256)
         bytes.set(session.buffer, at + 2, y % 256)
         bytes.set(session.buffer, at + 3, y / 256)
-        camera.shrink(frame, session.buffer, at + 4, WIDE, HIGH, STEP)
-        camera.shrink(frame, session.last, 0, WIDE, HIGH, STEP)
+        camera_ops.shrink(frame, session.buffer, at + 4, WIDE, HIGH, STEP)
+        camera_ops.shrink(frame, session.last, 0, WIDE, HIGH, STEP)
         session.used = at + 4 + WIDE * HIGH
         session.total = session.total + 1
         out none
@@ -156,7 +166,7 @@ Android = Box {
             @row = ((56 + oy) * screen.stride + left) * graphics.PIXEL_BYTES
             drum (WIDE) {
                 @light = bytes.get(session.last, oy * WIDE + beat)
-                mem.store32(address.from(screen.memory), usize.from(row + beat * graphics.PIXEL_BYTES), u32.from(graphics.color(screen, light, light, light)))
+                mem.store32(address.from(screen.memory), usize.from(row + beat * graphics.PIXEL_BYTES), u32.from(graphics_ops.color(screen, light, light, light)))
             }
         }
         out none
@@ -170,12 +180,12 @@ Android = Box {
         @x = group.get(point, 0)
         @y = group.get(point, 1)
         @size = SPOT * 2
-        @ink = graphics.color(screen, 30, 36, 46)
+        @ink = graphics_ops.color(screen, 30, 36, 46)
         (session.running == no) {
-            ink = graphics.color(screen, 160, 166, 176)
+            ink = graphics_ops.color(screen, 160, 166, 176)
         }
-        shapes.shape(screen, x - SPOT, y - SPOT, size, size, SPOT, ink)
-        out shapes.shape(screen, x - 3, y - 3, 6, 6, 3, graphics.color(screen, 250, 250, 250))
+        shapes_ops.shape(screen, x - SPOT, y - SPOT, size, size, SPOT, ink)
+        out shapes_ops.shape(screen, x - 3, y - 3, 6, 6, 3, graphics_ops.color(screen, 250, 250, 250))
     }
 
     skill advance(session, now) {
@@ -202,21 +212,24 @@ Android = Box {
     }
 
     skill sample_preview(session, frame) {
-        out camera.shrink(frame, session.last, 0, WIDE, HIGH, STEP)
+        out camera_ops.shrink(frame, session.last, 0, WIDE, HIGH, STEP)
     }
 }
 
 program() {
+    @atoms_ops = atoms.Atoms {}
+    @clib_ops = clib.Calls {}
+    @camera_ops = camera.CameraKit {}
     @android_tool = Android {}
     @screen = android_tool.canvas()
     @palette = android_tool.dressed(screen)
-    @bridge = clib.open() rescue |err| {
+    @bridge = clib_ops.clib_open() rescue |err| {
         out io.show("collect: нет памяти под мост ({err})")
     }
     @eye = camera.Camera {
         bridge = bridge
     }
-    camera.open(eye) rescue |err| {
+    camera_ops.camera_open(eye) rescue |err| {
         out io.show("collect: камера не открылась: {eye.problem}")
     }
     @started = time.now()
@@ -237,9 +250,9 @@ program() {
     @seen = cpu.firmware(9)
     always {
         @shown = android_tool.canvas()
-        atoms.draw(shown, runtime, palette)
+        atoms_ops.ui_draw(shown, runtime, palette)
         @now = time.now()
-        @frame = camera.frame(eye)
+        @frame = camera_ops.camera_frame(eye)
         (frame.ready == yes) {
             @writing = (session.running == yes)
             (now - session.since < SETTLE) {
@@ -265,7 +278,7 @@ program() {
                     }
                 }
             }
-            camera.done(eye, frame)
+            camera_ops.done(eye, frame)
         }
         (android_tool.advance(session, now) == yes) {
             runtime = android_tool.mounted(shown, palette, session)

@@ -17,6 +17,7 @@ use core.group
 use core.usize
 use core.address
 use tarantul.fonts.spleen
+use tarantul.fonts.spleen_large
 use tarantul.ink.font
 
 SINE = [0, 12, 25, 37, 49, 60, 71, 81, 90, 98, 106, 112, 117, 122, 125, 126, 127, 126, 125, 122, 117, 112, 106, 98, 90, 81, 71, 60, 49, 37, 25, 12, 0, -12, -25, -37, -49, -60, -71, -81, -90, -98, -106, -112, -117, -122, -125, -126, -127, -126, -125, -122, -117, -112, -106, -98, -90, -81, -71, -60, -49, -37, -25, -12]
@@ -49,6 +50,8 @@ Button = Box {
     height = 0
 }
 Android = Box {
+    font_ops = font.Font {}
+
     skill background() {
         out u32.from(4281211678)
     }
@@ -78,8 +81,8 @@ Android = Box {
         @left = x
         drum (str.bytes(words)) {
             (at < str.bytes(words)) {
-                @code = font.font_decode(words, at)
-                @glyph = group.get(spleen.GLYPHS_16X32, font.font_glyph_index(code.value))
+                @code = font_ops.font_decode(words, at)
+                @glyph = group.get(spleen_large.GLYPHS_16X32, font_ops.font_glyph_index(code.value))
                 drum (32) {
                     @row = beat
                     @bits = group.get(glyph, row)

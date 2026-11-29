@@ -45,6 +45,8 @@ Info = Box {
 }
 
 Syntax = Box {
+    atom_ops = atom.AtomKit {}
+
     skill kind(byte) {
         pick {
             (byte == QUOTE) {
@@ -349,7 +351,7 @@ Syntax = Box {
     }
 
     skill piece(value, tone) {
-        @node = atom.text(value)
+        @node = atom_ops.text(value)
         node.tone = tone
         out node
     }

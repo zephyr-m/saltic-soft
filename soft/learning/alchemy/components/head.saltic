@@ -9,11 +9,12 @@ use tarantul.uiengine.jtml.calls
 Head = Box {
     title = "Гильдия",
     note = "Локации",
-    coins = 3122
+    coins = 3122,
+    calls_ops = calls.Calls {}
 
     skill jtml() {
-        @back = calls.call("back-link", [["text", calls.quoted("Назад")]])
-        @guild = calls.call("guild-head", [["title", calls.quoted(title)], ["note", calls.quoted(note)], ["amount", calls.quoted("{coins}")]])
+        @back = calls_ops.jtml_call("back-link", [["text", calls_ops.quoted("Назад")]])
+        @guild = calls_ops.jtml_call("guild-head", [["title", calls_ops.quoted(title)], ["note", calls_ops.quoted(note)], ["amount", calls_ops.quoted("{coins}")]])
         out "\{\"box\": \{\"gap\": 14, \"children\": [{back}, {guild}]\}\}"
     }
 }

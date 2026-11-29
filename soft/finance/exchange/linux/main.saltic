@@ -38,11 +38,12 @@ WIDE = 230
 Themes = Box {
     open = no,
     chosen = "soft",
-    left = 0
+    left = 0,
+    calls_ops = calls.Calls {}
 
     skill around(screenful) {
         @label = "тема: {chosen}"
-        @button = calls.call("chip", [["text", calls.quoted(label)], ["fill", calls.quoted("panel")], ["tone", calls.quoted("ink")]])
+        @button = calls_ops.jtml_call("chip", [["text", calls_ops.quoted(label)], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("ink")]])
         @parts = ["\{\"box\": \{\"id\": \"{BUTTON}\", \"at\": [{left}, 18], \"gap\": 0, \"children\": [{button}]\}\}"]
         (open == yes) {
             @rows = []
@@ -52,12 +53,12 @@ Themes = Box {
                 (name_2 == chosen) {
                     kind = "menu-row-current"
                 }
-                rows = group.add(rows, calls.call(kind, [["id", calls.quoted("{ITEM}{name_2}")], ["icon", calls.quoted("palette")], ["text", calls.quoted(name_2)], ["count", calls.quoted("")]]))
+                rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{ITEM}{name_2}")], ["icon", calls_ops.quoted("palette")], ["text", calls_ops.quoted(name_2)], ["count", calls_ops.quoted("")]]))
             }
-            @list = calls.call("console-panel", [["title", calls.quoted("темы")], ["note", calls.quoted("одним словом")], ["width", "{WIDE}"], ["radius", "14"], ["grow", "0"], ["children", calls.listed(rows)]])
+            @list = calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("темы")], ["note", calls_ops.quoted("одним словом")], ["width", "{WIDE}"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
             parts = group.add(parts, "\{\"box\": \{\"at\": [{left}, 56], \"gap\": 0, \"children\": [{list}]\}\}")
         }
-        @inside = calls.join(parts)
+        @inside = calls_ops.jtml_join(parts)
         out "\{\"box\": \{\"grow\": 1, \"layers\": [\{\"layer\": \{\"name\": \"биржа\", \"children\": [{screenful}]\}\}, \{\"layer\": \{\"name\": \"тема\", \"children\": [{inside}]\}\}]\}\}"
     }
 
@@ -79,20 +80,27 @@ Themes = Box {
     }
 }
 Linux = Box {
+    typeface_ops = typeface.Typefaces {}
+
     skill face_linux(path) {
-        out typeface.from_bytes(file.read_bytes(path))
+        out typeface_ops.from_bytes(file.read_bytes(path))
     }
 }
 
 program() {
+    @themes_ops = themes.Themes {}
+    @read_ops = read.Sheet {}
+    @jtml_ops = jtml.Jtml {}
+    @atoms_ops = atoms.Atoms {}
+    @screen_ops = screen.WaylandScreen {}
     @linux_tool = Linux {}
-    @host = screen.open()
+    @host = screen_ops.wayland_open()
     (group.count(host) == 0) {
         out none
     }
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
-    @palette = atoms.with_faces(themes.named("soft", canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
+    @palette = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
     @picker = Themes {
         left = canvas.width - WIDE - 150
     }
@@ -112,10 +120,10 @@ program() {
             dirty = yes
         }
         (dirty == yes) {
-            @tree = atoms.fitted(read.page(picker.around(view.jtml())), no, palette)
-            runtime = jtml.mount(canvas, tree)
-            atoms.draw(canvas, runtime, palette)
-            screen.present(link)
+            @tree = atoms_ops.fitted(read_ops.sheet_page(picker.around(view.jtml())), no, palette)
+            runtime = jtml_ops.mount(canvas, tree)
+            atoms_ops.ui_draw(canvas, runtime, palette)
+            screen_ops.present(link)
             dirty = no
         }
         (link.way_closed == yes) {
@@ -124,17 +132,17 @@ program() {
         (link.way_failed == yes) {
             leave
         }
-        screen.pump(link, packet, hold, joined)
+        screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
         drum (drained.gestures) {
             @gesture = group.get(drained.gestures, beat)
             (gesture.kind == gestures.Kind.CLICK) {
                 @was = picker.chosen
-                @hit = jtml.hit(runtime, gesture.x, gesture.y)
+                @hit = jtml_ops.jtml_hit(runtime, gesture.x, gesture.y)
                 (picker.choose(hit.id) == yes) {
                     ((picker.chosen == was) == no) {
-                        palette = atoms.with_faces(themes.named(picker.chosen, canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
+                        palette = atoms_ops.with_faces(themes_ops.theme_named(picker.chosen, canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
                     }
                     dirty = yes
                 }

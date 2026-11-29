@@ -63,7 +63,13 @@ Desk = Box {
     inputs_ops = inputs.Inputs {},
     programs_ops = programs.Programs {},
     saver_ops = saver.Saver {},
-    sides_ops = sides.Sides {}
+    sides_ops = sides.Sides {},
+    firmware_ops = firmware.Firmware {},
+    arena_map_ops = arena_map.ArenaMap {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    net_ops = net.Net {},
+    rtl8111_ops = rtl8111.Rtl {}
 
     skill log(agent, message) {
         (agent.console == yes) {
@@ -73,26 +79,26 @@ Desk = Box {
     }
 
     skill day_second(base) {
-        @moment = uefi.now(base)
+        @moment = uefi_ops.uefi_now(base)
         out moment.hour * 3600 + moment.minute * 60 + moment.second
     }
 
     skill take_bay(agent, bytes) {
         @base = agent.card.base
-        @spare = arena_map.region("bay")
+        @spare = arena_map_ops.arena_region("bay")
         @pages = (bytes + PAGE_BYTES - 1) / PAGE_BYTES
         ((bytes > spare.bytes) ○ (agent.bay_pages == pages)) {
             out none
         }
         (agent.bay_pages > 0) {
-            uefi.free_pages(base, agent.bay, agent.bay_pages)
+            uefi_ops.free_pages(base, agent.bay, agent.bay_pages)
             agent.bay_pages = 0
         }
-        agent.bay = firmware.region(base, "bay")
+        agent.bay = firmware_ops.fw_region(base, "bay")
         (bytes <= spare.bytes) {
             out none
         }
-        @place = uefi.pages_in_window(base, pages) rescue |err| {
+        @place = uefi_ops.pages_in_window(base, pages) rescue |err| {
             out error.NoUploadRoom
         }
         agent.bay = place
@@ -103,7 +109,7 @@ Desk = Box {
     skill trim_bay(agent, size) {
         @keep = (size + PAGE_BYTES - 1) / PAGE_BYTES
         (agent.bay_pages > keep) {
-            uefi.free_pages(agent.card.base, firmware.add(agent.bay, keep * PAGE_BYTES), agent.bay_pages - keep)
+            uefi_ops.free_pages(agent.card.base, firmware_ops.add(agent.bay, keep * PAGE_BYTES), agent.bay_pages - keep)
             agent.bay_pages = keep
         }
         out none
@@ -128,8 +134,8 @@ Desk = Box {
     }
 
     skill clear_screen(agent) {
-        @screen = gop.open(agent.card.base)
-        gop.fill(screen, 0, 0, screen.width, screen.height, feed_ops.paper(screen))
+        @screen = gop_ops.gop_open(agent.card.base)
+        gop_ops.gop_fill(screen, 0, 0, screen.width, screen.height, feed_ops.paper(screen))
         feed_ops.draw_header(agent, VERSION, "10.0.0.2:5555")
         agent.line = 0
         agent.cursor = feed.TOP
@@ -188,8 +194,8 @@ Desk = Box {
     }
 
     skill store_chunk(agent, bytes) {
-        @offset = net.word(bytes, 42) * 65536 + net.word(bytes, 44)
-        @size = net.word(bytes, 38) - 12
+        @offset = net_ops.net_word(bytes, 42) * 65536 + net_ops.net_word(bytes, 44)
+        @size = net_ops.net_word(bytes, 38) - 12
         (size > group.count(bytes) - 46) {
             size = group.count(bytes) - 46
         }
@@ -199,7 +205,7 @@ Desk = Box {
             }
             drum (size) {
                 @value = group.get(bytes, 46 + beat)
-                firmware.write8(agent.bay, agent.card.base, offset + beat, value)
+                firmware_ops.write8(agent.bay, agent.card.base, offset + beat, value)
                 agent.total = (agent.total + value) % 65536
             }
             agent.received = offset + size
@@ -214,35 +220,35 @@ Desk = Box {
             }
         }
         @said = "ok {agent.received}"
-        @to_mac = net.slice_bytes(bytes, 6, 6)
-        @to_ip = net.slice_bytes(bytes, 26, 4)
-        inputs_ops.transmit(agent, net.udp_frame(inputs_ops.our_mac(agent), inputs_ops.my_ip(agent), to_mac, to_ip, DATA_PORT, net.word(bytes, 34), said))
+        @to_mac = net_ops.slice_bytes(bytes, 6, 6)
+        @to_ip = net_ops.slice_bytes(bytes, 26, 4)
+        inputs_ops.transmit(agent, net_ops.udp_frame(inputs_ops.our_mac(agent), inputs_ops.my_ip(agent), to_mac, to_ip, DATA_PORT, net_ops.net_word(bytes, 34), said))
         out agent
     }
 
     skill gather(agent) {
-        @status = rtl8111.status(agent.card)
+        @status = rtl8111_ops.status(agent.card)
         @mbps = 0
-        (rtl8111.has_bit(status, rtl8111.PHY_10) == yes) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_10) == yes) {
             mbps = 10
         }
-        (rtl8111.has_bit(status, rtl8111.PHY_100) == yes) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_100) == yes) {
             mbps = 100
         }
-        (rtl8111.has_bit(status, rtl8111.PHY_1000) == yes) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_1000) == yes) {
             mbps = 1000
         }
         out Info {
-            mac = net.mac_text(agent.card.mac),
-            ip = net.ip_text(MY_IP),
-            arena = firmware.phys_text(firmware.arena(agent.card.base)),
-            bay = firmware.phys_text(agent.bay),
+            mac = net_ops.mac_text(agent.card.mac),
+            ip = net_ops.ip_text(MY_IP),
+            arena = firmware_ops.phys_text(firmware_ops.arena(agent.card.base)),
+            bay = firmware_ops.phys_text(agent.bay),
             held = agent.bay_pages * PAGE_BYTES / 1024,
             limit = agent.limit,
             link = link_russian(status),
-            up = rtl8111.has_bit(status, rtl8111.PHY_LINK),
+            up = rtl8111_ops.has_bit(status, rtl8111.PHY_LINK),
             mbps = mbps,
-            full = rtl8111.has_bit(status, rtl8111.PHY_FULL_DUPLEX),
+            full = rtl8111_ops.has_bit(status, rtl8111.PHY_FULL_DUPLEX),
             frames = agent.frames,
             handled = agent.commands,
             arp = agent.arp,
@@ -288,27 +294,27 @@ Desk = Box {
     }
 
     skill link_russian(status) {
-        (rtl8111.has_bit(status, rtl8111.PHY_LINK) == no) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_LINK) == no) {
             out "нет"
         }
         @speed = "?"
-        (rtl8111.has_bit(status, rtl8111.PHY_10) == yes) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_10) == yes) {
             speed = "10"
         }
-        (rtl8111.has_bit(status, rtl8111.PHY_100) == yes) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_100) == yes) {
             speed = "100"
         }
-        (rtl8111.has_bit(status, rtl8111.PHY_1000) == yes) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_1000) == yes) {
             speed = "1000"
         }
         @duplex = "полудуплекс"
-        (rtl8111.has_bit(status, rtl8111.PHY_FULL_DUPLEX) == yes) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_FULL_DUPLEX) == yes) {
             duplex = "полный дуплекс"
         }
         out "есть, {speed} Мбит/с, {duplex}"
     }
 
     skill has_link(card) {
-        out rtl8111.has_bit(rtl8111.status(card), rtl8111.PHY_LINK)
+        out rtl8111_ops.has_bit(rtl8111_ops.status(card), rtl8111.PHY_LINK)
     }
 }

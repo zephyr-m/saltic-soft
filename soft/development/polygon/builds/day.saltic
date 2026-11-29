@@ -29,7 +29,8 @@ SHORT = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
 Day = Box {
     number = 0,
     commits = 0,
-    future = no
+    future = no,
+    calls_ops = calls.Calls {}
 
     skill tone() {
         (future == yes) {
@@ -46,7 +47,7 @@ Day = Box {
 
     skill cell() {
         @shade = tone()
-        out calls.call("heat-cell", [["id", calls.quoted("{CELL}{number}")], ["tone", calls.quoted(shade)]])
+        out calls_ops.jtml_call("heat-cell", [["id", calls_ops.quoted("{CELL}{number}")], ["tone", calls_ops.quoted(shade)]])
     }
 
     skill bubble(x, y) {
@@ -58,7 +59,7 @@ Day = Box {
         @said = commit.say(commits)
         @weekday = weekday_name()
         @when = named()
-        @shown = calls.call("tooltip", [["text", calls.quoted(said)], ["note", calls.quoted("{weekday}, {when}")], ["x", "{x}"], ["y", "{y}"]])
+        @shown = calls_ops.jtml_call("tooltip", [["text", calls_ops.quoted(said)], ["note", calls_ops.quoted("{weekday}, {when}")], ["x", "{x}"], ["y", "{y}"]])
         out "\{\"box\": \{\"gap\": 0, \"children\": [{shown}]\}\}"
     }
 

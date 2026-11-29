@@ -93,10 +93,14 @@ Desk = Box {
 }
 Nodus = Box {
     remote_ops = remote.RemoteOwner {},
-    stream_ops = stream.Stream {}
+    stream_ops = stream.Stream {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    atoms_ops = atoms.Atoms {},
+    themes_ops = themes.Themes {}
 
     skill moment(base) {
-        @clock = uefi.now(base)
+        @clock = uefi_ops.uefi_now(base)
         out clock.hour * 3600 + clock.minute * 60 + clock.second
     }
 
@@ -261,8 +265,8 @@ Nodus = Box {
     }
 
     skill dressed(whole, base, link) {
-        @plain = themes.named("soft", whole)
-        @typed = atoms.with_fonts(themes.named("soft", whole), base) rescue |err| {
+        @plain = themes_ops.theme_named("soft", whole)
+        @typed = atoms_ops.with_fonts(themes_ops.theme_named("soft", whole), base) rescue |err| {
             (link) |link| {
                 stream_ops.send(link.card, "nodus: шрифты TTF не загрузились ({err}), рисую Spleen")
             }
@@ -287,7 +291,7 @@ Nodus = Box {
             names = group.add(names, entry.name)
         }
         look_ops.draw_look(desk.base, screen, desk.nodes, desk.view, desk.palette, desk.skin, text, [names, desk.catalog.open])
-        gop.push(desk.base, desk.whole, screen)
+        gop_ops.gop_push(desk.base, desk.whole, screen)
         @link = desk.link
         (link) |link| {
             remote_ops.tell(link, "nodus: {text}")
@@ -316,19 +320,22 @@ Nodus = Box {
 }
 
 program() {
+    @gop_ops = gop.Gop {}
+    @uefi_ops = uefi.Uefi {}
+    @firmware_ops = firmware.Firmware {}
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
     @nodus_tool = Nodus {}
     @look_ops = look.Look {}
     @catalog_ops = catalog.CatalogOwner {}
     @run_ops = run.NodusRun {}
-    @base = firmware.guest_base()
-    uefi.forget_keys(base)
-    @whole = gop.open_whole(base)
-    @back = gop.buffer_like(base, whole)
+    @base = firmware_ops.guest_base()
+    uefi_ops.forget_keys(base)
+    @whole = gop_ops.open_whole(base)
+    @back = gop_ops.buffer_like(base, whole)
     @link = remote_ops.open_remote() rescue |err| { none }
     (link) |link| {
-        remote_ops.own(link, back.frame, gop.buffer_pages(whole))
+        remote_ops.own(link, back.frame, gop_ops.buffer_pages(whole))
         remote_ops.offer_remote(link, commands.COMMANDS)
         remote_ops.hide_panels(link)
     }
@@ -355,11 +362,11 @@ program() {
                 nodus_tool.answer_nodus(desk, link, entry)
             }
         }
-        (nodus_tool.steer(desk, uefi.poll_key(base, PAUSE)) == yes) {
+        (nodus_tool.steer(desk, uefi_ops.poll_key(base, PAUSE)) == yes) {
             (desk.unsaved == yes) {
                 nodus_tool.save_now(desk)
             }
-            uefi.free_pages(base, back.frame, gop.buffer_pages(whole))
+            uefi_ops.free_pages(base, back.frame, gop_ops.buffer_pages(whole))
             reply_ops.home("nodus: вышла")
             out none
         }

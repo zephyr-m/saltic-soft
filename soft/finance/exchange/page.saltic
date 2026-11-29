@@ -22,7 +22,8 @@ Page = Box {
     graph = chart.Chart {},
     order = form.Form {},
     feed = trades.Trades {},
-    wallet = balance.Balance {}
+    wallet = balance.Balance {},
+    calls_ops = calls.Calls {}
 
     skill follow(quotes) {
         head.price = quotes.price
@@ -37,8 +38,8 @@ Page = Box {
 
     skill jtml() {
         @top = head.jtml()
-        @middle = calls.join([depth.jtml(), graph.jtml(), order.jtml()])
-        @bottom = calls.join([feed.jtml(), wallet.jtml()])
+        @middle = calls_ops.jtml_join([depth.jtml(), graph.jtml(), order.jtml()])
+        @bottom = calls_ops.jtml_join([feed.jtml(), wallet.jtml()])
         out "\{\"box\": \{\"gap\": 8, \"padding\": 10, \"children\": [{top}, \{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{middle}]\}\}, \{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{bottom}]\}\}]\}\}"
     }
 }

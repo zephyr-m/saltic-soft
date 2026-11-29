@@ -87,6 +87,10 @@ NOTES = [
 ]
 
 Piano = Box {
+    sound_ops = sound.SoundKit {},
+    font_ops = font.Font {},
+    graphics_ops = graphics.Pixels {}
+
     skill new_piano() {
         out Model {}
     }
@@ -116,18 +120,18 @@ Piano = Box {
 
     skill draw_white(screen, note) {
         @left = note_left(note)
-        graphics.graphics_rect(screen, left, PIANO_Y, WHITE_WIDTH, WHITE_HEIGHT, graphics.Ink.BACKGROUND)
-        graphics.graphics_frame(screen, left, PIANO_Y, WHITE_WIDTH, WHITE_HEIGHT, 2, graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, left + 48, PIANO_Y + 446, note.name, graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, left + 56, PIANO_Y + 474, note.shortcut, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, left, PIANO_Y, WHITE_WIDTH, WHITE_HEIGHT, graphics.Ink.BACKGROUND)
+        graphics_ops.graphics_frame(screen, left, PIANO_Y, WHITE_WIDTH, WHITE_HEIGHT, 2, graphics.Ink.FOREGROUND)
+        font_ops.graphics_body_text(screen, left + 48, PIANO_Y + 446, note.name, graphics.Ink.FOREGROUND)
+        font_ops.graphics_body_text(screen, left + 56, PIANO_Y + 474, note.shortcut, graphics.Ink.FOREGROUND)
         out none
     }
 
     skill draw_black(screen, note) {
         @left = note_left(note)
-        graphics.graphics_rect(screen, left, PIANO_Y, BLACK_WIDTH, BLACK_HEIGHT, graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, left + 24, PIANO_Y + 238, note.name, graphics.Ink.BACKGROUND)
-        font.graphics_body_text(screen, left + 36, PIANO_Y + 266, note.shortcut, graphics.Ink.BACKGROUND)
+        graphics_ops.graphics_rect(screen, left, PIANO_Y, BLACK_WIDTH, BLACK_HEIGHT, graphics.Ink.FOREGROUND)
+        font_ops.graphics_body_text(screen, left + 24, PIANO_Y + 238, note.name, graphics.Ink.BACKGROUND)
+        font_ops.graphics_body_text(screen, left + 36, PIANO_Y + 266, note.shortcut, graphics.Ink.BACKGROUND)
         out none
     }
 
@@ -159,35 +163,35 @@ Piano = Box {
                 (pressed == yes) {
                     ink = graphics.Ink.FOREGROUND
                 }
-                graphics.graphics_rect(screen, left + 8, PIANO_Y + WHITE_HEIGHT - 16, WHITE_WIDTH - 16, 8, ink)
+                graphics_ops.graphics_rect(screen, left + 8, PIANO_Y + WHITE_HEIGHT - 16, WHITE_WIDTH - 16, 8, ink)
             }
             (note.black == yes) {
                 @ink = graphics.Ink.FOREGROUND
                 (pressed == yes) {
                     ink = graphics.Ink.BACKGROUND
                 }
-                graphics.graphics_rect(screen, left + 10, PIANO_Y + BLACK_HEIGHT - 16, BLACK_WIDTH - 20, 8, ink)
+                graphics_ops.graphics_rect(screen, left + 10, PIANO_Y + BLACK_HEIGHT - 16, BLACK_WIDTH - 20, 8, ink)
             }
         }
         out none
     }
 
     skill draw_status(screen, text) {
-        graphics.graphics_rect(screen, 1210, 200, 520, 32, graphics.Ink.BACKGROUND)
-        font.graphics_body_text(screen, 1210, 208, text, graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_rect(screen, 1210, 200, 520, 32, graphics.Ink.BACKGROUND)
+        font_ops.graphics_body_text(screen, 1210, 208, text, graphics.Ink.FOREGROUND)
         out none
     }
 
     skill draw_piano(screen, model) {
-        graphics.graphics_fill(screen, graphics.Ink.BACKGROUND)
-        font.graphics_text(screen, PIANO_X, 140, "## SALTIC PIANO", graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, PIANO_X, 214, "21 KEYS / A3 TO F5", graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, PIANO_X, 246, "MOUSE OR 1...= AND Q...O", graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_fill(screen, graphics.Ink.BACKGROUND)
+        font_ops.graphics_text(screen, PIANO_X, 140, "## SALTIC PIANO", graphics.Ink.FOREGROUND)
+        font_ops.graphics_body_text(screen, PIANO_X, 214, "21 KEYS / A3 TO F5", graphics.Ink.FOREGROUND)
+        font_ops.graphics_body_text(screen, PIANO_X, 246, "MOUSE OR 1...= AND Q...O", graphics.Ink.FOREGROUND)
         draw_keys(screen)
         (str.bytes(model.last) > 0) {
             draw_status(screen, "LAST NOTE  {model.last}")
         }
-        font.graphics_body_text(screen, PIANO_X, 900, "BARE-METAL PCM / 48 KHZ / S16 STEREO", graphics.Ink.FOREGROUND)
+        font_ops.graphics_body_text(screen, PIANO_X, 900, "BARE-METAL PCM / 48 KHZ / S16 STEREO", graphics.Ink.FOREGROUND)
         out none
     }
 
@@ -227,7 +231,7 @@ Piano = Box {
         @note = group.get(NOTES, index)
         draw_indicator(screen, note, yes)
         draw_status(screen, "PLAYING    {note.name}")
-        @played = sound.sound_note_on(audio, index, note.half_frames)
+        @played = sound_ops.sound_note_on(audio, index, note.half_frames)
         model.last = note.name
         (played == no) {
             draw_status(screen, "AUDIO OFFLINE")
@@ -237,7 +241,7 @@ Piano = Box {
 
     skill release_note(screen, model, audio, index) {
         @note = group.get(NOTES, index)
-        sound.sound_note_off(audio, index)
+        sound_ops.sound_note_off(audio, index)
         draw_indicator(screen, note, no)
         draw_status(screen, "LAST NOTE  {note.name}")
         model.last = note.name

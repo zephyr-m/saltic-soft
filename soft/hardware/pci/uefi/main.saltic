@@ -9,13 +9,16 @@ use core.group
 use tarantul.firmware.firmware
 use tarantul.firmware.firmware.pci
 Uefi = Box {
+    firmware_ops = firmware.Firmware {},
+    pci_ops = pci.Pci {}
+
     skill run() {
-        @base = firmware.guest_base()
-        @space = firmware.ecam(base)
-        @start = firmware.phys_text(space.start)
+        @base = firmware_ops.guest_base()
+        @space = firmware_ops.ecam(base)
+        @start = firmware_ops.phys_text(space.start)
         io.show("ECAM at {start}, buses {space.first}..{space.last}")
         io.show("")
-        @found = pci.device_lines(base, space)
+        @found = pci_ops.device_lines(base, space)
         drum (found) {
             @entry = group.get(found, beat)
             io.show("  {entry}")

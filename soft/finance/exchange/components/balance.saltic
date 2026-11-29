@@ -9,9 +9,10 @@ Balance = Box {
     usdt = "24 300.00",
     btc = "0.4120",
     eth = "3.200",
-    held = "1 200.00 USDT"
+    held = "1 200.00 USDT",
+    calls_ops = calls.Calls {}
 
     skill jtml() {
-        out calls.call("balance", [["usdt", calls.quoted(usdt)], ["btc", calls.quoted(btc)], ["eth", calls.quoted(eth)], ["held", calls.quoted(held)]])
+        out calls_ops.jtml_call("balance", [["usdt", calls_ops.quoted(usdt)], ["btc", calls_ops.quoted(btc)], ["eth", calls_ops.quoted(eth)], ["held", calls_ops.quoted(held)]])
     }
 }

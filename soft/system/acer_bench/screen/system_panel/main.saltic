@@ -99,7 +99,12 @@ Facts = Box {
 }
 
 SystemPanel = Box {
-    sizes_ops = sizes.Sizes {}
+    sizes_ops = sizes.Sizes {},
+    files_ops = files.Files {},
+    firmware_ops = firmware.Firmware {},
+    uefi_ops = uefi.Uefi {},
+    handoff_ops = handoff.Handoff {},
+    rtl8111_ops = rtl8111.Rtl {}
 
     skill counted(kind) {
         pick {
@@ -117,25 +122,25 @@ SystemPanel = Box {
     }
 
     skill memory(base) {
-        @size_at = firmware.scratch(base, SCRATCH_MAP_SIZE)
-        firmware.write64(size_at, base, 0, firmware.number(MAP_BYTES))
-        @map = firmware.scratch(base, SCRATCH_MAP)
-        @step_at = firmware.scratch(base, SCRATCH_MAP_STEP)
-        @asked = firmware.call(base, firmware.pointer(uefi.boot_services(base), base, BOOT_GET_MEMORY_MAP), [size_at, map, firmware.scratch(base, SCRATCH_MAP_KEY), step_at, firmware.scratch(base, SCRATCH_MAP_VERSION)])
+        @size_at = firmware_ops.scratch(base, SCRATCH_MAP_SIZE)
+        firmware_ops.write64(size_at, base, 0, firmware_ops.number(MAP_BYTES))
+        @map = firmware_ops.scratch(base, SCRATCH_MAP)
+        @step_at = firmware_ops.scratch(base, SCRATCH_MAP_STEP)
+        @asked = firmware_ops.fw_call(base, firmware_ops.pointer(uefi_ops.boot_services(base), base, BOOT_GET_MEMORY_MAP), [size_at, map, firmware_ops.scratch(base, SCRATCH_MAP_KEY), step_at, firmware_ops.scratch(base, SCRATCH_MAP_VERSION)])
         (asked.failed == yes) {
             out error.NoMemoryMap
         }
-        @size = firmware.read16(size_at, base, 0) + firmware.read16(size_at, base, 2) * 65536
-        @step = firmware.read16(step_at, base, 0)
+        @size = firmware_ops.read16(size_at, base, 0) + firmware_ops.read16(size_at, base, 2) * 65536
+        @step = firmware_ops.read16(step_at, base, 0)
         (step < 1) {
             out error.NoMemoryMap
         }
         @total = 0
         @free = 0
         drum (size / step) {
-            @entry = firmware.add(map, beat * step)
-            @kind = firmware.read16(entry, base, 0)
-            @pages = firmware.read16(entry, base, 24) + firmware.read16(entry, base, 26) * 65536
+            @entry = firmware_ops.add(map, beat * step)
+            @kind = firmware_ops.read16(entry, base, 0)
+            @pages = firmware_ops.read16(entry, base, 24) + firmware_ops.read16(entry, base, 26) * 65536
             (counted(kind) == yes) {
                 total = total + pages
             }
@@ -153,10 +158,10 @@ SystemPanel = Box {
         @netlog_ops = netlog.Netlog {}
         @log = netlog_ops.find_netlog(base)
         @space = [0, 0]
-        @root = files.saltic_root(base) rescue |err| { none }
+        @root = files_ops.saltic_root(base) rescue |err| { none }
         (root) |root| {
-            space = files.volume_space(base, root) rescue |err| { [0, 0] }
-            files.close_file(base, root)
+            space = files_ops.volume_space(base, root) rescue |err| { [0, 0] }
+            files_ops.close_file(base, root)
         }
         netlog_ops.set_number(base, log, DISK_SIZE, group.get(space, 0))
         out netlog_ops.set_number(base, log, DISK_FREE, group.get(space, 1))
@@ -193,7 +198,7 @@ SystemPanel = Box {
     skill tick_system_panel(base, card, meter) {
         @netlog_ops = netlog.Netlog {}
         @log = netlog_ops.find_netlog(base)
-        @moment = uefi.now(base)
+        @moment = uefi_ops.uefi_now(base)
         @mark = moment.minute * 60 + moment.second
         @elapsed = (mark - netlog_ops.number_at(base, log, MARK) + SECONDS_PER_HOUR) % SECONDS_PER_HOUR
         (elapsed == 0) {
@@ -215,24 +220,24 @@ SystemPanel = Box {
     }
 
     skill link_speed(status) {
-        (rtl8111.has_bit(status, rtl8111.PHY_LINK) == no) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_LINK) == no) {
             out "нет"
         }
-        (rtl8111.has_bit(status, rtl8111.PHY_1000) == yes) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_1000) == yes) {
             out "1000 Мбит/с"
         }
-        (rtl8111.has_bit(status, rtl8111.PHY_100) == yes) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_100) == yes) {
             out "100 Мбит/с"
         }
         out "10 Мбит/с"
     }
 
     skill cable_text(status) {
-        (rtl8111.has_bit(status, rtl8111.PHY_LINK) == no) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_LINK) == no) {
             out "не подключён"
         }
         @duplex = "полудуплекс"
-        (rtl8111.has_bit(status, rtl8111.PHY_FULL_DUPLEX) == yes) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_FULL_DUPLEX) == yes) {
             duplex = "дуплекс"
         }
         @speed = link_speed(status)
@@ -252,8 +257,8 @@ SystemPanel = Box {
         @log = netlog_ops.find_netlog(base)
         @known = memory(base) rescue |err| { Memory {} }
         @disk_total = netlog_ops.number_at(base, log, DISK_SIZE)
-        @status = rtl8111.status(card)
-        @wifi = handoff.stage(base)
+        @status = rtl8111_ops.status(card)
+        @wifi = handoff_ops.stage(base)
         out Facts {
             memory_used = known.total_mb - known.free_mb,
             memory_total = known.total_mb,
@@ -263,7 +268,7 @@ SystemPanel = Box {
             heap_total = mem.heap(2) / 1024,
             escapes = sizes_ops.kb_text(mem.heap(1) / 1024),
             cable = cable_text(status),
-            linked = rtl8111.has_bit(status, rtl8111.PHY_LINK),
+            linked = rtl8111_ops.has_bit(status, rtl8111.PHY_LINK),
             incoming = sizes_ops.speed_text(netlog_ops.number_at(base, log, RX_SPEED)),
             outgoing = sizes_ops.speed_text(netlog_ops.number_at(base, log, TX_SPEED)),
             received = sizes_ops.kb_text(netlog_ops.number_at(base, log, RX_KB)),

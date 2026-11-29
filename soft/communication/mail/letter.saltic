@@ -28,7 +28,8 @@ Letter = Box {
     unread = no,
     starred = no,
     files = [],
-    tags = []
+    tags = [],
+    calls_ops = calls.Calls {}
 
     skill preview() {
         (group.count(lines) == 0) {
@@ -43,63 +44,63 @@ Letter = Box {
     }
 
     skill row(id, chosen) {
-        @face = calls.call("avatar", [["letters", calls.quoted(letters)], ["tone", calls.quoted(tone)]])
+        @face = calls_ops.jtml_call("avatar", [["letters", calls_ops.quoted(letters)], ["tone", calls_ops.quoted(tone)]])
         @weight = "regular"
         (unread == yes) {
             weight = "bold"
         }
-        @who = calls.call("words", [["text", calls.quoted(author)], ["tone", calls.quoted("ink")], ["weight", calls.quoted(weight)], ["grow", "1"]])
-        @when = calls.call("hint", [["text", calls.quoted(time)]])
+        @who = calls_ops.jtml_call("words", [["text", calls_ops.quoted(author)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted(weight)], ["grow", "1"]])
+        @when = calls_ops.jtml_call("hint", [["text", calls_ops.quoted(time)]])
         @mark = ""
         (unread == yes) {
-            mark = calls.call("status-dot", [["tone", calls.quoted("accent")]])
+            mark = calls_ops.jtml_call("status-dot", [["tone", calls_ops.quoted("accent")]])
         }
         @top = "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"align\": \"center\", \"children\": [{who}, {mark}, {when}]\}\}"
         (str.bytes(mark) == 0) {
             top = "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"align\": \"center\", \"children\": [{who}, {when}]\}\}"
         }
-        @about = calls.call("words", [["text", calls.quoted(subject)], ["tone", calls.quoted("ink")], ["weight", calls.quoted("regular")], ["grow", "0"]])
-        @start = calls.call("hint", [["text", calls.quoted(preview())]])
+        @about = calls_ops.jtml_call("words", [["text", calls_ops.quoted(subject)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
+        @start = calls_ops.jtml_call("hint", [["text", calls_ops.quoted(preview())]])
         @text = "\{\"box\": \{\"gap\": 3, \"grow\": 1, \"children\": [{top}, {about}, {start}]\}\}"
         @inside = "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"gap\": 12, \"padding\": [10, 12, 10, 12], \"align\": \"center\", \"children\": [{face}, {text}]\}\}"
         (chosen == no) {
             out inside
         }
-        out calls.call("cell", [["fill", calls.quoted("accent_soft")], ["edge", calls.quoted("accent_rim")], ["children", calls.listed([inside])]])
+        out calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("accent_soft")], ["edge", calls_ops.quoted("accent_rim")], ["children", calls_ops.listed([inside])]])
     }
 
     skill reading() {
-        @face = calls.call("avatar", [["letters", calls.quoted(letters)], ["tone", calls.quoted(tone)]])
-        @title = calls.call("headline", [["text", calls.quoted(subject)], ["grow", "1"]])
-        @who = calls.call("hint", [["text", calls.quoted("{author} <{address}> · {time}")]])
+        @face = calls_ops.jtml_call("avatar", [["letters", calls_ops.quoted(letters)], ["tone", calls_ops.quoted(tone)]])
+        @title = calls_ops.jtml_call("headline", [["text", calls_ops.quoted(subject)], ["grow", "1"]])
+        @who = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("{author} <{address}> · {time}")]])
         @names = "\{\"box\": \{\"gap\": 4, \"grow\": 1, \"children\": [{title}, {who}]\}\}"
         @made = ["\{\"box\": \{\"flow\": \"row\", \"gap\": 14, \"align\": \"center\", \"children\": [{face}, {names}]\}\}"]
         @chips = []
         drum (tags) {
             @tag = group.get(tags, beat)
-            chips = group.add(chips, calls.call("chip", [["text", calls.quoted(tag)], ["fill", calls.quoted("raise")], ["tone", calls.quoted("ink")]]))
+            chips = group.add(chips, calls_ops.jtml_call("chip", [["text", calls_ops.quoted(tag)], ["fill", calls_ops.quoted("raise")], ["tone", calls_ops.quoted("ink")]]))
         }
         (starred == yes) {
-            chips = group.add(chips, calls.call("chip", [["text", calls.quoted("★ важное")], ["fill", calls.quoted("mustard_soft")], ["tone", calls.quoted("mustard")]]))
+            chips = group.add(chips, calls_ops.jtml_call("chip", [["text", calls_ops.quoted("★ важное")], ["fill", calls_ops.quoted("mustard_soft")], ["tone", calls_ops.quoted("mustard")]]))
         }
         (group.count(chips) > 0) {
-            @row = calls.join(chips)
+            @row = calls_ops.jtml_join(chips)
             made = group.add(made, "\{\"box\": \{\"flow\": \"row\", \"gap\": 6, \"children\": [{row}]\}\}")
         }
-        made = group.add(made, calls.call("divider", [["width", "0"], ["height", "1"]]))
+        made = group.add(made, calls_ops.jtml_call("divider", [["width", "0"], ["height", "1"]]))
         drum (lines) {
             @line = group.get(lines, beat)
-            made = group.add(made, calls.call("words", [["text", calls.quoted(line)], ["tone", calls.quoted("ink")], ["weight", calls.quoted("regular")], ["grow", "0"]]))
+            made = group.add(made, calls_ops.jtml_call("words", [["text", calls_ops.quoted(line)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]]))
         }
         (group.count(files) > 0) {
             @count = group.count(files)
-            made = group.add(made, calls.call("section-head", [["text", calls.quoted("вложения · {count}")]]))
+            made = group.add(made, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("вложения · {count}")]]))
             @cards = []
             drum (files) {
                 @file_2 = group.get(files, beat)
-                cards = group.add(cards, calls.call("link-row", [["icon", calls.quoted("paperclip")], ["tone", calls.quoted("accent")], ["title", calls.quoted(group.get(file_2, 0))], ["text", calls.quoted(group.get(file_2, 1))], ["size", "13"], ["small", "11"]]))
+                cards = group.add(cards, calls_ops.jtml_call("link-row", [["icon", calls_ops.quoted("paperclip")], ["tone", calls_ops.quoted("accent")], ["title", calls_ops.quoted(group.get(file_2, 0))], ["text", calls_ops.quoted(group.get(file_2, 1))], ["size", "13"], ["small", "11"]]))
             }
-            @inside = calls.join(cards)
+            @inside = calls_ops.jtml_join(cards)
             made = group.add(made, "\{\"box\": \{\"flow\": \"row\", \"gap\": 24, \"children\": [{inside}]\}\}")
         }
         out made

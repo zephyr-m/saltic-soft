@@ -49,29 +49,33 @@ SPIDER = [
 ]
 
 Spider = Box {
+    gop_ops = gop.Gop {},
+    graphics_ops = graphics.Graphics {},
+    lettering_ops = lettering.Lettering {}
+
     skill paint_color(screen, mark) {
         pick {
             (mark == "b") {
-                out graphics.color(screen, 120, 86, 60)
+                out graphics_ops.color(screen, 120, 86, 60)
             }
             (mark == "B") {
-                out graphics.color(screen, 70, 48, 36)
+                out graphics_ops.color(screen, 70, 48, 36)
             }
             (mark == "E") {
-                out graphics.color(screen, 15, 15, 18)
+                out graphics_ops.color(screen, 15, 15, 18)
             }
             (mark == "w") {
-                out graphics.color(screen, 255, 255, 255)
+                out graphics_ops.color(screen, 255, 255, 255)
             }
             (mark == "O") {
-                out graphics.color(screen, 245, 158, 11)
+                out graphics_ops.color(screen, 245, 158, 11)
             }
         }
-        out graphics.color(screen, 55, 40, 32)
+        out graphics_ops.color(screen, 55, 40, 32)
     }
 
     skill draw_at(base, left, top, scale) {
-        out paint_spider(gop.open(base), left, top, scale)
+        out paint_spider(gop_ops.gop_open(base), left, top, scale)
     }
 
     skill paint_spider(screen, left, top, scale) {
@@ -81,7 +85,7 @@ Spider = Box {
             drum (str.bytes(row)) {
                 @mark = str.get(row, beat)
                 ((mark == ".") == no) {
-                    gop.fill(screen, left + beat * scale, y, scale, scale, paint_color(screen, mark))
+                    gop_ops.gop_fill(screen, left + beat * scale, y, scale, scale, paint_color(screen, mark))
                 }
             }
         }
@@ -89,23 +93,23 @@ Spider = Box {
     }
 
     skill draw(base) {
-        @screen = gop.open(base)
+        @screen = gop_ops.gop_open(base)
         @width = str.bytes(group.get(SPIDER, 0)) * SCALE
         @left = screen.width - width - 60
         @top = 110
-        gop.fill(screen, left - 20, top - 10, width + 40, group.count(SPIDER) * SCALE + 70, graphics.color(screen, 250, 250, 250))
+        gop_ops.gop_fill(screen, left - 20, top - 10, width + 40, group.count(SPIDER) * SCALE + 70, graphics_ops.color(screen, 250, 250, 250))
         drum (SPIDER) {
             @row = group.get(SPIDER, beat)
             @y = top + beat * SCALE
             drum (str.bytes(row)) {
                 @mark = str.get(row, beat)
                 ((mark == ".") == no) {
-                    gop.fill(screen, left + beat * SCALE, y, SCALE, SCALE, paint_color(screen, mark))
+                    gop_ops.gop_fill(screen, left + beat * SCALE, y, SCALE, SCALE, paint_color(screen, mark))
                 }
             }
         }
         @caption_top = top + group.count(SPIDER) * SCALE + 16
-        lettering.paint_text(screen, lettering.FACE_TEXT, left + 8, caption_top, "паучок-скакун Saltic", graphics.color(screen, 24, 24, 27))
+        lettering_ops.paint_text(screen, lettering.FACE_TEXT, left + 8, caption_top, "паучок-скакун Saltic", graphics_ops.color(screen, 24, 24, 27))
         out none
     }
 }

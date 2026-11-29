@@ -62,19 +62,20 @@ Editor = Box {
     dirty = no,
     writable = yes,
     parse_ops = parse.TextParse {},
-    syntax_ops = syntax.Syntax {}
+    syntax_ops = syntax.Syntax {},
+    calls_ops = calls.Calls {}
 
     skill token(text, tone) {
         @fade = ""
         (tone == "info") {
             fade = "ink"
         }
-        out calls.call("code-token", [["text", calls.quoted(text)], ["tone", calls.quoted(tone)], ["fade", calls.quoted(fade)]])
+        out calls_ops.jtml_call("code-token", [["text", calls_ops.quoted(text)], ["tone", calls_ops.quoted(tone)], ["fade", calls_ops.quoted(fade)]])
     }
 
     skill caret() {
         @high = ROW - 4
-        out calls.call("bar", [["width", "2"], ["height", "{high}"], ["tone", calls.quoted("ink")], ["radius", "0"]])
+        out calls_ops.jtml_call("bar", [["width", "2"], ["height", "{high}"], ["tone", calls_ops.quoted("ink")], ["radius", "0"]])
     }
 
     skill row(number) {
@@ -116,7 +117,7 @@ Editor = Box {
         (number == light) {
             tone = "select"
         }
-        out calls.call("code-line", [["id", calls.quoted("{LINE}{number}")], ["number", calls.quoted("{number}")], ["tokens", calls.listed(tokens)], ["tone", calls.quoted(tone)]])
+        out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted("{LINE}{number}")], ["number", calls_ops.quoted("{number}")], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)]])
     }
 
     skill last() {
@@ -166,7 +167,7 @@ Editor = Box {
         (last() > 1) {
             offset = (track - size) * (first - 1) / (last() - 1)
         }
-        out calls.call("scrollbar", [["id", calls.quoted(TRACK)], ["offset", "{offset}"], ["size", "{size}"], ["height", "{track}"]])
+        out calls_ops.jtml_call("scrollbar", [["id", calls_ops.quoted(TRACK)], ["offset", "{offset}"], ["size", "{size}"], ["height", "{track}"]])
     }
 
     skill spelled(number) {
@@ -379,16 +380,16 @@ Editor = Box {
                 name = "● {name}"
             }
         }
-        out calls.call(kind, [["id", calls.quoted("{TAB}{path}")], ["text", calls.quoted(name)], ["close", calls.quoted("{CLOSE}{path}")]])
+        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{TAB}{path}")], ["text", calls_ops.quoted(name)], ["close", calls_ops.quoted("{CLOSE}{path}")]])
     }
 
     skill greeting() {
-        @rows = [calls.call("headline", [["text", calls.quoted("SalticIDE")]])]
+        @rows = [calls_ops.jtml_call("headline", [["text", calls_ops.quoted("SalticIDE")]])]
         drum (WELCOME) {
             @entry = group.get(WELCOME, beat)
-            rows = group.add(rows, calls.call("hint", [["text", calls.quoted(entry)]]))
+            rows = group.add(rows, calls_ops.jtml_call("hint", [["text", calls_ops.quoted(entry)]]))
         }
-        @inside = calls.join(rows)
+        @inside = calls_ops.jtml_join(rows)
         out ["\{\"box\": \{\"padding\": [24, 24, 24, 24], \"gap\": 10, \"children\": [{inside}]\}\}"]
     }
 
@@ -399,7 +400,7 @@ Editor = Box {
             heads = group.add(heads, tab(tab_2))
         }
         (group.count(lines) == 0) {
-            out calls.call("editor", [["tabs", calls.listed(heads)], ["lines", calls.listed(greeting())], ["scroll", bar()]])
+            out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(greeting())], ["scroll", bar()]])
         }
         @rows = []
         @count = shown
@@ -409,6 +410,6 @@ Editor = Box {
         drum (count) {
             rows = group.add(rows, row(first + beat))
         }
-        out calls.call("editor", [["tabs", calls.listed(heads)], ["lines", calls.listed(rows)], ["scroll", bar()]])
+        out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(rows)], ["scroll", bar()]])
     }
 }

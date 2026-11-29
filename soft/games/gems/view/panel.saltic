@@ -16,6 +16,8 @@ FIELD = "field"
 SIDE_WIDTH = 300
 
 Panel = Box {
+    calls_ops = calls.Calls {}
+
     skill page(game) {
         @top = head(game)
         @right = side(game)
@@ -26,30 +28,30 @@ Panel = Box {
     }
 
     skill head(game) {
-        @title = calls.call("headline", [["text", calls.quoted("Самоцветы")], ["grow", "1"]])
-        @level = calls.call("chip", [["text", calls.quoted("Уровень {game.level}")], ["fill", calls.quoted("panel")], ["tone", calls.quoted("ink")]])
-        @score = calls.call("gold-pill", [["icon", calls.quoted("gem")], ["text", calls.quoted("{game.score} / {game.target}")]])
-        @moves = calls.call("chip", [["text", calls.quoted("Ходов {game.moves}")], ["fill", calls.quoted("panel")], ["tone", calls.quoted("accent")]])
+        @title = calls_ops.jtml_call("headline", [["text", calls_ops.quoted("Самоцветы")], ["grow", "1"]])
+        @level = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("Уровень {game.level}")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("ink")]])
+        @score = calls_ops.jtml_call("gold-pill", [["icon", calls_ops.quoted("gem")], ["text", calls_ops.quoted("{game.score} / {game.target}")]])
+        @moves = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("Ходов {game.moves}")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("accent")]])
         @row = "\{\"box\": \{\"flow\": \"row\", \"gap\": 14, \"align\": \"center\", \"children\": [{title}, {level}, {score}, {moves}]\}\}"
-        out calls.call("top-bar", [["height", "64"], ["children", calls.listed([row])]])
+        out calls_ops.jtml_call("top-bar", [["height", "64"], ["children", calls_ops.listed([row])]])
     }
 
     skill side(game) {
-        @goal_title = calls.call("section-title", [["text", calls.quoted("Цель")]])
+        @goal_title = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Цель")]])
         @need = game.target - game.score
         (need < 0) {
             need = 0
         }
-        @goal = calls.call("hint", [["text", calls.quoted("набрать ещё {need} за {game.moves} ходов")]])
-        @powers_title = calls.call("section-title", [["text", calls.quoted("Силы")]])
-        @line = calls.call("hint", [["text", calls.quoted("4 в ряд — луч: чистит свою линию")]])
-        @star = calls.call("hint", [["text", calls.quoted("5 в ряд — звезда: обменяй с камнем,")]])
-        @star_tail = calls.call("hint", [["text", calls.quoted("уйдут все камни его вида")]])
-        @chain = calls.call("hint", [["text", calls.quoted("цепочка умножает очки")]])
-        @tip = clicked("hint", calls.call("button", [["text", calls.quoted("подсказка")], ["fill", calls.quoted("panel")], ["tone", calls.quoted("accent")]]))
-        @again = clicked("new", calls.call("button", [["text", calls.quoted("заново")], ["fill", calls.quoted("panel")], ["tone", calls.quoted("ink")]]))
+        @goal = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("набрать ещё {need} за {game.moves} ходов")]])
+        @powers_title = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Силы")]])
+        @line = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("4 в ряд — луч: чистит свою линию")]])
+        @star = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("5 в ряд — звезда: обменяй с камнем,")]])
+        @star_tail = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("уйдут все камни его вида")]])
+        @chain = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("цепочка умножает очки")]])
+        @tip = clicked("hint", calls_ops.jtml_call("button", [["text", calls_ops.quoted("подсказка")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("accent")]]))
+        @again = clicked("new", calls_ops.jtml_call("button", [["text", calls_ops.quoted("заново")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("ink")]]))
         @buttons = "\{\"box\": \{\"flow\": \"row\", \"gap\": 10, \"children\": [{tip}, {again}]\}\}"
-        out calls.call("side-plate", [["width", "{SIDE_WIDTH}"], ["children", calls.listed([goal_title, goal, powers_title, line, star, star_tail, chain, buttons])]])
+        out calls_ops.jtml_call("side-plate", [["width", "{SIDE_WIDTH}"], ["children", calls_ops.listed([goal_title, goal, powers_title, line, star, star_tail, chain, buttons])]])
     }
 
     skill tape(game) {
@@ -60,9 +62,9 @@ Panel = Box {
             (beat == 0) {
                 when = "сейчас"
             }
-            rows = group.add(rows, calls.call("event-row", [["time", calls.quoted(when)], ["text", calls.quoted(group.get(game.log, count - 1 - beat))]]))
+            rows = group.add(rows, calls_ops.jtml_call("event-row", [["time", calls_ops.quoted(when)], ["text", calls_ops.quoted(group.get(game.log, count - 1 - beat))]]))
         }
-        @lines = calls.listed(rows)
+        @lines = calls_ops.listed(rows)
         out "\{\"box\": \{\"padding\": [10, 16, 10, 16], \"gap\": 2, \"children\": {lines}\}\}"
     }
 

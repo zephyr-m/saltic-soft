@@ -34,7 +34,9 @@ Meter = Box {
     second = 0,
     frames = 0,
     rate = 0,
-    table_ops = table.TableOwner {}
+    table_ops = table.TableOwner {},
+    graphics_ops = graphics.Graphics {},
+    typeface_ops = typeface.Typefaces {}
 
     skill finished(start) {
         @now = time.now()
@@ -86,7 +88,7 @@ Meter = Box {
     skill drawn(canvas, face) {
         @left = 0
         @top = 0
-        graphics.fill(canvas, 0, 0, WIDE, HIGH, graphics.color(canvas, 17, 23, 35))
+        graphics_ops.gfx_fill(canvas, 0, 0, WIDE, HIGH, graphics_ops.color(canvas, 17, 23, 35))
         @tenths = average()
         @whole = tenths / 10
         @part = tenths % 10
@@ -97,18 +99,18 @@ Meter = Box {
         }
         @brush = typeface.Brush {
             size = 12,
-            ink = graphics.color(canvas, 196, 202, 214),
-            fade = graphics.color(canvas, 196, 202, 214),
+            ink = graphics_ops.color(canvas, 196, 202, 214),
+            fade = graphics_ops.color(canvas, 196, 202, 214),
             spacing = 0
         }
-        typeface.paint(canvas, face, left + 12, top + 10, "кадр {whole}.{part} мс · хватит на {enough} к/с", brush)
-        typeface.paint(canvas, face, left + 12, top + 28, "показано {rate} к/с", brush)
+        typeface_ops.face_paint(canvas, face, left + 12, top + 10, "кадр {whole}.{part} мс · хватит на {enough} к/с", brush)
+        typeface_ops.face_paint(canvas, face, left + 12, top + 28, "показано {rate} к/с", brush)
         @base = top + HIGH - 10
         @mark = base - 1667 * GRAPH / (CEILING * 100)
-        graphics.fill(canvas, left + 12, mark, SPAN * BAR, 1, graphics.color(canvas, 93, 102, 117))
-        @good = graphics.color(canvas, 76, 205, 255)
-        @slow = graphics.color(canvas, 228, 183, 64)
-        @bad = graphics.color(canvas, 235, 87, 87)
+        graphics_ops.gfx_fill(canvas, left + 12, mark, SPAN * BAR, 1, graphics_ops.color(canvas, 93, 102, 117))
+        @good = graphics_ops.color(canvas, 76, 205, 255)
+        @slow = graphics_ops.color(canvas, 228, 183, 64)
+        @bad = graphics_ops.color(canvas, 235, 87, 87)
         @count = spent.count
         drum (count) {
             @cost = took(count - 1 - beat)
@@ -126,7 +128,7 @@ Meter = Box {
             (cost > 33) {
                 ink = bad
             }
-            graphics.fill(canvas, left + 12 + beat * BAR, base - height, BAR - 1, height, ink)
+            graphics_ops.gfx_fill(canvas, left + 12 + beat * BAR, base - height, BAR - 1, height, ink)
         }
     }
 }

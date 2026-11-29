@@ -9,7 +9,8 @@ use tarantul.uiengine.jtml.calls
 Ring = Box {
     name = "",
     value = 0,
-    tone = "accent"
+    tone = "accent",
+    calls_ops = calls.Calls {}
 
     skill sweep() {
         out value * 360 / 100
@@ -17,6 +18,6 @@ Ring = Box {
 
     skill jtml() {
         @arc = sweep()
-        out calls.call("progress-ring", [["size", "110"], ["sweep", "{arc}"], ["tone", calls.quoted(tone)], ["value", calls.quoted("{value}%")], ["note", calls.quoted(name)]])
+        out calls_ops.jtml_call("progress-ring", [["size", "110"], ["sweep", "{arc}"], ["tone", calls_ops.quoted(tone)], ["value", calls_ops.quoted("{value}%")], ["note", calls_ops.quoted(name)]])
     }
 }

@@ -71,10 +71,12 @@ Painter = Box {
     rough = no,
     pulse = meter.Meter {},
     table_ops = table.TableOwner {},
-    trace_ops = trace.TraceOwner {}
+    trace_ops = trace.TraceOwner {},
+    graphics_ops = graphics.Graphics {},
+    typeface_ops = typeface.Typefaces {}
 
     skill rgb(red, green, blue) {
-        out graphics.color(canvas, red, green, blue)
+        out graphics_ops.color(canvas, red, green, blue)
     }
 
     skill axis_spread(axis, index) {
@@ -109,7 +111,7 @@ Painter = Box {
             @edge = group.get(EDGES, beat)
             @a = group.get(corners, group.get(edge, 0))
             @b = group.get(corners, group.get(edge, 1))
-            graphics.canvas_line(canvas, group.get(a, 0), group.get(a, 1), group.get(b, 0), group.get(b, 1), value, alpha)
+            graphics_ops.canvas_line(canvas, group.get(a, 0), group.get(a, 1), group.get(b, 0), group.get(b, 1), value, alpha)
         }
     }
 
@@ -120,7 +122,7 @@ Painter = Box {
             fade = ink,
             spacing = 0
         }
-        out typeface.paint(canvas, face, x, y, text, brush)
+        out typeface_ops.face_paint(canvas, face, x, y, text, brush)
     }
 
     skill label_fits(x, y, width, height) {
@@ -152,8 +154,8 @@ Painter = Box {
                 rim = rgb(228, 183, 64)
                 rim_alpha = 110
             }
-            graphics.canvas_polygon(canvas, [group.get(corners, 4), group.get(corners, 5), group.get(corners, 6), group.get(corners, 7)], tone, 26)
-            graphics.canvas_polygon(canvas, [group.get(corners, 0), group.get(corners, 1), group.get(corners, 2), group.get(corners, 3)], tone, 26)
+            graphics_ops.canvas_polygon(canvas, [group.get(corners, 4), group.get(corners, 5), group.get(corners, 6), group.get(corners, 7)], tone, 26)
+            graphics_ops.canvas_polygon(canvas, [group.get(corners, 0), group.get(corners, 1), group.get(corners, 2), group.get(corners, 3)], tone, 26)
             box_lines(corners, rim, rim_alpha)
         }
     }
@@ -197,7 +199,7 @@ Painter = Box {
             @hy = axis_step(1) * CELL / 100
             @hz = axis_step(2) * CELL / 100
             @lit = box_seen(axis_spread(0, hover_x), axis_spread(1, hover_y), axis_spread(2, hover_z), hx, hy, hz)
-            graphics.canvas_polygon(canvas, [group.get(lit, 4), group.get(lit, 5), group.get(lit, 6), group.get(lit, 7)], rgb(76, 205, 255), 40)
+            graphics_ops.canvas_polygon(canvas, [group.get(lit, 4), group.get(lit, 5), group.get(lit, 6), group.get(lit, 7)], rgb(76, 205, 255), 40)
             box_lines(lit, rgb(76, 205, 255), 255)
             @x0 = group.get(group.get(lit, 0), 0)
             @y0 = group.get(group.get(lit, 0), 1)
@@ -256,11 +258,11 @@ Painter = Box {
             }
             @spot = eye.seen(group.get(at, 0), group.get(at, 1), group.get(at, 2))
             @text = shape.value_label(dimension, beat)
-            @width = typeface.measure(digits, text, 13, 0)
+            @width = typeface_ops.face_measure(digits, text, 13, 0)
             @left = group.get(spot, 0) - width / 2
             @top = group.get(spot, 1)
             (label_fits(left - 4, top - 2, width + 8, 20) == yes) {
-                graphics.blend(canvas, left - 4, top - 2, width + 8, 20, ground, 210)
+                graphics_ops.gfx_blend(canvas, left - 4, top - 2, width + 8, 20, ground, 210)
                 text_at(digits, left, top, text, 13, ink)
             }
         }
@@ -283,7 +285,7 @@ Painter = Box {
             @bottom = group.get(corners, low)
             @top = group.get(corners, low + 4)
             @text = shape.value_label(floor, beat)
-            @width = typeface.measure(digits, text, 15, 0)
+            @width = typeface_ops.face_measure(digits, text, 15, 0)
             @ink = rgb(150 + beat * 100 / size, 155 + beat * 100 / size, 165 + beat * 90 / size)
             (shape.cellar(floor, beat) == yes) {
                 ink = rgb(228, 183, 64)
@@ -320,12 +322,12 @@ Painter = Box {
             }
         }
         @y_text = "Y · {y_title}"
-        text_at(words, group.get(corner, 0) - 14 - typeface.measure(words, y_text, 15, 0), group.get(corner, 1) - 40, y_text, 15, accent)
+        text_at(words, group.get(corner, 0) - 14 - typeface_ops.face_measure(words, y_text, 15, 0), group.get(corner, 1) - 40, y_text, 15, accent)
     }
 
     skill title_drawn() {
         @cells = shape.dimension_size(0) * shape.dimension_size(1) * shape.dimension_size(2)
-        graphics.blend(canvas, 16, 16, 430, TITLE_HIGH, rgb(17, 23, 35), 235)
+        graphics_ops.gfx_blend(canvas, 16, 16, 430, TITLE_HIGH, rgb(17, 23, 35), 235)
         @ink = rgb(238, 241, 246)
         @quiet = rgb(139, 148, 164)
         text_at(words, 32, 28, "Tesseract", 26, ink)
@@ -340,7 +342,7 @@ Painter = Box {
             out none
         }
         @left = canvas.width - 16 - CARD_WIDE
-        graphics.blend(canvas, left, 16, CARD_WIDE, CARD_HIGH, rgb(24, 32, 48), 245)
+        graphics_ops.gfx_blend(canvas, left, 16, CARD_WIDE, CARD_HIGH, rgb(24, 32, 48), 245)
         text_at(words, left + 16, 26, "Пустая клетка — сюда сядут пакеты", 15, rgb(238, 241, 246))
         drum (3) {
             @dimension = shape.on_axis(beat)
@@ -417,7 +419,7 @@ Painter = Box {
         @meter_y = screen.height - 16 - meter.HIGH
         (rough == no) {
             canvas = back
-            graphics.fill(back, 0, 0, back.width, back.height, ground)
+            graphics_ops.gfx_fill(back, 0, 0, back.width, back.height, ground)
             slabs_drawn()
             cells_drawn()
             labels_drawn()
@@ -433,7 +435,7 @@ Painter = Box {
         @start = (tracing == no)
         (start == yes) {
             canvas = back
-            graphics.fill(back, 0, 0, back.width, back.height, ground)
+            graphics_ops.gfx_fill(back, 0, 0, back.width, back.height, ground)
             title_drawn()
             delta.canvas = back
             delta.forgot()
@@ -458,7 +460,7 @@ Painter = Box {
         @half = axis_step(1) * 42 / 100
         @ground = rgb(7, 9, 13)
         @plain = rgb(51, 64, 90)
-        @cellar = graphics.mix(ground, rgb(228, 183, 64), 110)
+        @cellar = graphics_ops.gfx_mix(ground, rgb(228, 183, 64), 110)
         drum (size) {
             @corners = box_seen(0, axis_spread(1, beat), 0, xs, half, zs)
             @rim = plain
@@ -472,7 +474,7 @@ Painter = Box {
                 delta.line(group.get(a, 0), group.get(a, 1), group.get(b, 0), group.get(b, 1), rim)
             }
         }
-        @ink = graphics.mix(ground, rgb(139, 148, 164), 60)
+        @ink = graphics_ops.gfx_mix(ground, rgb(139, 148, 164), 60)
         @wide = shape.dimension_size(shape.on_axis(0))
         @high = shape.dimension_size(shape.on_axis(1))
         @deep = shape.dimension_size(shape.on_axis(2))

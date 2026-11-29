@@ -12,10 +12,11 @@ use soft.development.polygon.builds.calendar
 HIGHEST = 96
 
 Weekdays = Box {
-    calendar = calendar.Calendar {}
+    calendar = calendar.Calendar {},
+    calls_ops = calls.Calls {}
 
     skill shelf(flow, gap, items) {
-        @inside = calls.join(items)
+        @inside = calls_ops.jtml_join(items)
         out "\{\"box\": \{\"flow\": \"{flow}\", \"gap\": {gap}, \"children\": [{inside}]\}\}"
     }
 
@@ -42,11 +43,11 @@ Weekdays = Box {
         @bars = []
         drum (7) {
             @height = group.get(per_day, beat) * HIGHEST / most + 2
-            @bar = calls.call("bar", [["width", "36"], ["height", "{height}"], ["tone", calls.quoted("accent_mid")], ["radius", "4"]])
+            @bar = calls_ops.jtml_call("bar", [["width", "36"], ["height", "{height}"], ["tone", calls_ops.quoted("accent_mid")], ["radius", "4"]])
             @column = "\{\"box\": \{\"height\": 100, \"justify\": \"end\", \"gap\": 0, \"children\": [{bar}]\}\}"
             @named = first_week.at(beat)
-            bars = group.add(bars, shelf("column", 6, [column, calls.call("tick-label", [["text", calls.quoted(named.short())], ["width", "36"], ["height", "16"]])]))
+            bars = group.add(bars, shelf("column", 6, [column, calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted(named.short())], ["width", "36"], ["height", "16"]])]))
         }
-        out calls.call("console-panel", [["title", calls.quoted("по дням недели")], ["note", calls.quoted("все коммиты года")], ["radius", "16"], ["children", calls.listed([shelf("row", 10, bars)])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("по дням недели")], ["note", calls_ops.quoted("все коммиты года")], ["radius", "16"], ["children", calls_ops.listed([shelf("row", 10, bars)])]])
     }
 }

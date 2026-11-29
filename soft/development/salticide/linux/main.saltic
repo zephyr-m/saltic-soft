@@ -78,22 +78,30 @@ Window = Box {
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    asked = no
+    asked = no,
+    screen_ops = screen.WaylandScreen {},
+    ttf_ops = ttf.Ttf {},
+    icons_ops = icons.IconSet {},
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    read_ops = read.Sheet {},
+    themes_ops = themes.Themes {}
 
     skill start() {
-        @host = screen.sized(TITLE, WIDE, HIGH)
+        @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
         (group.count(host) == 0) {
             out error.NoWindow
         }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
         @sheet = file.read_bytes(icons.SHEET)
-        palette = atoms.with_icons(atoms.with_faces(themes.named("site", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO)), icons.open(ttf.from_bytes(sheet), bytes.count(sheet)))
-        view.pane.advance = typeface.measure(palette.mono, "0", CODE_SIZE, 0)
+        palette = atoms_ops.with_icons(atoms_ops.with_faces(themes_ops.theme_named("site", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO)), icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+        view.pane.advance = typeface_ops.face_measure(palette.mono, "0", CODE_SIZE, 0)
         view.fit(canvas.height)
         view.files(files.rows())
         runtime = drawn()
-        screen.present(link)
+        screen_ops.present(link)
         out note("старт: окно {WIDE}×{HIGH}")
     }
 
@@ -107,7 +115,7 @@ Window = Box {
         asked = yes
         view.told("есть несохранённые файлы: Ctrl+S — сохранить, выход ещё раз — без сохранения")
         runtime = drawn()
-        screen.present(link)
+        screen_ops.present(link)
         out no
     }
 
@@ -158,7 +166,7 @@ Window = Box {
                 out no
             }
         }
-        screen.pump(link, packet, hold, joined)
+        screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
         @changed = no
@@ -167,14 +175,14 @@ Window = Box {
             @gesture = group.get(drained.gestures, beat)
             pick {
                 (gesture.kind == gestures.Kind.CLICK) {
-                    @hit = jtml.hit(runtime, gesture.x, gesture.y)
+                    @hit = jtml_ops.jtml_hit(runtime, gesture.x, gesture.y)
                     note("клик {gesture.x},{gesture.y} → «{hit.id}»")
                     pick {
                         (hit.id == "close") {
                             closing = yes
                         }
                         (hit.id == "minimize") {
-                            screen.minimize(link)
+                            screen_ops.minimize(link)
                         }
                     }
                     (pressed(hit, gesture.x, gesture.y) == yes) {
@@ -247,7 +255,7 @@ Window = Box {
         }
         (changed == yes) {
             runtime = drawn()
-            screen.present(link)
+            screen_ops.present(link)
             note("перерисовка")
         }
         socket.sleep(16)
@@ -255,13 +263,13 @@ Window = Box {
     }
 
     skill face(path) {
-        out typeface.from_bytes(file.read_bytes(path))
+        out typeface_ops.from_bytes(file.read_bytes(path))
     }
 
     skill drawn() {
-        @tree = atoms.fitted(read.page(view.jtml()), no, palette)
-        @mounted = jtml.mount(canvas, tree)
-        atoms.draw(canvas, mounted, palette)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
+        @mounted = jtml_ops.mount(canvas, tree)
+        atoms_ops.ui_draw(canvas, mounted, palette)
         out mounted
     }
 

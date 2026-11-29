@@ -36,7 +36,8 @@ Val = Box {
 }
 
 Values = Box {
-    graph_ops = graph.GraphOwner {}
+    graph_ops = graph.GraphOwner {},
+    geometry_ops = geometry.Geometry {}
 
     skill numeric(value) {
         out Val {
@@ -167,7 +168,7 @@ Values = Box {
             (degrees < 0) {
                 degrees = degrees + 360 * MILLI
             }
-            out [numeric(geometry.sine(degrees * (geometry.TURN / 360) / MILLI) * MILLI / geometry.ONE)]
+            out [numeric(geometry_ops.sine(degrees * (geometry.TURN / 360) / MILLI) * MILLI / geometry.ONE)]
         }
         (numbers(args, 2) == no) {
             out none

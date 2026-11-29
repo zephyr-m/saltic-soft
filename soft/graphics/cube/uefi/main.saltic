@@ -77,7 +77,9 @@ Spin = Box {
 }
 Uefi = Box {
     remote_ops = remote.RemoteOwner {},
-    canvas_ops = canvas.Canvas {}
+    canvas_ops = canvas.Canvas {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {}
 
     skill sine(angle) {
         out group.get(SINES, (angle + 3600) % 360)
@@ -229,7 +231,7 @@ Uefi = Box {
                 right = BOX - 1
             }
             (right >= left) {
-                gop.fill(buffer, left, y, right - left + 1, 1, color)
+                gop_ops.gop_fill(buffer, left, y, right - left + 1, 1, color)
             }
         }
         out none
@@ -341,7 +343,7 @@ Uefi = Box {
         (bottom > BOX - 1) {
             bottom = BOX - 1
         }
-        gop.fill(buffer, left, top, right - left + 1, bottom - top + 1, canvas_ops.paint(buffer, canvas.PAPER))
+        gop_ops.gop_fill(buffer, left, top, right - left + 1, bottom - top + 1, canvas_ops.paint(buffer, canvas.PAPER))
         drum (mesh.quads) {
             @quad_2 = group.get(mesh.quads, beat)
             @color = quad_color(mesh, quad_2, spin)
@@ -423,7 +425,7 @@ Uefi = Box {
         @drawn = render(buffer, mesh, spin)
         blit(screen, buffer, (screen.width - BOX) / 2, (screen.height - BOX) / 2 + 20, group.get(drawn, 0), group.get(drawn, 1))
         remote_ops.serve(link)
-        steer(spin, uefi.poll_key(base, PAUSE))
+        steer(spin, uefi_ops.poll_key(base, PAUSE))
         (spin.paused == no) {
             spin.ax = (spin.ax + spin.sx + 360) % 360
             spin.ay = (spin.ay + spin.sy + 360) % 360
@@ -434,34 +436,38 @@ Uefi = Box {
 }
 
 program() {
+    @gop_ops = gop.Gop {}
+    @uefi_ops = uefi.Uefi {}
+    @arena_map_ops = arena_map.ArenaMap {}
+    @firmware_ops = firmware.Firmware {}
     @fonts_ops = fonts.Fonts {}
     @canvas_ops = canvas.Canvas {}
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
     @uefi_tool = Uefi {}
-    @base = firmware.guest_base()
-    @screen = gop.open(base)
-    uefi.forget_keys(base)
+    @base = firmware_ops.guest_base()
+    @screen = gop_ops.gop_open(base)
+    uefi_ops.forget_keys(base)
     @link = remote_ops.open_remote()
-    @room = arena_map.region("cube_buffer")
+    @room = arena_map_ops.arena_region("cube_buffer")
     (BOX * BOX * graphics.PIXEL_BYTES > room.bytes) {
         out error.CubeBufferTooSmall
     }
-    @place = firmware.region(base, "cube_buffer")
+    @place = firmware_ops.fw_region(base, "cube_buffer")
     @buffer = graphics.Screen {
         width = BOX,
         height = BOX,
         stride = BOX,
         format = screen.format,
         frame = place,
-        memory = firmware.guest(place, base)
+        memory = firmware_ops.guest(place, base)
     }
-    gop.fill(screen, 0, 0, screen.width, screen.height, canvas_ops.paint(screen, canvas.PAPER))
+    gop_ops.gop_fill(screen, 0, 0, screen.width, screen.height, canvas_ops.paint(screen, canvas.PAPER))
     fonts_ops.draw_text(screen, 24, 18, "Скруглённый куб на Saltic", canvas.ZINC_900, fonts.HEADING)
     fonts_ops.draw_text(screen, 24, 48, "← → ↑ ↓ скорость, пробел пауза, Esc назад. Целые числа, таблица синусов, перспектива, свет.", canvas.ZINC_500, fonts.REGULAR)
     @spin = Spin {}
     @mesh = uefi_tool.build_mesh()
-    gop.fill(buffer, 0, 0, BOX, BOX, canvas_ops.paint(buffer, canvas.PAPER))
+    gop_ops.gop_fill(buffer, 0, 0, BOX, BOX, canvas_ops.paint(buffer, canvas.PAPER))
     always {
         uefi_tool.next_frame(screen, buffer, mesh, spin, base, link)
         (spin.quit == yes) {

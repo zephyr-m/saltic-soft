@@ -28,20 +28,26 @@ MY_IP = [10, 0, 0, 2]
 PORT = 5555
 
 Shot = Box {
+    firmware_ops = firmware.Firmware {},
+    arena_map_ops = arena_map.ArenaMap {},
+    gop_ops = gop.Gop {},
+    net_ops = net.Net {},
+    rtl8111_ops = rtl8111.Rtl {}
+
     skill shot_bytes(screen) {
         out (screen.width / 2) * (screen.height / 2) * 3
     }
 
     skill capture(card) {
         @base = card.base
-        @screen = gop.open_whole(base)
-        @room = arena_map.region("shot")
+        @screen = gop_ops.open_whole(base)
+        @room = arena_map_ops.arena_region("shot")
         (shot_bytes(screen) > room.bytes) {
             out error.ShotTooBig
         }
         @width = screen.width / 2
         @height = screen.height / 2
-        @place = firmware.guest(firmware.region(base, "shot"), base)
+        @place = firmware_ops.guest(firmware_ops.fw_region(base, "shot"), base)
         @at = 0
         @red = 2
         @blue = 0
@@ -63,7 +69,7 @@ Shot = Box {
     }
 
     skill caption(card, total) {
-        @screen = gop.open_whole(card.base)
+        @screen = gop_ops.open_whole(card.base)
         @width = screen.width / 2
         @height = screen.height / 2
         @chunks = (total + SHOT_CHUNK - 1) / SHOT_CHUNK
@@ -79,13 +85,13 @@ Shot = Box {
         (size < 1) {
             out none
         }
-        @bytes = net.udp_header(mac, ip, packet.from_mac, packet.from_ip, PORT, packet.from_port, size + 4)
-        bytes = net.add16(net.add16(bytes, index / 65536), index % 65536)
-        @place = firmware.guest(firmware.region(base, "shot"), base)
+        @bytes = net_ops.udp_header(mac, ip, packet.from_mac, packet.from_ip, PORT, packet.from_port, size + 4)
+        bytes = net_ops.add16(net_ops.add16(bytes, index / 65536), index % 65536)
+        @place = firmware_ops.guest(firmware_ops.fw_region(base, "shot"), base)
         drum (size) {
             bytes = group.add(bytes, num.from(mem.load8(place, usize.from(first + beat))))
         }
-        out net.pad(bytes)
+        out net_ops.pad(bytes)
     }
 
     skill send_chunk(card, total, packet, index) {
@@ -97,10 +103,10 @@ Shot = Box {
         (size < 1) {
             out none
         }
-        @header = net.udp_header(card.mac, MY_IP, packet.from_mac, packet.from_ip, PORT, packet.from_port, size + 4)
-        header = net.add16(net.add16(header, index / 65536), index % 65536)
-        @frame = firmware.guest(card.tx_buffer, card.base)
-        @place = firmware.guest(firmware.region(card.base, "shot"), card.base)
+        @header = net_ops.udp_header(card.mac, MY_IP, packet.from_mac, packet.from_ip, PORT, packet.from_port, size + 4)
+        header = net_ops.add16(net_ops.add16(header, index / 65536), index % 65536)
+        @frame = firmware_ops.guest(card.tx_buffer, card.base)
+        @place = firmware_ops.guest(firmware_ops.fw_region(card.base, "shot"), card.base)
         drum (SHOT_HEADER) {
             mem.store8(frame, usize.from(beat), u8.from(group.get(header, beat)))
         }
@@ -114,7 +120,7 @@ Shot = Box {
             }
             length = net.FRAME_MINIMUM
         }
-        rtl8111.send_prepared(card, length)
+        rtl8111_ops.send_prepared(card, length)
         out none
     }
 }

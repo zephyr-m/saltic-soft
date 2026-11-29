@@ -39,7 +39,8 @@ Project = Box {
     rows = [],
     current = "",
     first = 0,
-    space = 0
+    space = 0,
+    calls_ops = calls.Calls {}
 
     skill fit(height) {
         space = height
@@ -74,7 +75,7 @@ Project = Box {
         (chosen == yes) {
             kind = "file-row-current"
         }
-        out calls.call(kind, [["id", calls.quoted("")], ["name", calls.quoted(name)], ["indent", "{INDENT}"]])
+        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted("")], ["name", calls_ops.quoted(name)], ["indent", "{INDENT}"]])
     }
 
     skill row(item) {
@@ -84,17 +85,17 @@ Project = Box {
             (item.open == yes) {
                 icon = "chevron-down"
             }
-            out calls.call("folder-row", [["id", calls.quoted("{FOLDER}{item.path}")], ["name", calls.quoted(item.name)], ["indent", "{indent}"], ["icon", calls.quoted(icon)]])
+            out calls_ops.jtml_call("folder-row", [["id", calls_ops.quoted("{FOLDER}{item.path}")], ["name", calls_ops.quoted(item.name)], ["indent", "{indent}"], ["icon", calls_ops.quoted(icon)]])
         }
         @kind = "file-row"
         (item.path == current) {
             kind = "file-row-current"
         }
-        out calls.call(kind, [["id", calls.quoted("{FILE}{item.path}")], ["name", calls.quoted(item.name)], ["indent", "{indent}"]])
+        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{FILE}{item.path}")], ["name", calls_ops.quoted(item.name)], ["indent", "{indent}"]])
     }
 
     skill jtml() {
-        @files = [calls.call("folder-row", [["id", calls.quoted("")], ["name", calls.quoted("soul/seed")], ["indent", "0"], ["icon", calls.quoted("chevron-down")]]), file("time.saltic", no), calls.call("folder-row", [["id", calls.quoted("")], ["name", calls.quoted("workbench")], ["indent", "0"], ["icon", calls.quoted("chevron-down")]]), file("actor.saltic", yes), file("stamp.saltic", no)]
+        @files = [calls_ops.jtml_call("folder-row", [["id", calls_ops.quoted("")], ["name", calls_ops.quoted("soul/seed")], ["indent", "0"], ["icon", calls_ops.quoted("chevron-down")]]), file("time.saltic", no), calls_ops.jtml_call("folder-row", [["id", calls_ops.quoted("")], ["name", calls_ops.quoted("workbench")], ["indent", "0"], ["icon", calls_ops.quoted("chevron-down")]]), file("actor.saltic", yes), file("stamp.saltic", no)]
         (group.count(rows) > 0) {
             files = []
             @count = room()
@@ -105,6 +106,6 @@ Project = Box {
                 files = group.add(files, row(group.get(rows, first + beat)))
             }
         }
-        out calls.call("project-panel", [["files", calls.listed(files)]])
+        out calls_ops.jtml_call("project-panel", [["files", calls_ops.listed(files)]])
     }
 }

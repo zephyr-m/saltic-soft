@@ -10,7 +10,8 @@ SECTIONS = ["Заказы", "Квесты", "Магазин", "Локации", 
 ICONS = ["clipboard-list", "sparkles", "store", "map", "scroll-text", "award", "chart-column", "scale"]
 
 Rail = Box {
-    active = "Локации"
+    active = "Локации",
+    calls_ops = calls.Calls {}
 
     skill jtml() {
         @buttons = []
@@ -19,8 +20,8 @@ Rail = Box {
             (group.get(SECTIONS, beat) == active) {
                 kind = "rail-button-active"
             }
-            buttons = group.add(buttons, calls.call(kind, [["icon", calls.quoted(group.get(ICONS, beat))]]))
+            buttons = group.add(buttons, calls_ops.jtml_call(kind, [["icon", calls_ops.quoted(group.get(ICONS, beat))]]))
         }
-        out calls.call("section-rail", [["buttons", calls.listed(buttons)]])
+        out calls_ops.jtml_call("section-rail", [["buttons", calls_ops.listed(buttons)]])
     }
 }

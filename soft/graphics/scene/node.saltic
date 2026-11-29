@@ -31,7 +31,8 @@ Node = Box {
     rough = 50,
     metal = 0,
     triangles = 0,
-    tags = []
+    tags = [],
+    calls_ops = calls.Calls {}
 
     skill row(id, chosen) {
         @shift = ""
@@ -40,7 +41,7 @@ Node = Box {
         }
         @label = "{shift}{name}"
         (group == yes) {
-            out calls.call("tree-group", [["id", calls.quoted(id)], ["chevron", calls.quoted("chevron-down")], ["text", calls.quoted(label)], ["count", calls.quoted(kind)]])
+            out calls_ops.jtml_call("tree-group", [["id", calls_ops.quoted(id)], ["chevron", calls_ops.quoted("chevron-down")], ["text", calls_ops.quoted(label)], ["count", calls_ops.quoted(kind)]])
         }
         @kind_row = "menu-row"
         (chosen == yes) {
@@ -50,31 +51,31 @@ Node = Box {
         (triangles == 0) {
             count = kind
         }
-        out calls.call(kind_row, [["id", calls.quoted(id)], ["icon", calls.quoted(icon)], ["text", calls.quoted(label)], ["count", calls.quoted(count)]])
+        out calls_ops.jtml_call(kind_row, [["id", calls_ops.quoted(id)], ["icon", calls_ops.quoted(icon)], ["text", calls_ops.quoted(label)], ["count", calls_ops.quoted(count)]])
     }
 
     skill axes(label, text, id) {
         @spaced = str.join(str.split(text, " "), "   ")
-        out [calls.call("labeled-field", [["label", calls.quoted(label)], ["id", calls.quoted(id)], ["value", calls.quoted(spaced)]])]
+        out [calls_ops.jtml_call("labeled-field", [["label", calls_ops.quoted(label)], ["id", calls_ops.quoted(id)], ["value", calls_ops.quoted(spaced)]])]
     }
 
     skill details() {
-        @made = [calls.call("section-head", [["text", calls.quoted(name)]]), calls.call("detail-row", [["label", calls.quoted("вид")], ["value", calls.quoted(kind)]])]
-        made = group.add(made, calls.call("section-head", [["text", calls.quoted("трансформ · x y z")]]))
+        @made = [calls_ops.jtml_call("section-head", [["text", calls_ops.quoted(name)]]), calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("вид")], ["value", calls_ops.quoted(kind)]])]
+        made = group.add(made, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("трансформ · x y z")]]))
         made = group.concat(made, axes("место", position, "position"))
         made = group.concat(made, axes("поворот", rotation, "rotation"))
         made = group.concat(made, axes("масштаб", scale, "scale"))
-        made = group.add(made, calls.call("section-head", [["text", calls.quoted("материал")]]))
-        made = group.add(made, calls.call("labeled-slider", [["label", calls.quoted("свет")], ["id", calls.quoted("light")], ["value", "{light}"], ["min", "0"], ["max", "100"], ["unit", calls.quoted("{light}")]]))
-        made = group.add(made, calls.call("labeled-slider", [["label", calls.quoted("грубость")], ["id", calls.quoted("rough")], ["value", "{rough}"], ["min", "0"], ["max", "100"], ["unit", calls.quoted("{rough}")]]))
-        made = group.add(made, calls.call("labeled-slider", [["label", calls.quoted("металл")], ["id", calls.quoted("metal")], ["value", "{metal}"], ["min", "0"], ["max", "100"], ["unit", calls.quoted("{metal}")]]))
+        made = group.add(made, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("материал")]]))
+        made = group.add(made, calls_ops.jtml_call("labeled-slider", [["label", calls_ops.quoted("свет")], ["id", calls_ops.quoted("light")], ["value", "{light}"], ["min", "0"], ["max", "100"], ["unit", calls_ops.quoted("{light}")]]))
+        made = group.add(made, calls_ops.jtml_call("labeled-slider", [["label", calls_ops.quoted("грубость")], ["id", calls_ops.quoted("rough")], ["value", "{rough}"], ["min", "0"], ["max", "100"], ["unit", calls_ops.quoted("{rough}")]]))
+        made = group.add(made, calls_ops.jtml_call("labeled-slider", [["label", calls_ops.quoted("металл")], ["id", calls_ops.quoted("metal")], ["value", "{metal}"], ["min", "0"], ["max", "100"], ["unit", calls_ops.quoted("{metal}")]]))
         @chips = []
         drum (tags) {
             @tag = group.get(tags, beat)
-            chips = group.add(chips, calls.call("chip", [["text", calls.quoted(tag)], ["fill", calls.quoted("raise")], ["tone", calls.quoted("ink")]]))
+            chips = group.add(chips, calls_ops.jtml_call("chip", [["text", calls_ops.quoted(tag)], ["fill", calls_ops.quoted("raise")], ["tone", calls_ops.quoted("ink")]]))
         }
         (group.count(chips) > 0) {
-            @inside = calls.join(chips)
+            @inside = calls_ops.jtml_join(chips)
             made = group.add(made, "\{\"box\": \{\"flow\": \"row\", \"gap\": 6, \"children\": [{inside}]\}\}")
         }
         out made

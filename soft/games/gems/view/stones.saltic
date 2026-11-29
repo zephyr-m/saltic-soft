@@ -24,7 +24,9 @@ GAP = 4
 Stones = Box {
     cell = 1,
     left = 0,
-    top = 0
+    top = 0,
+    atoms_ops = atoms.Atoms {},
+    shapes_ops = shapes.Shapes {}
 
     skill place(game, x, y, width, height) {
         cell = width / game.width
@@ -37,7 +39,7 @@ Stones = Box {
     }
 
     skill colour(palette, name) {
-        out atoms.tone_color(palette, name, palette.ink)
+        out atoms_ops.tone_color(palette, name, palette.ink)
     }
 
     skill cell_of(game, x, y) {
@@ -65,23 +67,23 @@ Stones = Box {
         @third = inner / 3
         pick {
             (kind < 3) {
-                shapes.shape(canvas, x0, y0, inner, inner, inner / 2, shade)
+                shapes_ops.shape(canvas, x0, y0, inner, inner, inner / 2, shade)
             }
             {
-                shapes.shape(canvas, x0 + 2, y0 + 2, inner - 4, inner - 4, 6, shade)
+                shapes_ops.shape(canvas, x0 + 2, y0 + 2, inner - 4, inner - 4, 6, shade)
             }
         }
         @light = colour(palette, "ink")
         pick {
             (power == board.LINE_ROW) {
-                shapes.shape(canvas, x + GAP, y + cell / 2 - 3, cell - GAP * 2, 6, 3, light)
+                shapes_ops.shape(canvas, x + GAP, y + cell / 2 - 3, cell - GAP * 2, 6, 3, light)
             }
             (power == board.LINE_COLUMN) {
-                shapes.shape(canvas, x + cell / 2 - 3, y + GAP, 6, cell - GAP * 2, 3, light)
+                shapes_ops.shape(canvas, x + cell / 2 - 3, y + GAP, 6, cell - GAP * 2, 3, light)
             }
             (power == board.STAR) {
-                shapes.shape(canvas, x0 + third, y0 + third, inner - third * 2, inner - third * 2, (inner - third * 2) / 2, light)
-                shapes.ring(canvas, x + GAP, y + GAP, cell - GAP * 2, cell - GAP * 2, (cell - GAP * 2) / 2, 3, light)
+                shapes_ops.shape(canvas, x0 + third, y0 + third, inner - third * 2, inner - third * 2, (inner - third * 2) / 2, light)
+                shapes_ops.shape_ring(canvas, x + GAP, y + GAP, cell - GAP * 2, cell - GAP * 2, (cell - GAP * 2) / 2, 3, light)
             }
         }
         out none
@@ -89,20 +91,20 @@ Stones = Box {
 
     skill paint(canvas, palette, game, x, y, width, height) {
         place(game, x, y, width, height)
-        shapes.shape(canvas, x, y, width, height, 12, colour(palette, "well"))
+        shapes_ops.shape(canvas, x, y, width, height, 12, colour(palette, "well"))
         @tile = colour(palette, "panel")
         @mark = colour(palette, "mustard")
         @tip = colour(palette, "accent")
         drum (game.cells) {
             @cx = left + (beat % game.width) * cell
             @cy = top + (beat / game.width) * cell
-            shapes.shape(canvas, cx + GAP / 2, cy + GAP / 2, cell - GAP, cell - GAP, 10, tile)
+            shapes_ops.shape(canvas, cx + GAP / 2, cy + GAP / 2, cell - GAP, cell - GAP, 10, tile)
             stone(canvas, palette, group.get(game.cells, beat), cx, cy)
             (beat == game.selected) {
-                shapes.ring(canvas, cx + GAP / 2, cy + GAP / 2, cell - GAP, cell - GAP, 10, 4, mark)
+                shapes_ops.shape_ring(canvas, cx + GAP / 2, cy + GAP / 2, cell - GAP, cell - GAP, 10, 4, mark)
             }
             (group.contains(game.hint, beat) == yes) {
-                shapes.ring(canvas, cx + GAP / 2, cy + GAP / 2, cell - GAP, cell - GAP, 10, 3, tip)
+                shapes_ops.shape_ring(canvas, cx + GAP / 2, cy + GAP / 2, cell - GAP, cell - GAP, 10, 3, tip)
             }
         }
         out none

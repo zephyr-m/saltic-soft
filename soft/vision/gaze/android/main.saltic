@@ -45,6 +45,15 @@ STEP = 5
 SPOT = 22
 EVERY = 10
 Android = Box {
+    graphics_ops = graphics.Graphics {},
+    atoms_ops = atoms.Atoms {},
+    shapes_ops = shapes.Shapes {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    calls_ops = calls.Calls {},
+    read_ops = read.Sheet {},
+    themes_ops = themes.Themes {}
+
     skill canvas() {
         out graphics.Screen {
             width = cpu.firmware(1),
@@ -57,12 +66,12 @@ Android = Box {
     }
 
     skill face(name) {
-        out typeface.from_bytes(file.read_bytes("{FILES}{name}"))
+        out typeface_ops.from_bytes(file.read_bytes("{FILES}{name}"))
     }
 
     skill dressed(screen) {
-        @plain = themes.named("light", screen)
-        @typed = atoms.with_faces(themes.named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
+        @plain = themes_ops.theme_named("light", screen)
+        @typed = atoms_ops.with_faces(themes_ops.theme_named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
             io.show("gaze: шрифтов нет в {FILES} ({err}), рисую Spleen")
             out plain
         }
@@ -70,10 +79,10 @@ Android = Box {
     }
 
     skill mounted(screen, palette, status) {
-        @title = calls.call("section-title", [["text", calls.quoted("Взгляд")]])
-        @line = calls.call("label", [["text", calls.quoted(status)]])
+        @title = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Взгляд")]])
+        @line = calls_ops.jtml_call("label", [["text", calls_ops.quoted(status)]])
         @page = "\{\"box\": \{\"fill\": \"ground\", \"padding\": [56, 16, 16, 16], \"gap\": 10, \"children\": [{title}, {line}]\}\}"
-        out jtml.mount(screen, atoms.fitted(read.page(page), no, palette))
+        out jtml_ops.mount(screen, atoms_ops.fitted(read_ops.sheet_page(page), no, palette))
     }
 
     skill preview(screen, buffer) {
@@ -83,7 +92,7 @@ Android = Box {
             @row = ((140 + oy) * screen.stride + left) * graphics.PIXEL_BYTES
             drum (gazenet.WIDE) {
                 @light = bytes.get(buffer, oy * gazenet.WIDE + beat)
-                mem.store32(address.from(screen.memory), usize.from(row + beat * graphics.PIXEL_BYTES), u32.from(graphics.color(screen, light, light, light)))
+                mem.store32(address.from(screen.memory), usize.from(row + beat * graphics.PIXEL_BYTES), u32.from(graphics_ops.color(screen, light, light, light)))
             }
         }
         out none
@@ -93,12 +102,15 @@ Android = Box {
         @x = num.round_school((1.0 + group.get(answer, 0)) / 2.0 * fraction.from(screen.width))
         @y = num.round_school((1.0 + group.get(answer, 1)) / 2.0 * fraction.from(screen.height))
         @size = SPOT * 2
-        shapes.shape(screen, x - SPOT, y - SPOT, size, size, SPOT, graphics.color(screen, 40, 200, 110))
-        out shapes.shape(screen, x - 5, y - 5, 10, 10, 5, graphics.color(screen, 250, 250, 250))
+        shapes_ops.shape(screen, x - SPOT, y - SPOT, size, size, SPOT, graphics_ops.color(screen, 40, 200, 110))
+        out shapes_ops.shape(screen, x - 5, y - 5, 10, 10, 5, graphics_ops.color(screen, 250, 250, 250))
     }
 }
 
 program() {
+    @atoms_ops = atoms.Atoms {}
+    @clib_ops = clib.Calls {}
+    @camera_ops = camera.CameraKit {}
     @gazenet_ops = gazenet.Gazenet {}
     @android_tool = Android {}
     @screen = android_tool.canvas()
@@ -106,19 +118,19 @@ program() {
     @net = gazenet_ops.load("{FILES}{WEIGHTS}") rescue |err| {
         @runtime = android_tool.mounted(screen, palette, "весов нет в {FILES}{WEIGHTS} ({err})")
         always {
-            atoms.draw(android_tool.canvas(), runtime, palette)
+            atoms_ops.ui_draw(android_tool.canvas(), runtime, palette)
             cpu.wait()
         }
         out none
     }
-    @bridge = clib.open() rescue |err| {
+    @bridge = clib_ops.clib_open() rescue |err| {
         out io.show("gaze: нет памяти под мост ({err})")
     }
     @eye = camera.Camera {
         bridge = bridge
     }
     @opened = yes
-    camera.open(eye) rescue |err| { opened = no }
+    camera_ops.camera_open(eye) rescue |err| { opened = no }
     @status = "сеть загружена · смотри куда-нибудь"
     (opened == no) {
         status = "камера не открылась: {eye.problem}"
@@ -129,12 +141,12 @@ program() {
     @frames = 0
     always {
         @shown = android_tool.canvas()
-        atoms.draw(shown, runtime, palette)
+        atoms_ops.ui_draw(shown, runtime, palette)
         (opened == yes) {
-            @frame = camera.frame(eye)
+            @frame = camera_ops.camera_frame(eye)
             (frame.ready == yes) {
-                camera.shrink(frame, buffer, 0, gazenet.WIDE, gazenet.HIGH, STEP)
-                camera.done(eye, frame)
+                camera_ops.shrink(frame, buffer, 0, gazenet.WIDE, gazenet.HIGH, STEP)
+                camera_ops.done(eye, frame)
                 @started = time.now()
                 @pass = gazenet_ops.forward(net, gazenet_ops.input_of(buffer, 0))
                 @spent = time.now() - started

@@ -62,25 +62,28 @@ CELL_WIDE = 162
 HERO = 96
 
 Page = Box {
+    calls_ops = calls.Calls {},
+    reader_ops = reader.Reader {}
+
     skill put_page(name, pairs) {
-        out calls.call(name, pairs)
+        out calls_ops.jtml_call(name, pairs)
     }
 
     skill q(text) {
-        out calls.quoted(text)
+        out calls_ops.quoted(text)
     }
 
     skill row(gap, align, children) {
-        out put_page("box", [["flow", q("row")], ["gap", "{gap}"], ["align", q(align)], ["children", calls.listed(children)]])
+        out put_page("box", [["flow", q("row")], ["gap", "{gap}"], ["align", q(align)], ["children", calls_ops.listed(children)]])
     }
 
     skill column(gap, children) {
-        out put_page("box", [["flow", q("column")], ["gap", "{gap}"], ["children", calls.listed(children)]])
+        out put_page("box", [["flow", q("column")], ["gap", "{gap}"], ["children", calls_ops.listed(children)]])
     }
 
     skill panel(padding, gap, flow, children) {
-        @inside = put_page("box", [["flow", q(flow)], ["gap", "{gap}"], ["align", q("stretch")], ["padding", padding], ["grow", "1"], ["children", calls.listed(children)]])
-        out put_page("pane", [["radius", "16"], ["width", "0"], ["grow", "0"], ["children", calls.listed([inside])]])
+        @inside = put_page("box", [["flow", q(flow)], ["gap", "{gap}"], ["align", q("stretch")], ["padding", padding], ["grow", "1"], ["children", calls_ops.listed(children)]])
+        out put_page("pane", [["radius", "16"], ["width", "0"], ["grow", "0"], ["children", calls_ops.listed([inside])]])
     }
 
     skill mono(value, tone, size) {
@@ -146,8 +149,8 @@ Page = Box {
         @going = desk.running()
         drum (going) {
             @entry = group.get(going, beat)
-            @who = put_page("box", [["width", "230"], ["children", calls.listed([cut_page("{entry.proc} · {entry.name}", "ink", 12)])]])
-            rows = group.add(rows, row(10, "center", [spinner("run", tick), who, cut_page(reader.replaced(entry.last, "⏳", "…"), "quiet", 12)]))
+            @who = put_page("box", [["width", "230"], ["children", calls_ops.listed([cut_page("{entry.proc} · {entry.name}", "ink", 12)])]])
+            rows = group.add(rows, row(10, "center", [spinner("run", tick), who, cut_page(reader_ops.replaced(entry.last, "⏳", "…"), "quiet", 12)]))
         }
         (group.count(going) == 0) {
             @driver = desk.driver
@@ -243,7 +246,7 @@ Page = Box {
         (group.count(line) > 0) {
             rows = group.add(rows, row(6, "start", line))
         }
-        out put_page("box", [["id", q("{CELL}{index}")], ["children", calls.listed([panel("14", 8, "column", rows)])]])
+        out put_page("box", [["id", q("{CELL}{index}")], ["children", calls_ops.listed([panel("14", 8, "column", rows)])]])
     }
 
     skill counter(value, label, tone) {
@@ -270,14 +273,14 @@ Page = Box {
             }
         }
         @title = column(4, [bold("Проверка всего", 26, "ink"), mono("just {desk.mode} · ../saltic", "gutter", 12)])
-        @hero = put_page("box", [["flow", q("column")], ["gap", "0"], ["align", q("center")], ["children", calls.listed([put_page("hero-number", [["text", q(done)], ["tone", q(hero_tone)]]), mono(under, "quiet", 14)])]])
+        @hero = put_page("box", [["flow", q("column")], ["gap", "0"], ["align", q("center")], ["children", calls_ops.listed([put_page("hero-number", [["text", q(done)], ["tone", q(hero_tone)]]), mono(under, "quiet", 14)])]])
         @sound_kind = "framed"
         (voiced == yes) {
             sound_kind = "pressed"
         }
         @again = row(8, "center", [button(SOUND, "звук", sound_kind), button(REFRESH, "рефреш", "framed"), button(QUICK, "▶ быстрая", "main"), button(AGAIN, "глобальная", "framed")])
-        @left = put_page("box", [["flow", q("row")], ["grow", "1"], ["children", calls.listed([title])]])
-        @right = put_page("box", [["flow", q("row")], ["grow", "1"], ["justify", q("end")], ["children", calls.listed([again])]])
+        @left = put_page("box", [["flow", q("row")], ["grow", "1"], ["children", calls_ops.listed([title])]])
+        @right = put_page("box", [["flow", q("row")], ["grow", "1"], ["justify", q("end")], ["children", calls_ops.listed([again])]])
         out row(24, "center", [left, hero, right])
     }
 
@@ -301,10 +304,10 @@ Page = Box {
                 label = "прогон занял"
             }
         }
-        @time = put_page("box", [["flow", q("column")], ["gap", "2"], ["align", q("end")], ["children", calls.listed([put_page("readout", [["text", q(shown)], ["tone", q("ink")], ["size", "22"]]), caption(label)])]])
+        @time = put_page("box", [["flow", q("column")], ["gap", "2"], ["align", q("end")], ["children", calls_ops.listed([put_page("readout", [["text", q(shown)], ["tone", q("ink")], ["size", "22"]]), caption(label)])]])
         @parts = [counter(group.get(tally, 0), "прошло", "up"), counter(group.get(tally, 1), "провал", "down"), counter(group.get(tally, 2), "идёт", "accent"), counter(group.get(tally, 3), "ждёт", "gutter"), bar, time]
-        @inside = put_page("box", [["flow", q("row")], ["gap", "26"], ["align", q("center")], ["padding", "[16, 22, 16, 22]"], ["grow", "1"], ["children", calls.listed(parts)]])
-        out put_page("pane", [["radius", "16"], ["width", "0"], ["grow", "0"], ["children", calls.listed([inside])]])
+        @inside = put_page("box", [["flow", q("row")], ["gap", "26"], ["align", q("center")], ["padding", "[16, 22, 16, 22]"], ["grow", "1"], ["children", calls_ops.listed(parts)]])
+        out put_page("pane", [["radius", "16"], ["width", "0"], ["grow", "0"], ["children", calls_ops.listed([inside])]])
     }
 
     skill prep_row(desk, tick) {
@@ -367,7 +370,7 @@ Page = Box {
         @lines = []
         drum (log.lines) {
             @line_2 = group.get(log.lines, beat)
-            lines = group.add(lines, line_page(reader.replaced(line_2, "⏳", "…"), line_tone(line_2), 12))
+            lines = group.add(lines, line_page(reader_ops.replaced(line_2, "⏳", "…"), line_tone(line_2), 12))
         }
         (group.count(lines) == 0) {
             lines = [mono("журнала пока нет — проверка его ещё не начала", "gutter", 12)]
@@ -375,8 +378,8 @@ Page = Box {
                 lines = [mono("✓ провалов нет", "up", 12)]
             }
         }
-        @inside = put_page("box", [["flow", q("column")], ["grow", "1"], ["gap", "3"], ["justify", q("end")], ["padding", "[12, 14, 12, 14]"], ["children", calls.listed(lines)]])
-        @screen = put_page("cell", [["fill", q("well")], ["edge", q("line")], ["border", "1"], ["grow", "1"], ["children", calls.listed([inside])]])
+        @inside = put_page("box", [["flow", q("column")], ["grow", "1"], ["gap", "3"], ["justify", q("end")], ["padding", "[12, 14, 12, 14]"], ["children", calls_ops.listed(lines)]])
+        @screen = put_page("cell", [["fill", q("well")], ["edge", q("line")], ["border", "1"], ["grow", "1"], ["children", calls_ops.listed([inside])]])
         @live = "● прошлый прогон"
         (desk.finished() == no) {
             live = "● живьём · раз в секунду"
@@ -396,7 +399,7 @@ Page = Box {
             }
             bars = group.add(bars, put_page("bar", [["width", "5"], ["height", "{high}"], ["tone", q("accent")], ["radius", "1"]]))
         }
-        @graph = put_page("box", [["flow", q("row")], ["grow", "1"], ["height", "40"], ["gap", "2"], ["align", q("end")], ["children", calls.listed(bars)]])
+        @graph = put_page("box", [["flow", q("row")], ["grow", "1"], ["height", "40"], ["gap", "2"], ["align", q("end")], ["children", calls_ops.listed(bars)]])
         @rate = column(2, [put_page("readout", [["text", q("{last} к/с")], ["tone", q("ink")], ["size", "22"]]), caption("кадров в секунду")])
         @made = group.get(log.stages, 0)
         @parse = group.get(log.stages, 1)
@@ -408,7 +411,7 @@ Page = Box {
         @frames = panel("[10, 14, 10, 14]", 14, "row", [rate, graph])
         @filters = row(6, "center", [tab(FILTER_FAILS, "только провалы", (log.filter == FILTER_FAILS)), tab(FILTER_QUIET, "без [ok]", (log.filter == FILTER_QUIET)), tab(FILTER_ALL, "всё", (log.filter == FILTER_ALL))])
         @body = [put_page("section-title", [["text", q("журнал")]]), row(6, "center", tabs), screen, foot, filters, frames, split]
-        out put_page("box", [["flow", q("column")], ["width", "{LOG_WIDE}"], ["gap", "10"], ["padding", "[22, 22, 22, 0]"], ["children", calls.listed(body)]])
+        out put_page("box", [["flow", q("column")], ["width", "{LOG_WIDE}"], ["gap", "10"], ["padding", "[22, 22, 22, 0]"], ["children", calls_ops.listed(body)]])
     }
 
     skill jtml(desk, first, picked, tick, shown, log, voiced) {
@@ -416,11 +419,11 @@ Page = Box {
         drum (group.count(desk.field) - first) {
             panels = group.add(panels, branch_panel(desk, first + beat, group.get(desk.field, first + beat), tick))
         }
-        @page = [top(desk, shown, voiced), meter(desk), calls.call("section-title", [["text", calls.quoted("сейчас")]]), now(desk, tick), calls.call("section-title", [["text", calls.quoted("подготовка — по очереди")]]), prep_row(desk, tick), calls.call("section-title", [["text", calls.quoted("ветки — разом · колесо листает")]])]
+        @page = [top(desk, shown, voiced), meter(desk), calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("сейчас")]]), now(desk, tick), calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("подготовка — по очереди")]]), prep_row(desk, tick), calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("ветки — разом · колесо листает")]])]
         (group.count(desk.prep) == 0) {
-            page = [top(desk, shown, voiced), meter(desk), calls.call("section-title", [["text", calls.quoted("сейчас")]]), now(desk, tick), calls.call("section-title", [["text", calls.quoted("случаи")]])]
+            page = [top(desk, shown, voiced), meter(desk), calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("сейчас")]]), now(desk, tick), calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("случаи")]])]
         }
-        @content = calls.call("box", [["flow", calls.quoted("column")], ["grow", "1"], ["gap", "14"], ["padding", "22"], ["children", calls.listed(group.concat(page, panels))]])
-        out put_page("box", [["flow", q("row")], ["gap", "0"], ["align", q("stretch")], ["children", calls.listed([content, journal(desk, picked, log)])]])
+        @content = calls_ops.jtml_call("box", [["flow", calls_ops.quoted("column")], ["grow", "1"], ["gap", "14"], ["padding", "22"], ["children", calls_ops.listed(group.concat(page, panels))]])
+        out put_page("box", [["flow", q("row")], ["gap", "0"], ["align", q("stretch")], ["children", calls_ops.listed([content, journal(desk, picked, log)])]])
     }
 }

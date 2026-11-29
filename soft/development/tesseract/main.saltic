@@ -33,7 +33,9 @@ HIGH = 900
 SETTLE = 8
 
 program() {
-    @host = screen.sized(TITLE, WIDE, HIGH)
+    @typeface_ops = typeface.Typefaces {}
+    @screen_ops = screen.WaylandScreen {}
+    @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
     (group.count(host) == 0) {
         out none
     }
@@ -46,12 +48,12 @@ program() {
         canvas = canvas,
         shape = shape,
         eye = eye,
-        words = typeface.from_bytes(file.read_bytes(fonts.REGULAR)),
-        digits = typeface.from_bytes(file.read_bytes(fonts.MONO))
+        words = typeface_ops.from_bytes(file.read_bytes(fonts.REGULAR)),
+        digits = typeface_ops.from_bytes(file.read_bytes(fonts.MONO))
     }
     picture.prepared()
     picture.painted()
-    screen.present(link)
+    screen_ops.present(link)
     @reader = gestures.Reader {}
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)
@@ -64,7 +66,7 @@ program() {
         (link.way_failed == yes) {
             leave
         }
-        screen.pump(link, packet, hold, joined)
+        screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
         @changed = no
@@ -137,13 +139,13 @@ program() {
         (changed == yes) {
             @start = time.now()
             picture.painted()
-            screen.present(link)
+            screen_ops.present(link)
             picture.framed(start)
         }
         (((changed == no) ○ (relit == yes))) {
             @begun = time.now()
             picture.relit()
-            screen.present(link)
+            screen_ops.present(link)
             picture.framed(begun)
         }
         ((changed == no) ○ (relit == no)) {

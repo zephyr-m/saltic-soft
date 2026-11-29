@@ -19,7 +19,8 @@ Builds = Box {
     commits = history.Commits {},
     calendar = calendar.Calendar {},
     totals = totals.Totals {},
-    weekdays = weekdays.Weekdays {}
+    weekdays = weekdays.Weekdays {},
+    calls_ops = calls.Calls {}
 
     skill refresh() {
         commits.fill(calendar)
@@ -34,15 +35,15 @@ Builds = Box {
 
     skill jtml() {
         ((commits.trouble == "") == no) {
-            @failed = calls.call("page-head", [["title", calls.quoted("Сборки")], ["note", calls.quoted(commits.trouble)], ["badge", calls.quoted("нет истории")], ["tone", calls.quoted("down")]])
-            out calls.listed([failed])
+            @failed = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Сборки")], ["note", calls_ops.quoted(commits.trouble)], ["badge", calls_ops.quoted("нет истории")], ["tone", calls_ops.quoted("down")]])
+            out calls_ops.listed([failed])
         }
         @commit = word.Noun {
             one = "коммит",
             few = "коммита",
             many = "коммитов"
         }
-        @head = calls.call("page-head", [["title", calls.quoted("Сборки")], ["note", calls.quoted("Коммиты репозитория Saltic за год")], ["badge", calls.quoted(commit.say(calendar.total()))], ["tone", calls.quoted("accent")]])
-        out calls.listed([head, totals.jtml(), calendar.jtml(), weekdays.jtml()])
+        @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Сборки")], ["note", calls_ops.quoted("Коммиты репозитория Saltic за год")], ["badge", calls_ops.quoted(commit.say(calendar.total()))], ["tone", calls_ops.quoted("accent")]])
+        out calls_ops.listed([head, totals.jtml(), calendar.jtml(), weekdays.jtml()])
     }
 }

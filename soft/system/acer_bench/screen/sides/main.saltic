@@ -43,10 +43,20 @@ HEAD = 70
 
 Sides = Box {
     panels_ops = panels.Panels {},
-    system_panel_ops = system_panel.SystemPanel {}
+    system_panel_ops = system_panel.SystemPanel {},
+    firmware_ops = firmware.Firmware {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    ttf_ops = ttf.Ttf {},
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    calls_ops = calls.Calls {},
+    read_ops = read.Sheet {},
+    themes_ops = themes.Themes {}
 
     skill look(whole) {
-        @side = gop.side_width(whole.width)
+        @side = gop_ops.side_width(whole.width)
         out panels.Look {
             wide = side - 2 * MARGIN,
             high = whole.height - 2 * MARGIN - HEAD,
@@ -55,60 +65,60 @@ Sides = Box {
     }
 
     skill load_fonts(base) {
-        @whole = gop.open_whole(base)
-        @typed = atoms.with_fonts(themes.named("soft", whole), base)
-        @place = uefi.pages_below_4g(base, 1)
-        firmware.write_phys32(place, base, 0, typed.regular.place)
-        firmware.write_phys32(place, base, 4, typed.bold.place)
-        firmware.write_phys32(place, base, 8, typed.mono.place)
-        uefi.add_table(base, FONTS_GUID, place)
-        @sheet = typeface.load_icons(base) rescue |err| {
+        @whole = gop_ops.open_whole(base)
+        @typed = atoms_ops.with_fonts(themes_ops.theme_named("soft", whole), base)
+        @place = uefi_ops.pages_below_4g(base, 1)
+        firmware_ops.write_phys32(place, base, 0, typed.regular.place)
+        firmware_ops.write_phys32(place, base, 4, typed.bold.place)
+        firmware_ops.write_phys32(place, base, 8, typed.mono.place)
+        uefi_ops.add_table(base, FONTS_GUID, place)
+        @sheet = typeface_ops.load_icons(base) rescue |err| {
             out typed
         }
-        out atoms.with_icons(typed, sheet.set)
+        out atoms_ops.with_icons(typed, sheet.set)
     }
 
     skill face(base, at) {
-        firmware.guest(at, base)
+        firmware_ops.guest(at, base)
         out typeface.Typeface {
-            font = ttf.open(ttf.from_memory(at - base)),
+            font = ttf_ops.ttf_open(ttf_ops.from_memory(at - base)),
             place = at,
             pages = typeface.LIMIT / typeface.PAGE
         }
     }
 
     skill skin(base) {
-        @plain = themes.named("soft", gop.open_whole(base))
-        @place = uefi.find_table(base, FONTS_GUID)
+        @plain = themes_ops.theme_named("soft", gop_ops.open_whole(base))
+        @place = uefi_ops.find_table(base, FONTS_GUID)
         (place == 0) {
             out plain
         }
         @faces = []
         drum (3) {
-            @at = firmware.read32(place, base, beat * 4)
+            @at = firmware_ops.fw_read32(place, base, beat * 4)
             @made = face(base, at) rescue |err| {
                 out plain
             }
             faces = group.add(faces, made)
         }
-        out atoms.with_faces(plain, group.get(faces, 0), group.get(faces, 1), group.get(faces, 2))
+        out atoms_ops.with_faces(plain, group.get(faces, 0), group.get(faces, 1), group.get(faces, 2))
     }
 
     skill shown_sides(base, canvas, text, palette) {
-        @tree = atoms.fitted(read.page(text), no, palette)
-        @runtime = jtml.mount(canvas, tree)
-        atoms.draw(canvas, runtime, palette)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(text), no, palette)
+        @runtime = jtml_ops.mount(canvas, tree)
+        atoms_ops.ui_draw(canvas, runtime, palette)
         out runtime
     }
 
     skill log(base, palette) {
         @netlog_ops = netlog.Netlog {}
-        @whole = gop.open_whole(base)
-        @side = gop.side_width(whole.width)
+        @whole = gop_ops.open_whole(base)
+        @side = gop_ops.side_width(whole.width)
         @canvas = netlog_ops.canvas(base, netlog.LEFT_CANVAS, side, whole)
-        @text = calls.call("side-deck", [["panel", panels_ops.network(look(whole), netlog_ops.entries(base))]])
+        @text = calls_ops.jtml_call("side-deck", [["panel", panels_ops.network(look(whole), netlog_ops.entries(base))]])
         shown_sides(base, canvas, text, palette)
-        out gop.put(base, canvas, whole, 0)
+        out gop_ops.gop_put(base, canvas, whole, 0)
     }
 
     skill system_sides(base, card, meter, forced, palette) {
@@ -125,15 +135,15 @@ Sides = Box {
             out none
         }
         netlog_ops.set_number(base, journal, system_panel.SIGNATURE, mark)
-        @whole = gop.open_whole(base)
-        @side = gop.side_width(whole.width)
+        @whole = gop_ops.open_whole(base)
+        @side = gop_ops.side_width(whole.width)
         @canvas = netlog_ops.canvas(base, system_panel.RIGHT_CANVAS, side, whole)
-        @text = calls.call("side-deck", [["panel", panels_ops.system(look(whole), told)]])
+        @text = calls_ops.jtml_call("side-deck", [["panel", panels_ops.system(look(whole), told)]])
         shown_sides(base, canvas, text, palette)
         (meter.hidden == yes) {
             out none
         }
-        out gop.put(base, canvas, whole, whole.width - side)
+        out gop_ops.gop_put(base, canvas, whole, whole.width - side)
     }
 
     skill tick_sides(base, card, meter, palette) {

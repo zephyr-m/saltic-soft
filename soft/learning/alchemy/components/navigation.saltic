@@ -11,7 +11,8 @@ ICONS = ["house", "shield", "flask-conical", "user-round", "book-open"]
 
 Navigation = Box {
     active = "Гильдия",
-    width = 120
+    width = 120,
+    calls_ops = calls.Calls {}
 
     skill jtml() {
         @items = []
@@ -21,8 +22,8 @@ Navigation = Box {
             (name == active) {
                 kind = "nav-item-active"
             }
-            items = group.add(items, calls.call(kind, [["icon", calls.quoted(group.get(ICONS, beat))], ["text", calls.quoted(name)], ["width", "{width}"]]))
+            items = group.add(items, calls_ops.jtml_call(kind, [["icon", calls_ops.quoted(group.get(ICONS, beat))], ["text", calls_ops.quoted(name)], ["width", "{width}"]]))
         }
-        out calls.call("bottom-nav", [["items", calls.listed(items)]])
+        out calls_ops.jtml_call("bottom-nav", [["items", calls_ops.listed(items)]])
     }
 }

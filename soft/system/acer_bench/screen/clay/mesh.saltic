@@ -88,8 +88,12 @@ Camera = Box {
 }
 
 Mesh = Box {
+    render_ops = render.Render {},
+    graphics_ops = graphics.Graphics {},
+    geometry_ops = geometry.Geometry {}
+
     skill unit(x, y, z) {
-        @length = geometry.root(x * x + y * y + z * z)
+        @length = geometry_ops.root(x * x + y * y + z * z)
         (length == 0) {
             out [0, UNIT, 0]
         }
@@ -127,7 +131,7 @@ Mesh = Box {
         }
         @shade = 430 + 650 * wrap / UNIT
         @cool = (UNIT - wrap) * 34 / UNIT
-        out graphics.color(screen, limit(tint.red * shade / UNIT), limit(tint.green * shade / UNIT + cool / 3), limit(tint.blue * shade / UNIT + cool))
+        out graphics_ops.color(screen, limit(tint.red * shade / UNIT), limit(tint.green * shade / UNIT + cool / 3), limit(tint.blue * shade / UNIT + cool))
     }
 
     skill paint_mesh(screen, body) {
@@ -275,7 +279,7 @@ Mesh = Box {
                 right = screen.width - 1
             }
             (right >= left) {
-                graphics.fill(screen, left, y, right - left + 1, 1, color)
+                graphics_ops.gfx_fill(screen, left, y, right - left + 1, 1, color)
             }
         }
         out none
@@ -311,9 +315,9 @@ Mesh = Box {
             out none
         }
         (group.count(body.colors) > 0) {
-            out render.add_smooth(painter, corners, [group.get(body.colors, quad.a), group.get(body.colors, quad.b), group.get(body.colors, quad.c), group.get(body.colors, quad.d)], camera.width, camera.height)
+            out render_ops.add_smooth(painter, corners, [group.get(body.colors, quad.a), group.get(body.colors, quad.b), group.get(body.colors, quad.c), group.get(body.colors, quad.d)], camera.width, camera.height)
         }
-        out render.add_quad(painter, corners, quad.color, camera.width, camera.height)
+        out render_ops.add_quad(painter, corners, quad.color, camera.width, camera.height)
     }
 
     skill collect(painter, camera, body) {

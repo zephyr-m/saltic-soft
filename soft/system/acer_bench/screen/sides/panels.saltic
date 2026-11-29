@@ -40,7 +40,8 @@ Look = Box {
 }
 
 Panels = Box {
-    sizes_ops = sizes.Sizes {}
+    sizes_ops = sizes.Sizes {},
+    calls_ops = calls.Calls {}
 
     skill text_of(list) {
         @buffer = bytes.new(group.count(list))
@@ -84,7 +85,7 @@ Panels = Box {
             }
             drum (count) {
                 @piece = group.get(pieces, count - 1 - beat)
-                rows = group.add(rows, calls.call("console-line", [["text", calls.quoted(text_of(piece))], ["tone", calls.quoted(tone)], ["size", "{look.line}"]]))
+                rows = group.add(rows, calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(text_of(piece))], ["tone", calls_ops.quoted(tone)], ["size", "{look.line}"]]))
             }
         }
         @shown = []
@@ -92,15 +93,15 @@ Panels = Box {
             shown = group.add(shown, group.get(rows, group.count(rows) - 1 - beat))
         }
         (group.count(shown) == 0) {
-            shown = [calls.call("console-line", [["text", calls.quoted("журнал пуст")], ["tone", calls.quoted("quiet")], ["size", "{look.line}"]])]
+            shown = [calls_ops.jtml_call("console-line", [["text", calls_ops.quoted("журнал пуст")], ["tone", calls_ops.quoted("quiet")], ["size", "{look.line}"]])]
         }
-        @body = calls.call("stack", [["gap", "3"], ["justify", calls.quoted("end")], ["grow", "1"], ["children", calls.listed(shown)]])
-        out calls.call("console-panel", [["title", calls.quoted("Сеть")], ["note", calls.quoted("10.0.0.2:5555")], ["width", "{look.wide}"], ["radius", "{look.radius}"], ["grow", "{look.grow}"], ["children", calls.listed([body])]])
+        @body = calls_ops.jtml_call("stack", [["gap", "3"], ["justify", calls_ops.quoted("end")], ["grow", "1"], ["children", calls_ops.listed(shown)]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("Сеть")], ["note", calls_ops.quoted("10.0.0.2:5555")], ["width", "{look.wide}"], ["radius", "{look.radius}"], ["grow", "{look.grow}"], ["children", calls_ops.listed([body])]])
     }
 
     skill gauge_of(look, label, used_kb, total_kb) {
         (total_kb < 1) {
-            out calls.call("gauge", [["label", calls.quoted(label)], ["fill", "0"], ["tone", calls.quoted("accent")], ["text", calls.quoted("нет сведений")], ["size", "{look.label}"], ["small", "{look.small}"]])
+            out calls_ops.jtml_call("gauge", [["label", calls_ops.quoted(label)], ["fill", "0"], ["tone", calls_ops.quoted("accent")], ["text", calls_ops.quoted("нет сведений")], ["size", "{look.label}"], ["small", "{look.small}"]])
         }
         @used = sizes_ops.kb_text(used_kb)
         @total = sizes_ops.kb_text(total_kb)
@@ -110,7 +111,7 @@ Panels = Box {
             tone = "down"
         }
         @fill = share(look.wide - INSET, used_kb, total_kb)
-        out calls.call("gauge", [["label", calls.quoted(label)], ["fill", "{fill}"], ["tone", calls.quoted(tone)], ["text", calls.quoted("занято {used} из {total}, {part} %")], ["size", "{look.label}"], ["small", "{look.small}"]])
+        out calls_ops.jtml_call("gauge", [["label", calls_ops.quoted(label)], ["fill", "{fill}"], ["tone", calls_ops.quoted(tone)], ["text", calls_ops.quoted("занято {used} из {total}, {part} %")], ["size", "{look.label}"], ["small", "{look.small}"]])
     }
 
     skill graph_of(look, title, values, floor, note, tone) {
@@ -122,25 +123,25 @@ Panels = Box {
         }
         @bars = []
         drum (BARS - group.count(values)) {
-            bars = group.add(bars, calls.call("bar", [["width", "{BAR_WIDE}"], ["height", "1"], ["tone", calls.quoted("well")], ["radius", "0"]]))
+            bars = group.add(bars, calls_ops.jtml_call("bar", [["width", "{BAR_WIDE}"], ["height", "1"], ["tone", calls_ops.quoted("well")], ["radius", "0"]]))
         }
         drum (values) {
             @tall = beat * GRAPH_HIGH / most
             (tall < 1) {
                 tall = 1
             }
-            bars = group.add(bars, calls.call("bar", [["width", "{BAR_WIDE}"], ["height", "{tall}"], ["tone", calls.quoted(tone)], ["radius", "1"]]))
+            bars = group.add(bars, calls_ops.jtml_call("bar", [["width", "{BAR_WIDE}"], ["height", "{tall}"], ["tone", calls_ops.quoted(tone)], ["radius", "1"]]))
         }
         @scale = "{most}"
         (floor > 100) {
             scale = sizes_ops.speed_text(most)
         }
-        out calls.call("graph", [["title", calls.quoted(title)], ["bars", calls.listed(bars)], ["note", calls.quoted("{note}, шкала до {scale}")], ["size", "{look.label}"], ["small", "{look.small}"]])
+        out calls_ops.jtml_call("graph", [["title", calls_ops.quoted(title)], ["bars", calls_ops.listed(bars)], ["note", calls_ops.quoted("{note}, шкала до {scale}")], ["size", "{look.label}"], ["small", "{look.small}"]])
     }
 
     skill system(look, told) {
         (told == none) {
-            out calls.call("console-panel", [["title", calls.quoted("Система")], ["note", calls.quoted("Acer")], ["width", "{look.wide}"], ["radius", "{look.radius}"], ["grow", "{look.grow}"], ["children", calls.listed([calls.call("label", [["text", calls.quoted("сети нет: ни кабеля, ни Wi-Fi от агента")]])])]])
+            out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("Система")], ["note", calls_ops.quoted("Acer")], ["width", "{look.wide}"], ["radius", "{look.radius}"], ["grow", "{look.grow}"], ["children", calls_ops.listed([calls_ops.jtml_call("label", [["text", calls_ops.quoted("сети нет: ни кабеля, ни Wi-Fi от агента")]])])]])
         }
         @wifi_tone = "quiet"
         (told.wifi_step == handoff.CONNECTED) {
@@ -158,15 +159,15 @@ Panels = Box {
         (group.count(told.rates) > 0) {
             last = group.get(told.rates, group.count(told.rates) - 1)
         }
-        @parts = [calls.call("link-row", [["icon", calls.quoted("wifi")], ["tone", calls.quoted(wifi_tone)], ["title", calls.quoted("Wi-Fi")], ["text", calls.quoted(wifi_text)], ["size", "{look.label}"], ["small", "{look.small}"]])]
+        @parts = [calls_ops.jtml_call("link-row", [["icon", calls_ops.quoted("wifi")], ["tone", calls_ops.quoted(wifi_tone)], ["title", calls_ops.quoted("Wi-Fi")], ["text", calls_ops.quoted(wifi_text)], ["size", "{look.label}"], ["small", "{look.small}"]])]
         parts = group.add(parts, gauge_of(look, "память", told.memory_used * 1024, told.memory_total * 1024))
         parts = group.add(parts, gauge_of(look, "диск Saltic", told.disk_used * 1024, told.disk_total * 1024))
         parts = group.add(parts, gauge_of(look, "куча программы · побеги {told.escapes}", told.heap_used, told.heap_total))
-        parts = group.add(parts, calls.call("link-row", [["icon", calls.quoted("ethernet-port")], ["tone", calls.quoted(cable_tone)], ["title", calls.quoted("кабель")], ["text", calls.quoted(told.cable)], ["size", "{look.label}"], ["small", "{look.small}"]]))
-        parts = group.add(parts, calls.call("console-line", [["text", calls.quoted("приём {told.incoming} · отправка {told.outgoing}")], ["tone", calls.quoted("quiet")], ["size", "{look.small}"]]))
-        parts = group.add(parts, calls.call("console-line", [["text", calls.quoted("всего: принято {told.received}, отправлено {told.sent}")], ["tone", calls.quoted("quiet")], ["size", "{look.small}"]]))
+        parts = group.add(parts, calls_ops.jtml_call("link-row", [["icon", calls_ops.quoted("ethernet-port")], ["tone", calls_ops.quoted(cable_tone)], ["title", calls_ops.quoted("кабель")], ["text", calls_ops.quoted(told.cable)], ["size", "{look.label}"], ["small", "{look.small}"]]))
+        parts = group.add(parts, calls_ops.jtml_call("console-line", [["text", calls_ops.quoted("приём {told.incoming} · отправка {told.outgoing}")], ["tone", calls_ops.quoted("quiet")], ["size", "{look.small}"]]))
+        parts = group.add(parts, calls_ops.jtml_call("console-line", [["text", calls_ops.quoted("всего: принято {told.received}, отправлено {told.sent}")], ["tone", calls_ops.quoted("quiet")], ["size", "{look.small}"]]))
         parts = group.add(parts, graph_of(look, "кадры: {last} в секунду", told.rates, system_panel.FLOOR_RATE, "за {BARS} с", "accent"))
         parts = group.add(parts, graph_of(look, "приём", told.heard, system_panel.FLOOR_BYTES, "за {BARS} с", "up"))
-        out calls.call("console-panel", [["title", calls.quoted("Система")], ["note", calls.quoted("Acer · живое")], ["width", "{look.wide}"], ["radius", "{look.radius}"], ["grow", "{look.grow}"], ["children", calls.listed(parts)]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("Система")], ["note", calls_ops.quoted("Acer · живое")], ["width", "{look.wide}"], ["radius", "{look.radius}"], ["grow", "{look.grow}"], ["children", calls_ops.listed(parts)]])
     }
 }

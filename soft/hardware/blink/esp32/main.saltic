@@ -31,15 +31,16 @@ Esp32 = Box {
 }
 
 program() {
+    @i2c_ops = i2c.I2c {}
     @esp32_tool = Esp32 {}
-    mem.store32(i2c.io_mux(), usize.from(MUX_LED), u32.from(MUX_GPIO))
-    mem.store32(i2c.gpio(), usize.from(OUT_SELECT_LED), u32.from(SIMPLE_OUTPUT))
-    mem.store32(i2c.gpio(), usize.from(ENABLE_SET), u32.from(LED))
+    mem.store32(i2c_ops.io_mux(), usize.from(MUX_LED), u32.from(MUX_GPIO))
+    mem.store32(i2c_ops.gpio(), usize.from(OUT_SELECT_LED), u32.from(SIMPLE_OUTPUT))
+    mem.store32(i2c_ops.gpio(), usize.from(ENABLE_SET), u32.from(LED))
     io.show("мигаю светодиодом на GPIO 2")
     always {
-        mem.store32(i2c.gpio(), usize.from(OUT_SET), u32.from(LED))
+        mem.store32(i2c_ops.gpio(), usize.from(OUT_SET), u32.from(LED))
         esp32_tool.pause(HALF)
-        mem.store32(i2c.gpio(), usize.from(OUT_CLEAR), u32.from(LED))
+        mem.store32(i2c_ops.gpio(), usize.from(OUT_CLEAR), u32.from(LED))
         esp32_tool.pause(HALF)
     }
     out none

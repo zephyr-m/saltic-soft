@@ -49,6 +49,8 @@ Land = Box {
 }
 
 Terrain = Box {
+    graphics_ops = graphics.Graphics {}
+
     skill random(land, limit) {
         land.seed = (land.seed * 75 + 74) % 65537
         out land.seed % limit
@@ -172,7 +174,7 @@ Terrain = Box {
                     red = red + (haze.red - red) * fog / 100
                     green = green + (haze.green - green) * fog / 100
                     blue = blue + (haze.blue - blue) * fog / 100
-                    colors = group.add(colors, graphics.color(screen, red, green, blue))
+                    colors = group.add(colors, graphics_ops.color(screen, red, green, blue))
                 }
             }
         }

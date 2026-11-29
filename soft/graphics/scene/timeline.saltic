@@ -15,15 +15,16 @@ CELL = 52
 Timeline = Box {
     frame = 36,
     length = 120,
-    tracks = [["камера", "accent", [0, 30, 60, 90, 120]], ["солнце", "mustard", [0, 120]], ["лампа", "up", [20, 40, 70]], ["чашка", "info", [36, 48]]]
+    tracks = [["камера", "accent", [0, 30, 60, 90, 120]], ["солнце", "mustard", [0, 120]], ["лампа", "up", [20, 40, 70]], ["чашка", "info", [36, 48]]],
+    calls_ops = calls.Calls {}
 
     skill ruler() {
-        @marks = [calls.call("tick-label", [["text", calls.quoted("")], ["width", "90"], ["height", "18"]])]
+        @marks = [calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted("")], ["width", "90"], ["height", "18"]])]
         drum (length / STEP + 1) {
             @at = beat * STEP
-            marks = group.add(marks, calls.call("tick-label", [["text", calls.quoted("{at}")], ["width", "{CELL}"], ["height", "18"]]))
+            marks = group.add(marks, calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted("{at}")], ["width", "{CELL}"], ["height", "18"]]))
         }
-        @inside = calls.join(marks)
+        @inside = calls_ops.jtml_join(marks)
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 0, \"children\": [{inside}]\}\}"
     }
 
@@ -31,16 +32,16 @@ Timeline = Box {
         @name = group.get(item, 0)
         @tone = group.get(item, 1)
         @keys = group.get(item, 2)
-        @cells = [calls.call("tick-label", [["text", calls.quoted(name)], ["width", "90"], ["height", "22"]])]
+        @cells = [calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted(name)], ["width", "90"], ["height", "22"]])]
         drum (length / STEP + 1) {
             @at = beat * STEP
-            @mark = calls.call("bar", [["width", "6"], ["height", "6"], ["tone", calls.quoted("line")], ["radius", "3"]])
+            @mark = calls_ops.jtml_call("bar", [["width", "6"], ["height", "6"], ["tone", calls_ops.quoted("line")], ["radius", "3"]])
             (group.contains(keys, at) == yes) {
-                mark = calls.call("bar", [["width", "12"], ["height", "12"], ["tone", calls.quoted(tone)], ["radius", "6"]])
+                mark = calls_ops.jtml_call("bar", [["width", "12"], ["height", "12"], ["tone", calls_ops.quoted(tone)], ["radius", "6"]])
             }
             cells = group.add(cells, "\{\"box\": \{\"width\": {CELL}, \"height\": 22, \"gap\": 0, \"align\": \"start\", \"justify\": \"center\", \"children\": [{mark}]\}\}")
         }
-        @inside = calls.join(cells)
+        @inside = calls_ops.jtml_join(cells)
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 0, \"align\": \"center\", \"children\": [{inside}]\}\}"
     }
 
@@ -50,11 +51,11 @@ Timeline = Box {
             @track_2 = group.get(tracks, beat)
             rows = group.add(rows, track(track_2))
         }
-        @play = calls.call("chip", [["text", calls.quoted("▶ играть")], ["fill", calls.quoted("up_soft")], ["tone", calls.quoted("up")]])
-        @stop = calls.call("chip", [["text", calls.quoted("пауза")], ["fill", calls.quoted("panel")], ["tone", calls.quoted("quiet")]])
-        @where = calls.call("badge", [["text", calls.quoted("кадр {frame} из {length}")], ["tone", calls.quoted("accent")]])
+        @play = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("▶ играть")], ["fill", calls_ops.quoted("up_soft")], ["tone", calls_ops.quoted("up")]])
+        @stop = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("пауза")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("quiet")]])
+        @where = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("кадр {frame} из {length}")], ["tone", calls_ops.quoted("accent")]])
         @controls = "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"align\": \"center\", \"children\": [{play}, {stop}, {where}]\}\}"
         rows = group.add(rows, controls)
-        out calls.call("console-panel", [["title", calls.quoted("таймлайн")], ["note", calls.quoted("24 кадра/с · образец")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls.listed(rows)]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("таймлайн")], ["note", calls_ops.quoted("24 кадра/с · образец")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls_ops.listed(rows)]])
     }
 }

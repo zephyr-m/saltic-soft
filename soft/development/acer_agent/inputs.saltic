@@ -36,10 +36,17 @@ PAGE_BYTES = 4096
 
 Inputs = Box {
     trace_ops = trace.TraceOwner {},
-    sides_ops = sides.Sides {}
+    sides_ops = sides.Sides {},
+    files_ops = files.Files {},
+    uefi_ops = uefi.Uefi {},
+    net_ops = net.Net {},
+    qca9377_ops = qca9377.Qca {},
+    handoff_ops = handoff.Handoff {},
+    traffic_ops = traffic.Traffic {},
+    rtl8111_ops = rtl8111.Rtl {}
 
     skill seconds(base) {
-        @moment = uefi.now(base)
+        @moment = uefi_ops.uefi_now(base)
         out moment.hour * 3600 + moment.minute * 60 + moment.second
     }
 
@@ -67,17 +74,17 @@ Inputs = Box {
 
     skill transmit(agent, frame) {
         (agent.via == "wifi") {
-            traffic.send(agent.wifi, agent.wifi.point, frame)
+            traffic_ops.traffic_send(agent.wifi, agent.wifi.point, frame)
             out group.count(frame)
         }
-        out rtl8111.send(agent.card, frame)
+        out rtl8111_ops.rtl_send(agent.card, frame)
     }
 
     skill wifi_up(agent, name, version) {
         @base = agent.card.base
         trace_ops.urgent(agent.trace, base, "wifi: bringing up, network '{name}'")
         @pages = ROOM / PAGE_BYTES
-        @place = uefi.pages_in_window(base, pages) rescue |err| {
+        @place = uefi_ops.pages_in_window(base, pages) rescue |err| {
             agent.wifi_text = "нет памяти под прошивку"
             trace_ops.urgent(agent.trace, base, "wifi: no pages for firmware ({err})")
             out "Wi-Fi: нет памяти под прошивку ({err})"
@@ -86,8 +93,8 @@ Inputs = Box {
             trace_ops.event(agent.trace, base, "wifi: failed ({err})")
             "Wi-Fi: ошибка {err}"
         }
-        uefi.free_pages(base, place, pages)
-        rtl8111.configure(agent.card) rescue |err| {
+        uefi_ops.free_pages(base, place, pages)
+        rtl8111_ops.configure(agent.card) rescue |err| {
             trace_ops.urgent(agent.trace, base, "wifi: cable card reconfigure failed ({err})")
             out told
         }
@@ -99,7 +106,7 @@ Inputs = Box {
         (agent.wifi == none) {
             out no
         }
-        @alive = qca9377.alive(agent.wifi)
+        @alive = qca9377_ops.alive(agent.wifi)
         trace_ops.event(agent.trace, agent.card.base, "wifi: barrier check alive={alive}")
         out alive
     }
@@ -109,16 +116,16 @@ Inputs = Box {
         @started = seconds(base)
         agent.wifi_tried = started
         agent.wifi = none
-        handoff.forget(base)
+        handoff_ops.handoff_forget(base)
         agent.wifi_text = "поднимаю"
-        @size = files.load_file(base, "{FOLDER}\\{FILE}", place, ROOM) rescue |err| {
+        @size = files_ops.load_file(base, "{FOLDER}\\{FILE}", place, ROOM) rescue |err| {
             agent.wifi_text = "нет прошивки на диске"
             wifi_stage(agent, 0, "нет прошивки на диске")
             trace_ops.event(agent.trace, base, "wifi: firmware file missing ({err})")
             out "Wi-Fi: нет прошивки на диске ({err}); залей посылку и скажи wifi-keep"
         }
         trace_ops.event(agent.trace, base, "wifi: firmware loaded, {size} bytes")
-        @chip = qca9377.open()
+        @chip = qca9377_ops.wifi_open()
         chip.quiet = yes
         @total = group.count(qca9377.STEPS)
         drum (total) {
@@ -127,8 +134,8 @@ Inputs = Box {
             @number = step + 1
             wifi_stage(agent, number, "шаг {number}/{total}: {title}")
             trace_ops.urgent(agent.trace, base, "wifi: step {number}/{total} started")
-            qca9377.bring_step(chip, place, name, step) rescue |err| {
-                qca9377.quiet(chip)
+            qca9377_ops.bring_step(chip, place, name, step) rescue |err| {
+                qca9377_ops.quiet(chip)
                 agent.wifi_text = "не подключился: {title} — {err}"
                 wifi_stage(agent, 0, "не вышло: {title} — {err}")
                 trace_ops.urgent(agent.trace, base, "wifi: step {number}/{total} failed ({err})")
@@ -138,13 +145,13 @@ Inputs = Box {
         }
         @took = seconds(base) - started
         agent.wifi = chip
-        handoff.share(chip)
-        @address = net.ip_text(chip.ip)
+        handoff_ops.handoff_share(chip)
+        @address = net_ops.ip_text(chip.ip)
         agent.wifi_text = "{address} в «{name}»"
         wifi_stage(agent, handoff.CONNECTED, "{address}  {name}")
         trace_ops.urgent(agent.trace, base, "wifi: connected as {address} in {took} s")
         agent.via = "wifi"
-        transmit(agent, net.udp_frame(chip.mac, chip.ip, net.BROADCAST_MAC, [255, 255, 255, 255], PORT, PORT, "агент Saltic {version} слушает {address}:5555 по Wi-Fi")) rescue |err| {
+        transmit(agent, net_ops.udp_frame(chip.mac, chip.ip, net.BROADCAST_MAC, [255, 255, 255, 255], PORT, PORT, "агент Saltic {version} слушает {address}:5555 по Wi-Fi")) rescue |err| {
             trace_ops.event(agent.trace, base, "wifi: hello not sent ({err})")
             0
         }
@@ -153,7 +160,7 @@ Inputs = Box {
     }
 
     skill wifi_stage(agent, step, text) {
-        handoff.set_stage(agent.card.base, step, text)
+        handoff_ops.set_stage(agent.card.base, step, text)
         @tracer = agent.trace
         (agent.console == no) {
             sides_ops.system_sides(agent.card.base, agent.card, agent.meter, yes, tracer.skin) rescue |err| { none }

@@ -37,7 +37,9 @@ STOPS = [
 SCAN_ESCAPE = 23
 PAUSE = 5000
 Fractal = Box {
-    remote_ops = remote.RemoteOwner {}
+    remote_ops = remote.RemoteOwner {},
+    uefi_ops = uefi.Uefi {},
+    graphics_ops = graphics.Graphics {}
 
     skill escape_time(cx, cy) {
         @x = 0
@@ -63,7 +65,7 @@ Fractal = Box {
 
     skill shade(screen, count) {
         (count == DEPTH) {
-            out graphics.color(screen, 9, 9, 11)
+            out graphics_ops.color(screen, 9, 9, 11)
         }
         @span = group.count(STOPS) - 1
         @place = count * span * 256 / DEPTH
@@ -74,7 +76,7 @@ Fractal = Box {
         @red = group.get(low, 0) + (group.get(high, 0) - group.get(low, 0)) * part / 256
         @green = group.get(low, 1) + (group.get(high, 1) - group.get(low, 1)) * part / 256
         @blue = group.get(low, 2) + (group.get(high, 2) - group.get(low, 2)) * part / 256
-        out graphics.color(screen, red, green, blue)
+        out graphics_ops.color(screen, red, green, blue)
     }
 
     skill paint_row(screen, palette, row) {
@@ -98,7 +100,7 @@ Fractal = Box {
     skill wait_escape(base, link) {
         always {
             remote_ops.serve(link)
-            @key = uefi.poll_key(base, PAUSE)
+            @key = uefi_ops.poll_key(base, PAUSE)
             (key.scan == SCAN_ESCAPE) {
                 out none
             }
@@ -108,12 +110,15 @@ Fractal = Box {
 }
 
 program() {
+    @gop_ops = gop.Gop {}
+    @uefi_ops = uefi.Uefi {}
+    @firmware_ops = firmware.Firmware {}
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
     @fractal_tool = Fractal {}
-    @base = firmware.guest_base()
-    @screen = gop.open(base)
-    uefi.forget_keys(base)
+    @base = firmware_ops.guest_base()
+    @screen = gop_ops.gop_open(base)
+    uefi_ops.forget_keys(base)
     @link = remote_ops.open_remote()
     @palette = fractal_tool.colors(screen)
     drum (screen.height) {

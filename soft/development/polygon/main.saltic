@@ -49,14 +49,22 @@ Window = Box {
     reader = gestures.Reader {},
     packet = bytes.new(8192),
     hold = bytes.new(4096),
-    joined = bytes.new(12288)
+    joined = bytes.new(12288),
+    screen_ops = screen.WaylandScreen {},
+    ttf_ops = ttf.Ttf {},
+    icons_ops = icons.IconSet {},
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    read_ops = read.Sheet {},
+    themes_ops = themes.Themes {}
 
     skill face(path) {
-        out typeface.from_bytes(file.read_bytes(path))
+        out typeface_ops.from_bytes(file.read_bytes(path))
     }
 
     skill open() {
-        @host = screen.sized(TITLE, WIDE, HIGH)
+        @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
         (group.count(host) == 0) {
             out error.NoWindow
         }
@@ -65,7 +73,7 @@ Window = Box {
         view.refresh()
         dress()
         build()
-        out screen.present(link)
+        out screen_ops.present(link)
     }
 
     skill dress() {
@@ -73,21 +81,21 @@ Window = Box {
         @glow_x = palette.glow_x
         @glow_y = palette.glow_y
         @sheet = file.read_bytes(icons.SHEET)
-        @faced = atoms.with_faces(themes.named(view.worn, canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO))
-        palette = atoms.with_icons(faced, icons.open(ttf.from_bytes(sheet), bytes.count(sheet)))
+        @faced = atoms_ops.with_faces(themes_ops.theme_named(view.worn, canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO))
+        palette = atoms_ops.with_icons(faced, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
         palette.glow_x = glow_x
         palette.glow_y = glow_y
         out none
     }
 
     skill build() {
-        @tree = atoms.fitted(read.page(view.jtml()), no, palette)
-        runtime = jtml.mount(canvas, tree)
-        out atoms.draw(canvas, runtime, palette)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
+        runtime = jtml_ops.mount(canvas, tree)
+        out atoms_ops.ui_draw(canvas, runtime, palette)
     }
 
     skill hover() {
-        @under = jtml.hit(runtime, palette.glow_x, palette.glow_y)
+        @under = jtml_ops.jtml_hit(runtime, palette.glow_x, palette.glow_y)
         @left = under.x - 24
         (left + TIP_WIDE > WIDE) {
             left = WIDE - TIP_WIDE
@@ -96,8 +104,8 @@ Window = Box {
         (bubble == "") {
             out none
         }
-        @tree = atoms.fitted(read.page(bubble), no, palette)
-        out atoms.paint(canvas, jtml.mount(canvas, tree), palette)
+        @tree = atoms_ops.fitted(read_ops.sheet_page(bubble), no, palette)
+        out atoms_ops.ui_paint(canvas, jtml_ops.mount(canvas, tree), palette)
     }
 
     skill follow() {
@@ -126,7 +134,7 @@ Window = Box {
         (link.way_failed == yes) {
             out no
         }
-        screen.pump(link, packet, hold, joined)
+        screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
         @changed = no
@@ -134,7 +142,7 @@ Window = Box {
             @gesture = group.get(drained.gestures, beat)
             pick {
                 (gesture.kind == gestures.Kind.CLICK) {
-                    @hit = jtml.hit(runtime, gesture.x, gesture.y)
+                    @hit = jtml_ops.jtml_hit(runtime, gesture.x, gesture.y)
                     (view.choose(hit.id) == yes) {
                         changed = yes
                     }
@@ -159,7 +167,7 @@ Window = Box {
             }
             (changed == no) {
                 (moved == yes) {
-                    atoms.draw(canvas, runtime, palette)
+                    atoms_ops.ui_draw(canvas, runtime, palette)
                 }
             }
         }
@@ -171,7 +179,7 @@ Window = Box {
             shown = yes
         }
         (shown == yes) {
-            screen.present(link)
+            screen_ops.present(link)
         }
         socket.sleep(16)
         out yes

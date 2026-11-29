@@ -9,7 +9,8 @@ use core.group
 use tarantul.uiengine.jtml.calls
 
 Week = Box {
-    days = []
+    days = [],
+    calls_ops = calls.Calls {}
 
     skill at(slot) {
         out group.get(days, slot)
@@ -31,7 +32,7 @@ Week = Box {
             @day_2 = group.get(days, beat)
             cells = group.add(cells, day_2.cell())
         }
-        @inside = calls.join(cells)
+        @inside = calls_ops.jtml_join(cells)
         out "\{\"box\": \{\"gap\": 4, \"children\": [{inside}]\}\}"
     }
 }

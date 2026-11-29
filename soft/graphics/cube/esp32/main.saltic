@@ -23,6 +23,9 @@ BITS = [1, 2, 4, 8, 16, 32, 64, 128]
 DEPTH = 60
 SECOND = 160000000
 Esp32 = Box {
+    ssd1306_ops = ssd1306.Display {},
+    font_ops = font.Font {}
+
     skill dot(x, y) {
         (x < 0) {
             out none
@@ -73,10 +76,10 @@ Esp32 = Box {
         @column = page * 128
         drum (str.bytes(words)) {
             (at < str.bytes(words)) {
-                @code = font.font_decode(words, at)
-                @glyph = group.get(spleen.GLYPHS_5X8, font.font_glyph_index(code.value))
+                @code = font_ops.font_decode(words, at)
+                @glyph = group.get(spleen.GLYPHS_5X8, font_ops.font_glyph_index(code.value))
                 drum (5) {
-                    arena.store8(column + beat, ssd1306.column(glyph, beat))
+                    arena.store8(column + beat, ssd1306_ops.column(glyph, beat))
                 }
                 column = column + 6
                 at = at + code.width
@@ -101,8 +104,9 @@ Esp32 = Box {
 }
 
 program() {
+    @ssd1306_ops = ssd1306.Display {}
     @esp32_tool = Esp32 {}
-    (ssd1306.start() == no) {
+    (ssd1306_ops.start() == no) {
         io.show("экран не ответил")
         out none
     }
@@ -111,7 +115,7 @@ program() {
         arena.store32(beat * 4, 0)
     }
     esp32_tool.text(0, "Saltic ESP32")
-    ssd1306.picture()
+    ssd1306_ops.picture()
     @turn = 0
     @frames = 0
     @rate = -1
@@ -159,7 +163,7 @@ program() {
         (high > to) {
             to = high
         }
-        ssd1306.region(TOP, BOTTOM, from, to)
+        ssd1306_ops.region(TOP, BOTTOM, from, to)
         left = low
         right = high
         turn = turn + 1
@@ -172,7 +176,7 @@ program() {
                 arena.store32(BOTTOM * 128 + 128 + beat * 4, 0)
             }
             esp32_tool.text(7, "кадр/с {rate}")
-            ssd1306.region(7, 7, 0, 127)
+            ssd1306_ops.region(7, 7, 0, 127)
         }
     }
     out none

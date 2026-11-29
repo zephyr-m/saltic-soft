@@ -43,7 +43,8 @@ Device = Box {
     alive = no,
     value_ops = value.JsonValue {},
     mrpc_ops = mrpc.Mrpc {},
-    wire_ops = wire.Wire {}
+    wire_ops = wire.Wire {},
+    calls_ops = calls.Calls {}
 
     skill number(text) {
         @result = 0
@@ -197,6 +198,6 @@ Device = Box {
     }
 
     skill card(index, x, y) {
-        out calls.call("device-node", [["id", calls.quoted("{NODE}{index}")], ["x", "{x}"], ["y", "{y}"], ["icon", calls.quoted(icon)], ["name", calls.quoted(name)], ["kind", calls.quoted(kind)], ["state", calls.quoted(state)], ["tone", calls.quoted(tone)], ["first", calls.quoted(first)], ["second", calls.quoted(second)]])
+        out calls_ops.jtml_call("device-node", [["id", calls_ops.quoted("{NODE}{index}")], ["x", "{x}"], ["y", "{y}"], ["icon", calls_ops.quoted(icon)], ["name", calls_ops.quoted(name)], ["kind", calls_ops.quoted(kind)], ["state", calls_ops.quoted(state)], ["tone", calls_ops.quoted(tone)], ["first", calls_ops.quoted(first)], ["second", calls_ops.quoted(second)]])
     }
 }

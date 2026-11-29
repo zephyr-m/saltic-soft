@@ -9,19 +9,20 @@ use core.group
 use tarantul.uiengine.jtml.calls
 
 TitleBar = Box {
-    path = ""
+    path = "",
+    calls_ops = calls.Calls {}
 
     skill titled(menus) {
-        @items = [calls.call("coin", []), menus, "\{\"box\": \{\"width\": 8, \"gap\": 0\}\}"]
-        items = group.add(items, calls.call("console-line", [["text", calls.quoted(path)], ["tone", calls.quoted("quiet")], ["size", "13"]]))
+        @items = [calls_ops.jtml_call("coin", []), menus, "\{\"box\": \{\"width\": 8, \"gap\": 0\}\}"]
+        items = group.add(items, calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(path)], ["tone", calls_ops.quoted("quiet")], ["size", "13"]]))
         items = group.add(items, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}")
-        items = group.add(items, calls.call("pill", [["text", calls.quoted("тема")]]))
-        items = group.add(items, calls.call("pill", [["text", calls.quoted("весь экран")]]))
+        items = group.add(items, calls_ops.jtml_call("pill", [["text", calls_ops.quoted("тема")]]))
+        items = group.add(items, calls_ops.jtml_call("pill", [["text", calls_ops.quoted("весь экран")]]))
         items = group.add(items, "\{\"box\": \{\"width\": 10, \"gap\": 0\}\}")
-        items = group.add(items, calls.call("window-button", [["id", calls.quoted("minimize")], ["icon", calls.quoted("arrow-down")], ["tone", calls.quoted("mustard")]]))
+        items = group.add(items, calls_ops.jtml_call("window-button", [["id", calls_ops.quoted("minimize")], ["icon", calls_ops.quoted("arrow-down")], ["tone", calls_ops.quoted("mustard")]]))
         items = group.add(items, "\{\"box\": \{\"width\": 2, \"gap\": 0\}\}")
-        items = group.add(items, calls.call("window-button", [["id", calls.quoted("close")], ["icon", calls.quoted("x")], ["tone", calls.quoted("watermelon")]]))
-        @inside = calls.join(items)
+        items = group.add(items, calls_ops.jtml_call("window-button", [["id", calls_ops.quoted("close")], ["icon", calls_ops.quoted("x")], ["tone", calls_ops.quoted("watermelon")]]))
+        @inside = calls_ops.jtml_join(items)
         out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"flow\": \"row\", \"height\": 42, \"padding\": [0, 14, 0, 14], \"gap\": 6, \"align\": \"center\", \"children\": [{inside}]\}\}]\}\}"
     }
 }

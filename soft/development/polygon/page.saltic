@@ -52,14 +52,15 @@ Polygon = Box {
     hardware = schema.Schema {},
     registry = packages.Packages {},
     language = project.Project {},
-    rings = circles.Circles {}
+    rings = circles.Circles {},
+    calls_ops = calls.Calls {}
 
     skill menu_row(id, icon, text, count, current) {
         @kind = "menu-row"
         (current == yes) {
             kind = "menu-row-current"
         }
-        out calls.call(kind, [["id", calls.quoted("{MENU}{id}")], ["icon", calls.quoted(icon)], ["text", calls.quoted(text)], ["count", calls.quoted(count)]])
+        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{MENU}{id}")], ["icon", calls_ops.quoted(icon)], ["text", calls_ops.quoted(text)], ["count", calls_ops.quoted(count)]])
     }
 
     skill choose(id) {
@@ -129,38 +130,38 @@ Polygon = Box {
     }
 
     skill side() {
-        @rows = [calls.call("brand", [["letter", calls.quoted("S")], ["name", calls.quoted("Полигон Saltic")]])]
+        @rows = [calls_ops.jtml_call("brand", [["letter", calls_ops.quoted("S")], ["name", calls_ops.quoted("Полигон Saltic")]])]
         drum (SECTIONS) {
             @section_2 = group.get(SECTIONS, beat)
             rows = group.add(rows, menu_row(group.get(section_2, 0), group.get(section_2, 1), group.get(section_2, 2), group.get(section_2, 3), (group.get(section_2, 0) == section)))
         }
-        rows = group.add(rows, calls.call("section-head", [["text", calls.quoted("проекты")]]))
+        rows = group.add(rows, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("проекты")]]))
         drum (PROJECTS) {
             @project_2 = group.get(PROJECTS, beat)
             rows = group.add(rows, menu_row(group.get(project_2, 0), group.get(project_2, 1), group.get(project_2, 2), group.get(project_2, 3), (group.get(project_2, 0) == section)))
         }
-        rows = group.add(rows, calls.call("section-head", [["text", calls.quoted("витрина")]]))
+        rows = group.add(rows, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("витрина")]]))
         drum (SHOWCASE) {
             @entry = group.get(SHOWCASE, beat)
             rows = group.add(rows, menu_row(group.get(entry, 0), group.get(entry, 1), group.get(entry, 2), group.get(entry, 3), (group.get(entry, 0) == section)))
         }
-        rows = group.add(rows, calls.call("section-head", [["text", calls.quoted("темы")]]))
+        rows = group.add(rows, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("темы")]]))
         drum (themes.NAMES) {
             @name_2 = group.get(themes.NAMES, beat)
             @kind = "menu-row"
             (name_2 == theme) {
                 kind = "menu-row-current"
             }
-            rows = group.add(rows, calls.call(kind, [["id", calls.quoted("{PAINT}{name_2}")], ["icon", calls.quoted("palette")], ["text", calls.quoted(name_2)], ["count", calls.quoted("")]]))
+            rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{PAINT}{name_2}")], ["icon", calls_ops.quoted("palette")], ["text", calls_ops.quoted(name_2)], ["count", calls_ops.quoted("")]]))
         }
         rows = group.add(rows, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}")
-        rows = group.add(rows, calls.call("side-foot", [["text", calls.quoted("Обзор, витрина — образец")], ["note", calls.quoted("остальное — живое")]]))
-        out calls.listed(rows)
+        rows = group.add(rows, calls_ops.jtml_call("side-foot", [["text", calls_ops.quoted("Обзор, витрина — образец")], ["note", calls_ops.quoted("остальное — живое")]]))
+        out calls_ops.listed(rows)
     }
 
     skill empty(name) {
-        @head = calls.call("page-head", [["title", calls.quoted(name)], ["note", calls.quoted("раздел пока пуст")], ["badge", calls.quoted("пусто")], ["tone", calls.quoted("quiet")]])
-        out calls.listed([head])
+        @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted(name)], ["note", calls_ops.quoted("раздел пока пуст")], ["badge", calls_ops.quoted("пусто")], ["tone", calls_ops.quoted("quiet")]])
+        out calls_ops.listed([head])
     }
 
     skill jtml() {
@@ -171,7 +172,7 @@ Polygon = Box {
             badge = "живые данные"
             tone = "up"
         }
-        @top = calls.call("crumbs", [["path", calls.quoted("полигон / {name}")], ["badge", calls.quoted(badge)], ["tone", calls.quoted(tone)]])
+        @top = calls_ops.jtml_call("crumbs", [["path", calls_ops.quoted("полигон / {name}")], ["badge", calls_ops.quoted(badge)], ["tone", calls_ops.quoted(tone)]])
         @content = empty(name)
         pick {
             (section == "overview") {
@@ -193,6 +194,6 @@ Polygon = Box {
                 content = rings.jtml()
             }
         }
-        out calls.call("polygon-deck", [["side", side()], ["top", top], ["content", content]])
+        out calls_ops.jtml_call("polygon-deck", [["side", side()], ["top", top], ["content", content]])
     }
 }

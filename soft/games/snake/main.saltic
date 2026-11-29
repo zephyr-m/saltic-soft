@@ -56,6 +56,9 @@ Tick = Box {
 }
 
 Snake = Box {
+    font_ops = font.Font {},
+    graphics_ops = graphics.Pixels {}
+
     skill same_snake(left, right) {
         (left.x == right.x) {
             out (left.y == right.y)
@@ -257,7 +260,7 @@ Snake = Box {
     }
 
     skill cell_rect(screen, cell, ink) {
-        graphics.graphics_rect(
+        graphics_ops.graphics_rect(
             screen,
             BOARD_X + cell.x * CELL_SIZE + 2,
             BOARD_Y + cell.y * CELL_SIZE + 2,
@@ -269,7 +272,7 @@ Snake = Box {
     }
 
     skill draw_food_snake(screen, cell) {
-        graphics.graphics_rect(
+        graphics_ops.graphics_rect(
             screen,
             BOARD_X + cell.x * CELL_SIZE + 7,
             BOARD_Y + cell.y * CELL_SIZE + 7,
@@ -281,8 +284,8 @@ Snake = Box {
     }
 
     skill draw_score(screen, model) {
-        graphics.graphics_rect(screen, BOARD_X + 560, 180, 208, 28, graphics.Ink.BACKGROUND)
-        font.graphics_text(
+        graphics_ops.graphics_rect(screen, BOARD_X + 560, 180, 208, 28, graphics.Ink.BACKGROUND)
+        font_ops.graphics_text(
             screen,
             BOARD_X + 560,
             182,
@@ -293,16 +296,16 @@ Snake = Box {
     }
 
     skill draw_game_over(screen) {
-        font.graphics_text(screen, BOARD_X + 320, BOARD_Y + 192, "## GAME OVER", graphics.Ink.FOREGROUND)
-        font.graphics_text(screen, BOARD_X + 320, BOARD_Y + 256, "ENTER TO RESTART", graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, BOARD_X + 320, BOARD_Y + 192, "## GAME OVER", graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, BOARD_X + 320, BOARD_Y + 256, "ENTER TO RESTART", graphics.Ink.FOREGROUND)
         out none
     }
 
     skill draw_snake(screen, model) {
-        graphics.graphics_fill(screen, graphics.Ink.BACKGROUND)
-        font.graphics_text(screen, BOARD_X, 180, "## SALTIC SNAKE", graphics.Ink.FOREGROUND)
+        graphics_ops.graphics_fill(screen, graphics.Ink.BACKGROUND)
+        font_ops.graphics_text(screen, BOARD_X, 180, "## SALTIC SNAKE", graphics.Ink.FOREGROUND)
         draw_score(screen, model)
-        graphics.graphics_frame(
+        graphics_ops.graphics_frame(
             screen,
             BOARD_X - 2,
             BOARD_Y - 2,
@@ -318,7 +321,7 @@ Snake = Box {
             index = index + 1
         }
         draw_food_snake(screen, model.food)
-        font.graphics_text(screen, BOARD_X, 820, "ARROWS OR WASD", graphics.Ink.FOREGROUND)
+        font_ops.graphics_text(screen, BOARD_X, 820, "ARROWS OR WASD", graphics.Ink.FOREGROUND)
         (model.alive == no) {
             draw_game_over(screen)
         }

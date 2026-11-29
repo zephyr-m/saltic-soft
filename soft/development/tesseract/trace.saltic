@@ -49,7 +49,8 @@ Trace = Box {
     banks = [],
     now = 0,
     places = [],
-    table_ops = table.TableOwner {}
+    table_ops = table.TableOwner {},
+    graphics_ops = graphics.Graphics {}
 
     skill banked(name) {
         banks = [table_ops.table_of("{name}-a", 5, STROKES), table_ops.table_of("{name}-b", 5, STROKES)]
@@ -120,10 +121,10 @@ Trace = Box {
     }
 
     skill forgot() {
-        graphics.fill(marks, 0, 0, marks.width, marks.height, 0)
+        graphics_ops.gfx_fill(marks, 0, 0, marks.width, marks.height, 0)
         drum (places) {
             @place = group.get(places, beat)
-            graphics.fill(marks, group.get(place, 0), group.get(place, 1), group.get(place, 2), group.get(place, 3), FOREVER)
+            graphics_ops.gfx_fill(marks, group.get(place, 0), group.get(place, 1), group.get(place, 2), group.get(place, 3), FOREVER)
         }
         drum (banks) {
             @bank = group.get(banks, beat)
@@ -133,7 +134,7 @@ Trace = Box {
 
     skill kept(x, y, width, height) {
         places = group.add(places, [x, y, width, height])
-        graphics.fill(marks, x, y, width, height, FOREVER)
+        graphics_ops.gfx_fill(marks, x, y, width, height, FOREVER)
     }
 
     skill walk(x0, y0, x1, y1, value, lit) {
