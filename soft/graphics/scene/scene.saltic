@@ -28,7 +28,7 @@ Scene = Box {
     chosen = 3,
     tool = "сдвиг",
     mode = "объекты",
-    parse_ops = parse.TextParse {},
+    parse_ops = parse.Parse {},
     calls_ops = calls.Calls {}
 
     skill sample() {

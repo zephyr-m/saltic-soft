@@ -5,7 +5,7 @@ use io
 use tarantul.ssd1306.ssd1306
 
 program() {
-    @ssd1306_ops = ssd1306.Display {}
+    @ssd1306_ops = ssd1306.Ssd1306 {}
     (ssd1306_ops.start() == no) {
         io.show("экран не ответил: проверь SDA — 23, SCL — 22, VCC — 3V3, GND")
         out none

@@ -11,7 +11,7 @@ use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.atom
 
 Typography = Box {
-    atom_ops = atom.AtomKit {}
+    atom_ops = atom.Atom {}
 
     skill language(title, upper, lower, sentence) {
         out atom_ops.atom_frame(atom.Flow.COLUMN, 0, 0, 1, 20, 18, 1, [

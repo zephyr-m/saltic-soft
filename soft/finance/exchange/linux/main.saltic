@@ -89,10 +89,10 @@ Linux = Box {
 
 program() {
     @themes_ops = themes.Themes {}
-    @read_ops = read.Sheet {}
+    @read_ops = read.Read {}
     @jtml_ops = jtml.Jtml {}
     @atoms_ops = atoms.Atoms {}
-    @screen_ops = screen.WaylandScreen {}
+    @screen_ops = screen.Screen {}
     @linux_tool = Linux {}
     @host = screen_ops.wayland_open()
     (group.count(host) == 0) {

@@ -29,7 +29,7 @@ Linux = Box {
     atoms_ops = atoms.Atoms {},
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
-    read_ops = read.Sheet {}
+    read_ops = read.Read {}
 
     skill face(path) {
         out typeface_ops.from_bytes(file.read_bytes(path))
@@ -48,7 +48,7 @@ program() {
     @themes_ops = themes.Themes {}
     @jtml_ops = jtml.Jtml {}
     @atoms_ops = atoms.Atoms {}
-    @screen_ops = screen.WaylandScreen {}
+    @screen_ops = screen.Screen {}
     @linux_tool = Linux {}
     @wire_ops = wire.Wire {}
     @page_ops = page.Page {}

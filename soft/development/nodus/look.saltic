@@ -83,7 +83,7 @@ Look = Box {
     atoms_ops = atoms.Atoms {},
     jtml_ops = jtml.Jtml {},
     calls_ops = calls.Calls {},
-    read_ops = read.Sheet {}
+    read_ops = read.Read {}
 
     skill palette(screen) {
         out Palette {

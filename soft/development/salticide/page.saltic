@@ -66,10 +66,10 @@ Doc = Box {
 }
 
 Page = Box {
-    head = title.TitleBar {},
+    head = title.Title {},
     tree = project.Project {},
     pane = editor.Editor {},
-    foot = status.StatusBar {},
+    foot = status.Status {},
     menus = menu.Menu {},
     builder = builds.Builds {},
     maker = wizard.Wizard {},
@@ -461,7 +461,7 @@ Page = Box {
 PageOwner = Box {
     skill opened(lines) {
         @view = Page {
-            head = title.TitleBar {
+            head = title.Title {
                 path = code.PATH
             }
         }

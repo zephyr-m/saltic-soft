@@ -23,7 +23,7 @@ BITS = [1, 2, 4, 8, 16, 32, 64, 128]
 DEPTH = 60
 SECOND = 160000000
 Esp32 = Box {
-    ssd1306_ops = ssd1306.Display {},
+    ssd1306_ops = ssd1306.Ssd1306 {},
     font_ops = font.Font {}
 
     skill dot(x, y) {
@@ -104,7 +104,7 @@ Esp32 = Box {
 }
 
 program() {
-    @ssd1306_ops = ssd1306.Display {}
+    @ssd1306_ops = ssd1306.Ssd1306 {}
     @esp32_tool = Esp32 {}
     (ssd1306_ops.start() == no) {
         io.show("экран не ответил")

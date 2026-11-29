@@ -14,7 +14,7 @@ use tarantul.uiengine.jtml
 program() {
     @jtml_ops = jtml.Jtml {}
     @todo_ops = todo.Todo {}
-    @exam = mantis.Exam {}
+    @exam = mantis.Mantis {}
     @model = todo_ops.new()
     exam.equal("tasks: пустой список", group.count(model.tasks), 0)
 

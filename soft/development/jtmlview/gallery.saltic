@@ -68,7 +68,7 @@ Gallery = Box {
     atoms_ops = atoms.Atoms {},
     calls_ops = calls.Calls {},
     measure_ops = measure.Measure {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     library_ops = library.Library {}
 
     skill choose(id) {

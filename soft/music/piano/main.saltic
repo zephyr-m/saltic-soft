@@ -89,7 +89,7 @@ NOTES = [
 Piano = Box {
     sound_ops = sound.SoundKit {},
     font_ops = font.Font {},
-    graphics_ops = graphics.Pixels {}
+    graphics_ops = graphics.Graphics {}
 
     skill new_piano() {
         out Model {}

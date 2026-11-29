@@ -13,7 +13,7 @@ use soft.system.acer_bench.screen.system_panel.sizes
 program() {
     @sizes_ops = sizes.Sizes {}
     @journal_ops = journal.Journal {}
-    @exam = mantis.Exam {}
+    @exam = mantis.Mantis {}
     @ask = journal_ops.entry_journal(journal.ASK, "12:03:44", journal_ops.bytes_of("info"), 100)
     exam.confirms("journal: запрос со знаком >", (ask == journal_ops.bytes_of("12:03:44 > info")))
     @say = journal_ops.entry_journal(journal.SAY, "12:03:45", journal_ops.bytes_of("ok"), 100)

@@ -2,13 +2,13 @@
 -- путь открытого файла, кнопки «тема» и «весь экран», огоньки окна (minimize,
 -- close). Тот же вид, что у жителя title-bar, плюс имена меню.
 --
--- TitleBar { path } — путь файла; titled(menus) -> текст JTML, menus — имена
+-- Title { path } — путь файла; titled(menus) -> текст JTML, menus — имена
 --     меню (menu.titles)
 
 use core.group
 use tarantul.uiengine.jtml.calls
 
-TitleBar = Box {
+Title = Box {
     path = "",
     calls_ops = calls.Calls {}
 

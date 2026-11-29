@@ -16,7 +16,7 @@ use soft.development.polygon.builds.totals
 use soft.development.polygon.builds.weekdays
 
 Builds = Box {
-    commits = history.Commits {},
+    commits = history.History {},
     calendar = calendar.Calendar {},
     totals = totals.Totals {},
     weekdays = weekdays.Weekdays {},
@@ -38,7 +38,7 @@ Builds = Box {
             @failed = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Сборки")], ["note", calls_ops.quoted(commits.trouble)], ["badge", calls_ops.quoted("нет истории")], ["tone", calls_ops.quoted("down")]])
             out calls_ops.listed([failed])
         }
-        @commit = word.Noun {
+        @commit = word.Word {
             one = "коммит",
             few = "коммита",
             many = "коммитов"

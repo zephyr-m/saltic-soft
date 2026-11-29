@@ -188,7 +188,7 @@ AcerAgent = Box {
     gop_ops = gop.Gop {},
     net_ops = net.Net {},
     traffic_ops = traffic.Traffic {},
-    rtl8111_ops = rtl8111.Rtl {},
+    rtl8111_ops = rtl8111.Rtl8111 {},
     themes_ops = themes.Themes {}
 
     skill open_program(agent) {
@@ -270,7 +270,7 @@ AcerAgent = Box {
     }
 
     skill answer(agent, bytes) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         @mrpc_ops = mrpc.Mrpc {}
         @packet = net_ops.udp(bytes)
         (str.starts_with(packet.text, SHOT_PREFIX) == yes) {

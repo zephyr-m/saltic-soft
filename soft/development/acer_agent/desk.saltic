@@ -69,7 +69,7 @@ Desk = Box {
     uefi_ops = uefi.Uefi {},
     gop_ops = gop.Gop {},
     net_ops = net.Net {},
-    rtl8111_ops = rtl8111.Rtl {}
+    rtl8111_ops = rtl8111.Rtl8111 {}
 
     skill log(agent, message) {
         (agent.console == yes) {
@@ -261,7 +261,7 @@ Desk = Box {
     }
 
     skill info_fields(info) {
-        @data_ops = data.MrpcData {}
+        @data_ops = data.Data {}
         @duplex = "half"
         (info.full == yes) {
             duplex = "full"

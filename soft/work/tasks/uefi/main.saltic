@@ -72,7 +72,7 @@ Session = Box {
     palette = atoms.Palette {},
     painted = "кадра ещё не было"
 }
-TasksApp = Box {
+Uefi = Box {
     remote_ops = remote.RemoteOwner {},
     board_ops = board.BoardOwner {},
     task_view_ops = task_view.TaskView {},
@@ -80,12 +80,12 @@ TasksApp = Box {
     view_ops = view.View {},
     answers_ops = answers.Answers {},
     firmware_ops = firmware.Firmware {},
-    clock_ops = clock.Calendar {},
+    clock_ops = clock.Clock {},
     uefi_ops = uefi.Uefi {},
     gop_ops = gop.Gop {},
     atoms_ops = atoms.Atoms {},
     jtml_ops = jtml.Jtml {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     themes_ops = themes.Themes {}
 
     skill dressed(base, link, session) {
@@ -235,7 +235,7 @@ TasksApp = Box {
     }
 
     skill listing(desk, session, parts) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         @pages = []
         drum (desk.names) {
             pages = group.add(pages, answers_ops.summary(desk, beat + 1))
@@ -253,7 +253,7 @@ TasksApp = Box {
     }
 
     skill showing(desk, session, parts) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         (group.count(parts) < 3) {
             out answers_ops.told("как: tasks show <номер>")
         }
@@ -273,7 +273,7 @@ TasksApp = Box {
     }
 
     skill command(desk, session, words) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         @parts = str.split(words, " ")
         (group.count(parts) < 2) {
             out listing(desk, session, parts)
@@ -337,7 +337,7 @@ TasksApp = Box {
     }
 
     skill message(desk, session, parts, words) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         (group.count(parts) < 5) {
             out answers_ops.told("как: tasks message <номер> <автор> <текст>")
         }
@@ -358,7 +358,7 @@ TasksApp = Box {
     }
 
     skill todo(desk, session, parts, words) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         @mrpc_ops = mrpc.Mrpc {}
         (group.count(parts) < 5) {
             out answers_ops.told("как: tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
@@ -536,7 +536,7 @@ program() {
     @board_ops = board.BoardOwner {}
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
-    @tasks_tool = TasksApp {}
+    @tasks_tool = Uefi {}
     @base = firmware_ops.guest_base()
     uefi_ops.forget_keys(base)
     @desk = store_ops.load_desk(base) rescue |err| { board_ops.starting_board() }

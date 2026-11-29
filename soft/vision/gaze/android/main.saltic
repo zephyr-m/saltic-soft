@@ -51,7 +51,7 @@ Android = Box {
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
     calls_ops = calls.Calls {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     themes_ops = themes.Themes {}
 
     skill canvas() {
@@ -109,7 +109,7 @@ Android = Box {
 
 program() {
     @atoms_ops = atoms.Atoms {}
-    @clib_ops = clib.Calls {}
+    @clib_ops = clib.Clib {}
     @camera_ops = camera.CameraKit {}
     @gazenet_ops = gazenet.Gazenet {}
     @android_tool = Android {}

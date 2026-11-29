@@ -5,7 +5,7 @@
 -- карточки. Набор с клавиатуры — поиск, колесо — листать, «×» — выход. Пока
 -- только Linux; дальше — тот же экран сайтом через wasm.
 --
--- Window { canvas, link, palette, runtime, reader, shelf_of, picked, board,
+-- Market { canvas, link, palette, runtime, reader, shelf_of, picked, board,
 --     installed, packet, hold, joined } — окно и всё долгое
 --     open() — окно, шрифты, каталог, первый кадр; NoWindow
 --     typeface_of(path) -> Typeface из файла
@@ -43,7 +43,7 @@ HIGH = 820
 TICK = 16
 ROOT = "soft"
 
-Window = Box {
+Market = Box {
     canvas = graphics.Screen {},
     link = screen.Link {},
     palette = atoms.Palette {},
@@ -56,13 +56,13 @@ Window = Box {
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    screen_ops = screen.WaylandScreen {},
+    screen_ops = screen.Screen {},
     ttf_ops = ttf.Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = atoms.Atoms {},
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     themes_ops = themes.Themes {}
 
     skill open() {
@@ -173,7 +173,7 @@ Window = Box {
 }
 
 program() {
-    @window = Window {}
+    @window = Market {}
     window.open()
     always {
         (window.turn() == no) {

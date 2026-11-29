@@ -6,7 +6,7 @@
 -- при выходе. Щелчок по полю — выбрать башню, по свободному месту — передвинуть
 -- её туда. «×» окна — выход. Пока только Linux.
 --
--- Window { canvas, link, palette, runtime, reader, realm, board, ground,
+-- Bastion { canvas, link, palette, runtime, reader, realm, board, ground,
 --     keeper, store, area, clock, panel_wait, save_wait, packet, hold, joined } —
 --     окно и всё долгое — его поля; area — место поля после раскладки
 --     open() — окно, шрифты, мир из сохранения, первый кадр; NoWindow
@@ -49,7 +49,7 @@ STEP_MOST = 250
 PANEL_EVERY = 300
 SAVE_EVERY = 10000
 
-Window = Box {
+Bastion = Box {
     canvas = graphics.Screen {},
     link = screen.Link {},
     palette = atoms.Palette {},
@@ -58,7 +58,7 @@ Window = Box {
     realm = world.World {},
     board = panel.Panel {},
     ground = field.Field {},
-    keeper = save.Keeper {},
+    keeper = save.Save {},
     store = shop.Shop {},
     area = jtml.TargetSlot {},
     clock = 0,
@@ -67,13 +67,13 @@ Window = Box {
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    screen_ops = screen.WaylandScreen {},
+    screen_ops = screen.Screen {},
     ttf_ops = ttf.Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = atoms.Atoms {},
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     themes_ops = themes.Themes {}
 
     skill open() {
@@ -196,7 +196,7 @@ Window = Box {
 }
 
 program() {
-    @window = Window {}
+    @window = Bastion {}
     window.open()
     always {
         (window.turn() == no) {

@@ -2,7 +2,7 @@
 -- строк): что стоит в клетке (стена, рабочий, еда), свободна ли, внутри ли гнезда,
 -- сколько еды на поле. Модель не меняет.
 --
--- Field — хозяин, без полей: magnitude, same, inside, inside_nest, wall_at, worker_at, food_at, open_cell, food_total
+-- ColonyField — хозяин, без полей: magnitude, same, inside, inside_nest, wall_at, worker_at, food_at, open_cell, food_total
 
 use core.str
 use core.group
@@ -11,7 +11,7 @@ use tarantul.ink.font
 use tarantul.ink.graphics
 use soft.science.colony.colony
 
-Field = Box {
+ColonyField = Box {
     skill magnitude(value) {
         (value < 0) {
             out -value

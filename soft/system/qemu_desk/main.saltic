@@ -20,7 +20,7 @@ use tarantul.qemu_virt.qemu_virt.timer
 use tarantul.qemu_virt.qemu_virt.uart
 
 program() {
-    @graphics_ops = graphics.Pixels {}
+    @graphics_ops = graphics.Graphics {}
     @uart_ops = uart.Uart {}
     @timer_ops = timer.Timer {}
     @sound_ops = sound.SoundKit {}

@@ -46,7 +46,7 @@ Android = Box {
     atoms_ops = atoms.Atoms {},
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     themes_ops = themes.Themes {}
 
     skill inner() {

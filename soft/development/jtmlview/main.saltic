@@ -32,7 +32,7 @@ Jtmlview = Box {
     atoms_ops = atoms.Atoms {},
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
-    read_ops = read.Sheet {}
+    read_ops = read.Read {}
 
     skill face_jtmlview(path) {
         out typeface_ops.from_bytes(file.read_bytes(path))
@@ -52,7 +52,7 @@ program() {
     @atoms_ops = atoms.Atoms {}
     @icons_ops = icons.IconSet {}
     @ttf_ops = ttf.Ttf {}
-    @screen_ops = screen.WaylandScreen {}
+    @screen_ops = screen.Screen {}
     @jtmlview_tool = Jtmlview {}
     @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
     (group.count(host) == 0) {

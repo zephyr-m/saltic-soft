@@ -18,7 +18,7 @@ SECONDS = 180
 REPORT = 30000
 
 program() {
-    @exam = mantis.Exam {}
+    @exam = mantis.Mantis {}
     @realm = world.World {}
     realm.fresh()
     @store = shop.Shop {}

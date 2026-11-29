@@ -1,6 +1,6 @@
 -- polygon — «Полигон Saltic» в окне Wayland: экран платформы из
 -- docs/site/private/PLATFORM-DEMO.html на жителях UIEngine (решение автора
--- 18.11.2026 — та же страница, но на JTML). Окно — субъект Window: держит
+-- 18.11.2026 — та же страница, но на JTML). Окно — субъект Polygon: держит
 -- холст, шрифты, значки, палитру темы и экран (polygon/page — Polygon, его
 -- разделы — свои субъекты), step() — один оборот: ввод, щелчки, фонарик,
 -- опрос «Устройств», перерисовка. Щелчок по пункту меню — раздел, по теме —
@@ -10,7 +10,7 @@
 -- перерисовывается готовый runtime; наведение на день в «Сборках» —
 -- подсказка поверх маленьким деревом. «×» окна — выход.
 --
--- Window { canvas, link, palette, runtime, view,
+-- Polygon { canvas, link, palette, runtime, view,
 --     reader, packet, hold, joined } — open() — окно, шрифты, история,
 --     первый кадр; NoWindow; step() -> no, когда окно закрыто
 -- program() — вход; face(path) — навык окна: Typeface из файла шрифта
@@ -40,23 +40,23 @@ WIDE = 1440
 HIGH = 900
 TIP_WIDE = 230
 
-Window = Box {
+Polygon = Box {
     canvas = graphics.Screen {},
     link = screen.Link {},
     palette = atoms.Palette {},
     runtime = jtml.Runtime {},
-    view = page.Polygon {},
+    view = page.Page {},
     reader = gestures.Reader {},
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    screen_ops = screen.WaylandScreen {},
+    screen_ops = screen.Screen {},
     ttf_ops = ttf.Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = atoms.Atoms {},
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     themes_ops = themes.Themes {}
 
     skill face(path) {
@@ -187,7 +187,7 @@ Window = Box {
 }
 
 program() {
-    @window = Window {}
+    @window = Polygon {}
     window.open()
     always {
         (window.step() == no) {

@@ -34,7 +34,7 @@ SETTLE = 8
 
 program() {
     @typeface_ops = typeface.Typefaces {}
-    @screen_ops = screen.WaylandScreen {}
+    @screen_ops = screen.Screen {}
     @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
     (group.count(host) == 0) {
         out none

@@ -40,10 +40,10 @@ Inputs = Box {
     files_ops = files.Files {},
     uefi_ops = uefi.Uefi {},
     net_ops = net.Net {},
-    qca9377_ops = qca9377.Qca {},
+    qca9377_ops = qca9377.Qca9377 {},
     handoff_ops = handoff.Handoff {},
     traffic_ops = traffic.Traffic {},
-    rtl8111_ops = rtl8111.Rtl {}
+    rtl8111_ops = rtl8111.Rtl8111 {}
 
     skill seconds(base) {
         @moment = uefi_ops.uefi_now(base)

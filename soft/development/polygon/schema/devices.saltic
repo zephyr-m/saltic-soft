@@ -1,11 +1,11 @@
 -- devices — железо автора для экрана «Устройства» Полигона: каждое
--- устройство — субъект Device, который сам себя опрашивает не дольше секунды
+-- устройство — субъект Devices, который сам себя опрашивает не дольше секунды
 -- (закон автора об ответе) и сам знает, как выглядит его карточка. Ноутбук —
 -- о себе (/proc: память, ядра, нагрузка; /etc/hostname), Acer — один вопрос
 -- info агенту по кабелю (mRPC, taskdesk/wire), телефон — adb devices, ESP32 —
 -- есть ли /dev/ttyUSB0. Не ответил — так и сказано: состояние «нет связи».
 --
--- Device { role, icon, name, kind, state, tone, first, second, alive } —
+-- Devices { role, icon, name, kind, state, tone, first, second, alive } —
 --     role — laptop, acer, phone или board; ask() — опросить себя заново
 --     (остальные поля — что показать); card(index, x, y) -> JTML карточки,
 --     id — NODE и номер (щелчок по ней — опрос заново); wire_tone() -> тон
@@ -31,7 +31,7 @@ NODE = "node-"
 
 
 
-Device = Box {
+Devices = Box {
     role = "",
     icon = "",
     name = "",
@@ -41,7 +41,7 @@ Device = Box {
     first = "",
     second = "",
     alive = no,
-    value_ops = value.JsonValue {},
+    value_ops = value.Value {},
     mrpc_ops = mrpc.Mrpc {},
     wire_ops = wire.Wire {},
     calls_ops = calls.Calls {}

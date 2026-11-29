@@ -41,7 +41,7 @@ SLOT = 256
 
 Netlog = Box {
     firmware_ops = firmware.Firmware {},
-    clock_ops = clock.Calendar {},
+    clock_ops = clock.Clock {},
     uefi_ops = uefi.Uefi {},
     gop_ops = gop.Gop {}
 

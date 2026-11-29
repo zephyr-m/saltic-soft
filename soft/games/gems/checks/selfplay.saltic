@@ -34,7 +34,7 @@ Selfplay = Box {
 
 program() {
     @selfplay_tool = Selfplay {}
-    @finder = runs.Finder {}
+    @finder = runs.Runs {}
     @row = [0, 0, 0, 1, 2, 3, 3, 3]
     @found = finder.runs(group.concat(row, [4, 4, 4, 4, 5, 5, 5, 5]), 8, 2)
     @passed = 0

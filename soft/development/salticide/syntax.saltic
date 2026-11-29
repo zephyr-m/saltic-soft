@@ -45,7 +45,7 @@ Info = Box {
 }
 
 Syntax = Box {
-    atom_ops = atom.AtomKit {}
+    atom_ops = atom.Atom {}
 
     skill kind(byte) {
         pick {

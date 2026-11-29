@@ -64,7 +64,7 @@ Run = Box {
 NodusRun = Box {
     disk_ops = disk.Disk {},
     graph_ops = graph.GraphOwner {},
-    values_ops = node_values.Values {}
+    values_ops = node_values.NodeValues {}
 
     skill ticking(nodes_graph) {
         drum (nodes_graph.nodes) {

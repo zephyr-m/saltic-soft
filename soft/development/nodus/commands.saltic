@@ -113,7 +113,7 @@ Commands = Box {
 
     skill given(call, name) {
         @mrpc_ops = mrpc.Mrpc {}
-        @value_ops = value.JsonValue {}
+        @value_ops = value.Value {}
         @found = value_ops.get(call.request, name)
         (found.found == no) {
             out none
@@ -131,7 +131,7 @@ Commands = Box {
 
     skill names_commands(call, name, fallback) {
         @mrpc_ops = mrpc.Mrpc {}
-        @value_ops = value.JsonValue {}
+        @value_ops = value.Value {}
         @found = value_ops.get(call.request, name)
         (found.found == no) {
             out fallback

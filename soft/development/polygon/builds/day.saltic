@@ -51,7 +51,7 @@ Day = Box {
     }
 
     skill bubble(x, y) {
-        @commit = word.Noun {
+        @commit = word.Word {
             one = "коммит",
             few = "коммита",
             many = "коммитов"

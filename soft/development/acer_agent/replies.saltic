@@ -45,21 +45,21 @@ Replies = Box {
     system_panel_ops = system_panel.SystemPanel {},
     trace_ops = trace.TraceOwner {},
     desk_ops = desk.Desk {},
-    camera_ops = camera.UsbCamera {},
+    camera_ops = camera.Camera {},
     files_ops = files.Files {},
     firmware_ops = firmware.Firmware {},
-    clock_ops = clock.Calendar {},
+    clock_ops = clock.Clock {},
     keys_ops = keys.Keys {},
     pci_ops = pci.Pci {},
     uefi_ops = uefi.Uefi {},
     gop_ops = gop.Gop {},
     handoff_ops = handoff.Handoff {},
-    rtl8111_ops = rtl8111.Rtl {},
+    rtl8111_ops = rtl8111.Rtl8111 {},
     usb_ops = usb.Usb {},
     graphics_ops = graphics.Graphics {}
 
     skill begin_upload(agent, words) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         (group.count(words) < 2) {
             out "как: upload <байт>"
         }
@@ -184,7 +184,7 @@ Replies = Box {
     }
 
     skill memory_dump(agent, words) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         (group.count(words) < 2) {
             out "как: mem <адрес hex> [байт]"
         }
@@ -434,7 +434,7 @@ Replies = Box {
     skill mrpc_reply(agent, packet) {
         @utf8_ops = utf8.Utf8 {}
         @mrpc_ops = mrpc.Mrpc {}
-        @data_ops = data.MrpcData {}
+        @data_ops = data.Data {}
         @started = desk_ops.day_second(agent.card.base)
         @call = mrpc_ops.decode(packet.text)
         @registry = commands.REGISTRY

@@ -52,7 +52,7 @@ Sides = Box {
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
     calls_ops = calls.Calls {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     themes_ops = themes.Themes {}
 
     skill look(whole) {

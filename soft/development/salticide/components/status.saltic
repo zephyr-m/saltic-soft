@@ -5,7 +5,7 @@
 -- (решение автора 21.11.2026 — муляж убрать). У «сборки» — отметка mark
 -- последней сборки («✓», «✗3»; "" — ещё не собирали).
 --
--- StatusBar { place, note, mode, mark } — место курсора, сообщение ("" — нет),
+-- Status { place, note, mode, mark } — место курсора, сообщение ("" — нет),
 --     режим (CODE или BUILD), отметка сборки; jtml() -> текст JTML
 -- MODE — начало id режима (дальше CODE или BUILD)
 -- Внутри: mode_tab(name, icon, text) — вкладка режима, выбранная — житель mode-active
@@ -17,7 +17,7 @@ MODE = "mode:"
 CODE = "code"
 BUILD = "build"
 
-StatusBar = Box {
+Status = Box {
     place = "1:1",
     note = "",
     mode = "code",

@@ -83,10 +83,10 @@ TraceOwner = Box {
     sides_ops = sides.Sides {},
     files_ops = files.Files {},
     firmware_ops = firmware.Firmware {},
-    clock_ops = clock.Calendar {},
+    clock_ops = clock.Clock {},
     uefi_ops = uefi.Uefi {},
     net_ops = net.Net {},
-    rtl8111_ops = rtl8111.Rtl {}
+    rtl8111_ops = rtl8111.Rtl8111 {}
 
     skill open_on(base, handle) {
         @root = files_ops.open_root(base, handle)

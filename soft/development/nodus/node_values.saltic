@@ -3,7 +3,7 @@
 -- деления, синуса, сравнений; цифры-картинки DIGITS, «рядом», точки фигур; текст значения.
 --
 -- Val { kind, number, text, items }; NUMBER, TEXT, LIST, MILLI, DIGITS
--- Values — хозяин (поле graph_ops): numeric, textual, number_of, number_text, shown, plain, same, numbers, arithmetic, glyph, beside, shapes, bits_of
+-- NodeValues — хозяин (поле graph_ops): numeric, textual, number_of, number_text, shown, plain, same, numbers, arithmetic, glyph, beside, shapes, bits_of
 
 use core.str
 use core.num
@@ -35,7 +35,7 @@ Val = Box {
     items = []
 }
 
-Values = Box {
+NodeValues = Box {
     graph_ops = graph.GraphOwner {},
     geometry_ops = geometry.Geometry {}
 

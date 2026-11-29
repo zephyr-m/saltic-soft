@@ -120,7 +120,7 @@ Answers = Box {
     }
 
     skill pages_of(number, pages, kind, parts, text) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         @from = 0
         (group.count(parts) > 3) {
             from = parse_ops.parse_size(group.get(parts, 3))
@@ -135,7 +135,7 @@ Answers = Box {
     }
 
     skill asked_number(desk, parts) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         (group.count(parts) < 3) {
             out error.NoSuchTask
         }

@@ -86,7 +86,7 @@ Model = Box {
 }
 
 Colony = Box {
-    field_ops = colony_field.Field {},
+    field_ops = colony_field.ColonyField {},
     view_ops = colony_view.ColonyView {}
 
     skill inside_nest(x, y) {

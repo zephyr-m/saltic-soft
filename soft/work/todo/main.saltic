@@ -50,7 +50,7 @@ Model = Box {
 }
 
 Todo = Box {
-    atom_ops = atom.AtomKit {}
+    atom_ops = atom.Atom {}
 
     skill make(tasks, selected, filter, next_id, pulse) {
         out Model {

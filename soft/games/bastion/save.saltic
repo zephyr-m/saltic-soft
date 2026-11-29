@@ -5,7 +5,7 @@
 -- языка — мс от полуночи, поэтому отлучка дольше суток видна как остаток от
 -- суток.
 --
--- Keeper { path } — где лежит файл
+-- Save { path } — где лежит файл
 --     store(realm, clock) — записать мир и время clock (time.now)
 --     restore(realm, clock) — прочитать, если есть, и начислить отлучку; нет
 --         файла — мир остаётся первым запуском
@@ -19,7 +19,7 @@ use core.group
 use core.time
 use soft.games.bastion.world.tower
 
-Keeper = Box {
+Save = Box {
     path = ".cache/bastion.save",
     tower_ops = tower.TowerOwner {}
 

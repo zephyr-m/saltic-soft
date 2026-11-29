@@ -67,7 +67,7 @@ Page = Box {
     }
 
     skill tail(id, prefix) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         out parse_ops.parse_size(str.slice(id, str.bytes(prefix), str.bytes(id)))
     }
 

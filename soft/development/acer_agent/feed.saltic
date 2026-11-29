@@ -38,7 +38,7 @@ STEP = 10
 
 Feed = Box {
     front_ops = front.Front {},
-    clock_ops = clock.Calendar {},
+    clock_ops = clock.Clock {},
     uefi_ops = uefi.Uefi {},
     gop_ops = gop.Gop {},
     graphics_ops = graphics.Graphics {},

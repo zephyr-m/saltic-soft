@@ -27,7 +27,7 @@ use tarantul.uiengine.themes
 GREETING = "Привет, Зэф!"
 FILES = "/sdcard/Android/data/dev.saltic.bridge/files/"
 Android = Box {
-    clib_ops = clib.Calls {},
+    clib_ops = clib.Clib {},
     atoms_ops = atoms.Atoms {},
     typeface_ops = typeface.Typefaces {},
     calls_ops = calls.Calls {},
@@ -86,11 +86,11 @@ Android = Box {
 }
 
 program() {
-    @read_ops = read.Sheet {}
+    @read_ops = read.Read {}
     @calls_ops = calls.Calls {}
     @jtml_ops = jtml.Jtml {}
     @atoms_ops = atoms.Atoms {}
-    @clib_ops = clib.Calls {}
+    @clib_ops = clib.Clib {}
     @android_tool = Android {}
     @bridge = clib_ops.clib_open() rescue |err| {
         out io.show("bridge: нет памяти под мост ({err})")

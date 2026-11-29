@@ -61,7 +61,7 @@ Editor = Box {
     active = "",
     dirty = no,
     writable = yes,
-    parse_ops = parse.TextParse {},
+    parse_ops = parse.Parse {},
     syntax_ops = syntax.Syntax {},
     calls_ops = calls.Calls {}
 

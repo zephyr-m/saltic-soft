@@ -6,7 +6,7 @@
 -- лежат в кеше (studio): следующий запуск крутит сразу. Окно крутит готовые
 -- по мере появления, все FRAMES — бесшовной петлёй с частотой FPS.
 --
--- Window { canvas, link, reader, workshop, colors, frames, waiting, started,
+-- Crystal { canvas, link, reader, workshop, colors, frames, waiting, started,
 --     shown, packet, hold, joined } — окно и всё долгое; frames — кадры
 --     по номерам ([] — ещё нет); waiting — сколько кадров ещё не готово
 --     open() — окно, палитра, кеш, работники на недостающие кадры; NoWindow
@@ -42,7 +42,7 @@ FPS = 24
 TICK = 10
 SELF = "/proc/self/exe"
 
-Window = Box {
+Crystal = Box {
     canvas = graphics.Screen {},
     link = screen.Link {},
     reader = gestures.Reader {},
@@ -55,7 +55,7 @@ Window = Box {
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    screen_ops = screen.WaylandScreen {},
+    screen_ops = screen.Screen {},
     graphics_ops = graphics.Graphics {}
 
     skill open() {
@@ -195,7 +195,7 @@ program(task) {
         }
         out none
     }
-    @window = Window {}
+    @window = Crystal {}
     window.workshop = workshop
     window.open()
     always {

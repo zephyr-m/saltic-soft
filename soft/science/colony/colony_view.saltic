@@ -12,9 +12,9 @@ use soft.science.colony.colony
 use soft.science.colony.colony_field
 
 ColonyView = Box {
-    field_ops = colony_field.Field {},
+    field_ops = colony_field.ColonyField {},
     font_ops = font.Font {},
-    graphics_ops = graphics.Pixels {}
+    graphics_ops = graphics.Graphics {}
 
     skill cell_left(x) {
         out colony.BOARD_X + x * colony.CELL_SIZE

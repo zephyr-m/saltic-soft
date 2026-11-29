@@ -1,5 +1,5 @@
 -- page — экран «Полигона Saltic» (docs/site/private/PLATFORM-DEMO.html) из
--- жителей UIEngine, субъект Polygon: меню слева и дек polygon-deck 4-го
+-- жителей UIEngine, субъект Page: меню слева и дек polygon-deck 4-го
 -- этажа, в его ячейке — экран выбранного раздела, а каждый экран — свой
 -- субъект в своём файле: «Обзор» — overview (образец, так и подписан),
 -- «Сборки» — builds (настоящий git log), «Устройства» — schema (живой опрос
@@ -8,7 +8,7 @@
 -- у прочих — честное «раздел пока пуст». Метка вверху — по разделу.
 -- Ниже в меню — темы UIEngine (themes.NAMES): щелчок перекрашивает экран.
 --
--- Polygon { section, theme, worn, summary, calendar, hardware, registry,
+-- Page { section, theme, worn, summary, calendar, hardware, registry,
 --     language, rings } —
 --     выбранный раздел (имя из SECTIONS), выбранная тема и та, в которой экран
 --     нарисован сейчас (окно сверяет), экраны «Обзор», «Сборки», «Устройства»,
@@ -43,7 +43,7 @@ PROJECTS = [["esp32-console", "circle", "esp32-console", ""], ["saltic", "circle
 LIVE = ["builds", "devices", "packages", "saltic"]
 
 
-Polygon = Box {
+Page = Box {
     section = "overview",
     theme = "soft",
     worn = "soft",

@@ -75,7 +75,7 @@ Launcher = Box {
     sound_ops = sound.SoundKit {},
     timer_ops = timer.Timer {},
     font_ops = font.Font {},
-    graphics_ops = graphics.Pixels {},
+    graphics_ops = graphics.Graphics {},
     jtml_ops = jtml.Jtml {}
 
     skill inside(x, y, left, top, width, height) {

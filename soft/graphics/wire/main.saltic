@@ -96,7 +96,7 @@ Stage = Box {
     panel = graphics.Screen {},
     link = none
 }
-WireApp = Box {
+Wire = Box {
     solids_ops = solids.Solids {},
     remote_ops = remote.RemoteOwner {},
     notes_ops = notes.Notes {},
@@ -106,7 +106,7 @@ WireApp = Box {
     lettering_ops = lettering.Lettering {}
 
     skill load_view(base, scene) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         @saved = notes_ops.load_note(base, VIEW_NOTE) rescue |err| { "" }
         @words = str.split(saved, " ")
         (group.count(words) < 2) {
@@ -359,7 +359,7 @@ program() {
     @reply_ops = reply.Reply {}
     @remote_ops = remote.RemoteOwner {}
     @solids_ops = solids.Solids {}
-    @wire_tool = WireApp {}
+    @wire_tool = Wire {}
     @paint_tool = painter.Painter {}
     @base = firmware_ops.guest_base()
     uefi_ops.forget_keys(base)

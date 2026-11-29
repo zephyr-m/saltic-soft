@@ -51,13 +51,13 @@ Entry = Box {
 Front = Box {
     journal_ops = journal.Journal {},
     panels_ops = panels.Panels {},
-    clock_ops = clock.Calendar {},
+    clock_ops = clock.Clock {},
     uefi_ops = uefi.Uefi {},
     gop_ops = gop.Gop {},
     atoms_ops = atoms.Atoms {},
     jtml_ops = jtml.Jtml {},
     calls_ops = calls.Calls {},
-    read_ops = read.Sheet {}
+    read_ops = read.Read {}
 
     skill remember(agent, entry) {
         @kept = group.add(agent.lines, entry)

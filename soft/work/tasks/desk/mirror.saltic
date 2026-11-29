@@ -75,7 +75,7 @@ Mirror = Box {
 
     skill text_of(item, name) {
         @mrpc_ops = mrpc.Mrpc {}
-        @value_ops = value.JsonValue {}
+        @value_ops = value.Value {}
         @found = value_ops.get(item, name)
         (found.found == no) {
             out ""
@@ -84,7 +84,7 @@ Mirror = Box {
     }
 
     skill number_of(item, name) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         out parse_ops.parse_size(text_of(item, name))
     }
 
@@ -93,9 +93,9 @@ Mirror = Box {
     }
 
     skill pages(desk, cmd, params, field) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         @mrpc_ops = mrpc.Mrpc {}
-        @value_ops = value.JsonValue {}
+        @value_ops = value.Value {}
         @found = []
         @from = 0
         @more = yes

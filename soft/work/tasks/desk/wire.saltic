@@ -46,7 +46,7 @@ Answer = Box {
 
 Wire = Box {
     skill address(host, port) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         @parts = str.split(host, ".")
         ((group.count(parts) == 4) == no) {
             out error.BadHost
@@ -94,8 +94,8 @@ Wire = Box {
 
     skill parsed(text, id) {
         @mrpc_ops = mrpc.Mrpc {}
-        @value_ops = value.JsonValue {}
-        @reader_ops = reader.JsonReader {}
+        @value_ops = value.Value {}
+        @reader_ops = reader.Reader {}
         @read = reader_ops.parse(text)
         (read.ok == no) {
             out Answer {

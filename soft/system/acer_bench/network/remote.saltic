@@ -124,7 +124,7 @@ RemoteOwner = Box {
     net_ops = net.Net {},
     handoff_ops = handoff.Handoff {},
     traffic_ops = traffic.Traffic {},
-    rtl8111_ops = rtl8111.Rtl {}
+    rtl8111_ops = rtl8111.Rtl8111 {}
 
     skill open_remote() {
         @card = rtl8111_ops.rtl_open()
@@ -178,7 +178,7 @@ RemoteOwner = Box {
     }
 
     skill answer(remote, bytes) {
-        @parse_ops = parse.TextParse {}
+        @parse_ops = parse.Parse {}
         @mrpc_ops = mrpc.Mrpc {}
         (remote.via == "wifi") {
             traffic_ops.answer_arp(remote.wifi, remote.wifi.point, bytes)

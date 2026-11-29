@@ -6,7 +6,7 @@
 -- trainer.REPORT партий (последние BARS). Учёба не кончается. «×» окна —
 -- выход. Пока только Linux.
 --
--- Window { canvas, link, palette, reader, teacher, show, clock, move_wait,
+-- Serpent { canvas, link, palette, reader, teacher, show, clock, move_wait,
 --     shown_best, packet, hold, joined } — окно и всё долгое
 --     open() — окно, шрифты, новая сеть; NoWindow
 --     typeface_of(path) -> Typeface из файла
@@ -48,7 +48,7 @@ CHART_Y = 100
 CHART_W = 390
 CHART_H = 300
 
-Window = Box {
+Serpent = Box {
     canvas = graphics.Screen {},
     link = screen.Link {},
     palette = atoms.Palette {},
@@ -61,7 +61,7 @@ Window = Box {
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    screen_ops = screen.WaylandScreen {},
+    screen_ops = screen.Screen {},
     atoms_ops = atoms.Atoms {},
     shapes_ops = shapes.Shapes {},
     typeface_ops = typeface.Typefaces {},
@@ -196,7 +196,7 @@ Window = Box {
 }
 
 program() {
-    @window = Window {}
+    @window = Serpent {}
     window.open()
     always {
         (window.turn() == no) {

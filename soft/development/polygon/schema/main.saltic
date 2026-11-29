@@ -1,5 +1,5 @@
 -- schema — экран «Устройства» Полигона, субъект Schema: четыре устройства
--- (devices.Device — каждое опрашивает себя само), схема из них — ноутбук в
+-- (devices.Devices — каждое опрашивает себя само), схема из них — ноутбук в
 -- центре, Acer слева (кабель LAN), телефон справа (USB, adb), ESP32 снизу
 -- (USB, последовательный порт); карточки и провода стоят свободно (at) на
 -- сцене STAGE_HIGH точек. Провод голубой, если устройство ответило, иначе —
@@ -29,22 +29,22 @@ WIRE = 2
 
 
 Schema = Box {
-    laptop = devices.Device {
+    laptop = devices.Devices {
         role = "laptop",
         icon = "laptop",
         name = "Ноутбук"
     },
-    acer = devices.Device {
+    acer = devices.Devices {
         role = "acer",
         icon = "server",
         name = "Acer E5-575G"
     },
-    phone = devices.Device {
+    phone = devices.Devices {
         role = "phone",
         icon = "smartphone",
         name = "POCO X6 Pro"
     },
-    board = devices.Device {
+    board = devices.Devices {
         role = "board",
         icon = "cpu",
         name = "ESP32 DevKit"

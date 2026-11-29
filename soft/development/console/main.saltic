@@ -58,13 +58,13 @@ Console = Box {
     stream_ops = stream.Stream {},
     system_panel_ops = system_panel.SystemPanel {},
     firmware_ops = firmware.Firmware {},
-    clock_ops = clock.Calendar {},
+    clock_ops = clock.Clock {},
     uefi_ops = uefi.Uefi {},
     gop_ops = gop.Gop {},
     atoms_ops = atoms.Atoms {},
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     themes_ops = themes.Themes {}
 
     skill dressed(whole, base, link) {

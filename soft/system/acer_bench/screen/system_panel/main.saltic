@@ -104,7 +104,7 @@ SystemPanel = Box {
     firmware_ops = firmware.Firmware {},
     uefi_ops = uefi.Uefi {},
     handoff_ops = handoff.Handoff {},
-    rtl8111_ops = rtl8111.Rtl {}
+    rtl8111_ops = rtl8111.Rtl8111 {}
 
     skill counted(kind) {
         pick {

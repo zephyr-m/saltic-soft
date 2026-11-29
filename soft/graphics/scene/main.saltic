@@ -6,12 +6,12 @@
 -- щелчка. Пока только Linux: общего слоя окна для всех машин ещё нет.
 -- Данные сцены — образец, 3D-движка в окне ещё нет — так и подписано.
 --
--- Window { canvas, link, palette, studio, runtime, reader, packet, hold,
+-- Scene { canvas, link, palette, studio, runtime, reader, packet, hold,
 --     joined } — окно и всё долгое — его поля (корневой регион пуст);
 --     start() — окно, шрифты, первый кадр; NoWindow; step() -> no, когда пора
 --     выходить; drawn() — пересобрать и нарисовать
 -- program() — вход
--- Внутри (у Window): face(path) -> Typeface из файла
+-- Внутри (у Scene): face(path) -> Typeface из файла
 
 use io.file
 use core.bytes
@@ -35,7 +35,7 @@ WIDE = 1600
 HIGH = 1000
 
 
-Window = Box {
+Scene = Box {
     canvas = graphics.Screen {},
     link = screen.Link {},
     palette = atoms.Palette {},
@@ -45,13 +45,13 @@ Window = Box {
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    screen_ops = screen.WaylandScreen {},
+    screen_ops = screen.Screen {},
     ttf_ops = ttf.Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = atoms.Atoms {},
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     themes_ops = themes.Themes {}
 
     skill drawn() {
@@ -114,7 +114,7 @@ Window = Box {
     }
 }
 program() {
-    @window = Window {}
+    @window = Scene {}
     window.start()
     always {
         (window.step() == no) {

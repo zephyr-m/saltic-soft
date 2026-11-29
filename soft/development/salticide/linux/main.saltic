@@ -16,18 +16,18 @@
 -- раскрыть, файл — во вкладку, крестик — закрыть. Поменялось — экран заново.
 -- Журнал — JOURNAL: жесты и перерисовки с кучей и побегами, дописывается
 -- сразу (dd), чтобы при падении было видно, что нажимали перед ним.
--- Окно — субъект Window: холст, шрифты, страница, диск и runtime — его поля,
+-- Окно — субъект Linux: холст, шрифты, страница, диск и runtime — его поля,
 -- в хранилище, а корневой регион пуст: иначе при занятых больше 512 КБ
 -- регионах карантин хранилища ничего не освобождает (MEMORY-MODEL) и каждая
 -- пересборка экрана оставалась бы в побегах навсегда.
 --
--- Window { canvas, link, palette, view, files, runtime, reader, packet, hold,
+-- Linux { canvas, link, palette, view, files, runtime, reader, packet, hold,
 --     joined, asked } — asked — о несохранённом при выходе уже предупредили;
 --     start() — окно, шрифты, ширина буквы кода, первый кадр; NoWindow; step()
 --     -> no, когда пора выходить: один оборот — ввод, жесты, пересборка
 --     экрана; leaving() -> можно ли выйти; save() — Ctrl+S; go() — Ctrl+щелчок
 -- CODE_SIZE — кегль кода (как у жителя code-token): по нему ширина буквы
--- program() — вход; у Window: face(path) -> Typeface из файла; drawn() -> runtime
+-- program() — вход; у Linux: face(path) -> Typeface из файла; drawn() -> runtime
 --     нарисованной страницы (свои canvas, view, palette); pressed(hit, x, y)
 --     -> yes, если щелчок что-то поменял (дерево — здесь, остальное — page);
 --     note(text) — строка в журнал со временем
@@ -67,7 +67,7 @@ CODE_SIZE = 14
 
 
 
-Window = Box {
+Linux = Box {
     canvas = graphics.Screen {},
     link = screen.Link {},
     palette = atoms.Palette {},
@@ -79,13 +79,13 @@ Window = Box {
     hold = bytes.new(4096),
     joined = bytes.new(12288),
     asked = no,
-    screen_ops = screen.WaylandScreen {},
+    screen_ops = screen.Screen {},
     ttf_ops = ttf.Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = atoms.Atoms {},
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
-    read_ops = read.Sheet {},
+    read_ops = read.Read {},
     themes_ops = themes.Themes {}
 
     skill start() {
@@ -298,7 +298,7 @@ Window = Box {
     }
 }
 program() {
-    @window = Window {}
+    @window = Linux {}
     window.start() rescue |err| {
         out none
     }

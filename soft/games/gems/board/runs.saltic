@@ -2,7 +2,7 @@
 -- столбцу. Клетка — число kind + POWER_STEP · сила (board); пустая — EMPTY;
 -- звезда (сила STAR) ни с чем в ряд не встаёт.
 --
--- Finder {} — runs(cells, width, height) -> [[клетки…], …] — каждый ряд —
+-- Runs {} — runs(cells, width, height) -> [[клетки…], …] — каждый ряд —
 --     группа номеров клеток, сначала строки, потом столбцы
 --     kind_of(value) -> вид камня или −1 (пусто, звезда)
 --     scan(cells, starts, step, count) -> ряды одной линии
@@ -14,7 +14,7 @@ EMPTY = -1
 POWER_STEP = 8
 STAR = 3
 
-Finder = Box {
+Runs = Box {
     skill kind_of(value) {
         (value < 0) {
             out -1
