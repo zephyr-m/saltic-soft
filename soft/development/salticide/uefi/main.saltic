@@ -26,55 +26,71 @@ use tarantul.uiengine.themes
 
 PAUSE = 10000
 SCAN_ESCAPE = 23
+Uefi = Box {
+    remote_ops = remote.RemoteOwner {},
+    stream_ops = stream.Stream {}
 
-skill dressed(whole, base, link) {
-    @plain = themes.named("site", whole)
-    @typed = atoms.with_fonts(themes.named("site", whole), base) rescue |err| {
-        (link) |link| { stream.send(link.card, "salticide: шрифты TTF не загрузились ({err}), рисую Spleen") }
-        out plain
+    skill dressed(whole, base, link) {
+        @plain = themes.named("site", whole)
+        @typed = atoms.with_fonts(themes.named("site", whole), base) rescue |err| {
+            (link) |link| {
+                stream_ops.send(link.card, "salticide: шрифты TTF не загрузились ({err}), рисую Spleen")
+            }
+            out plain
+        }
+        (link) |link| {
+            remote_ops.own(link, typed.regular.place, typed.regular.pages)
+            remote_ops.own(link, typed.bold.place, typed.bold.pages)
+            remote_ops.own(link, typed.mono.place, typed.mono.pages)
+        }
+        @sheet = typeface.load_icons(base) rescue |err| {
+            (link) |link| {
+                stream_ops.send(link.card, "salticide: значки не загрузились ({err}), рисую без них")
+            }
+            out typed
+        }
+        (link) |link| {
+            remote_ops.own(link, sheet.place, sheet.pages)
+        }
+        out atoms.with_icons(typed, sheet.set)
     }
-    (link) |link| {
-        remote.own(link, typed.regular.place, typed.regular.pages)
-        remote.own(link, typed.bold.place, typed.bold.pages)
-        remote.own(link, typed.mono.place, typed.mono.pages)
-    }
-    @sheet = typeface.load_icons(base) rescue |err| {
-        (link) |link| { stream.send(link.card, "salticide: значки не загрузились ({err}), рисую без них") }
-        out typed
-    }
-    (link) |link| { remote.own(link, sheet.place, sheet.pages) }
-    out atoms.with_icons(typed, sheet.set)
-}
 
-skill show(base, whole, back, palette) {
-    @view = page.opened(code.ACTOR)
-    view.fit(whole.height)
-    @tree = atoms.fitted(read.page(view.jtml()), no, palette)
-    atoms.draw(back, jtml.mount(back, tree), palette)
-    out gop.push(base, whole, back)
+    skill show_uefi(base, whole, back, palette) {
+        @page_ops = page.PageOwner {}
+        @view = page_ops.opened(code.ACTOR)
+        view.fit(whole.height)
+        @tree = atoms.fitted(read.page(view.jtml()), no, palette)
+        atoms.draw(back, jtml.mount(back, tree), palette)
+        out gop.push(base, whole, back)
+    }
 }
 
 program() {
+    @reply_ops = reply.Reply {}
+    @remote_ops = remote.RemoteOwner {}
+    @uefi_tool = Uefi {}
     @base = firmware.guest_base()
     uefi.forget_keys(base)
     @whole = gop.open_whole(base)
     @back = gop.buffer_like(base, whole)
-    @link = remote.open_remote() rescue |err| { none }
+    @link = remote_ops.open_remote() rescue |err| { none }
     (link) |link| {
-        remote.own(link, back.frame, gop.buffer_pages(whole))
-        remote.hide_panels(link)
-        remote.tell(link, "salticide: SalticIDE с сайта, тема 1")
+        remote_ops.own(link, back.frame, gop.buffer_pages(whole))
+        remote_ops.hide_panels(link)
+        remote_ops.tell(link, "salticide: SalticIDE с сайта, тема 1")
     }
-    show(base, whole, back, dressed(whole, base, link))
+    uefi_tool.show_uefi(base, whole, back, uefi_tool.dressed(whole, base, link))
     always {
         (link) |link| {
-            drum (remote.serve(link)) { }
+            drum (remote_ops.serve(link)) {
+                
+            }
         }
         @key = uefi.poll_key(base, PAUSE)
         (key.ready == yes) {
             (key.scan == SCAN_ESCAPE) {
                 uefi.free_pages(base, back.frame, gop.buffer_pages(whole))
-                reply.home("salticide: вышла")
+                reply_ops.home("salticide: вышла")
                 out none
             }
         }

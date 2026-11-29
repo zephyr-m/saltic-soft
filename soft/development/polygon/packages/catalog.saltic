@@ -50,7 +50,9 @@ Passport = Box {
 
     skill taken(document, key) {
         @found = value_ops.get(document, key)
-        (found.found == no) { out "" }
+        (found.found == no) {
+            out ""
+        }
         out mrpc_ops.plain(found.value)
     }
 
@@ -71,7 +73,9 @@ Passport = Box {
         made_for = taken(document, "architectures")
         depends = taken(document, "depends_on")
         does = taken(document, "purpose")
-        (does == "") { does = taken(document, "primitives") }
+        (does == "") {
+            does = taken(document, "primitives")
+        }
         out none
     }
 }
@@ -89,9 +93,15 @@ Package = Box {
     }
 
     skill matches(query) {
-        (query == "") { out yes }
-        (str.contains(str.lower(name), query) == yes) { out yes }
-        (str.contains(str.lower(passport.title), query) == yes) { out yes }
+        (query == "") {
+            out yes
+        }
+        (str.contains(str.lower(name), query) == yes) {
+            out yes
+        }
+        (str.contains(str.lower(passport.title), query) == yes) {
+            out yes
+        }
         out str.contains(str.lower(path), query)
     }
 
@@ -119,9 +129,13 @@ Catalog = Box {
     value_ops = value.JsonValue {}
 
     skill document(path) {
-        @text = file.read(path) rescue |err| { out value_ops.object([]) }
+        @text = file.read(path) rescue |err| {
+            out value_ops.object([])
+        }
         @parsed = reader_ops.parse(text)
-        (parsed.ok == no) { out value_ops.object([]) }
+        (parsed.ok == no) {
+            out value_ops.object([])
+        }
         out parsed.value
     }
 
@@ -145,7 +159,12 @@ Catalog = Box {
                     @words = str.split(line, " ")
                     (group.count(words) >= 2) {
                         @path = group.get(words, group.count(words) - 1)
-                        @made = Package { name = group.get(words, 0), path = path, source = place.where(path), role = role }
+                        @made = Package {
+                            name = group.get(words, 0),
+                            path = path,
+                            source = place.where(path),
+                            role = role
+                        }
                         made.dress()
                         found = group.add(found, made)
                     }
@@ -160,7 +179,9 @@ Catalog = Box {
         @many = 0
         drum (packages) {
             @package = group.get(packages, beat)
-            (package.role == role) { many = many + 1 }
+            (package.role == role) {
+                many = many + 1
+            }
         }
         out many
     }

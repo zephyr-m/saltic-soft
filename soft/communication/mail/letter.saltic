@@ -31,9 +31,13 @@ Letter = Box {
     tags = []
 
     skill preview() {
-        (group.count(lines) == 0) { out "" }
+        (group.count(lines) == 0) {
+            out ""
+        }
         @first = str.letters(group.get(lines, 0))
-        (group.count(first) <= SHORT) { out str.join(first, "") }
+        (group.count(first) <= SHORT) {
+            out str.join(first, "")
+        }
         @cut = str.join(group.slice(first, 0, SHORT), "")
         out "{cut}…"
     }
@@ -41,18 +45,26 @@ Letter = Box {
     skill row(id, chosen) {
         @face = calls.call("avatar", [["letters", calls.quoted(letters)], ["tone", calls.quoted(tone)]])
         @weight = "regular"
-        (unread == yes) { weight = "bold" }
+        (unread == yes) {
+            weight = "bold"
+        }
         @who = calls.call("words", [["text", calls.quoted(author)], ["tone", calls.quoted("ink")], ["weight", calls.quoted(weight)], ["grow", "1"]])
         @when = calls.call("hint", [["text", calls.quoted(time)]])
         @mark = ""
-        (unread == yes) { mark = calls.call("status-dot", [["tone", calls.quoted("accent")]]) }
+        (unread == yes) {
+            mark = calls.call("status-dot", [["tone", calls.quoted("accent")]])
+        }
         @top = "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"align\": \"center\", \"children\": [{who}, {mark}, {when}]\}\}"
-        (str.bytes(mark) == 0) { top = "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"align\": \"center\", \"children\": [{who}, {when}]\}\}" }
+        (str.bytes(mark) == 0) {
+            top = "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"align\": \"center\", \"children\": [{who}, {when}]\}\}"
+        }
         @about = calls.call("words", [["text", calls.quoted(subject)], ["tone", calls.quoted("ink")], ["weight", calls.quoted("regular")], ["grow", "0"]])
         @start = calls.call("hint", [["text", calls.quoted(preview())]])
         @text = "\{\"box\": \{\"gap\": 3, \"grow\": 1, \"children\": [{top}, {about}, {start}]\}\}"
         @inside = "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"gap\": 12, \"padding\": [10, 12, 10, 12], \"align\": \"center\", \"children\": [{face}, {text}]\}\}"
-        (chosen == no) { out inside }
+        (chosen == no) {
+            out inside
+        }
         out calls.call("cell", [["fill", calls.quoted("accent_soft")], ["edge", calls.quoted("accent_rim")], ["children", calls.listed([inside])]])
     }
 
@@ -67,7 +79,9 @@ Letter = Box {
             @tag = group.get(tags, beat)
             chips = group.add(chips, calls.call("chip", [["text", calls.quoted(tag)], ["fill", calls.quoted("raise")], ["tone", calls.quoted("ink")]]))
         }
-        (starred == yes) { chips = group.add(chips, calls.call("chip", [["text", calls.quoted("★ важное")], ["fill", calls.quoted("mustard_soft")], ["tone", calls.quoted("mustard")]])) }
+        (starred == yes) {
+            chips = group.add(chips, calls.call("chip", [["text", calls.quoted("★ важное")], ["fill", calls.quoted("mustard_soft")], ["tone", calls.quoted("mustard")]]))
+        }
         (group.count(chips) > 0) {
             @row = calls.join(chips)
             made = group.add(made, "\{\"box\": \{\"flow\": \"row\", \"gap\": 6, \"children\": [{row}]\}\}")

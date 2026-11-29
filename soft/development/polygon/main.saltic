@@ -57,7 +57,9 @@ Window = Box {
 
     skill open() {
         @host = screen.sized(TITLE, WIDE, HIGH)
-        (group.count(host) == 0) { out error.NoWindow }
+        (group.count(host) == 0) {
+            out error.NoWindow
+        }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
         view.refresh()
@@ -87,9 +89,13 @@ Window = Box {
     skill hover() {
         @under = jtml.hit(runtime, palette.glow_x, palette.glow_y)
         @left = under.x - 24
-        (left + TIP_WIDE > WIDE) { left = WIDE - TIP_WIDE }
+        (left + TIP_WIDE > WIDE) {
+            left = WIDE - TIP_WIDE
+        }
         @bubble = view.tip(under.id, left, under.y - 62)
-        (bubble == "") { out none }
+        (bubble == "") {
+            out none
+        }
         @tree = atoms.fitted(read.page(bubble), no, palette)
         out atoms.paint(canvas, jtml.mount(canvas, tree), palette)
     }
@@ -102,16 +108,24 @@ Window = Box {
             glow_y = link.way_pointer_y
         }
         @moved = no
-        ((glow_x == palette.glow_x) == no) { moved = yes }
-        ((glow_y == palette.glow_y) == no) { moved = yes }
+        ((glow_x == palette.glow_x) == no) {
+            moved = yes
+        }
+        ((glow_y == palette.glow_y) == no) {
+            moved = yes
+        }
         palette.glow_x = glow_x
         palette.glow_y = glow_y
         out moved
     }
 
     skill step() {
-        (link.way_closed == yes) { out no }
-        (link.way_failed == yes) { out no }
+        (link.way_closed == yes) {
+            out no
+        }
+        (link.way_failed == yes) {
+            out no
+        }
         screen.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
@@ -120,25 +134,43 @@ Window = Box {
             @gesture = group.get(drained.gestures, beat)
             (gesture.kind == gestures.Kind.CLICK) {
                 @hit = jtml.hit(runtime, gesture.x, gesture.y)
-                (view.choose(hit.id) == yes) { changed = yes }
+                (view.choose(hit.id) == yes) {
+                    changed = yes
+                }
             }
             (gesture.kind == gestures.Kind.TYPE) {
-                (view.type(gesture.text) == yes) { changed = yes }
+                (view.type(gesture.text) == yes) {
+                    changed = yes
+                }
             }
         }
         @moved = follow()
-        (view.poll() == yes) { changed = yes }
-        ((view.theme == view.worn) == no) { dress() }
-        (changed == yes) { build() }
+        (view.poll() == yes) {
+            changed = yes
+        }
+        ((view.theme == view.worn) == no) {
+            dress()
+        }
+        (changed == yes) {
+            build()
+        }
         (changed == no) {
-            (moved == yes) { atoms.draw(canvas, runtime, palette) }
+            (moved == yes) {
+                atoms.draw(canvas, runtime, palette)
+            }
         }
         (moved == yes) {
-            (palette.glow_x >= 0) { hover() }
+            (palette.glow_x >= 0) {
+                hover()
+            }
         }
         @shown = changed
-        (moved == yes) { shown = yes }
-        (shown == yes) { screen.present(link) }
+        (moved == yes) {
+            shown = yes
+        }
+        (shown == yes) {
+            screen.present(link)
+        }
         socket.sleep(16)
         out yes
     }
@@ -148,7 +180,9 @@ program() {
     @window = Window {}
     window.open()
     always {
-        (window.step() == no) { leave }
+        (window.step() == no) {
+            leave
+        }
     }
     out none
 }

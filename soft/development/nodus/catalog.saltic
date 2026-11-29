@@ -8,8 +8,8 @@
 --
 -- Entry { file, name } — программа; Catalog { entries, open } — список и
 -- номер открытой
--- load(base) -> Catalog; save(base, catalog)
--- add(catalog, name) -> номер новой программы (файл — следующий свободный)
+-- load_catalog(base) -> Catalog; save_catalog(base, catalog)
+-- add_catalog(catalog, name) -> номер новой программы (файл — следующий свободный)
 -- entry_at(catalog, index) -> Entry; NoSuchProgram
 -- find_file(catalog, file) -> номер или -1
 
@@ -32,72 +32,100 @@ Catalog = Box {
     open = 0
 }
 
-skill plain(text) {
-    (str.starts_with(text, "=") == yes) { out str.slice(text, 1, str.bytes(text)) }
-    out text
-}
+CatalogOwner = Box {
+    graph_ops = graph.GraphOwner {},
+    notes_ops = notes.Notes {}
 
-skill load(base) {
-    @text = notes.load_note(base, CATALOG) rescue |err| { "" }
-    @catalog = Catalog {}
-    @lines_2 = str.lines(text)
-    drum (lines_2) {
-        @line = group.get(lines_2, beat)
-        @parts = str.split(line, "|")
-        @kind = group.get(parts, 0)
-        (kind == "program") {
-            (group.count(parts) == 3) { catalog.entries = group.add(catalog.entries, Entry { file = group.get(parts, 1), name = plain(group.get(parts, 2)) }) }
+    skill plain(text) {
+        (str.starts_with(text, "=") == yes) {
+            out str.slice(text, 1, str.bytes(text))
         }
-        (kind == "open") {
-            (group.count(parts) == 2) { catalog.open = graph.whole(group.get(parts, 1)) rescue |err| { 0 } }
+        out text
+    }
+
+    skill load_catalog(base) {
+        @text = notes_ops.load_note(base, CATALOG) rescue |err| { "" }
+        @catalog = Catalog {}
+        @lines_2 = str.lines(text)
+        drum (lines_2) {
+            @line = group.get(lines_2, beat)
+            @parts = str.split(line, "|")
+            @kind = group.get(parts, 0)
+            (kind == "program") {
+                (group.count(parts) == 3) { catalog.entries = group.add(catalog.entries, Entry {
+                    file = group.get(parts, 1),
+                    name = plain(group.get(parts, 2))
+                }) }
+            }
+            (kind == "open") {
+                (group.count(parts) == 2) {
+                    catalog.open = graph_ops.whole(group.get(parts, 1)) rescue |err| { 0 }
+                }
+            }
         }
+        (group.count(catalog.entries) == 0) { catalog.entries = [Entry {
+            file = FIRST,
+            name = "пример"
+        }] }
+        (catalog.open >= group.count(catalog.entries)) {
+            catalog.open = 0
+        }
+        out catalog
     }
-    (group.count(catalog.entries) == 0) { catalog.entries = [Entry { file = FIRST, name = "пример" }] }
-    (catalog.open >= group.count(catalog.entries)) { catalog.open = 0 }
-    out catalog
-}
 
-skill save(base, catalog) {
-    @lines = []
-    drum (catalog.entries) {
-        @entry = group.get(catalog.entries, beat)
-        @name = str.join(str.split(entry.name, "|"), "/")
-        lines = group.add(lines, "program|{entry.file}|={name}")
+    skill save_catalog(base, catalog) {
+        @lines = []
+        drum (catalog.entries) {
+            @entry = group.get(catalog.entries, beat)
+            @name = str.join(str.split(entry.name, "|"), "/")
+            lines = group.add(lines, "program|{entry.file}|={name}")
+        }
+        lines = group.add(lines, "open|{catalog.open}")
+        notes_ops.save_note(base, CATALOG, str.join(lines, "\n")) rescue |err| { none }
+        out none
     }
-    lines = group.add(lines, "open|{catalog.open}")
-    notes.save_note(base, CATALOG, str.join(lines, "\n")) rescue |err| { none }
-    out none
-}
 
-skill file_name(number) {
-    @digits = num.text(number)
-    drum (3 - str.bytes(digits)) {
-        digits = "0{digits}"
+    skill file_name(number) {
+        @digits = num.text(number)
+        drum (3 - str.bytes(digits)) {
+            digits = "0{digits}"
+        }
+        out "N{digits}.TXT"
     }
-    out "N{digits}.TXT"
-}
 
-skill find_file(catalog, file) {
-    drum (catalog.entries) {
-        @entry = group.get(catalog.entries, beat)
-        (entry.file == file) { out beat }
+    skill find_file(catalog, file) {
+        drum (catalog.entries) {
+            @entry = group.get(catalog.entries, beat)
+            (entry.file == file) {
+                out beat
+            }
+        }
+        out -1
     }
-    out -1
-}
 
-skill add(catalog, name) {
-    @number = 1
-    always {
-        (find_file(catalog, file_name(number)) < 0) { leave }
-        number = number + 1
+    skill add_catalog(catalog, name) {
+        @number = 1
+        always {
+            (find_file(catalog, file_name(number)) < 0) {
+                leave
+            }
+            number = number + 1
+        }
+        @count = group.count(catalog.entries)
+        catalog.entries = group.add(catalog.entries, Entry {
+            file = file_name(number),
+            name = name
+        })
+        out count
     }
-    @count = group.count(catalog.entries)
-    catalog.entries = group.add(catalog.entries, Entry { file = file_name(number), name = name })
-    out count
-}
 
-skill entry_at(catalog, index) {
-    (index < 0) { out error.NoSuchProgram }
-    (index >= group.count(catalog.entries)) { out error.NoSuchProgram }
-    out group.get(catalog.entries, index)
+    skill entry_at(catalog, index) {
+        (index < 0) {
+            out error.NoSuchProgram
+        }
+        (index >= group.count(catalog.entries)) {
+            out error.NoSuchProgram
+        }
+        out group.get(catalog.entries, index)
+    }
 }

@@ -46,107 +46,129 @@ ICONS = "tools/icons/fluent"
 INK = [[47, 38, 33], [233, 128, 95], [63, 166, 184]]
 CORAL = [[20, 6, 6, 20], [6, 20, 20, 34]]
 TEAL = [[36, 6, 50, 20], [50, 20, 36, 34]]
-
-skill entry(name) {
-    drum (PROGRAMS) {
-        @program_2 = group.get(PROGRAMS, beat)
-        (group.get(program_2, 0) == name) { out program_2 }
+Install = Box {
+    skill entry(name) {
+        drum (PROGRAMS) {
+            @program_2 = group.get(PROGRAMS, beat)
+            (group.get(program_2, 0) == name) {
+                out program_2
+            }
+        }
+        out []
     }
-    out []
-}
 
-skill variable(key) {
-    @head = "{key}="
-    @settings = process.environment()
-    drum (settings) {
-        @setting = group.get(settings, beat)
-        (str.starts_with(setting, head) == yes) { out str.slice(setting, str.bytes(head), str.bytes(setting)) }
+    skill variable(key) {
+        @head = "{key}="
+        @settings = process.environment()
+        drum (settings) {
+            @setting = group.get(settings, beat)
+            (str.starts_with(setting, head) == yes) {
+                out str.slice(setting, str.bytes(head), str.bytes(setting))
+            }
+        }
+        out ""
     }
-    out ""
-}
 
-skill folder_of(command) {
-    @done = process.capture(command, "", []) rescue |err| { out "" }
-    @text = done.output
-    (str.ends_with(text, "\n") == yes) { text = str.slice(text, 0, str.bytes(text) - 1) }
-    out text
-}
-
-skill covered(px, py, line) {
-    @ax = group.get(line, 0) * 2 + 8
-    @ay = group.get(line, 1) * 2 + 24
-    @bx = group.get(line, 2) * 2 + 8
-    @by = group.get(line, 3) * 2 + 24
-    @abx = bx - ax
-    @aby = by - ay
-    @apx = px - ax
-    @apy = py - ay
-    @dot = apx * abx + apy * aby
-    @length = abx * abx + aby * aby
-    (dot <= 0) { out apx * apx + apy * apy <= PEN }
-    (dot >= length) { out (px - bx) * (px - bx) + (py - by) * (py - by) <= PEN }
-    @cross = apx * aby - apy * abx
-    out cross * cross <= PEN * length
-}
-
-skill painted(px, py, lines) {
-    drum (lines) {
-        @line = group.get(lines, beat)
-        (covered(px, py, line) == yes) { out yes }
+    skill folder_of(command) {
+        @done = process.capture(command, "", []) rescue |err| {
+            out ""
+        }
+        @text = done.output
+        (str.ends_with(text, "\n") == yes) {
+            text = str.slice(text, 0, str.bytes(text) - 1)
+        }
+        out text
     }
-    out no
-}
 
-skill picture(found, icons, name) {
-    (group.get(found, 5) == "logo") {
-        @drawn = "{icons}/saltic-{name}.png"
-        @png_ops = png.Png {}
-        file.write_bytes(drawn, png_ops.encode(logo(), SIZE, SIZE, INK))
-        out drawn
+    skill covered(px, py, line) {
+        @ax = group.get(line, 0) * 2 + 8
+        @ay = group.get(line, 1) * 2 + 24
+        @bx = group.get(line, 2) * 2 + 8
+        @by = group.get(line, 3) * 2 + 24
+        @abx = bx - ax
+        @aby = by - ay
+        @apx = px - ax
+        @apy = py - ay
+        @dot = apx * abx + apy * aby
+        @length = abx * abx + aby * aby
+        (dot <= 0) {
+            out (apx * apx + apy * apy <= PEN)
+        }
+        (dot >= length) {
+            out ((px - bx) * (px - bx) + (py - by) * (py - by) <= PEN)
+        }
+        @cross = apx * aby - apy * abx
+        out (cross * cross <= PEN * length)
     }
-    @icon = group.get(found, 5)
-    @placed = "{icons}/saltic-{name}.svg"
-    must(process.run(["install", "-Dm644", "{ICONS}/{icon}.svg", placed], "", []), "иконка {ICONS}/{icon}.svg")
-    out placed
-}
 
-skill logo() {
-    @pixels = bytes.new(SIZE * SIZE)
-    drum (SIZE * SIZE) {
-        @px = (beat % SIZE) * 2 + 1
-        @py = (beat / SIZE) * 2 + 1
-        @color = 0
-        (painted(px, py, CORAL) == yes) { color = 1 }
-        (painted(px, py, TEAL) == yes) { color = 2 }
-        bytes.set(pixels, beat, color)
+    skill painted(px, py, lines) {
+        drum (lines) {
+            @line = group.get(lines, beat)
+            (covered(px, py, line) == yes) {
+                out yes
+            }
+        }
+        out no
     }
-    out pixels
-}
 
-skill visiting(title, comment, binary, root, face, kinds, arguments) {
-    @extra = ""
-    (str.bytes(arguments) > 0) {
-        extra = " {arguments}"
+    skill picture(found, icons, name) {
+        (group.get(found, 5) == "logo") {
+            @drawn = "{icons}/saltic-{name}.png"
+            @png_ops = png.Png {}
+            file.write_bytes(drawn, png_ops.encode(logo(), SIZE, SIZE, INK))
+            out drawn
+        }
+        @icon = group.get(found, 5)
+        @placed = "{icons}/saltic-{name}.svg"
+        must(process.run(["install", "-Dm644", "{ICONS}/{icon}.svg", placed], "", []), "иконка {ICONS}/{icon}.svg")
+        out placed
     }
-    @lines = ["[Desktop Entry]", "Type=Application", "Name={title}", "Comment={comment}", "Exec={binary}{extra}", "Path={root}", "Icon={face}", "Terminal=false", "Categories={kinds}"]
-    out str.concat(str.join(lines, "\n"), "\n")
-}
 
-skill refresh() {
-    process.run(["kbuildsycoca6"], "", []) rescue |err| { out none }
-    out none
-}
-
-skill must(code, what) {
-    ((code == 0) == no) {
-        io.show("ошибка: {what} — код {code}")
-        out error.InstallFailed
+    skill logo() {
+        @pixels = bytes.new(SIZE * SIZE)
+        drum (SIZE * SIZE) {
+            @px = (beat % SIZE) * 2 + 1
+            @py = (beat / SIZE) * 2 + 1
+            @color = 0
+            (painted(px, py, CORAL) == yes) {
+                color = 1
+            }
+            (painted(px, py, TEAL) == yes) {
+                color = 2
+            }
+            bytes.set(pixels, beat, color)
+        }
+        out pixels
     }
-    out none
+
+    skill visiting(title, comment, binary, root, face, kinds, arguments) {
+        @extra = ""
+        (str.bytes(arguments) > 0) {
+            extra = " {arguments}"
+        }
+        @lines = ["[Desktop Entry]", "Type=Application", "Name={title}", "Comment={comment}", "Exec={binary}{extra}", "Path={root}", "Icon={face}", "Terminal=false", "Categories={kinds}"]
+        out str.concat(str.join(lines, "\n"), "\n")
+    }
+
+    skill refresh() {
+        process.run(["kbuildsycoca6"], "", []) rescue |err| {
+            out none
+        }
+        out none
+    }
+
+    skill must(code, what) {
+        ((code == 0) == no) {
+            io.show("ошибка: {what} — код {code}")
+            out error.InstallFailed
+        }
+        out none
+    }
 }
 
 program(name) {
-    @found = entry(name)
+    @install_tool = Install {}
+    @found = install_tool.entry(name)
     (group.count(found) == 0) {
         io.show("нет программы «{name}». Можно поставить:")
         drum (PROGRAMS) {
@@ -159,33 +181,37 @@ program(name) {
     }
     @source = group.get(found, 1)
     @title = group.get(found, 2)
-    @home = variable("HOME")
-    @root = folder_of(["pwd"])
+    @home = install_tool.variable("HOME")
+    @root = install_tool.folder_of(["pwd"])
     @built = ".cache/build/{name}"
     @binary = "{home}/.local/bin/{name}"
     @icons = "{home}/.local/share/icons"
     @menu = "{home}/.local/share/applications"
     @card = "{menu}/saltic-{name}.desktop"
-    @desk = folder_of(["xdg-user-dir", "DESKTOP"])
-    (str.bytes(desk) == 0) { desk = "{home}/Desktop" }
+    @desk = install_tool.folder_of(["xdg-user-dir", "DESKTOP"])
+    (str.bytes(desk) == 0) {
+        desk = "{home}/Desktop"
+    }
 
-    @saltic = variable("SALTIC_HOME")
-    (str.bytes(saltic) == 0) { saltic = "../saltic" }
+    @saltic = install_tool.variable("SALTIC_HOME")
+    (str.bytes(saltic) == 0) {
+        saltic = "../saltic"
+    }
     io.show("1/5 собираю {source} (компилятор — {saltic}/bootstrap/saltic)")
-    must(process.run(["{saltic}/bootstrap/saltic", source, built, HEAP, "x86_64"], "", []), "сборка")
+    install_tool.must(process.run(["{saltic}/bootstrap/saltic", source, built, HEAP, "x86_64"], "", []), "сборка")
     io.show("2/5 кладу бинарник в {binary}")
-    must(process.run(["install", "-Dm755", built, binary], "", []), "копирование бинарника")
+    install_tool.must(process.run(["install", "-Dm755", built, binary], "", []), "копирование бинарника")
     io.show("3/5 ставлю иконку в {icons}")
-    must(process.run(["mkdir", "-p", icons, menu, desk], "", []), "папки")
-    @shown = picture(found, icons, name)
+    install_tool.must(process.run(["mkdir", "-p", icons, menu, desk], "", []), "папки")
+    @shown = install_tool.picture(found, icons, name)
     io.show("4/5 пишу визитку {card} и ярлык на рабочий стол")
-    @text = visiting(title, group.get(found, 3), binary, root, shown, group.get(found, 4), group.get(found, 6))
+    @text = install_tool.visiting(title, group.get(found, 3), binary, root, shown, group.get(found, 4), group.get(found, 6))
     file.write(card, text)
     @shortcut = "{desk}/saltic-{name}.desktop"
     file.write(shortcut, text)
-    must(process.run(["chmod", "+x", card, shortcut], "", []), "права визитки")
+    install_tool.must(process.run(["chmod", "+x", card, shortcut], "", []), "права визитки")
     io.show("5/5 обновляю меню приложений")
-    refresh()
+    install_tool.refresh()
     io.show("готово: «{title}» в меню и на рабочем столе")
     out none
 }

@@ -31,11 +31,12 @@ Agent = Box {
     chance = 1000,
     batch = 8,
     gamma = 0.95,
-    rate = 0.01
+    rate = 0.01,
+    net_ops = net.Net {}
 
     skill born(seed, inputs, hidden, actions) {
         dice = dice.seeded(seed)
-        weights = net.fresh(dice, inputs, hidden, actions)
+        weights = net_ops.fresh_net(dice, inputs, hidden, actions)
         frozen = weights
         memory = []
         at = 0
@@ -49,7 +50,7 @@ Agent = Box {
     }
 
     skill greedy(state) {
-        out net.best(group.get(net.values(weights, state), 1))
+        out net_ops.best(group.get(net_ops.values(weights, state), 1))
     }
 
     skill chosen(state) {
@@ -64,14 +65,14 @@ Agent = Box {
         (group.get(shot, 4) == yes) {
             out reward
         }
-        out reward + gamma * net.most(group.get(net.values(frozen, group.get(shot, 3)), 1))
+        out reward + gamma * net_ops.most(group.get(net_ops.values(frozen, group.get(shot, 3)), 1))
     }
 
     skill trained() {
         @now = weights
         drum (batch) {
             @shot = group.get(memory, dice.below(group.count(memory)))
-            now = net.learned(now, group.get(shot, 0), group.get(shot, 1), target_of(shot), rate)
+            now = net_ops.learned(now, group.get(shot, 0), group.get(shot, 1), target_of(shot), rate)
         }
         weights = now
         out none

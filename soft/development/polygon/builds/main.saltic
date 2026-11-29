@@ -37,7 +37,11 @@ Builds = Box {
             @failed = calls.call("page-head", [["title", calls.quoted("Сборки")], ["note", calls.quoted(commits.trouble)], ["badge", calls.quoted("нет истории")], ["tone", calls.quoted("down")]])
             out calls.listed([failed])
         }
-        @commit = word.Noun { one = "коммит", few = "коммита", many = "коммитов" }
+        @commit = word.Noun {
+            one = "коммит",
+            few = "коммита",
+            many = "коммитов"
+        }
         @head = calls.call("page-head", [["title", calls.quoted("Сборки")], ["note", calls.quoted("Коммиты репозитория Saltic за год")], ["badge", calls.quoted(commit.say(calendar.total()))], ["tone", calls.quoted("accent")]])
         out calls.listed([head, totals.jtml(), calendar.jtml(), weekdays.jtml()])
     }

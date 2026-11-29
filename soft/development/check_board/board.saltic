@@ -93,7 +93,9 @@ Board = Box {
 
     skill since(moment) {
         @gone = time.now() - moment
-        (gone < 0) { gone = gone + DAY }
+        (gone < 0) {
+            gone = gone + DAY
+        }
         out gone
     }
 
@@ -101,7 +103,10 @@ Board = Box {
         @result = []
         drum (pairs) {
             @pair = group.get(pairs, beat)
-            result = group.add(result, Step { name = group.get(pair, 1), marker = group.get(pair, 0) })
+            result = group.add(result, Step {
+                name = group.get(pair, 1),
+                marker = group.get(pair, 0)
+            })
         }
         out result
     }
@@ -115,7 +120,9 @@ Board = Box {
         drum (str.bytes(text)) {
             @digit = str.byte(text, beat) - 48
             (digit >= 0) {
-                (digit < 10) { value = value * 10 + digit }
+                (digit < 10) {
+                    value = value * 10 + digit
+                }
             }
         }
         out value
@@ -127,44 +134,106 @@ Board = Box {
         @work = "{home}/{WORK}"
         @kept = file.read("{work}/{MODE}") rescue |err| { GLOBAL }
         mode = GLOBAL
-        (str.starts_with(kept, QUICK) == yes) { mode = QUICK }
-        (str.starts_with(kept, REFRESH) == yes) { mode = REFRESH }
-        driver = Branch { name = "just {mode}", proc = "x86-64", log = "{work}/board.log" }
+        (str.starts_with(kept, QUICK) == yes) {
+            mode = QUICK
+        }
+        (str.starts_with(kept, REFRESH) == yes) {
+            mode = REFRESH
+        }
+        driver = Branch {
+            name = "just {mode}",
+            proc = "x86-64",
+            log = "{work}/board.log"
+        }
         @known = file.read("{work}/{EXPECTED}-{mode}") rescue |err| { "" }
         expected = number(known)
         prep = []
         field = []
         (mode == QUICK) {
-            field = [Branch { name = "быстрая · случаи языка", proc = "x86-64", log = "{work}/board.log", cases = yes }]
+            field = [Branch {
+                name = "быстрая · случаи языка",
+                proc = "x86-64",
+                log = "{work}/board.log",
+                cases = yes
+            }]
             out none
         }
         (mode == REFRESH) {
-            field = [Branch { name = "рефреш · самосборка полки", proc = "x86-64", log = "{work}/board.log", steps = steps_of(SHELF) }]
+            field = [Branch {
+                name = "рефреш · самосборка полки",
+                proc = "x86-64",
+                log = "{work}/board.log",
+                steps = steps_of(SHELF)
+            }]
             out none
         }
         drum (TOOLS) {
             @tool = group.get(TOOLS, beat)
-            prep = group.add(prep, Branch { name = tool, proc = "x86-64", log = "{work}/build-{tool}.log" })
+            prep = group.add(prep, Branch {
+                name = tool,
+                proc = "x86-64",
+                log = "{work}/build-{tool}.log"
+            })
         }
-        prep = group.add(prep, Branch { name = "лимиты канона", proc = "x86-64", log = "{work}/limits.log" })
-        prep = group.add(prep, Branch { name = "самосборка", proc = "x86-64", log = "{work}/refresh.log" })
+        prep = group.add(prep, Branch {
+            name = "лимиты канона",
+            proc = "x86-64",
+            log = "{work}/limits.log"
+        })
+        prep = group.add(prep, Branch {
+            name = "самосборка",
+            proc = "x86-64",
+            log = "{work}/refresh.log"
+        })
         drum (TESTS) {
             @test = group.get(TESTS, beat)
             @host = group.get(test, 0)
             @suites = group.get(test, 1)
             @proc = host
-            (host == "x86_64") { proc = "x86-64" }
-            field = group.add(field, Branch { name = group.get(test, 2), proc = proc, log = "{work}/check-{host}-{suites}.log", cases = yes })
+            (host == "x86_64") {
+                proc = "x86-64"
+            }
+            field = group.add(field, Branch {
+                name = group.get(test, 2),
+                proc = proc,
+                log = "{work}/check-{host}-{suites}.log",
+                cases = yes
+            })
         }
         @entries = ["rv64", "arm64"]
         drum (entries) {
             @entry = group.get(entries, beat)
-            field = group.add(field, Branch { name = "самосборка", proc = entry, log = "{work}/check-{entry}-self.log", steps = self_steps(entry) })
+            field = group.add(field, Branch {
+                name = "самосборка",
+                proc = entry,
+                log = "{work}/check-{entry}-self.log",
+                steps = self_steps(entry)
+            })
         }
-        field = group.add(field, Branch { name = "кодировщик", proc = "x86-64", log = "{work}/check-x86-golden.log", steps = steps_of(GOLDEN) })
-        field = group.add(field, Branch { name = "кодировщик", proc = "arm64", log = "{work}/check-arm64-golden.log", steps = steps_of(GOLDEN) })
-        field = group.add(field, Branch { name = "плата", proc = "esp32", log = "{work}/check-esp32.log", steps = steps_of(ESP32) })
-        field = group.add(field, Branch { name = "под Node", proc = "wasm", log = "{work}/check-wasm.log", cases = yes })
+        field = group.add(field, Branch {
+            name = "кодировщик",
+            proc = "x86-64",
+            log = "{work}/check-x86-golden.log",
+            steps = steps_of(GOLDEN)
+        })
+        field = group.add(field, Branch {
+            name = "кодировщик",
+            proc = "arm64",
+            log = "{work}/check-arm64-golden.log",
+            steps = steps_of(GOLDEN)
+        })
+        field = group.add(field, Branch {
+            name = "плата",
+            proc = "esp32",
+            log = "{work}/check-esp32.log",
+            steps = steps_of(ESP32)
+        })
+        field = group.add(field, Branch {
+            name = "под Node",
+            proc = "wasm",
+            log = "{work}/check-wasm.log",
+            cases = yes
+        })
         out none
     }
 
@@ -182,7 +251,9 @@ Board = Box {
         @recipe = "global-check"
         drum (RECIPES) {
             @recipe_2 = group.get(RECIPES, beat)
-            (group.get(recipe_2, 0) == wanted) { recipe = group.get(recipe_2, 1) }
+            (group.get(recipe_2, 0) == wanted) {
+                recipe = group.get(recipe_2, 1)
+            }
         }
         @wrapped = "nice -n 19 ionice -c 3 just {recipe} > \"$0\" 2>&1; echo $? > \"$0.code\""
         @bash = process.locate("bash")
@@ -195,10 +266,16 @@ Board = Box {
     }
 
     skill take(branch, fields) {
-        (group.get(fields, 1) == "0") { out none }
-        (branch.since < 0) { branch.since = time.now() }
+        (group.get(fields, 1) == "0") {
+            out none
+        }
+        (branch.since < 0) {
+            branch.since = time.now()
+        }
         @count = group.count(fields)
-        (count < 8) { out none }
+        (count < 8) {
+            out none
+        }
         branch.ok = number(group.get(fields, 2))
         branch.bad = number(group.get(fields, 3))
         branch.last = str.join(group.slice(fields, 7, count), " ")
@@ -209,7 +286,10 @@ Board = Box {
                     @cases_2 = group.without(str.split(str.slice(listed, str.bytes(CASES), str.bytes(listed)), " "), "")
                     drum (cases_2) {
                         @case = group.get(cases_2, beat)
-                        branch.steps = group.add(branch.steps, Step { name = case, marker = "{CASE}{case}" })
+                        branch.steps = group.add(branch.steps, Step {
+                            name = case,
+                            marker = "{CASE}{case}"
+                        })
                     }
                 }
             }
@@ -217,7 +297,9 @@ Board = Box {
             @reached = -1
             drum (branch.steps) {
                 @item = group.get(branch.steps, beat)
-                (item.marker == current) { reached = beat }
+                (item.marker == current) {
+                    reached = beat
+                }
             }
             drum (reached + 1) {
                 @item = group.get(branch.steps, beat)
@@ -227,19 +309,27 @@ Board = Box {
                 }
             }
         }
-        (branch.cases == no) { scan(branch) }
+        (branch.cases == no) {
+            scan(branch)
+        }
         @code = group.get(fields, 4)
         (str.bytes(code) > 0) {
             branch.code = number(code)
             branch.done = yes
-            (launched == yes) { branch.took = since(branch.since) }
+            (launched == yes) {
+                branch.took = since(branch.since)
+            }
         }
         out none
     }
 
     skill scan(branch) {
-        (group.count(branch.steps) == 0) { out none }
-        @text = file.read(branch.log) rescue |err| { out none }
+        (group.count(branch.steps) == 0) {
+            out none
+        }
+        @text = file.read(branch.log) rescue |err| {
+            out none
+        }
         @lines_2 = group.without(str.lines(text), "")
         drum (lines_2) {
             @line = group.get(lines_2, beat)
@@ -257,14 +347,20 @@ Board = Box {
     }
 
     skill ask() {
-        (pending == yes) { out none }
+        (pending == yes) {
+            out none
+        }
         @open_ones = []
         @entries = group.concat([driver], group.concat(prep, field))
         drum (entries) {
             @entry = group.get(entries, beat)
-            (entry.done == no) { open_ones = group.add(open_ones, entry.log) }
+            (entry.done == no) {
+                open_ones = group.add(open_ones, entry.log)
+            }
         }
-        (group.count(open_ones) == 0) { out none }
+        (group.count(open_ones) == 0) {
+            out none
+        }
         asked = time.now()
         @script = "( echo \"seq $1\"; shift; {PROBE} ) > \"$0.part\" && mv -f \"$0.part\" \"$0\" &"
         process.run(group.concat(["bash", "-c", script, "{home}/{WORK}/{ANSWER}", "{asked}"], open_ones), "", [])
@@ -273,11 +369,19 @@ Board = Box {
     }
 
     skill collect() {
-        (pending == no) { out no }
-        @text = file.read("{home}/{WORK}/{ANSWER}") rescue |err| { out no }
+        (pending == no) {
+            out no
+        }
+        @text = file.read("{home}/{WORK}/{ANSWER}") rescue |err| {
+            out no
+        }
         @lines = group.without(str.lines(text), "")
-        (group.count(lines) == 0) { out no }
-        ((group.get(lines, 0) == "seq {asked}") == no) { out no }
+        (group.count(lines) == 0) {
+            out no
+        }
+        ((group.get(lines, 0) == "seq {asked}") == no) {
+            out no
+        }
         pending = no
         @lines_2 = group.slice(lines, 1, group.count(lines))
         drum (lines_2) {
@@ -288,7 +392,9 @@ Board = Box {
             drum (entries) {
                 @entry = group.get(entries, beat)
                 (entry.done == no) {
-                    (entry.log == path) { take(entry, fields) }
+                    (entry.log == path) {
+                        take(entry, fields)
+                    }
                 }
             }
         }
@@ -305,10 +411,14 @@ Board = Box {
 
     skill state(branch) {
         (branch.done == yes) {
-            ((branch.code == 0) == no) { out "fail" }
+            ((branch.code == 0) == no) {
+                out "fail"
+            }
             out "ok"
         }
-        (branch.since < 0) { out "wait" }
+        (branch.since < 0) {
+            out "wait"
+        }
         out "run"
     }
 
@@ -316,7 +426,9 @@ Board = Box {
         @result = -1
         drum (branch.steps) {
             @item = group.get(branch.steps, beat)
-            (item.seen == yes) { result = beat }
+            (item.seen == yes) {
+                result = beat
+            }
         }
         out result
     }
@@ -324,29 +436,43 @@ Board = Box {
     skill step_state(branch, index) {
         @item = group.get(branch.steps, index)
         (item.seen == no) {
-            (branch.done == yes) { out "skip" }
+            (branch.done == yes) {
+                out "skip"
+            }
             out "wait"
         }
         (index == last_seen(branch)) {
-            (branch.done == no) { out "run" }
-            ((branch.code == 0) == no) { out "fail" }
+            (branch.done == no) {
+                out "run"
+            }
+            ((branch.code == 0) == no) {
+                out "fail"
+            }
         }
         out "ok"
     }
 
     skill step_took(branch, index) {
-        (launched == no) { out -1 }
+        (launched == no) {
+            out -1
+        }
         @item = group.get(branch.steps, index)
-        (item.seen == no) { out -1 }
+        (item.seen == no) {
+            out -1
+        }
         drum (group.count(branch.steps) - index - 1) {
             @later = group.get(branch.steps, index + 1 + beat)
             (later.seen == yes) {
                 @gap = later.since - item.since
-                (gap < 0) { gap = gap + DAY }
+                (gap < 0) {
+                    gap = gap + DAY
+                }
                 out gap
             }
         }
-        (branch.done == yes) { out -1 }
+        (branch.done == yes) {
+            out -1
+        }
         out since(item.since)
     }
 
@@ -356,9 +482,15 @@ Board = Box {
             @entry = group.get(prep, beat)
             @slot = 3
             @state = state(entry)
-            (state == "ok") { slot = 0 }
-            (state == "fail") { slot = 1 }
-            (state == "run") { slot = 2 }
+            (state == "ok") {
+                slot = 0
+            }
+            (state == "fail") {
+                slot = 1
+            }
+            (state == "run") {
+                slot = 2
+            }
             tally = group.replaced(tally, slot, group.get(tally, slot) + 1)
         }
         drum (field) {
@@ -366,9 +498,15 @@ Board = Box {
             drum (branch.steps) {
                 @slot = 3
                 @state = step_state(branch, beat)
-                (state == "ok") { slot = 0 }
-                (state == "fail") { slot = 1 }
-                (state == "run") { slot = 2 }
+                (state == "ok") {
+                    slot = 0
+                }
+                (state == "fail") {
+                    slot = 1
+                }
+                (state == "run") {
+                    slot = 2
+                }
                 tally = group.replaced(tally, slot, group.get(tally, slot) + 1)
             }
         }
@@ -380,7 +518,9 @@ Board = Box {
         drum (field) {
             @branch = group.get(field, beat)
             (branch.done == yes) {
-                (branch.code == 0) { count = count + 1 }
+                (branch.code == 0) {
+                    count = count + 1
+                }
             }
         }
         out count
@@ -403,74 +543,110 @@ Board = Box {
         @entries = group.concat(prep, field)
         drum (entries) {
             @entry = group.get(entries, beat)
-            (state(entry) == "run") { result = group.add(result, entry) }
+            (state(entry) == "run") {
+                result = group.add(result, entry)
+            }
         }
         out result
     }
 
     skill phase() {
-        (launched == no) { out "прошлый прогон ({mode}) с диска — «▶ быстрая» или «глобальная» запустит новый" }
+        (launched == no) {
+            out "прошлый прогон ({mode}) с диска — «▶ быстрая» или «глобальная» запустит новый"
+        }
         (finished() == yes) {
             @broken = 0
             @entries = group.concat(prep, field)
             drum (entries) {
                 @entry = group.get(entries, beat)
-                (state(entry) == "fail") { broken = broken + 1 }
+                (state(entry) == "fail") {
+                    broken = broken + 1
+                }
             }
             @all = group.count(field)
-            (broken > 0) { out "итог · ✕ упало {broken} — щёлкни по красной ветке, там хвост журнала" }
+            (broken > 0) {
+                out "итог · ✕ упало {broken} — щёлкни по красной ветке, там хвост журнала"
+            }
             out "итог · ✓ всё зелёное: {all} из {all} веток — проверка кончилась, время остановлено"
         }
         (mode == REFRESH) {
             @shelf = group.get(field, 0)
             @at = last_seen(shelf)
-            (at < 0) { out "рефреш · сборка инструмента самосборки" }
+            (at < 0) {
+                out "рефреш · сборка инструмента самосборки"
+            }
             @step = group.get(shelf.steps, at)
             out "рефреш · {step.name}"
         }
         (mode == QUICK) {
             @quick = group.get(field, 0)
-            (group.count(quick.steps) == 0) { out "быстрая · лимиты канона и сборка проверок" }
+            (group.count(quick.steps) == 0) {
+                out "быстрая · лимиты канона и сборка проверок"
+            }
             out "быстрая · случаи языка на x86-64"
         }
         @builds = 0
         drum (TOOLS) {
-            (state(group.get(prep, beat)) == "run") { builds = builds + 1 }
+            (state(group.get(prep, beat)) == "run") {
+                builds = builds + 1
+            }
         }
-        (builds > 0) { out "подготовка · собираю инструменты проверки: идёт {builds} из 8" }
-        (state(group.get(prep, 8)) == "run") { out "подготовка · лимиты канона" }
-        (state(group.get(prep, 9)) == "run") { out "подготовка · самосборка компилятора" }
+        (builds > 0) {
+            out "подготовка · собираю инструменты проверки: идёт {builds} из 8"
+        }
+        (state(group.get(prep, 8)) == "run") {
+            out "подготовка · лимиты канона"
+        }
+        (state(group.get(prep, 9)) == "run") {
+            out "подготовка · самосборка компилятора"
+        }
         @going = 0
         drum (field) {
             @entry_2 = group.get(field, beat)
-            (state(entry_2) == "run") { going = going + 1 }
+            (state(entry_2) == "run") {
+                going = going + 1
+            }
         }
         @all = group.count(field)
-        (going > 0) { out "ветки разом · идёт {going} из {all}" }
+        (going > 0) {
+            out "ветки разом · идёт {going} из {all}"
+        }
         out "запуск just global-check: сборка самого global-check"
     }
 
     skill finished() {
-        (launched == no) { out yes }
+        (launched == no) {
+            out yes
+        }
         out driver.done
     }
 
     skill spent() {
-        (launched == no) { out -1 }
-        (ended >= 0) { out ended }
+        (launched == no) {
+            out -1
+        }
+        (ended >= 0) {
+            out ended
+        }
         out since(started)
     }
 
     skill tail(branch) {
-        @text = file.read(branch.log) rescue |err| { out [] }
+        @text = file.read(branch.log) rescue |err| {
+            out []
+        }
         @kept = []
         @lines_2 = group.without(str.lines(text), "")
         drum (lines_2) {
             @line = group.get(lines_2, beat)
-            (str.contains(line, "[ok]") == no) { kept = group.add(kept, line) }
+            (str.contains(line, "[ok]") == no) {
+                kept = group.add(kept, line)
+            }
         }
         @start = group.count(kept) - TAIL
-        (start < 0) { start = 0 }
+        (start < 0) {
+            start = 0
+        }
         out group.slice(kept, start, group.count(kept))
     }
 }

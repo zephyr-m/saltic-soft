@@ -32,10 +32,14 @@ Day = Box {
     future = no
 
     skill tone() {
-        (future == yes) { out "ground" }
+        (future == yes) {
+            out "ground"
+        }
         drum (LEVELS) {
             @level = group.get(LEVELS, beat)
-            (commits >= group.get(level, 0)) { out group.get(level, 1) }
+            (commits >= group.get(level, 0)) {
+                out group.get(level, 1)
+            }
         }
         out "well"
     }
@@ -46,7 +50,11 @@ Day = Box {
     }
 
     skill bubble(x, y) {
-        @commit = word.Noun { one = "коммит", few = "коммита", many = "коммитов" }
+        @commit = word.Noun {
+            one = "коммит",
+            few = "коммита",
+            many = "коммитов"
+        }
         @said = commit.say(commits)
         @weekday = weekday_name()
         @when = named()
@@ -66,11 +74,15 @@ Day = Box {
         @year = digits(str.slice(text, 0, 4))
         @month = digits(str.slice(text, 5, 7))
         @date = digits(str.slice(text, 8, 10))
-        (month <= 2) { year = year - 1 }
+        (month <= 2) {
+            year = year - 1
+        }
         @era = year / 400
         @of_era = year - era * 400
         @shifted = month + 9
-        (month > 2) { shifted = month - 3 }
+        (month > 2) {
+            shifted = month - 3
+        }
         @of_year = (153 * shifted + 2) / 5 + date - 1
         @of_cycle = of_era * 365 + of_era / 4 - of_era / 100 + of_year
         number = era * ERA + of_cycle - EPOCH_SHIFT
@@ -87,8 +99,12 @@ Day = Box {
         @spot = (5 * of_year + 2) / 153
         @day = of_year - (153 * spot + 2) / 5 + 1
         @month = spot + 3
-        (spot >= 10) { month = spot - 9 }
-        (month <= 2) { year = year + 1 }
+        (spot >= 10) {
+            month = spot - 9
+        }
+        (month <= 2) {
+            year = year + 1
+        }
         out [year, month, day]
     }
 
@@ -119,6 +135,6 @@ Day = Box {
 
     skill opens_month() {
         @parts = date()
-        out group.get(parts, 2) == 1
+        out (group.get(parts, 2) == 1)
     }
 }

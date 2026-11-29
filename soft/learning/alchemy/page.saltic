@@ -34,6 +34,20 @@ Page = Box {
     }
 }
 
-skill narrow() {
-    out Page { cards = places.Places { columns = 2, width = 149, height = 150 }, foot = navigation.Navigation { width = 74 }, edge = 14, above = 40, below = 48 }
+PageOwner = Box {
+    skill narrow() {
+        out Page {
+            cards = places.Places {
+                columns = 2,
+                width = 149,
+                height = 150
+            },
+            foot = navigation.Navigation {
+                width = 74
+            },
+            edge = 14,
+            above = 40,
+            below = 48
+        }
+    }
 }

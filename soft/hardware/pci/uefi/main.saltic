@@ -8,27 +8,29 @@ use io
 use core.group
 use tarantul.firmware.firmware
 use tarantul.firmware.firmware.pci
-
-skill run() {
-    @base = firmware.guest_base()
-    @space = firmware.ecam(base)
-    @start = firmware.phys_text(space.start)
-    io.show("ECAM at {start}, buses {space.first}..{space.last}")
-    io.show("")
-    @found = pci.device_lines(base, space)
-    drum (found) {
-        @entry = group.get(found, beat)
-        io.show("  {entry}")
+Uefi = Box {
+    skill run() {
+        @base = firmware.guest_base()
+        @space = firmware.ecam(base)
+        @start = firmware.phys_text(space.start)
+        io.show("ECAM at {start}, buses {space.first}..{space.last}")
+        io.show("")
+        @found = pci.device_lines(base, space)
+        drum (found) {
+            @entry = group.get(found, beat)
+            io.show("  {entry}")
+        }
+        io.show("")
+        @shown_1 = group.count(found)
+        io.show("devices found: {shown_1}")
+        out none
     }
-    io.show("")
-    @shown_1 = group.count(found)
-    io.show("devices found: {shown_1}")
-    out none
 }
 
 program() {
+    @uefi_tool = Uefi {}
     io.show("Saltic PCI scan")
-    @done = run() rescue |err| {
+    @done = uefi_tool.run() rescue |err| {
         io.show("FAILED: {err}")
         none
     }

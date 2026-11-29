@@ -26,7 +26,7 @@
 -- note_event(desk, number, stamp, text) — событие в журнал задачи; NoSuchTask
 -- messages_of(desk, number) -> сообщения; post(desk, number, stamp, author,
 --     text) -> номер сообщения; NoSuchTask
--- open_task(desk) — открыть выбранную; walk_items(desk, scan) -> yes, если сдвинулся
+-- open_task_board(desk) — открыть выбранную; walk_items(desk, scan) -> yes, если сдвинулся
 
 use core.str
 use core.group
@@ -63,219 +63,307 @@ Board = Box {
     cursor = 0
 }
 
-skill starting_board() {
-    @desk = Board {}
-    drum (STARTING) {
-        @entry = group.get(STARTING, beat)
-        put_task(desk, group.get(entry, 0), group.get(entry, 1))
-    }
-    out desk
-}
-
-skill column_word(word) {
-    @low = str.lower(word)
-    (low == "0") { out 0 }
-    (low == "1") { out 1 }
-    (low == "2") { out 2 }
-    (low == "надо") { out 0 }
-    (low == "делаю") { out 1 }
-    (low == "готово") { out 2 }
-    (low == "todo") { out 0 }
-    (low == "doing") { out 1 }
-    (low == "done") { out 2 }
-    out -1
-}
-
-skill put_task(desk, column, name) {
-    desk.names = group.add(desk.names, name)
-    desk.columns = group.add(desk.columns, column)
-    desk.items = group.add(desk.items, [])
-    desk.events = group.add(desk.events, [])
-    desk.messages = group.add(desk.messages, [])
-    out group.count(desk.names)
-}
-
-skill messages_of(desk, number) {
-    (number < 1) { out error.NoSuchTask }
-    (number > group.count(desk.messages)) { out error.NoSuchTask }
-    out group.get(desk.messages, number - 1)
-}
-
-skill post(desk, number, stamp, author, text) {
-    @list = group.add(messages_of(desk, number), [stamp, author, text])
-    desk.messages = group.replaced(desk.messages, number - 1, list)
-    out group.count(list)
-}
-
-skill events_of(desk, number) {
-    (number < 1) { out error.NoSuchTask }
-    (number > group.count(desk.events)) { out error.NoSuchTask }
-    out group.get(desk.events, number - 1)
-}
-
-skill note_event(desk, number, stamp, text) {
-    @list = group.add(events_of(desk, number), [stamp, text])
-    desk.events = group.replaced(desk.events, number - 1, list)
-    out none
-}
-
-skill items_of(desk, number) {
-    (number < 1) { out error.NoSuchTask }
-    (number > group.count(desk.items)) { out error.NoSuchTask }
-    out group.get(desk.items, number - 1)
-}
-
-skill add_item(desk, number, text, stamp) {
-    @list = group.add(items_of(desk, number), [no, text, stamp])
-    desk.items = group.replaced(desk.items, number - 1, list)
-    out group.count(list)
-}
-
-skill tick_item(desk, number, item, stamp) {
-    @list = items_of(desk, number)
-    (item < 1) { out error.NoSuchItem }
-    (item > group.count(list)) { out error.NoSuchItem }
-    @old = group.get(list, item - 1)
-    @done = group.get(old, 0) == no
-    desk.items = group.replaced(desk.items, number - 1, group.replaced(list, item - 1, [done, group.get(old, 1), stamp]))
-    out done
-}
-
-skill done_count(list) {
-    @count = 0
-    drum (list) {
-        @entry = group.get(list, beat)
-        (group.get(entry, 0) == yes) { count = count + 1 }
-    }
-    out count
-}
-
-skill open_task(desk) {
-    (desk.selected < 1) { out none }
-    desk.opened = desk.selected
-    desk.cursor = 0
-    out none
-}
-
-skill walk_items(desk, scan) {
-    @count = group.count(items_of(desk, desk.opened))
-    (scan == SCAN_UP) {
-        (desk.cursor > 0) { desk.cursor = desk.cursor - 1 }
-        out yes
-    }
-    (scan == SCAN_DOWN) {
-        (desk.cursor < count - 1) { desk.cursor = desk.cursor + 1 }
-        out yes
-    }
-    out no
-}
-
-skill shift_task(desk, number, column) {
-    (number < 1) { out no }
-    (number > group.count(desk.columns)) { out no }
-    (column < 0) { out no }
-    (column > 2) { out no }
-    @changed = []
-    drum (desk.columns) {
-        pick {
-            (beat + 1 == number) { changed = group.add(changed, column) }
-            { changed = group.add(changed, group.get(desk.columns, beat)) }
+BoardOwner = Box {
+    skill starting_board() {
+        @desk = Board {}
+        drum (STARTING) {
+            @entry = group.get(STARTING, beat)
+            put_task(desk, group.get(entry, 0), group.get(entry, 1))
         }
+        out desk
     }
-    desk.columns = changed
-    out yes
-}
 
-skill tasks_in(desk, column) {
-    @found = []
-    drum (desk.columns) {
-        (group.get(desk.columns, beat) == column) { found = group.add(found, beat + 1) }
+    skill column_word(word) {
+        @low = str.lower(word)
+        (low == "0") {
+            out 0
+        }
+        (low == "1") {
+            out 1
+        }
+        (low == "2") {
+            out 2
+        }
+        (low == "надо") {
+            out 0
+        }
+        (low == "делаю") {
+            out 1
+        }
+        (low == "готово") {
+            out 2
+        }
+        (low == "todo") {
+            out 0
+        }
+        (low == "doing") {
+            out 1
+        }
+        (low == "done") {
+            out 2
+        }
+        out -1
     }
-    out found
-}
 
-skill place_of(found, number) {
-    drum (found) {
-        (group.get(found, beat) == number) { out beat }
+    skill put_task(desk, column, name) {
+        desk.names = group.add(desk.names, name)
+        desk.columns = group.add(desk.columns, column)
+        desk.items = group.add(desk.items, [])
+        desk.events = group.add(desk.events, [])
+        desk.messages = group.add(desk.messages, [])
+        out group.count(desk.names)
     }
-    out -1
-}
 
-skill choose(desk, scan) {
-    (group.count(desk.names) == 0) { out no }
-    @column = group.get(desk.columns, desk.selected - 1)
-    @here = tasks_in(desk, column)
-    @place = place_of(here, desk.selected)
-    (scan == SCAN_UP) {
-        (place > 0) { desk.selected = group.get(here, place - 1) }
-        out yes
+    skill messages_of(desk, number) {
+        (number < 1) {
+            out error.NoSuchTask
+        }
+        (number > group.count(desk.messages)) {
+            out error.NoSuchTask
+        }
+        out group.get(desk.messages, number - 1)
     }
-    (scan == SCAN_DOWN) {
-        (place < group.count(here) - 1) { desk.selected = group.get(here, place + 1) }
-        out yes
-    }
-    @aim = column
-    (scan == SCAN_RIGHT) { aim = column + 1 }
-    (scan == SCAN_LEFT) { aim = column - 1 }
-    (aim == column) { out no }
-    (aim < 0) { out no }
-    (aim > 2) { out no }
-    (desk.holding == yes) { out shift_task(desk, desk.selected, aim) }
-    @there = tasks_in(desk, aim)
-    (group.count(there) == 0) {
-        aim = aim + (aim - column)
-        (aim < 0) { out no }
-        (aim > 2) { out no }
-        there = tasks_in(desk, aim)
-        (group.count(there) == 0) { out no }
-    }
-    @row = place
-    (row > group.count(there) - 1) { row = group.count(there) - 1 }
-    desk.selected = group.get(there, row)
-    out yes
-}
 
-skill grab(desk) {
-    desk.holding = desk.holding == no
-    out yes
-}
+    skill post(desk, number, stamp, author, text) {
+        @list = group.add(messages_of(desk, number), [stamp, author, text])
+        desk.messages = group.replaced(desk.messages, number - 1, list)
+        out group.count(list)
+    }
 
-skill board_text(desk) {
-    @told = ""
-    drum (3) {
-        @column = beat
-        @title = group.get(COLUMN_NAMES, column)
-        told = "{told}{title}:\n"
-        drum (tasks_in(desk, column)) {
-            @number = beat
-            @name = group.get(desk.names, number - 1)
-            told = "{told}  {number}. {name}\n"
-            @list = group.get(desk.items, number - 1)
-            drum (list) {
-                @item = group.get(list, beat)
-                @mark = " "
-                (group.get(item, 0) == yes) { mark = "x" }
-                @place = beat + 1
-                @text = group.get(item, 1)
-                @when = group.get(item, 2)
-                told = "{told}      [{mark}] {place}. {text} · {when}\n"
-            }
-            @events = group.get(desk.events, number - 1)
-            drum (events) {
-                @event = group.get(events, beat)
-                @when = group.get(event, 0)
-                @what = group.get(event, 1)
-                told = "{told}      @ {when} {what}\n"
-            }
-            @messages = group.get(desk.messages, number - 1)
-            drum (messages) {
-                @message = group.get(messages, beat)
-                @when = group.get(message, 0)
-                @who = group.get(message, 1)
-                @said = group.get(message, 2)
-                told = "{told}      > {when} {who}: {said}\n"
+    skill events_of(desk, number) {
+        (number < 1) {
+            out error.NoSuchTask
+        }
+        (number > group.count(desk.events)) {
+            out error.NoSuchTask
+        }
+        out group.get(desk.events, number - 1)
+    }
+
+    skill note_event(desk, number, stamp, text) {
+        @list = group.add(events_of(desk, number), [stamp, text])
+        desk.events = group.replaced(desk.events, number - 1, list)
+        out none
+    }
+
+    skill items_of(desk, number) {
+        (number < 1) {
+            out error.NoSuchTask
+        }
+        (number > group.count(desk.items)) {
+            out error.NoSuchTask
+        }
+        out group.get(desk.items, number - 1)
+    }
+
+    skill add_item(desk, number, text, stamp) {
+        @list = group.add(items_of(desk, number), [no, text, stamp])
+        desk.items = group.replaced(desk.items, number - 1, list)
+        out group.count(list)
+    }
+
+    skill tick_item(desk, number, item, stamp) {
+        @list = items_of(desk, number)
+        (item < 1) {
+            out error.NoSuchItem
+        }
+        (item > group.count(list)) {
+            out error.NoSuchItem
+        }
+        @old = group.get(list, item - 1)
+        @done = (group.get(old, 0) == no)
+        desk.items = group.replaced(desk.items, number - 1, group.replaced(list, item - 1, [done, group.get(old, 1), stamp]))
+        out done
+    }
+
+    skill done_count(list) {
+        @count = 0
+        drum (list) {
+            @entry = group.get(list, beat)
+            (group.get(entry, 0) == yes) {
+                count = count + 1
             }
         }
+        out count
     }
-    out told
+
+    skill open_task_board(desk) {
+        (desk.selected < 1) {
+            out none
+        }
+        desk.opened = desk.selected
+        desk.cursor = 0
+        out none
+    }
+
+    skill walk_items(desk, scan) {
+        @count = group.count(items_of(desk, desk.opened))
+        (scan == SCAN_UP) {
+            (desk.cursor > 0) {
+                desk.cursor = desk.cursor - 1
+            }
+            out yes
+        }
+        (scan == SCAN_DOWN) {
+            (desk.cursor < count - 1) {
+                desk.cursor = desk.cursor + 1
+            }
+            out yes
+        }
+        out no
+    }
+
+    skill shift_task(desk, number, column) {
+        (number < 1) {
+            out no
+        }
+        (number > group.count(desk.columns)) {
+            out no
+        }
+        (column < 0) {
+            out no
+        }
+        (column > 2) {
+            out no
+        }
+        @changed = []
+        drum (desk.columns) {
+            pick {
+                (beat + 1 == number) {
+                    changed = group.add(changed, column)
+                }
+                {
+                    changed = group.add(changed, group.get(desk.columns, beat))
+                }
+            }
+        }
+        desk.columns = changed
+        out yes
+    }
+
+    skill tasks_in(desk, column) {
+        @found = []
+        drum (desk.columns) {
+            (group.get(desk.columns, beat) == column) {
+                found = group.add(found, beat + 1)
+            }
+        }
+        out found
+    }
+
+    skill place_of(found, number) {
+        drum (found) {
+            (group.get(found, beat) == number) {
+                out beat
+            }
+        }
+        out -1
+    }
+
+    skill choose(desk, scan) {
+        (group.count(desk.names) == 0) {
+            out no
+        }
+        @column = group.get(desk.columns, desk.selected - 1)
+        @here = tasks_in(desk, column)
+        @place = place_of(here, desk.selected)
+        (scan == SCAN_UP) {
+            (place > 0) {
+                desk.selected = group.get(here, place - 1)
+            }
+            out yes
+        }
+        (scan == SCAN_DOWN) {
+            (place < group.count(here) - 1) {
+                desk.selected = group.get(here, place + 1)
+            }
+            out yes
+        }
+        @aim = column
+        (scan == SCAN_RIGHT) {
+            aim = column + 1
+        }
+        (scan == SCAN_LEFT) {
+            aim = column - 1
+        }
+        (aim == column) {
+            out no
+        }
+        (aim < 0) {
+            out no
+        }
+        (aim > 2) {
+            out no
+        }
+        (desk.holding == yes) {
+            out shift_task(desk, desk.selected, aim)
+        }
+        @there = tasks_in(desk, aim)
+        (group.count(there) == 0) {
+            aim = aim + (aim - column)
+            (aim < 0) {
+                out no
+            }
+            (aim > 2) {
+                out no
+            }
+            there = tasks_in(desk, aim)
+            (group.count(there) == 0) {
+                out no
+            }
+        }
+        @row = place
+        (row > group.count(there) - 1) {
+            row = group.count(there) - 1
+        }
+        desk.selected = group.get(there, row)
+        out yes
+    }
+
+    skill grab(desk) {
+        desk.holding = (desk.holding == no)
+        out yes
+    }
+
+    skill board_text(desk) {
+        @told = ""
+        drum (3) {
+            @column = beat
+            @title = group.get(COLUMN_NAMES, column)
+            told = "{told}{title}:\n"
+            drum (tasks_in(desk, column)) {
+                @number = beat
+                @name = group.get(desk.names, number - 1)
+                told = "{told}  {number}. {name}\n"
+                @list = group.get(desk.items, number - 1)
+                drum (list) {
+                    @item = group.get(list, beat)
+                    @mark = " "
+                    (group.get(item, 0) == yes) {
+                        mark = "x"
+                    }
+                    @place = beat + 1
+                    @text = group.get(item, 1)
+                    @when = group.get(item, 2)
+                    told = "{told}      [{mark}] {place}. {text} · {when}\n"
+                }
+                @events = group.get(desk.events, number - 1)
+                drum (events) {
+                    @event = group.get(events, beat)
+                    @when = group.get(event, 0)
+                    @what = group.get(event, 1)
+                    told = "{told}      @ {when} {what}\n"
+                }
+                @messages = group.get(desk.messages, number - 1)
+                drum (messages) {
+                    @message = group.get(messages, beat)
+                    @when = group.get(message, 0)
+                    @who = group.get(message, 1)
+                    @said = group.get(message, 2)
+                    told = "{told}      > {when} {who}: {said}\n"
+                }
+            }
+        }
+        out told
+    }
 }

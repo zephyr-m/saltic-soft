@@ -52,12 +52,22 @@ Builds = Box {
         ((group.count(runs) % 2) == 0) {
             lines = group.add(lines, [time, "{name}:41:12  неизвестное имя «spot» — щелчок, и ты на строке", "down"])
             lines = group.add(lines, [time, "✗ не собралось · 1 ошибка · 0,8 с", "down"])
-            runs = group.concat([Run { time = time, ok = no, seconds = "0,8 с", lines = lines }], runs)
+            runs = group.concat([Run {
+                time = time,
+                ok = no,
+                seconds = "0,8 с",
+                lines = lines
+            }], runs)
             out "✗1"
         }
         lines = group.add(lines, [time, "пишу {target}: .cache/build/program", "quiet"])
         lines = group.add(lines, [time, "✓ собралось · 69 760 байт · 6,4 с", "up"])
-        runs = group.concat([Run { time = time, ok = yes, seconds = "6,4 с", lines = lines }], runs)
+        runs = group.concat([Run {
+            time = time,
+            ok = yes,
+            seconds = "6,4 с",
+            lines = lines
+        }], runs)
         out "✓"
     }
 

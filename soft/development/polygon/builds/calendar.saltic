@@ -37,9 +37,14 @@ Calendar = Box {
             @days = []
             drum (7) {
                 @number = first + order * 7 + beat
-                days = group.add(days, day.Day { number = number, future = number > today.number })
+                days = group.add(days, day.Day {
+                    number = number,
+                    future = (number > today.number)
+                })
             }
-            made = group.add(made, week.Week { days = days })
+            made = group.add(made, week.Week {
+                days = days
+            })
         }
         weeks = made
         out none
@@ -51,8 +56,12 @@ Calendar = Box {
 
     skill day(number) {
         @spot = number - first
-        (spot < 0) { out day.Day {} }
-        (spot >= WEEKS * 7) { out day.Day {} }
+        (spot < 0) {
+            out day.Day {}
+        }
+        (spot >= WEEKS * 7) {
+            out day.Day {}
+        }
         @holder = group.get(weeks, spot / 7)
         out holder.at(spot % 7)
     }
@@ -89,7 +98,9 @@ Calendar = Box {
         @day_2s = days()
         drum (day_2s) {
             @day_2 = group.get(day_2s, beat)
-            (day_2.commits > 0) { many = many + 1 }
+            (day_2.commits > 0) {
+                many = many + 1
+            }
         }
         out many
     }
@@ -102,8 +113,12 @@ Calendar = Box {
             @day_2 = group.get(day_2s, beat)
             (day_2.future == no) {
                 run = run + 1
-                (day_2.commits == 0) { run = 0 }
-                (run > longest) { longest = run }
+                (day_2.commits == 0) {
+                    run = 0
+                }
+                (run > longest) {
+                    longest = run
+                }
             }
         }
         out longest
@@ -114,7 +129,9 @@ Calendar = Box {
         @day_2s = days()
         drum (day_2s) {
             @day_2 = group.get(day_2s, beat)
-            (day_2.commits > top.commits) { top = day_2 }
+            (day_2.commits > top.commits) {
+                top = day_2
+            }
         }
         out top
     }
@@ -138,7 +155,9 @@ Calendar = Box {
         @entries = [0, 1, 10, 25]
         drum (entries) {
             @entry = group.get(entries, beat)
-            @sample = day.Day { commits = entry }
+            @sample = day.Day {
+                commits = entry
+            }
             made = group.add(made, calls.call("heat-cell", [["id", calls.quoted("")], ["tone", calls.quoted(sample.tone())]]))
         }
         made = group.add(made, calls.call("tick-label", [["text", calls.quoted("больше")], ["width", "52"]]))
@@ -146,7 +165,9 @@ Calendar = Box {
     }
 
     skill tip(id, x, y) {
-        (str.starts_with(id, day.CELL) == no) { out "" }
+        (str.starts_with(id, day.CELL) == no) {
+            out ""
+        }
         @number = 0
         @digits = str.slice(id, str.bytes(day.CELL), str.bytes(id))
         drum (str.bytes(digits)) {

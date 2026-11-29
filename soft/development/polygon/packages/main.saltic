@@ -50,7 +50,9 @@ Packages = Box {
         @left = []
         drum (folded) {
             @entry = group.get(folded, beat)
-            ((entry == role) == no) { left = group.add(left, entry) }
+            ((entry == role) == no) {
+                left = group.add(left, entry)
+            }
         }
         folded = left
         out none
@@ -64,7 +66,9 @@ Packages = Box {
         @left = []
         drum (opened) {
             @entry = group.get(opened, beat)
-            ((entry == name) == no) { left = group.add(left, entry) }
+            ((entry == name) == no) {
+                left = group.add(left, entry)
+            }
         }
         opened = left
         out none
@@ -72,11 +76,15 @@ Packages = Box {
 
     skill type(text) {
         (text == ERASE) {
-            (str.bytes(query) == 0) { out no }
+            (str.bytes(query) == 0) {
+                out no
+            }
             query = str.slice(query, 0, str.bytes(query) - 1)
             out yes
         }
-        (text == "\t") { out no }
+        (text == "\t") {
+            out no
+        }
         query = "{query}{text}"
         out yes
     }
@@ -98,7 +106,9 @@ Packages = Box {
         @asked = str.lower(query)
         drum (catalog.packages) {
             @package = group.get(catalog.packages, beat)
-            (package.matches(asked) == yes) { many = many + 1 }
+            (package.matches(asked) == yes) {
+                many = many + 1
+            }
         }
         out many
     }
@@ -113,12 +123,16 @@ Packages = Box {
             @tone = group.get(role_2, 3)
             @shut = group.contains(folded, role)
             @chevron = "chevron-down"
-            (shut == yes) { chevron = "chevron-right" }
+            (shut == yes) {
+                chevron = "chevron-right"
+            }
             @total = 0
             drum (catalog.packages) {
                 @package_2 = group.get(catalog.packages, beat)
                 (package_2.role == role) {
-                    (package_2.matches(asked) == yes) { total = total + 1 }
+                    (package_2.matches(asked) == yes) {
+                        total = total + 1
+                    }
                 }
             }
             made = group.add(made, calls.call("tree-group", [["id", calls.quoted("{GROUP}{role}")], ["chevron", calls.quoted(chevron)], ["text", calls.quoted(group.get(role_2, 1))], ["count", calls.quoted("{total}")]]))
@@ -129,9 +143,13 @@ Packages = Box {
                         (package.matches(asked) == yes) {
                             @open = group.contains(opened, package.name)
                             @arrow = "chevron-right"
-                            (open == yes) { arrow = "chevron-down" }
+                            (open == yes) {
+                                arrow = "chevron-down"
+                            }
                             made = group.add(made, package.row(arrow, icon, tone, "{PACKAGE}{package.name}"))
-                            (open == yes) { made = group.add(made, package.details()) }
+                            (open == yes) {
+                                made = group.add(made, package.details())
+                            }
                         }
                     }
                 }
@@ -153,7 +171,9 @@ Packages = Box {
         }
         @search = calls.call("search-box", [["text", calls.quoted(shown)], ["hint", calls.quoted(hint)], ["tone", calls.quoted(rim)]])
         @tree = calls.call("console-panel", [["title", calls.quoted("реестр")], ["note", calls.quoted("щёлкни по пакету — его паспорт")], ["radius", "16"], ["children", calls.listed([column(rows())])]])
-        ((catalog.trouble == "") == no) { tree = calls.call("page-head", [["title", calls.quoted("Реестр не прочитался")], ["note", calls.quoted(catalog.trouble)], ["badge", calls.quoted("ошибка")], ["tone", calls.quoted("down")]]) }
+        ((catalog.trouble == "") == no) {
+            tree = calls.call("page-head", [["title", calls.quoted("Реестр не прочитался")], ["note", calls.quoted(catalog.trouble)], ["badge", calls.quoted("ошибка")], ["tone", calls.quoted("down")]])
+        }
         out calls.listed([head, search, tree])
     }
 }

@@ -12,45 +12,49 @@ use tarantul.ink.graphics
 use tarantul.uiengine.jtml
 
 program() {
+    @todo_ops = todo.Todo {}
     @exam = mantis.Exam {}
-    @model = todo.new()
+    @model = todo_ops.new()
     exam.equal("tasks: пустой список", group.count(model.tasks), 0)
 
-    model = todo.add(model, "")
+    model = todo_ops.add(model, "")
     exam.equal("tasks: пустая задача не добавлена", group.count(model.tasks), 0)
 
-    model = todo.add(model, "write Saltic")
-    model = todo.add(model, "touch bare metal")
+    model = todo_ops.add(model, "write Saltic")
+    model = todo_ops.add(model, "touch bare metal")
     exam.equal("tasks: две задачи добавлены", group.count(model.tasks), 2)
     exam.equal("tasks: новая задача выбрана", model.selected, 2)
-    exam.equal("tasks: обе задачи активны", todo.active_count(model), 2)
+    exam.equal("tasks: обе задачи активны", todo_ops.active_count(model), 2)
 
-    model = todo.activate(model, todo.target_id(1))
+    model = todo_ops.activate(model, todo_ops.target_id(1))
     exam.equal("tasks: первый клик выбирает", model.selected, 1)
-    model = todo.activate(model, todo.target_id(1))
-    exam.equal("tasks: повторный клик завершает", todo.done_count(model), 1)
+    model = todo_ops.activate(model, todo_ops.target_id(1))
+    exam.equal("tasks: повторный клик завершает", todo_ops.done_count(model), 1)
 
-    model = todo.activate(model, todo.FILTER_DONE_ID)
+    model = todo_ops.activate(model, todo.FILTER_DONE_ID)
     exam.equal("tasks: фильтр DONE", model.filter, todo.Filter.DONE)
-    exam.equal("tasks: видна завершённая задача", todo.visible_count(model), 1)
+    exam.equal("tasks: видна завершённая задача", todo_ops.visible_count(model), 1)
 
-    model = todo.activate(model, todo.ACTION_TOGGLE_ID)
-    exam.equal("tasks: действие возвращает задачу", todo.active_count(model), 2)
-    exam.equal("tasks: DONE стал пустым", todo.visible_count(model), 0)
+    model = todo_ops.activate(model, todo.ACTION_TOGGLE_ID)
+    exam.equal("tasks: действие возвращает задачу", todo_ops.active_count(model), 2)
+    exam.equal("tasks: DONE стал пустым", todo_ops.visible_count(model), 0)
 
-    model = todo.activate(model, todo.ACTION_DELETE_ID)
+    model = todo_ops.activate(model, todo.ACTION_DELETE_ID)
     exam.equal("tasks: выбранная задача удалена", group.count(model.tasks), 1)
     exam.equal("tasks: выбор очищен", model.selected, 0)
 
-    @screen = graphics.Screen { width = 1280, height = 720 }
-    @runtime = jtml.mount(screen, todo.view(model, "draft"))
+    @screen = graphics.Screen {
+        width = 1280,
+        height = 720
+    }
+    @runtime = jtml.mount(screen, todo_ops.view(model, "draft"))
     @draft = jtml.value(runtime, "command")
     exam.equal("tasks: черновик попал в поле", draft.value, "draft")
     exam.equal("tasks: фильтры кликабельны", group.count(runtime.targets), 3)
 
-    @limited = todo.new()
+    @limited = todo_ops.new()
     drum (10) {
-        limited = todo.add(limited, num.text(beat))
+        limited = todo_ops.add(limited, num.text(beat))
     }
     exam.equal("tasks: лимит задач", group.count(limited.tasks), todo.TASK_LIMIT)
     out exam.done()

@@ -9,7 +9,7 @@
 --     around(screenful) -> JTML страницы со слоем кнопки и списка; choose(id) ->
 --     yes, если щелчок по кнопке или по теме что-то поменял
 -- program() — вход
--- Внутри: face(path) -> Typeface из файла
+-- Внутри: face_linux(path) -> Typeface из файла
 
 use io.file
 use core.str
@@ -49,7 +49,9 @@ Themes = Box {
             drum (themes.NAMES) {
                 @name_2 = group.get(themes.NAMES, beat)
                 @kind = "menu-row"
-                (name_2 == chosen) { kind = "menu-row-current" }
+                (name_2 == chosen) {
+                    kind = "menu-row-current"
+                }
                 rows = group.add(rows, calls.call(kind, [["id", calls.quoted("{ITEM}{name_2}")], ["icon", calls.quoted("palette")], ["text", calls.quoted(name_2)], ["count", calls.quoted("")]]))
             }
             @list = calls.call("console-panel", [["title", calls.quoted("темы")], ["note", calls.quoted("одним словом")], ["width", "{WIDE}"], ["radius", "14"], ["grow", "0"], ["children", calls.listed(rows)]])
@@ -61,7 +63,7 @@ Themes = Box {
 
     skill choose(id) {
         (id == BUTTON) {
-            open = open == no
+            open = (open == no)
             out yes
         }
         (str.starts_with(id, ITEM) == yes) {
@@ -76,18 +78,24 @@ Themes = Box {
         out no
     }
 }
-
-skill face(path) {
-    out typeface.from_bytes(file.read_bytes(path))
+Linux = Box {
+    skill face_linux(path) {
+        out typeface.from_bytes(file.read_bytes(path))
+    }
 }
 
 program() {
+    @linux_tool = Linux {}
     @host = screen.open()
-    (group.count(host) == 0) { out none }
+    (group.count(host) == 0) {
+        out none
+    }
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
-    @palette = atoms.with_faces(themes.named("soft", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO))
-    @picker = Themes { left = canvas.width - WIDE - 150 }
+    @palette = atoms.with_faces(themes.named("soft", canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
+    @picker = Themes {
+        left = canvas.width - WIDE - 150
+    }
     @reader = gestures.Reader {}
     @runtime = jtml.Runtime {}
     @dirty = yes
@@ -110,8 +118,12 @@ program() {
             screen.present(link)
             dirty = no
         }
-        (link.way_closed == yes) { leave }
-        (link.way_failed == yes) { leave }
+        (link.way_closed == yes) {
+            leave
+        }
+        (link.way_failed == yes) {
+            leave
+        }
         screen.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
@@ -121,7 +133,9 @@ program() {
                 @was = picker.chosen
                 @hit = jtml.hit(runtime, gesture.x, gesture.y)
                 (picker.choose(hit.id) == yes) {
-                    ((picker.chosen == was) == no) { palette = atoms.with_faces(themes.named(picker.chosen, canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO)) }
+                    ((picker.chosen == was) == no) {
+                        palette = atoms.with_faces(themes.named(picker.chosen, canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
+                    }
                     dirty = yes
                 }
             }

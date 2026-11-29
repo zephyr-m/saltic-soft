@@ -20,7 +20,8 @@ use core.time
 use soft.games.bastion.world.tower
 
 Keeper = Box {
-    path = ".cache/bastion.save"
+    path = ".cache/bastion.save",
+    tower_ops = tower.TowerOwner {}
 
     skill store(realm, clock) {
         @lines = [
@@ -86,7 +87,7 @@ Keeper = Box {
             }
             (str.starts_with(line, "tower=") == yes) {
                 @parts = str.split(value, ",")
-                towers = group.add(towers, tower.tower_of(number_of(group.get(parts, 0)), number_of(group.get(parts, 1)), number_of(group.get(parts, 2)), number_of(group.get(parts, 3))))
+                towers = group.add(towers, tower_ops.tower_of(number_of(group.get(parts, 0)), number_of(group.get(parts, 1)), number_of(group.get(parts, 2)), number_of(group.get(parts, 3))))
             }
         }
         realm.towers = towers

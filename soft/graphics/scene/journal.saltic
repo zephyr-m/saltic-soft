@@ -26,7 +26,9 @@ Journal = Box {
         @bars = []
         drum (frames) {
             @tone = "accent_rim"
-            (beat > 20) { tone = "down" }
+            (beat > 20) {
+                tone = "down"
+            }
             @tall = beat * 2
             bars = group.add(bars, calls.call("bar", [["width", "10"], ["height", "{tall}"], ["tone", calls.quoted(tone)], ["radius", "3"]]))
         }

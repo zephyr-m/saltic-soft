@@ -42,7 +42,8 @@ Device = Box {
     second = "",
     alive = no,
     value_ops = value.JsonValue {},
-    mrpc_ops = mrpc.Mrpc {}
+    mrpc_ops = mrpc.Mrpc {},
+    wire_ops = wire.Wire {}
 
     skill number(text) {
         @result = 0
@@ -51,14 +52,18 @@ Device = Box {
             @code = str.byte(text, beat)
             @digit = no
             (code >= 48) {
-                (code <= 57) { digit = yes }
+                (code <= 57) {
+                    digit = yes
+                }
             }
             (digit == yes) {
                 result = result * 10 + code - 48
                 started = yes
             }
             (digit == no) {
-                (started == yes) { out result }
+                (started == yes) {
+                    out result
+                }
             }
         }
         out result
@@ -68,20 +73,30 @@ Device = Box {
         @lines_2 = str.lines(text)
         drum (lines_2) {
             @line = group.get(lines_2, beat)
-            (str.starts_with(line, key) == yes) { out number(line) }
+            (str.starts_with(line, key) == yes) {
+                out number(line)
+            }
         }
         out 0
     }
 
     skill wire_tone() {
-        (alive == yes) { out "accent_mid" }
+        (alive == yes) {
+            out "accent_mid"
+        }
         out "line"
     }
 
     skill ask() {
-        (role == "laptop") { out ask_laptop() }
-        (role == "acer") { out ask_acer() }
-        (role == "phone") { out ask_phone() }
+        (role == "laptop") {
+            out ask_laptop()
+        }
+        (role == "acer") {
+            out ask_acer()
+        }
+        (role == "phone") {
+            out ask_phone()
+        }
         out ask_board()
     }
 
@@ -93,7 +108,9 @@ Device = Box {
         @lines_2 = str.lines(file.read("/proc/cpuinfo"))
         drum (lines_2) {
             @line = group.get(lines_2, beat)
-            (str.starts_with(line, "processor") == yes) { cores = cores + 1 }
+            (str.starts_with(line, "processor") == yes) {
+                cores = cores + 1
+            }
         }
         @load = group.get(str.split(file.read("/proc/loadavg"), " "), 0)
         @host = group.get(str.lines(file.read("/etc/hostname")), 0)
@@ -114,8 +131,10 @@ Device = Box {
         first = "{ACER}:{ACER_PORT} молчит"
         second = "кабель LAN · mRPC"
         alive = no
-        @link = wire.open(ACER, ACER_PORT) rescue |err| { out none }
-        @answer = wire.ask(link, "info", "")
+        @link = wire_ops.open_wire(ACER, ACER_PORT) rescue |err| {
+            out none
+        }
+        @answer = wire_ops.ask_wire(link, "info", "")
         (answer.ok == no) {
             first = "молчит дольше секунды"
             out none

@@ -41,63 +41,95 @@ SWIPE = 50
 ABOVE = 40
 BELOW = 48
 PIXEL_BYTES = 4
+Android = Box {
+    page_ops = page.Page {}
 
-skill inner() {
-    @stride = cpu.firmware(3)
-    @height = cpu.firmware(2) - ABOVE - BELOW
-    out graphics.Screen { width = cpu.firmware(1), height = height, stride = stride, format = graphics.FORMAT_RGB, memory = cpu.firmware(0) + ABOVE * stride * PIXEL_BYTES, vsync = no }
-}
-
-skill whole() {
-    out graphics.Screen { width = cpu.firmware(1), height = cpu.firmware(2), stride = cpu.firmware(3), format = graphics.FORMAT_RGB, memory = cpu.firmware(0), vsync = no }
-}
-
-skill face(name) {
-    out typeface.from_bytes(file.read_bytes("{FILES}{name}"))
-}
-
-skill dressed(screen) {
-    @plain = themes.named("light", screen)
-    @typed = atoms.with_faces(themes.named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
-        io.show("taskdesk: шрифтов нет в {FILES} ({err}), рисую Spleen")
-        out plain
+    skill inner() {
+        @stride = cpu.firmware(3)
+        @height = cpu.firmware(2) - ABOVE - BELOW
+        out graphics.Screen {
+            width = cpu.firmware(1),
+            height = height,
+            stride = stride,
+            format = graphics.FORMAT_RGB,
+            memory = cpu.firmware(0) + ABOVE * stride * PIXEL_BYTES,
+            vsync = no
+        }
     }
-    out typed
-}
 
-skill acer() {
-    @text = file.read("{FILES}ACER.TXT") rescue |err| { out HOST }
-    @lines = str.lines(text)
-    (group.count(lines) == 0) { out HOST }
-    @lines_2 = str.split(group.get(lines, 0), " ")
-    drum (lines_2) {
-        @line = group.get(lines_2, beat)
-        (str.bytes(line) > 0) { out line }
+    skill whole() {
+        out graphics.Screen {
+            width = cpu.firmware(1),
+            height = cpu.firmware(2),
+            stride = cpu.firmware(3),
+            format = graphics.FORMAT_RGB,
+            memory = cpu.firmware(0),
+            vsync = no
+        }
     }
-    out HOST
-}
 
-skill mounted(desk, look, palette) {
-    out jtml.mount(inner(), atoms.fitted(read.page(page.source(desk, look)), no, palette))
-}
+    skill face(name) {
+        out typeface.from_bytes(file.read_bytes("{FILES}{name}"))
+    }
 
-skill gesture(desk, look, runtime) {
-    @from_x = cpu.firmware(4) / SHRINK
-    @from_y = cpu.firmware(5) / SHRINK
-    @moved = cpu.firmware(7) / SHRINK - from_x
-    (moved > SWIPE) { out page.swipe(desk, look, -1) }
-    (moved < 0 - SWIPE) { out page.swipe(desk, look, 1) }
-    @hit = jtml.hit(runtime, from_x, from_y - ABOVE)
-    out page.act(desk, look, hit.id)
+    skill dressed(screen) {
+        @plain = themes.named("light", screen)
+        @typed = atoms.with_faces(themes.named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
+            io.show("taskdesk: шрифтов нет в {FILES} ({err}), рисую Spleen")
+            out plain
+        }
+        out typed
+    }
+
+    skill acer() {
+        @text = file.read("{FILES}ACER.TXT") rescue |err| {
+            out HOST
+        }
+        @lines = str.lines(text)
+        (group.count(lines) == 0) {
+            out HOST
+        }
+        @lines_2 = str.split(group.get(lines, 0), " ")
+        drum (lines_2) {
+            @line = group.get(lines_2, beat)
+            (str.bytes(line) > 0) {
+                out line
+            }
+        }
+        out HOST
+    }
+
+    skill mounted(desk, look, palette) {
+        out jtml.mount(inner(), atoms.fitted(read.page(page_ops.source(desk, look)), no, palette))
+    }
+
+    skill gesture(desk, look, runtime) {
+        @from_x = cpu.firmware(4) / SHRINK
+        @from_y = cpu.firmware(5) / SHRINK
+        @moved = cpu.firmware(7) / SHRINK - from_x
+        (moved > SWIPE) {
+            out page_ops.swipe(desk, look, -1)
+        }
+        (moved < 0 - SWIPE) {
+            out page_ops.swipe(desk, look, 1)
+        }
+        @hit = jtml.hit(runtime, from_x, from_y - ABOVE)
+        out page_ops.act(desk, look, hit.id)
+    }
 }
 
 program() {
-    @palette = dressed(inner())
-    @host = acer()
-    @desk = mirror.Desk { link = wire.open(host, PORT) }
+    @wire_ops = wire.Wire {}
+    @mirror_ops = mirror.Mirror {}
+    @android_tool = Android {}
+    @palette = android_tool.dressed(android_tool.inner())
+    @host = android_tool.acer()
+    @desk = mirror.Desk {
+        link = wire_ops.open_wire(host, PORT)
+    }
     @look = page.View {}
-    mirror.refresh(desk)
-    @runtime = mounted(desk, look, palette)
+    mirror_ops.refresh(desk)
+    @runtime = android_tool.mounted(desk, look, palette)
     @seen = cpu.firmware(9)
     @memory = cpu.firmware(0)
     @wide = cpu.firmware(1)
@@ -105,14 +137,16 @@ program() {
     @stride = cpu.firmware(3)
     io.show("taskdesk: Acer {host}; окно {wide}×{high}, шаг {stride}, буфер {memory}")
     always {
-        @screen = whole()
+        @screen = android_tool.whole()
         graphics.fill(screen, 0, 0, screen.width, screen.height, palette.ground)
-        atoms.draw(inner(), runtime, palette)
+        atoms.draw(android_tool.inner(), runtime, palette)
         cpu.wait()
         @released = cpu.firmware(9)
         ((released == seen) == no) {
             seen = released
-            (gesture(desk, look, runtime) == yes) { runtime = mounted(desk, look, palette) }
+            (android_tool.gesture(desk, look, runtime) == yes) {
+                runtime = android_tool.mounted(desk, look, palette)
+            }
         }
     }
     out none

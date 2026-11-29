@@ -31,65 +31,82 @@ View = Box {
     inside = no
 }
 
-skill note_of(desk) {
-    @host = desk.link.host
-    (str.bytes(desk.problem) == 0) { out "Acer {host}" }
-    out "нет связи"
-}
+Page = Box {
+    task_view_ops = task_view.TaskView {},
+    view_ops = view.View {}
 
-skill column_jtml(desk, look) {
-    @made = mirror.board_of(desk)
-    @head = calls.call("board-head", [["title", calls.quoted("Задачи Saltic")], ["note", calls.quoted(note_of(desk))]])
-    @parts = [head, calls.call("label", [["text", calls.quoted("свайп — колонки · касание — открыть")]])]
-    (str.bytes(desk.problem) > 0) {
-        @problem = calls.quoted(view.safe(desk.problem))
-        parts = group.add(parts, "\{\"text\": \{\"value\": {problem}, \"size\": 13, \"tone\": \"down\", \"cut\": \"yes\"\}\}")
+    skill note_of(desk) {
+        @host = desk.link.host
+        (str.bytes(desk.problem) == 0) {
+            out "Acer {host}"
+        }
+        out "нет связи"
     }
-    parts = group.add(parts, view.column_card(made, look.column, WIDE))
-    @inside = calls.join(parts)
-    out "\{\"box\": \{\"fill\": \"ground\", \"padding\": 16, \"gap\": 12, \"children\": [{inside}]\}\}"
-}
 
-skill source(desk, look) {
-    (look.inside == yes) { out task_view.task_jtml(mirror.board_of(desk), note_of(desk)) }
-    out column_jtml(desk, look)
-}
-
-skill tail(id, prefix) {
-    @parse_ops = parse.TextParse {}
-    out parse_ops.parse_size(str.slice(id, str.bytes(prefix), str.bytes(id)))
-}
-
-skill act(desk, look, id) {
-    (str.starts_with(id, "task-") == yes) {
-        mirror.open_task(desk, tail(id, "task-"))
-        look.inside = yes
-        out yes
+    skill column_jtml(desk, look) {
+        @mirror_ops = mirror.Mirror {}
+        @made = mirror_ops.board_of(desk)
+        @head = calls.call("board-head", [["title", calls.quoted("Задачи Saltic")], ["note", calls.quoted(note_of(desk))]])
+        @parts = [head, calls.call("label", [["text", calls.quoted("свайп — колонки · касание — открыть")]])]
+        (str.bytes(desk.problem) > 0) {
+            @problem = calls.quoted(view_ops.safe(desk.problem))
+            parts = group.add(parts, "\{\"text\": \{\"value\": {problem}, \"size\": 13, \"tone\": \"down\", \"cut\": \"yes\"\}\}")
+        }
+        parts = group.add(parts, view_ops.column_card(made, look.column, WIDE))
+        @inside = calls.join(parts)
+        out "\{\"box\": \{\"fill\": \"ground\", \"padding\": 16, \"gap\": 12, \"children\": [{inside}]\}\}"
     }
-    (id == "back") {
-        look.inside = no
-        mirror.refresh(desk)
-        out yes
-    }
-    (str.starts_with(id, "item-") == yes) {
-        mirror.tick(desk, tail(id, "item-"))
-        out yes
-    }
-    out no
-}
 
-skill swipe(desk, look, step) {
-    (look.inside == yes) {
-        (step < 0) {
+    skill source(desk, look) {
+        @mirror_ops = mirror.Mirror {}
+        (look.inside == yes) {
+            out task_view_ops.task_jtml(mirror_ops.board_of(desk), note_of(desk))
+        }
+        out column_jtml(desk, look)
+    }
+
+    skill tail(id, prefix) {
+        @parse_ops = parse.TextParse {}
+        out parse_ops.parse_size(str.slice(id, str.bytes(prefix), str.bytes(id)))
+    }
+
+    skill act(desk, look, id) {
+        @mirror_ops = mirror.Mirror {}
+        (str.starts_with(id, "task-") == yes) {
+            mirror_ops.open_task(desk, tail(id, "task-"))
+            look.inside = yes
+            out yes
+        }
+        (id == "back") {
             look.inside = no
-            mirror.refresh(desk)
+            mirror_ops.refresh(desk)
+            out yes
+        }
+        (str.starts_with(id, "item-") == yes) {
+            mirror_ops.tick(desk, tail(id, "item-"))
             out yes
         }
         out no
     }
-    @next = look.column + step
-    (next < 0) { out no }
-    (next > 2) { out no }
-    look.column = next
-    out yes
+
+    skill swipe(desk, look, step) {
+        @mirror_ops = mirror.Mirror {}
+        (look.inside == yes) {
+            (step < 0) {
+                look.inside = no
+                mirror_ops.refresh(desk)
+                out yes
+            }
+            out no
+        }
+        @next = look.column + step
+        (next < 0) {
+            out no
+        }
+        (next > 2) {
+            out no
+        }
+        look.column = next
+        out yes
+    }
 }

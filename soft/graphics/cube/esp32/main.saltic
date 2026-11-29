@@ -22,66 +22,86 @@ BOTTOM = 6
 BITS = [1, 2, 4, 8, 16, 32, 64, 128]
 DEPTH = 60
 SECOND = 160000000
-
-skill dot(x, y) {
-    (x < 0) { out none }
-    (y < TOP * 8) { out none }
-    (x > 127) { out none }
-    (y >= (BOTTOM + 1) * 8) { out none }
-    @at = y / 8 * 128 + x
-    @bit = group.get(BITS, y % 8)
-    @byte = arena.load8(at)
-    (byte / bit % 2 == 0) { arena.store8(at, byte + bit) }
-    out none
-}
-
-skill line(x0, y0, x1, y1) {
-    @dx = x1 - x0
-    @dy = y1 - y0
-    @steps = dx
-    (steps < 0) { steps = 0 - steps }
-    @other = dy
-    (other < 0) { other = 0 - other }
-    (other > steps) { steps = other }
-    (steps == 0) { out dot(x0, y0) }
-    drum (steps + 1) {
-        dot(x0 + dx * beat / steps, y0 + dy * beat / steps)
-    }
-    out none
-}
-
-skill text(page, words) {
-    @at = 0
-    @column = page * 128
-    drum (str.bytes(words)) {
-        (at < str.bytes(words)) {
-            @code = font.font_decode(words, at)
-            @glyph = group.get(spleen.GLYPHS_5X8, font.font_glyph_index(code.value))
-            drum (5) {
-                arena.store8(column + beat, ssd1306.column(glyph, beat))
-            }
-            column = column + 6
-            at = at + code.width
+Esp32 = Box {
+    skill dot(x, y) {
+        (x < 0) {
+            out none
         }
+        (y < TOP * 8) {
+            out none
+        }
+        (x > 127) {
+            out none
+        }
+        (y >= (BOTTOM + 1) * 8) {
+            out none
+        }
+        @at = y / 8 * 128 + x
+        @bit = group.get(BITS, y % 8)
+        @byte = arena.load8(at)
+        (byte / bit % 2 == 0) {
+            arena.store8(at, byte + bit)
+        }
+        out none
     }
-    out none
-}
 
-skill corner(point, turn) {
-    @sine = group.get(SINE, turn % 64)
-    @cosine = group.get(SINE, (turn + 16) % 64)
-    @x = group.get(point, 0) * SIZE
-    @y = group.get(point, 1) * SIZE
-    @z = group.get(point, 2) * SIZE
-    @x1 = (x * cosine - z * sine) / 127
-    @z1 = (x * sine + z * cosine) / 127
-    @tilt = turn / 2
-    @y2 = (y * group.get(SINE, (tilt + 16) % 64) - z1 * group.get(SINE, tilt % 64)) / 127
-    @z2 = (y * group.get(SINE, tilt % 64) + z1 * group.get(SINE, (tilt + 16) % 64)) / 127
-    out [64 + x1 * DEPTH / (z2 + DEPTH + SIZE * 2), 32 + y2 * DEPTH / (z2 + DEPTH + SIZE * 2)]
+    skill line(x0, y0, x1, y1) {
+        @dx = x1 - x0
+        @dy = y1 - y0
+        @steps = dx
+        (steps < 0) {
+            steps = 0 - steps
+        }
+        @other = dy
+        (other < 0) {
+            other = 0 - other
+        }
+        (other > steps) {
+            steps = other
+        }
+        (steps == 0) {
+            out dot(x0, y0)
+        }
+        drum (steps + 1) {
+            dot(x0 + dx * beat / steps, y0 + dy * beat / steps)
+        }
+        out none
+    }
+
+    skill text(page, words) {
+        @at = 0
+        @column = page * 128
+        drum (str.bytes(words)) {
+            (at < str.bytes(words)) {
+                @code = font.font_decode(words, at)
+                @glyph = group.get(spleen.GLYPHS_5X8, font.font_glyph_index(code.value))
+                drum (5) {
+                    arena.store8(column + beat, ssd1306.column(glyph, beat))
+                }
+                column = column + 6
+                at = at + code.width
+            }
+        }
+        out none
+    }
+
+    skill corner(point, turn) {
+        @sine = group.get(SINE, turn % 64)
+        @cosine = group.get(SINE, (turn + 16) % 64)
+        @x = group.get(point, 0) * SIZE
+        @y = group.get(point, 1) * SIZE
+        @z = group.get(point, 2) * SIZE
+        @x1 = (x * cosine - z * sine) / 127
+        @z1 = (x * sine + z * cosine) / 127
+        @tilt = turn / 2
+        @y2 = (y * group.get(SINE, (tilt + 16) % 64) - z1 * group.get(SINE, tilt % 64)) / 127
+        @z2 = (y * group.get(SINE, tilt % 64) + z1 * group.get(SINE, (tilt + 16) % 64)) / 127
+        out [64 + x1 * DEPTH / (z2 + DEPTH + SIZE * 2), 32 + y2 * DEPTH / (z2 + DEPTH + SIZE * 2)]
+    }
 }
 
 program() {
+    @esp32_tool = Esp32 {}
     (ssd1306.start() == no) {
         io.show("экран не ответил")
         out none
@@ -90,7 +110,7 @@ program() {
     drum (256) {
         arena.store32(beat * 4, 0)
     }
-    text(0, "Saltic ESP32")
+    esp32_tool.text(0, "Saltic ESP32")
     ssd1306.picture()
     @turn = 0
     @frames = 0
@@ -110,23 +130,35 @@ program() {
         @high = 0
         drum (CORNERS) {
             @corner_2 = group.get(CORNERS, beat)
-            @point = corner(corner_2, turn)
+            @point = esp32_tool.corner(corner_2, turn)
             points = group.add(points, point)
-            (group.get(point, 0) < low) { low = group.get(point, 0) }
-            (group.get(point, 0) > high) { high = group.get(point, 0) }
+            (group.get(point, 0) < low) {
+                low = group.get(point, 0)
+            }
+            (group.get(point, 0) > high) {
+                high = group.get(point, 0)
+            }
         }
-        (low < 0) { low = 0 }
-        (high > 127) { high = 127 }
+        (low < 0) {
+            low = 0
+        }
+        (high > 127) {
+            high = 127
+        }
         drum (EDGES) {
             @edge = group.get(EDGES, beat)
             @a = group.get(points, group.get(edge, 0))
             @b = group.get(points, group.get(edge, 1))
-            line(group.get(a, 0), group.get(a, 1), group.get(b, 0), group.get(b, 1))
+            esp32_tool.line(group.get(a, 0), group.get(a, 1), group.get(b, 0), group.get(b, 1))
         }
         @from = left
-        (low < from) { from = low }
+        (low < from) {
+            from = low
+        }
         @to = right
-        (high > to) { to = high }
+        (high > to) {
+            to = high
+        }
         ssd1306.region(TOP, BOTTOM, from, to)
         left = low
         right = high
@@ -139,7 +171,7 @@ program() {
             drum (32) {
                 arena.store32(BOTTOM * 128 + 128 + beat * 4, 0)
             }
-            text(7, "кадр/с {rate}")
+            esp32_tool.text(7, "кадр/с {rate}")
             ssd1306.region(7, 7, 0, 127)
         }
     }

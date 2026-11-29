@@ -27,17 +27,28 @@ Form = Box {
     amount_text = "0.150",
     share = 25,
     leverage = 3,
-    focus = 0
+    focus = 0,
+    market_ops = market.MarketOwner {}
 
     skill typed(text, char) {
         (char == BACKSPACE) {
-            (str.bytes(text) == 0) { out text }
+            (str.bytes(text) == 0) {
+                out text
+            }
             out str.slice(text, 0, str.bytes(text) - 1)
         }
-        (str.bytes(text) >= FIELD_LIMIT) { out text }
-        (char == DOT) { out str.concat(text, ".") }
-        (char < ZERO) { out text }
-        (char > NINE) { out text }
+        (str.bytes(text) >= FIELD_LIMIT) {
+            out text
+        }
+        (char == DOT) {
+            out str.concat(text, ".")
+        }
+        (char < ZERO) {
+            out text
+        }
+        (char > NINE) {
+            out text
+        }
         out str.concat(text, str.from_byte(char))
     }
 
@@ -48,12 +59,24 @@ Form = Box {
 
     skill press(scan, char) {
         @step = 0
-        (scan == SCAN_RIGHT) { step = 1 }
-        (scan == SCAN_LEFT) { step = -1 }
-        (focus == 0) { price_text = typed(price_text, char) }
-        (focus == 1) { amount_text = typed(amount_text, char) }
-        (focus == 2) { share = market.within(share + step * 5, 0, 100) }
-        (focus == 3) { leverage = market.within(leverage + step, 1, 10) }
+        (scan == SCAN_RIGHT) {
+            step = 1
+        }
+        (scan == SCAN_LEFT) {
+            step = -1
+        }
+        (focus == 0) {
+            price_text = typed(price_text, char)
+        }
+        (focus == 1) {
+            amount_text = typed(amount_text, char)
+        }
+        (focus == 2) {
+            share = market_ops.within(share + step * 5, 0, 100)
+        }
+        (focus == 3) {
+            leverage = market_ops.within(leverage + step, 1, 10)
+        }
         out none
     }
 

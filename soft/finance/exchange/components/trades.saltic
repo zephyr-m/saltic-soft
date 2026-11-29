@@ -11,7 +11,8 @@ TRADES = 6
 
 Trades = Box {
     price = market.START,
-    tick = 0
+    tick = 0,
+    market_ops = market.MarketOwner {}
 
     skill jtml() {
         @rows = []
@@ -20,13 +21,13 @@ Trades = Box {
             @minute = (tick - beat + 3600) / 60 % 60
             @side = "купля"
             @tone = "up"
-            (market.noise(tick - beat) % 2 == 1) {
+            (market_ops.noise(tick - beat) % 2 == 1) {
                 side = "продажа"
                 tone = "down"
             }
-            @minutes = market.two(minute)
-            @seconds = market.two(second)
-            rows = group.add(rows, calls.call("trade-row", [["time", calls.quoted("17:{minutes}:{seconds}")], ["price", calls.quoted(market.money(price - market.noise(tick - beat) + 500))], ["amount", calls.quoted(market.coins(market.noise(tick * 3 - beat) / 4 + 5))], ["side", calls.quoted(side)], ["tone", calls.quoted(tone)]]))
+            @minutes = market_ops.two(minute)
+            @seconds = market_ops.two(second)
+            rows = group.add(rows, calls.call("trade-row", [["time", calls.quoted("17:{minutes}:{seconds}")], ["price", calls.quoted(market_ops.money(price - market_ops.noise(tick - beat) + 500))], ["amount", calls.quoted(market_ops.coins(market_ops.noise(tick * 3 - beat) / 4 + 5))], ["side", calls.quoted(side)], ["tone", calls.quoted(tone)]]))
         }
         out calls.call("trades", [["rows", calls.listed(rows)]])
     }

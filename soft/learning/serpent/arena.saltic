@@ -23,10 +23,11 @@ HUNGER = 100
 Arena = Box {
     model = snake.Model {},
     hungry = 0,
-    steps = 0
+    steps = 0,
+    snake_ops = snake.Snake {}
 
     skill fresh() {
-        model = snake.new()
+        model = snake_ops.new_snake()
         hungry = 0
         steps = 0
         out none
@@ -74,7 +75,7 @@ Arena = Box {
         ((cell.x >= snake.BOARD_COLUMNS) ○○ (cell.y >= snake.BOARD_ROWS)) {
             out yes
         }
-        out snake.contains(model.body, cell, group.count(model.body) - 1)
+        out snake_ops.contains(model.body, cell, group.count(model.body) - 1)
     }
 
     skill flag(value) {
@@ -105,8 +106,8 @@ Arena = Box {
 
     skill move(action) {
         @way = (heading() + action + 3) % 4
-        model = snake.turn(model, group.get(KEYS, way))
-        @tick = snake.step(model)
+        model = snake_ops.turn_snake(model, group.get(KEYS, way))
+        @tick = snake_ops.step(model)
         model = tick.model
         steps = steps + 1
         (tick.died == yes) {

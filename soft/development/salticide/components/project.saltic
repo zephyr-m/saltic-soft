@@ -47,23 +47,33 @@ Project = Box {
     }
 
     skill room() {
-        (space == 0) { out group.count(rows) }
+        (space == 0) {
+            out group.count(rows)
+        }
         @fits = (space - FRAME) / ROW
-        (fits < LEAST) { out LEAST }
+        (fits < LEAST) {
+            out LEAST
+        }
         out fits
     }
 
     skill scroll(steps) {
         first = first + steps * STEP
         @bottom = group.count(rows) - room()
-        (first > bottom) { first = bottom }
-        (first < 0) { first = 0 }
+        (first > bottom) {
+            first = bottom
+        }
+        (first < 0) {
+            first = 0
+        }
         out none
     }
 
     skill file(name, chosen) {
         @kind = "file-row"
-        (chosen == yes) { kind = "file-row-current" }
+        (chosen == yes) {
+            kind = "file-row-current"
+        }
         out calls.call(kind, [["id", calls.quoted("")], ["name", calls.quoted(name)], ["indent", "{INDENT}"]])
     }
 
@@ -71,11 +81,15 @@ Project = Box {
         @indent = item.depth * INDENT
         (item.kind == FOLDER) {
             @icon = "chevron-right"
-            (item.open == yes) { icon = "chevron-down" }
+            (item.open == yes) {
+                icon = "chevron-down"
+            }
             out calls.call("folder-row", [["id", calls.quoted("{FOLDER}{item.path}")], ["name", calls.quoted(item.name)], ["indent", "{indent}"], ["icon", calls.quoted(icon)]])
         }
         @kind = "file-row"
-        (item.path == current) { kind = "file-row-current" }
+        (item.path == current) {
+            kind = "file-row-current"
+        }
         out calls.call(kind, [["id", calls.quoted("{FILE}{item.path}")], ["name", calls.quoted(item.name)], ["indent", "{indent}"]])
     }
 
@@ -84,7 +98,9 @@ Project = Box {
         (group.count(rows) > 0) {
             files = []
             @count = room()
-            (group.count(rows) - first < count) { count = group.count(rows) - first }
+            (group.count(rows) - first < count) {
+                count = group.count(rows) - first
+            }
             drum (count) {
                 files = group.add(files, row(group.get(rows, first + beat)))
             }

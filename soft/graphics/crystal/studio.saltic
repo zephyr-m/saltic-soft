@@ -36,7 +36,8 @@ Studio = Box {
     carver = cutter.Cutter {},
     base = gem.Gem {},
     turn = rotation.Rotation {},
-    frame = picture.Picture {}
+    frame = picture.Picture {},
+    stage_ops = stage.StageOwner {}
 
     skill prepare() {
         base = carver.cut()
@@ -75,7 +76,7 @@ Studio = Box {
     skill render(index) {
         frame.light = tracer.Tracer {
             jewel = base.posed(pose(index)),
-            scene = stage.lit()
+            scene = stage_ops.lit()
         }
         out frame.render_frame()
     }

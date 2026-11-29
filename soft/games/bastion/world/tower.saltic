@@ -98,18 +98,20 @@ Tower = Box {
     }
 }
 
-skill tower_of(code, column, row, level) {
-    @kind = Tower.Kind.ARCHER
-    (code == 1) {
-        kind = Tower.Kind.CANNON
-    }
-    (code == 2) {
-        kind = Tower.Kind.FROST
-    }
-    out Tower {
-        column = column,
-        row = row,
-        kind = kind,
-        level = level
+TowerOwner = Box {
+    skill tower_of(code, column, row, level) {
+        @kind = Tower.Kind.ARCHER
+        (code == 1) {
+            kind = Tower.Kind.CANNON
+        }
+        (code == 2) {
+            kind = Tower.Kind.FROST
+        }
+        out Tower {
+            column = column,
+            row = row,
+            kind = kind,
+            level = level
+        }
     }
 }

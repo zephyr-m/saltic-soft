@@ -17,24 +17,28 @@ Dice = Box {
     state = 1
 }
 
-skill seed(clock) {
-    out ((clock.month * 31 + clock.day) * 24 + clock.hour) * 3600 + clock.minute * 60 + clock.second
-}
+DiceOwner = Box {
+    skill seed(clock) {
+        out ((clock.month * 31 + clock.day) * 24 + clock.hour) * 3600 + clock.minute * 60 + clock.second
+    }
 
-skill roll(luck, count) {
-    luck.state = (luck.state * 69069 + 1) % MODULO
-    (count < 1) { out 0 }
-    out luck.state / 65536 % count
-}
+    skill roll(luck, count) {
+        luck.state = (luck.state * 69069 + 1) % MODULO
+        (count < 1) {
+            out 0
+        }
+        out luck.state / 65536 % count
+    }
 
-skill between(luck, low, high) {
-    out low + roll(luck, high - low + 1)
-}
+    skill between(luck, low, high) {
+        out low + roll(luck, high - low + 1)
+    }
 
-skill chance(luck, percent) {
-    out roll(luck, 100) < percent
-}
+    skill chance(luck, percent) {
+        out (roll(luck, 100) < percent)
+    }
 
-skill pick_one(luck, items) {
-    out group.get(items, roll(luck, group.count(items)))
+    skill pick_one(luck, items) {
+        out group.get(items, roll(luck, group.count(items)))
+    }
 }

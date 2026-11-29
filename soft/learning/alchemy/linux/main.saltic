@@ -4,7 +4,7 @@
 -- шрифтами TTF из os/fonts и значками os/icons в адаптер os.target.linux.screen. Кнопки шапки:
 -- Esc или закрытие окна — выход.
 --
--- program() — вход; face(path) -> Typeface из файла
+-- program() — вход; face_linux(path) -> Typeface из файла
 
 use core.bytes
 use core.group
@@ -20,17 +20,21 @@ use tarantul.uiengine.draw.atoms
 use soft.learning.alchemy.page
 use tarantul.uiengine.themes
 use tarantul.fonts.fonts
-
-skill face(path) {
-    out typeface.from_bytes(file.read_bytes(path))
+Linux = Box {
+    skill face_linux(path) {
+        out typeface.from_bytes(file.read_bytes(path))
+    }
 }
 
 program() {
+    @linux_tool = Linux {}
     @host = screen.open()
-    (group.count(host) == 0) { out none }
+    (group.count(host) == 0) {
+        out none
+    }
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
-    @palette = atoms.with_faces(themes.named("alchemy", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO))
+    @palette = atoms.with_faces(themes.named("alchemy", canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
     @sheet = file.read_bytes(icons.SHEET)
     palette = atoms.with_icons(palette, icons.open(ttf.from_bytes(sheet), bytes.count(sheet)))
     @view = page.Page {}
@@ -42,13 +46,21 @@ program() {
     @hold = bytes.new(4096)
     @joined = bytes.new(12288)
     always {
-        (link.way_closed == yes) { leave }
-        (link.way_failed == yes) { leave }
+        (link.way_closed == yes) {
+            leave
+        }
+        (link.way_failed == yes) {
+            leave
+        }
         (link.way_clicked == yes) {
             link.way_clicked = no
             @hit = jtml.hit(runtime, link.way_click_x, link.way_click_y)
-            (hit.id == "close") { leave }
-            (hit.id == "minimize") { screen.minimize(link) }
+            (hit.id == "close") {
+                leave
+            }
+            (hit.id == "minimize") {
+                screen.minimize(link)
+            }
         }
         screen.pump(link, packet, hold, joined)
         socket.sleep(50)

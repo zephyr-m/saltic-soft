@@ -33,7 +33,8 @@ Meter = Box {
     head = 0,
     second = 0,
     frames = 0,
-    rate = 0
+    rate = 0,
+    table_ops = table.TableOwner {}
 
     skill finished(start) {
         @now = time.now()
@@ -59,7 +60,7 @@ Meter = Box {
     }
 
     skill readied() {
-        spent = table.table_of("tesseract-spent", 1, SPAN)
+        spent = table_ops.table_of("tesseract-spent", 1, SPAN)
     }
 
     skill took(age) {

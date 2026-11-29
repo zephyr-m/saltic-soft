@@ -19,7 +19,7 @@
 --     value, lit) — отрезок, крестик, точка: lit — зажечь, иначе погасить
 -- canvas_of(name, width, height, format) -> graphics.Screen в своей памяти (memfd);
 --     CanvasFailed — память не дали
--- put(from, to, x, y) — холст from целиком на холст to в (x, y), за краем — ничего
+-- put_trace(from, to, x, y) — холст from целиком на холст to в (x, y), за краем — ничего
 -- copied(from, to, x, y, width, height) — кусок с from на то же место to
 --     (холсты одного размера), за краем — ничего
 -- FOREVER — отметка «навсегда»; FIRST — отметка первого кадра; CROSS — точки
@@ -48,10 +48,11 @@ Trace = Box {
     stamp = FIRST,
     banks = [],
     now = 0,
-    places = []
+    places = [],
+    table_ops = table.TableOwner {}
 
     skill banked(name) {
-        banks = [table.table_of("{name}-a", 5, STROKES), table.table_of("{name}-b", 5, STROKES)]
+        banks = [table_ops.table_of("{name}-a", 5, STROKES), table_ops.table_of("{name}-b", 5, STROKES)]
     }
 
     skill began() {
@@ -191,65 +192,67 @@ Trace = Box {
     }
 }
 
-skill canvas_of(name, width, height, format) {
-    @bytes = width * height * graphics.PIXEL_BYTES
-    @fd = socket.memory(name)
-    (fd < 0) {
-        out error.CanvasFailed
+TraceOwner = Box {
+    skill canvas_of(name, width, height, format) {
+        @bytes = width * height * graphics.PIXEL_BYTES
+        @fd = socket.memory(name)
+        (fd < 0) {
+            out error.CanvasFailed
+        }
+        (socket.resize(fd, bytes) < 0) {
+            out error.CanvasFailed
+        }
+        @memory = socket.map(fd, bytes)
+        (memory < 0) {
+            out error.CanvasFailed
+        }
+        out graphics.Screen {
+            width = width,
+            height = height,
+            stride = width,
+            format = format,
+            frame = 0,
+            memory = memory,
+            accel = [],
+            vsync = no
+        }
     }
-    (socket.resize(fd, bytes) < 0) {
-        out error.CanvasFailed
-    }
-    @memory = socket.map(fd, bytes)
-    (memory < 0) {
-        out error.CanvasFailed
-    }
-    out graphics.Screen {
-        width = width,
-        height = height,
-        stride = width,
-        format = format,
-        frame = 0,
-        memory = memory,
-        accel = [],
-        vsync = no
-    }
-}
 
-skill copied(from, to, x, y, width, height) {
-    @source = address.from(from.memory)
-    @target = address.from(to.memory)
-    @left = x
-    @right = x + width
-    (left < 0) {
-        left = 0
-    }
-    (right > from.width) {
-        right = from.width
-    }
-    drum (height) {
-        @row = y + beat
-        (((row >= 0) ○ (row < from.height)) ○ (left < right)) {
-            drum (right - left) {
-                @at = usize.from((row * from.stride + left + beat) * graphics.PIXEL_BYTES)
-                mem.store32(target, at, mem.load32(source, at))
+    skill copied(from, to, x, y, width, height) {
+        @source = address.from(from.memory)
+        @target = address.from(to.memory)
+        @left = x
+        @right = x + width
+        (left < 0) {
+            left = 0
+        }
+        (right > from.width) {
+            right = from.width
+        }
+        drum (height) {
+            @row = y + beat
+            (((row >= 0) ○ (row < from.height)) ○ (left < right)) {
+                drum (right - left) {
+                    @at = usize.from((row * from.stride + left + beat) * graphics.PIXEL_BYTES)
+                    mem.store32(target, at, mem.load32(source, at))
+                }
             }
         }
     }
-}
 
-skill put(from, to, x, y) {
-    @source = address.from(from.memory)
-    @target = address.from(to.memory)
-    drum (from.height) {
-        @row = beat
-        @ty = y + row
-        ((ty >= 0) ○ (ty < to.height)) {
-            drum (from.width) {
-                @tx = x + beat
-                ((tx >= 0) ○ (tx < to.width)) {
-                    @value = mem.load32(source, usize.from((row * from.stride + beat) * graphics.PIXEL_BYTES))
-                    mem.store32(target, usize.from((ty * to.stride + tx) * graphics.PIXEL_BYTES), value)
+    skill put_trace(from, to, x, y) {
+        @source = address.from(from.memory)
+        @target = address.from(to.memory)
+        drum (from.height) {
+            @row = beat
+            @ty = y + row
+            ((ty >= 0) ○ (ty < to.height)) {
+                drum (from.width) {
+                    @tx = x + beat
+                    ((tx >= 0) ○ (tx < to.width)) {
+                        @value = mem.load32(source, usize.from((row * from.stride + beat) * graphics.PIXEL_BYTES))
+                        mem.store32(target, usize.from((ty * to.stride + tx) * graphics.PIXEL_BYTES), value)
+                    }
                 }
             }
         }

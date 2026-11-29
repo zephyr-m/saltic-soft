@@ -16,7 +16,9 @@ Rail = Box {
         @buttons = []
         drum (SECTIONS) {
             @kind = "rail-button"
-            (group.get(SECTIONS, beat) == active) { kind = "rail-button-active" }
+            (group.get(SECTIONS, beat) == active) {
+                kind = "rail-button-active"
+            }
             buttons = group.add(buttons, calls.call(kind, [["icon", calls.quoted(group.get(ICONS, beat))]]))
         }
         out calls.call("section-rail", [["buttons", calls.listed(buttons)]])

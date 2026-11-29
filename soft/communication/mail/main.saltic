@@ -11,7 +11,7 @@
 --     start() — окно, шрифты, первый кадр; NoWindow; step() -> no, когда пора
 --     выходить; drawn() — пересобрать и нарисовать
 -- program() — вход
--- Внутри: face(path) -> Typeface из файла
+-- Внутри (у Window): face(path) -> Typeface из файла
 
 use io.file
 use core.bytes
@@ -34,9 +34,6 @@ TITLE = "Почта"
 WIDE = 1600
 HIGH = 1000
 
-skill face(path) {
-    out typeface.from_bytes(file.read_bytes(path))
-}
 
 Window = Box {
     canvas = graphics.Screen {},
@@ -58,7 +55,9 @@ Window = Box {
 
     skill start() {
         @host = screen.sized(TITLE, WIDE, HIGH)
-        (group.count(host) == 0) { out error.NoWindow }
+        (group.count(host) == 0) {
+            out error.NoWindow
+        }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
         @sheet = file.read_bytes(icons.SHEET)
@@ -69,8 +68,12 @@ Window = Box {
     }
 
     skill step() {
-        (link.way_closed == yes) { out no }
-        (link.way_failed == yes) { out no }
+        (link.way_closed == yes) {
+            out no
+        }
+        (link.way_failed == yes) {
+            out no
+        }
         screen.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
@@ -80,22 +83,35 @@ Window = Box {
             @gesture = group.get(drained.gestures, beat)
             (gesture.kind == gestures.Kind.CLICK) {
                 @hit = jtml.hit(runtime, gesture.x, gesture.y)
-                (hit.id == "close") { closing = yes }
-                (desk.choose(hit.id) == yes) { changed = yes }
+                (hit.id == "close") {
+                    closing = yes
+                }
+                (desk.choose(hit.id) == yes) {
+                    changed = yes
+                }
             }
         }
-        (closing == yes) { out no }
-        (changed == yes) { drawn() }
+        (closing == yes) {
+            out no
+        }
+        (changed == yes) {
+            drawn()
+        }
         socket.sleep(16)
         out yes
     }
-}
 
+    skill face(path) {
+        out typeface.from_bytes(file.read_bytes(path))
+    }
+}
 program() {
     @window = Window {}
     window.start()
     always {
-        (window.step() == no) { leave }
+        (window.step() == no) {
+            leave
+        }
     }
     out none
 }

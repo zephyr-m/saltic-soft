@@ -61,7 +61,8 @@ Editor = Box {
     active = "",
     dirty = no,
     writable = yes,
-    parse_ops = parse.TextParse {}
+    parse_ops = parse.TextParse {},
+    syntax_ops = syntax.Syntax {}
 
     skill token(text, tone) {
         @fade = ""
@@ -83,7 +84,7 @@ Editor = Box {
         (number == light) {
             placed = no
         }
-        @pieces = syntax.line(group.get(lines, number - 1), number, info)
+        @pieces = syntax_ops.line_syntax(group.get(lines, number - 1), number, info)
         drum (pieces) {
             @piece = group.get(pieces, beat)
             @count = str.count(piece.value)
@@ -221,7 +222,7 @@ Editor = Box {
     }
 
     skill changed() {
-        info = syntax.scan(lines)
+        info = syntax_ops.scan(lines)
         dirty = yes
         out follow()
     }

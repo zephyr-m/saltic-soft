@@ -2,7 +2,7 @@
 -- Буквы в картинке — цвета (b, B, E, w, O, L), точка — прозрачно.
 --
 -- paint_color(screen, mark) -> цвет по букве
--- paint(screen, left, top, scale) — паучок без 4 пустых верхних рядов в любой
+-- paint_spider(screen, left, top, scale) — паучок без 4 пустых верхних рядов в любой
 --     Screen (видеопамять или задний буфер); 40 × 26 точек по scale
 -- draw_at(base, left, top, scale) — то же прямо на экран
 -- draw(base) — паучок справа вверху на светлой карточке с подписью
@@ -48,46 +48,62 @@ SPIDER = [
     "......LLL.LL................LL.LLL......"
 ]
 
-skill paint_color(screen, mark) {
-    (mark == "b") { out graphics.color(screen, 120, 86, 60) }
-    (mark == "B") { out graphics.color(screen, 70, 48, 36) }
-    (mark == "E") { out graphics.color(screen, 15, 15, 18) }
-    (mark == "w") { out graphics.color(screen, 255, 255, 255) }
-    (mark == "O") { out graphics.color(screen, 245, 158, 11) }
-    out graphics.color(screen, 55, 40, 32)
-}
-
-skill draw_at(base, left, top, scale) {
-    out paint(gop.open(base), left, top, scale)
-}
-
-skill paint(screen, left, top, scale) {
-    drum (group.count(SPIDER) - 4) {
-        @row = group.get(SPIDER, beat + 4)
-        @y = top + beat * scale
-        drum (str.bytes(row)) {
-            @mark = str.get(row, beat)
-            ((mark == ".") == no) { gop.fill(screen, left + beat * scale, y, scale, scale, paint_color(screen, mark)) }
+Spider = Box {
+    skill paint_color(screen, mark) {
+        (mark == "b") {
+            out graphics.color(screen, 120, 86, 60)
         }
-    }
-    out none
-}
-
-skill draw(base) {
-    @screen = gop.open(base)
-    @width = str.bytes(group.get(SPIDER, 0)) * SCALE
-    @left = screen.width - width - 60
-    @top = 110
-    gop.fill(screen, left - 20, top - 10, width + 40, group.count(SPIDER) * SCALE + 70, graphics.color(screen, 250, 250, 250))
-    drum (SPIDER) {
-        @row = group.get(SPIDER, beat)
-        @y = top + beat * SCALE
-        drum (str.bytes(row)) {
-            @mark = str.get(row, beat)
-            ((mark == ".") == no) { gop.fill(screen, left + beat * SCALE, y, SCALE, SCALE, paint_color(screen, mark)) }
+        (mark == "B") {
+            out graphics.color(screen, 70, 48, 36)
         }
+        (mark == "E") {
+            out graphics.color(screen, 15, 15, 18)
+        }
+        (mark == "w") {
+            out graphics.color(screen, 255, 255, 255)
+        }
+        (mark == "O") {
+            out graphics.color(screen, 245, 158, 11)
+        }
+        out graphics.color(screen, 55, 40, 32)
     }
-    @caption_top = top + group.count(SPIDER) * SCALE + 16
-    lettering.paint_text(screen, lettering.FACE_TEXT, left + 8, caption_top, "паучок-скакун Saltic", graphics.color(screen, 24, 24, 27))
-    out none
+
+    skill draw_at(base, left, top, scale) {
+        out paint_spider(gop.open(base), left, top, scale)
+    }
+
+    skill paint_spider(screen, left, top, scale) {
+        drum (group.count(SPIDER) - 4) {
+            @row = group.get(SPIDER, beat + 4)
+            @y = top + beat * scale
+            drum (str.bytes(row)) {
+                @mark = str.get(row, beat)
+                ((mark == ".") == no) {
+                    gop.fill(screen, left + beat * scale, y, scale, scale, paint_color(screen, mark))
+                }
+            }
+        }
+        out none
+    }
+
+    skill draw(base) {
+        @screen = gop.open(base)
+        @width = str.bytes(group.get(SPIDER, 0)) * SCALE
+        @left = screen.width - width - 60
+        @top = 110
+        gop.fill(screen, left - 20, top - 10, width + 40, group.count(SPIDER) * SCALE + 70, graphics.color(screen, 250, 250, 250))
+        drum (SPIDER) {
+            @row = group.get(SPIDER, beat)
+            @y = top + beat * SCALE
+            drum (str.bytes(row)) {
+                @mark = str.get(row, beat)
+                ((mark == ".") == no) {
+                    gop.fill(screen, left + beat * SCALE, y, SCALE, SCALE, paint_color(screen, mark))
+                }
+            }
+        }
+        @caption_top = top + group.count(SPIDER) * SCALE + 16
+        lettering.paint_text(screen, lettering.FACE_TEXT, left + 8, caption_top, "паучок-скакун Saltic", graphics.color(screen, 24, 24, 27))
+        out none
+    }
 }

@@ -44,85 +44,111 @@ Desk = Box {
     second = -1,
     dirty = yes
 }
+Uefi = Box {
+    remote_ops = remote.RemoteOwner {},
+    stream_ops = stream.Stream {}
 
-skill moment(base) {
-    @clock = uefi.now(base)
-    out clock.hour * 3600 + clock.minute * 60 + clock.second
-}
+    skill moment(base) {
+        @clock = uefi.now(base)
+        out clock.hour * 3600 + clock.minute * 60 + clock.second
+    }
 
-skill steer(desk, key) {
-    (key.ready == no) { out no }
-    (key.scan == SCAN_ESCAPE) { out yes }
-    desk.dirty = yes
-    @order = desk.view.order
-    (key.char == TAB) {
-        order.next()
+    skill steer(desk, key) {
+        (key.ready == no) {
+            out no
+        }
+        (key.scan == SCAN_ESCAPE) {
+            out yes
+        }
+        desk.dirty = yes
+        @order = desk.view.order
+        (key.char == TAB) {
+            order.next()
+            out no
+        }
+        order.press(key.scan, key.char)
         out no
     }
-    order.press(key.scan, key.char)
-    out no
-}
 
-skill dressed(whole, base, link) {
-    @plain = themes.named("soft", whole)
-    @typed = atoms.with_fonts(themes.named("soft", whole), base) rescue |err| {
-        (link) |link| { stream.send(link.card, "биржа: шрифты TTF не загрузились ({err}), рисую Spleen") }
-        out plain
+    skill dressed(whole, base, link) {
+        @plain = themes.named("soft", whole)
+        @typed = atoms.with_fonts(themes.named("soft", whole), base) rescue |err| {
+            (link) |link| {
+                stream_ops.send(link.card, "биржа: шрифты TTF не загрузились ({err}), рисую Spleen")
+            }
+            out plain
+        }
+        (link) |link| {
+            remote_ops.own(link, typed.regular.place, typed.regular.pages)
+            remote_ops.own(link, typed.bold.place, typed.bold.pages)
+            remote_ops.own(link, typed.mono.place, typed.mono.pages)
+            stream_ops.send(link.card, "биржа: шрифты TTF загружены")
+        }
+        out typed
     }
-    (link) |link| {
-        remote.own(link, typed.regular.place, typed.regular.pages)
-        remote.own(link, typed.bold.place, typed.bold.pages)
-        remote.own(link, typed.mono.place, typed.mono.pages)
-        stream.send(link.card, "биржа: шрифты TTF загружены")
-    }
-    out typed
-}
 
-skill show(desk) {
-    desk.dirty = no
-    @view = desk.view
-    view.follow(desk.quotes)
-    @tree = atoms.fitted(read.page(view.jtml()), no, desk.palette)
-    @order = view.order
-    @runtime = jtml.focus(jtml.mount(desk.back, tree), order.focused()) rescue |err| { jtml.mount(desk.back, tree) }
-    atoms.draw(desk.back, runtime, desk.palette)
-    gop.push(desk.base, desk.whole, desk.back)
-    @quotes = desk.quotes
-    @price = market.money(quotes.price)
-    @link = desk.link
-    (link) |link| { remote.tell(link, "биржа: BTC/USDT {price}, такт {quotes.tick}") }
-    out none
+    skill show(desk) {
+        @market_ops = market.MarketOwner {}
+        desk.dirty = no
+        @view = desk.view
+        view.follow(desk.quotes)
+        @tree = atoms.fitted(read.page(view.jtml()), no, desk.palette)
+        @order = view.order
+        @runtime = jtml.focus(jtml.mount(desk.back, tree), order.focused()) rescue |err| { jtml.mount(desk.back, tree) }
+        atoms.draw(desk.back, runtime, desk.palette)
+        gop.push(desk.base, desk.whole, desk.back)
+        @quotes = desk.quotes
+        @price = market_ops.money(quotes.price)
+        @link = desk.link
+        (link) |link| {
+            remote_ops.tell(link, "биржа: BTC/USDT {price}, такт {quotes.tick}")
+        }
+        out none
+    }
 }
 
 program() {
+    @reply_ops = reply.Reply {}
+    @remote_ops = remote.RemoteOwner {}
+    @uefi_tool = Uefi {}
     @base = firmware.guest_base()
     uefi.forget_keys(base)
     @whole = gop.open_whole(base)
     @back = gop.buffer_like(base, whole)
-    @link = remote.open_remote() rescue |err| { none }
+    @link = remote_ops.open_remote() rescue |err| { none }
     (link) |link| {
-        remote.own(link, back.frame, gop.buffer_pages(whole))
-        remote.hide_panels(link)
+        remote_ops.own(link, back.frame, gop.buffer_pages(whole))
+        remote_ops.hide_panels(link)
     }
-    @palette = dressed(whole, base, link)
-    @desk = Desk { base = base, whole = whole, back = back, link = link, palette = palette }
+    @palette = uefi_tool.dressed(whole, base, link)
+    @desk = Desk {
+        base = base,
+        whole = whole,
+        back = back,
+        link = link,
+        palette = palette
+    }
     always {
         (link) |link| {
-            drum (remote.serve(link)) { }
+            drum (remote_ops.serve(link)) {
+                
+            }
         }
-        (steer(desk, uefi.poll_key(base, PAUSE)) == yes) {
+        (uefi_tool.steer(desk, uefi.poll_key(base, PAUSE)) == yes) {
             uefi.free_pages(base, back.frame, gop.buffer_pages(whole))
-            reply.home("биржа: вышла")
+            reply_ops.home("биржа: вышла")
             out none
         }
-        @now = moment(base)
+        @now = uefi_tool.moment(base)
         ((now == desk.second) == no) {
             desk.second = now
             @quotes = desk.quotes
             quotes.step()
             desk.dirty = yes
         }
-        (desk.dirty == yes) { show(desk) }
+        (desk.dirty == yes) {
+            uefi_tool.show(desk)
+        }
     }
     out none
 }

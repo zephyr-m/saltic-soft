@@ -25,96 +25,142 @@ HEAD = "()"
 FOOD = "<>"
 WALL = "##"
 
-skill escape(text) {
-    @esc = str.from_byte(27)
-    out "{esc}[{text}"
-}
 
-skill terminal(settings) {
-    out process.run(["sh", "-c", "stty {settings} < {TTY}"], "", [])
-}
 
-skill code_of(pressed) {
-    (str.contains(pressed, "[A") == yes) { out 103 }
-    (str.contains(pressed, "[B") == yes) { out 108 }
-    (str.contains(pressed, "[C") == yes) { out 106 }
-    (str.contains(pressed, "[D") == yes) { out 105 }
-    (str.contains(pressed, "w") == yes) { out 17 }
-    (str.contains(pressed, "s") == yes) { out 31 }
-    (str.contains(pressed, "d") == yes) { out 32 }
-    (str.contains(pressed, "a") == yes) { out 30 }
-    out 0
-}
 
-skill cell_text(model, x, y) {
-    @cell = snake.Cell { x = x, y = y }
-    (snake.same(group.get(model.body, 0), cell) == yes) { out HEAD }
-    (snake.contains(model.body, cell, group.count(model.body)) == yes) { out BODY }
-    (snake.same(model.food, cell) == yes) { out FOOD }
-    out EMPTY
-}
 
-skill border() {
-    @line = ""
-    drum (snake.BOARD_COLUMNS + 2) {
-        line = "{line}{WALL}"
-    }
-    out line
-}
 
-skill frame(model) {
-    @lines = [border()]
-    drum (snake.BOARD_ROWS) {
-        @y = beat
-        @line = WALL
-        drum (snake.BOARD_COLUMNS) {
-            @shown = cell_text(model, beat, y)
-            line = "{line}{shown}"
-        }
-        lines = group.add(lines, "{line}{WALL}")
-    }
-    lines = group.add(lines, border())
-    @score = model.score
-    @status = "счёт {score}   стрелки или WASD — повернуть, q — выход"
-    (model.alive == no) { status = "игра окончена, счёт {score}   r — заново, q — выход        " }
-    lines = group.add(lines, status)
-    @home = escape("H")
-    @joined = str.join(lines, "\n")
-    out "{home}{joined}"
-}
 
 Game = Box {
     model = snake.Model {},
     done = no
 }
-
-skill turn_once(game) {
-    @read = process.capture(["sh", "-c", "dd bs=8 count=1 status=none < {TTY}"], "", [])
-    @pressed = read.output
-    (str.contains(pressed, "q") == yes) {
-        game.done = yes
-        out none
+Terminal = Box {
+    skill escape(text) {
+        @esc = str.from_byte(27)
+        out "{esc}[{text}"
     }
-    (str.contains(pressed, "r") == yes) { game.model = snake.new() }
-    @code = code_of(pressed)
-    ((code == 0) == no) { game.model = snake.turn(game.model, code) }
-    @tick = snake.step(game.model)
-    game.model = tick.model
-    out io.show(frame(game.model))
+
+    skill terminal(settings) {
+        out process.run(["sh", "-c", "stty {settings} < {TTY}"], "", [])
+    }
+
+    skill code_of(pressed) {
+        (str.contains(pressed, "[A") == yes) {
+            out 103
+        }
+        (str.contains(pressed, "[B") == yes) {
+            out 108
+        }
+        (str.contains(pressed, "[C") == yes) {
+            out 106
+        }
+        (str.contains(pressed, "[D") == yes) {
+            out 105
+        }
+        (str.contains(pressed, "w") == yes) {
+            out 17
+        }
+        (str.contains(pressed, "s") == yes) {
+            out 31
+        }
+        (str.contains(pressed, "d") == yes) {
+            out 32
+        }
+        (str.contains(pressed, "a") == yes) {
+            out 30
+        }
+        out 0
+    }
+
+    skill cell_text(model, x, y) {
+        @snake_ops = snake.Snake {}
+        @cell = snake.Cell {
+            x = x,
+            y = y
+        }
+        (snake_ops.same_snake(group.get(model.body, 0), cell) == yes) {
+            out HEAD
+        }
+        (snake_ops.contains(model.body, cell, group.count(model.body)) == yes) {
+            out BODY
+        }
+        (snake_ops.same_snake(model.food, cell) == yes) {
+            out FOOD
+        }
+        out EMPTY
+    }
+
+    skill border() {
+        @line = ""
+        drum (snake.BOARD_COLUMNS + 2) {
+            line = "{line}{WALL}"
+        }
+        out line
+    }
+
+    skill frame(model) {
+        @lines = [border()]
+        drum (snake.BOARD_ROWS) {
+            @y = beat
+            @line = WALL
+            drum (snake.BOARD_COLUMNS) {
+                @shown = cell_text(model, beat, y)
+                line = "{line}{shown}"
+            }
+            lines = group.add(lines, "{line}{WALL}")
+        }
+        lines = group.add(lines, border())
+        @score = model.score
+        @status = "счёт {score}   стрелки или WASD — повернуть, q — выход"
+        (model.alive == no) {
+            status = "игра окончена, счёт {score}   r — заново, q — выход        "
+        }
+        lines = group.add(lines, status)
+        @home = escape("H")
+        @joined = str.join(lines, "\n")
+        out "{home}{joined}"
+    }
+
+    skill turn_once(game) {
+        @snake_ops = snake.Snake {}
+        @read = process.capture(["sh", "-c", "dd bs=8 count=1 status=none < {TTY}"], "", [])
+        @pressed = read.output
+        (str.contains(pressed, "q") == yes) {
+            game.done = yes
+            out none
+        }
+        (str.contains(pressed, "r") == yes) {
+            game.model = snake_ops.new_snake()
+        }
+        @code = code_of(pressed)
+        ((code == 0) == no) {
+            game.model = snake_ops.turn_snake(game.model, code)
+        }
+        @tick = snake_ops.step(game.model)
+        game.model = tick.model
+        out io.show(frame(game.model))
+    }
 }
 
 program() {
-    terminal("-icanon -echo min 0 time 1")
-    @clear = escape("2J")
-    @hide = escape("?25l")
+    @terminal_tool = Terminal {}
+    @snake_ops = snake.Snake {}
+    terminal_tool.terminal("-icanon -echo min 0 time 1")
+    @clear = terminal_tool.escape("2J")
+    @hide = terminal_tool.escape("?25l")
     io.show("{clear}{hide}")
-    @game = Game { model = snake.new() }
-    always {
-        turn_once(game)
-        (game.done == yes) { leave }
+    @game = Game {
+        model = snake_ops.new_snake()
     }
-    terminal("sane")
-    @show_cursor = escape("?25h")
+    always {
+        terminal_tool.turn_once(game)
+        (game.done == yes) {
+            leave
+        }
+    }
+    terminal_tool.terminal("sane")
+    @show_cursor = terminal_tool.escape("?25h")
     io.show(show_cursor)
     out none
 }

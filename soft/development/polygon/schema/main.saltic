@@ -29,10 +29,26 @@ WIRE = 2
 
 
 Schema = Box {
-    laptop = devices.Device { role = "laptop", icon = "laptop", name = "Ноутбук" },
-    acer = devices.Device { role = "acer", icon = "server", name = "Acer E5-575G" },
-    phone = devices.Device { role = "phone", icon = "smartphone", name = "POCO X6 Pro" },
-    board = devices.Device { role = "board", icon = "cpu", name = "ESP32 DevKit" },
+    laptop = devices.Device {
+        role = "laptop",
+        icon = "laptop",
+        name = "Ноутбук"
+    },
+    acer = devices.Device {
+        role = "acer",
+        icon = "server",
+        name = "Acer E5-575G"
+    },
+    phone = devices.Device {
+        role = "phone",
+        icon = "smartphone",
+        name = "POCO X6 Pro"
+    },
+    board = devices.Device {
+        role = "board",
+        icon = "cpu",
+        name = "ESP32 DevKit"
+    },
     took = 0,
     asked = no,
     pending = no,
@@ -59,14 +75,18 @@ Schema = Box {
     }
 
     skill choose(id) {
-        (str.starts_with(id, devices.NODE) == no) { out no }
+        (str.starts_with(id, devices.NODE) == no) {
+            out no
+        }
         pending = yes
         out yes
     }
 
     skill due() {
-        (pending == yes) { out yes }
-        out asked == no
+        (pending == yes) {
+            out yes
+        }
+        out (asked == no)
     }
 
     skill jtml() {
@@ -88,7 +108,9 @@ Schema = Box {
         @entries = [laptop, acer, phone, board]
         drum (entries) {
             @entry = group.get(entries, beat)
-            (entry.alive == yes) { alive = alive + 1 }
+            (entry.alive == yes) {
+                alive = alive + 1
+            }
         }
         @head = calls.call("page-head", [["title", calls.quoted("Устройства")], ["note", calls.quoted("живой опрос — щёлкни по карточке, чтобы спросить заново")], ["badge", calls.quoted("на связи {alive} из 4 · {took} мс")], ["tone", calls.quoted("up")]])
         out calls.listed([head, stage])

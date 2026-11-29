@@ -18,7 +18,9 @@ Navigation = Box {
         drum (ITEMS) {
             @name = group.get(ITEMS, beat)
             @kind = "nav-item"
-            (name == active) { kind = "nav-item-active" }
+            (name == active) {
+                kind = "nav-item-active"
+            }
             items = group.add(items, calls.call(kind, [["icon", calls.quoted(group.get(ICONS, beat))], ["text", calls.quoted(name)], ["width", "{width}"]]))
         }
         out calls.call("bottom-nav", [["items", calls.listed(items)]])

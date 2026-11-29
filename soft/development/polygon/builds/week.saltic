@@ -18,7 +18,9 @@ Week = Box {
     skill month() {
         drum (days) {
             @day_2 = group.get(days, beat)
-            (day_2.opens_month() == yes) { out day_2.month_short() }
+            (day_2.opens_month() == yes) {
+                out day_2.month_short()
+            }
         }
         out ""
     }

@@ -33,112 +33,154 @@ Desk = Box {
     y = colony.NEST_Y - 4,
     done = no
 }
+Terminal = Box {
+    skill escape(text) {
+        @esc = str.from_byte(27)
+        out "{esc}[{text}"
+    }
 
-skill escape(text) {
-    @esc = str.from_byte(27)
-    out "{esc}[{text}"
-}
+    skill terminal(settings) {
+        out process.run(["sh", "-c", "stty {settings} < {TTY}"], "", [])
+    }
 
-skill terminal(settings) {
-    out process.run(["sh", "-c", "stty {settings} < {TTY}"], "", [])
-}
+    skill keys() {
+        @read = process.capture(["sh", "-c", "dd bs=8 count=1 status=none < {TTY}"], "", [])
+        out read.output
+    }
 
-skill keys() {
-    @read = process.capture(["sh", "-c", "dd bs=8 count=1 status=none < {TTY}"], "", [])
-    out read.output
-}
-
-skill cell_text(model, x, y) {
-    drum (model.workers) {
-        @worker = group.get(model.workers, beat)
-        (worker.x == x) {
-            (worker.y == y) {
-                (worker.carrying == yes) { out CARRIER }
-                out WORKER
+    skill cell_text(model, x, y) {
+        @colony_ops = colony.Colony {}
+        drum (model.workers) {
+            @worker = group.get(model.workers, beat)
+            (worker.x == x) {
+                (worker.y == y) {
+                    (worker.carrying == yes) {
+                        out CARRIER
+                    }
+                    out WORKER
+                }
             }
         }
-    }
-    (colony.wall_at(model, x, y) == yes) { out WALL }
-    (colony.food_at(model, x, y) == yes) { out FOOD }
-    (colony.inside_nest(x, y) == yes) { out NEST }
-    out EMPTY
-}
-
-skill frame(desk) {
-    @model = desk.model
-    @bar = ""
-    drum (colony.BOARD_COLUMNS + 2) {
-        bar = "{bar}="
-    }
-    bar = "{bar}{bar}"
-    @lines = [bar]
-    @mark = escape("7m")
-    @plain = escape("0m")
-    drum (colony.BOARD_ROWS) {
-        @y = beat
-        @line = EDGE
-        drum (colony.BOARD_COLUMNS) {
-            @shown = cell_text(model, beat, y)
-            @here = beat == desk.x
-            (y == desk.y) {
-                (here == yes) { shown = "{mark}{shown}{plain}" }
-            }
-            line = "{line}{shown}"
+        (colony_ops.wall_at(model, x, y) == yes) {
+            out WALL
         }
-        lines = group.add(lines, "{line}{EDGE}")
+        (colony_ops.food_at(model, x, y) == yes) {
+            out FOOD
+        }
+        (colony_ops.inside_nest(x, y) == yes) {
+            out NEST
+        }
+        out EMPTY
     }
-    lines = group.add(lines, bar)
-    @workers = group.count(model.workers)
-    @food = colony.food_total(model)
-    @tool = colony.tool_name(model.tool)
-    lines = group.add(lines, "рабочих {workers}  запас {model.stored}  доставлено {model.delivered}  еды на поле {food}  инструмент {tool}        ")
-    lines = group.add(lines, "стрелки — курсор, пробел — применить, 1 еда, 2 стена, 3 стереть, r — заново, q — выход")
-    @home = escape("H")
-    @joined = str.join(lines, "\n")
-    out "{home}{joined}"
-}
 
-skill clamp(value, top) {
-    (value < 0) { out 0 }
-    (value > top - 1) { out top - 1 }
-    out value
-}
+    skill frame(desk) {
+        @colony_ops = colony.Colony {}
+        @model = desk.model
+        @bar = ""
+        drum (colony.BOARD_COLUMNS + 2) {
+            bar = "{bar}="
+        }
+        bar = "{bar}{bar}"
+        @lines = [bar]
+        @mark = escape("7m")
+        @plain = escape("0m")
+        drum (colony.BOARD_ROWS) {
+            @y = beat
+            @line = EDGE
+            drum (colony.BOARD_COLUMNS) {
+                @shown = cell_text(model, beat, y)
+                @here = (beat == desk.x)
+                (y == desk.y) {
+                    (here == yes) {
+                        shown = "{mark}{shown}{plain}"
+                    }
+                }
+                line = "{line}{shown}"
+            }
+            lines = group.add(lines, "{line}{EDGE}")
+        }
+        lines = group.add(lines, bar)
+        @workers = group.count(model.workers)
+        @food = colony_ops.food_total(model)
+        @tool = colony_ops.tool_name(model.tool)
+        lines = group.add(lines, "рабочих {workers}  запас {model.stored}  доставлено {model.delivered}  еды на поле {food}  инструмент {tool}        ")
+        lines = group.add(lines, "стрелки — курсор, пробел — применить, 1 еда, 2 стена, 3 стереть, r — заново, q — выход")
+        @home = escape("H")
+        @joined = str.join(lines, "\n")
+        out "{home}{joined}"
+    }
 
-skill turn_once(desk) {
-    @pressed = keys()
-    (str.contains(pressed, "q") == yes) {
-        desk.done = yes
-        out none
+    skill clamp(value, top) {
+        (value < 0) {
+            out 0
+        }
+        (value > top - 1) {
+            out top - 1
+        }
+        out value
     }
-    (str.contains(pressed, "r") == yes) { desk.model = colony.new() }
-    @model = desk.model
-    (str.contains(pressed, "1") == yes) { model.tool = colony.Tool.FOOD }
-    (str.contains(pressed, "2") == yes) { model.tool = colony.Tool.WALL }
-    (str.contains(pressed, "3") == yes) { model.tool = colony.Tool.ERASE }
-    (str.contains(pressed, "[A") == yes) { desk.y = clamp(desk.y - 1, colony.BOARD_ROWS) }
-    (str.contains(pressed, "[B") == yes) { desk.y = clamp(desk.y + 1, colony.BOARD_ROWS) }
-    (str.contains(pressed, "[C") == yes) { desk.x = clamp(desk.x + 1, colony.BOARD_COLUMNS) }
-    (str.contains(pressed, "[D") == yes) { desk.x = clamp(desk.x - 1, colony.BOARD_COLUMNS) }
-    (str.contains(pressed, " ") == yes) { colony.edit(model, desk.x, desk.y) }
-    drum (model.workers) {
-        colony.step_worker(model, group.get(model.workers, beat))
+
+    skill turn_once(desk) {
+        @colony_ops = colony.Colony {}
+        @pressed = keys()
+        (str.contains(pressed, "q") == yes) {
+            desk.done = yes
+            out none
+        }
+        (str.contains(pressed, "r") == yes) {
+            desk.model = colony_ops.new()
+        }
+        @model = desk.model
+        (str.contains(pressed, "1") == yes) {
+            model.tool = colony.Tool.FOOD
+        }
+        (str.contains(pressed, "2") == yes) {
+            model.tool = colony.Tool.WALL
+        }
+        (str.contains(pressed, "3") == yes) {
+            model.tool = colony.Tool.ERASE
+        }
+        (str.contains(pressed, "[A") == yes) {
+            desk.y = clamp(desk.y - 1, colony.BOARD_ROWS)
+        }
+        (str.contains(pressed, "[B") == yes) {
+            desk.y = clamp(desk.y + 1, colony.BOARD_ROWS)
+        }
+        (str.contains(pressed, "[C") == yes) {
+            desk.x = clamp(desk.x + 1, colony.BOARD_COLUMNS)
+        }
+        (str.contains(pressed, "[D") == yes) {
+            desk.x = clamp(desk.x - 1, colony.BOARD_COLUMNS)
+        }
+        (str.contains(pressed, " ") == yes) {
+            colony_ops.edit(model, desk.x, desk.y)
+        }
+        drum (model.workers) {
+            colony_ops.step_worker(model, group.get(model.workers, beat))
+        }
+        colony_ops.grow(model)
+        out io.show(frame(desk))
     }
-    colony.grow(model)
-    out io.show(frame(desk))
 }
 
 program() {
-    terminal("-icanon -echo min 0 time 1")
-    @clear = escape("2J")
-    @hide = escape("?25l")
+    @terminal_tool = Terminal {}
+    @colony_ops = colony.Colony {}
+    terminal_tool.terminal("-icanon -echo min 0 time 1")
+    @clear = terminal_tool.escape("2J")
+    @hide = terminal_tool.escape("?25l")
     io.show("{clear}{hide}")
-    @desk = Desk { model = colony.new() }
-    always {
-        turn_once(desk)
-        (desk.done == yes) { leave }
+    @desk = Desk {
+        model = colony_ops.new()
     }
-    terminal("sane")
-    @show_cursor = escape("?25h")
+    always {
+        terminal_tool.turn_once(desk)
+        (desk.done == yes) {
+            leave
+        }
+    }
+    terminal_tool.terminal("sane")
+    @show_cursor = terminal_tool.escape("?25h")
     io.show(show_cursor)
     out none
 }

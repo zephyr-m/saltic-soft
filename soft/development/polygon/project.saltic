@@ -51,7 +51,9 @@ Project = Box {
         @size = str.bytes(text)
         drum (size) {
             ((beat == 0) == no) {
-                ((size - beat) % 3 == 0) { made = "{made} " }
+                ((size - beat) % 3 == 0) {
+                    made = "{made} "
+                }
             }
             @digit = str.get(text, beat)
             made = "{made}{digit}"
@@ -62,7 +64,9 @@ Project = Box {
     skill widest(items) {
         @most = 1
         drum (items) {
-            (beat > most) { most = beat }
+            (beat > most) {
+                most = beat
+            }
         }
         out most
     }
@@ -101,7 +105,9 @@ Project = Box {
                 @top = group.get(str.split(path, "/"), 0)
                 @slot = group.count(AREAS)
                 drum (AREAS) {
-                    (group.get(AREAS, beat) == top) { slot = beat }
+                    (group.get(AREAS, beat) == top) {
+                        slot = beat
+                    }
                 }
                 counted = group.replaced(counted, slot, group.get(counted, slot) + many)
             }
@@ -121,7 +127,9 @@ Project = Box {
                     (str.ends_with(name, ".txt") == no) {
                         @parts = str.split(name, MARK)
                         @chip = group.get(str.split(group.get(parts, 1), "-"), 0)
-                        (group.contains(found, chip) == no) { found = group.add(found, chip) }
+                        (group.contains(found, chip) == no) {
+                            found = group.add(found, chip)
+                        }
                         @raw = str.slice(group.get(parts, 0), str.bytes(PREFIX), str.bytes(group.get(parts, 0)))
                         version = str.join(str.split(raw, "-"), ":")
                     }

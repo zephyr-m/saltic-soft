@@ -17,10 +17,62 @@ use soft.development.polygon.circles.person
 use soft.development.polygon.circles.status
 
 Circles = Box {
-    rings = [ring.Ring { name = "проверки", value = 63, tone = "accent" }, ring.Ring { name = "память", value = 72, tone = "mustard" }, ring.Ring { name = "диск Saltic", value = 13, tone = "up" }, ring.Ring { name = "провалы", value = 8, tone = "down" }],
-    dials = [dial.Dial { name = "нагрузка", value = 67, tone = "mustard" }, dial.Dial { name = "сеть", value = 34, tone = "accent" }, dial.Dial { name = "температура", value = 88, tone = "down" }],
-    people = [person.Person { letters = "ЗЭ", tone = "mustard" }, person.Person { letters = "CL", tone = "info" }, person.Person { letters = "FA", tone = "accent" }, person.Person { letters = "GR", tone = "up" }],
-    states = [status.Status { name = "в сети", tone = "up" }, status.Status { name = "собирает", tone = "accent" }, status.Status { name = "ждёт", tone = "mustard" }, status.Status { name = "упал", tone = "down" }],
+    rings = [ring.Ring {
+        name = "проверки",
+        value = 63,
+        tone = "accent"
+    }, ring.Ring {
+        name = "память",
+        value = 72,
+        tone = "mustard"
+    }, ring.Ring {
+        name = "диск Saltic",
+        value = 13,
+        tone = "up"
+    }, ring.Ring {
+        name = "провалы",
+        value = 8,
+        tone = "down"
+    }],
+    dials = [dial.Dial {
+        name = "нагрузка",
+        value = 67,
+        tone = "mustard"
+    }, dial.Dial {
+        name = "сеть",
+        value = 34,
+        tone = "accent"
+    }, dial.Dial {
+        name = "температура",
+        value = 88,
+        tone = "down"
+    }],
+    people = [person.Person {
+        letters = "ЗЭ",
+        tone = "mustard"
+    }, person.Person {
+        letters = "CL",
+        tone = "info"
+    }, person.Person {
+        letters = "FA",
+        tone = "accent"
+    }, person.Person {
+        letters = "GR",
+        tone = "up"
+    }],
+    states = [status.Status {
+        name = "в сети",
+        tone = "up"
+    }, status.Status {
+        name = "собирает",
+        tone = "accent"
+    }, status.Status {
+        name = "ждёт",
+        tone = "mustard"
+    }, status.Status {
+        name = "упал",
+        tone = "down"
+    }],
     sample = "образец"
 
     skill lay(flow, gap, align, items) {

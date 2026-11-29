@@ -17,9 +17,14 @@ EVERYONE = [255, 255, 255, 255, 255, 255]
 PORT = 5557
 LIMIT = 1400
 
-skill send(card, text) {
-    @bytes = journal.bytes_of(text)
-    (group.count(bytes) > LIMIT) { bytes = group.slice(bytes, 0, LIMIT) }
-    rtl8111.send(card, net.udp_frame_bytes(card.mac, SELF, EVERYONE, HOST, PORT, PORT, bytes)) rescue |err| { none }
-    out none
+Stream = Box {
+    skill send(card, text) {
+        @journal_ops = journal.Journal {}
+        @bytes = journal_ops.bytes_of(text)
+        (group.count(bytes) > LIMIT) {
+            bytes = group.slice(bytes, 0, LIMIT)
+        }
+        rtl8111.send(card, net.udp_frame_bytes(card.mac, SELF, EVERYONE, HOST, PORT, PORT, bytes)) rescue |err| { none }
+        out none
+    }
 }

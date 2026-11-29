@@ -12,36 +12,38 @@ use soft.games.gems.board.runs
 
 TURNS = 200
 SEED = 7
-
-skill verdict(title, value, good) {
-    @mark = "ok"
-    (good == no) {
-        mark = "ПРОВАЛ"
-    }
-    io.show("{title} -> {value}  [{mark}]")
-    out good
-}
-
-skill settled(game) {
-    drum (500) {
-        (game.settle() == no) {
-            leave
+Selfplay = Box {
+    skill verdict(title, value, good) {
+        @mark = "ok"
+        (good == no) {
+            mark = "ПРОВАЛ"
         }
+        io.show("{title} -> {value}  [{mark}]")
+        out good
     }
-    out none
+
+    skill settled(game) {
+        drum (500) {
+            (game.settle() == no) {
+                leave
+            }
+        }
+        out none
+    }
 }
 
 program() {
+    @selfplay_tool = Selfplay {}
     @finder = runs.Finder {}
     @row = [0, 0, 0, 1, 2, 3, 3, 3]
     @found = finder.runs(group.concat(row, [4, 4, 4, 4, 5, 5, 5, 5]), 8, 2)
     @passed = 0
     @failed = 0
     @results = []
-    results = group.add(results, verdict("ряды в строках находятся", group.count(found), (group.count(found) == 4)))
+    results = group.add(results, selfplay_tool.verdict("ряды в строках находятся", group.count(found), (group.count(found) == 4)))
     @game = board.Board {}
     game.fresh(SEED)
-    results = group.add(results, verdict("новое поле без готовых рядов", group.count(finder.runs(game.cells, 8, 8)), (group.count(finder.runs(game.cells, 8, 8)) == 0)))
+    results = group.add(results, selfplay_tool.verdict("новое поле без готовых рядов", group.count(finder.runs(game.cells, 8, 8)), (group.count(finder.runs(game.cells, 8, 8)) == 0)))
     @broken = 0
     @played = 0
     drum (TURNS) {
@@ -49,7 +51,7 @@ program() {
         (group.count(move) == 2) {
             game.touch(group.get(move, 0))
             game.touch(group.get(move, 1))
-            settled(game)
+            selfplay_tool.settled(game)
             played = played + 1
         }
         (group.count(finder.runs(game.cells, 8, 8)) > 0) {
@@ -64,9 +66,9 @@ program() {
             io.show("ход {played}: уровень {game.level}, очки {game.score} из {game.target}, ходов {game.moves}")
         }
     }
-    results = group.add(results, verdict("бот сделал ходы", played, (played > 100)))
-    results = group.add(results, verdict("поле в покое без рядов и пустот", broken, (broken == 0)))
-    results = group.add(results, verdict("уровни сменяются", game.level, (game.level > 1)))
+    results = group.add(results, selfplay_tool.verdict("бот сделал ходы", played, (played > 100)))
+    results = group.add(results, selfplay_tool.verdict("поле в покое без рядов и пустот", broken, (broken == 0)))
+    results = group.add(results, selfplay_tool.verdict("уровни сменяются", game.level, (game.level > 1)))
     drum (results) {
         @result = group.get(results, beat)
         pick {

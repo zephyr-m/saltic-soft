@@ -28,6 +28,8 @@ MASTER_GAP = 1000
 WORTH = 1000000
 
 Shop = Box {
+    tower_ops = tower.TowerOwner {}
+
     skill tend(realm, ms) {
         realm.master_wait = realm.master_wait - ms
         (realm.master_wait > 0) {
@@ -47,7 +49,7 @@ Shop = Box {
         @ids = ["buy-archer", "buy-cannon", "buy-frost"]
         (free == yes) {
             drum (3) {
-                @sample = tower.tower_of(beat, 0, 0, 1)
+                @sample = tower_ops.tower_of(beat, 0, 0, 1)
                 @price = tower_price(realm, beat)
                 @worth = dps_of(realm, sample) * WORTH / price
                 (worth > best_worth) {
@@ -143,7 +145,7 @@ Shop = Box {
         @offers = []
         @ids = ["buy-archer", "buy-cannon", "buy-frost"]
         drum (3) {
-            @sample = tower.tower_of(beat, 0, 0, 1)
+            @sample = tower_ops.tower_of(beat, 0, 0, 1)
             offers = group.add(offers, offer.Offer {
                 id = group.get(ids, beat),
                 icon = sample.icon(),
@@ -293,7 +295,7 @@ Shop = Box {
             out none
         }
         realm.gold = realm.gold - price
-        @built = tower.tower_of(code, group.get(spot, 0), group.get(spot, 1), 1)
+        @built = tower_ops.tower_of(code, group.get(spot, 0), group.get(spot, 1), 1)
         realm.towers = group.add(realm.towers, built)
         @name = built.title()
         realm.news = "поставлен: {name} за {price}"

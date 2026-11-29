@@ -34,7 +34,9 @@ Commits = Box {
         @lines_2 = str.lines(log.output)
         drum (lines_2) {
             @line = group.get(lines_2, beat)
-            (str.bytes(line) >= 10) { calendar.mark(line) }
+            (str.bytes(line) >= 10) {
+                calendar.mark(line)
+            }
         }
         trouble = ""
         out none

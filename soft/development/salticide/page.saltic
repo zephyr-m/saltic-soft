@@ -75,7 +75,8 @@ Page = Box {
     maker = wizard.Wizard {},
     docs = [],
     warned = "",
-    wanted = ""
+    wanted = "",
+    syntax_ops = syntax.Syntax {}
 
     skill act(name) {
         (name == "close") {
@@ -259,7 +260,7 @@ Page = Box {
         }
         docs = made
         pane.lines = chosen.lines
-        pane.info = syntax.scan(chosen.lines)
+        pane.info = syntax_ops.scan(chosen.lines)
         pane.first = chosen.first
         pane.light = chosen.light
         pane.column = chosen.column
@@ -452,13 +453,15 @@ Page = Box {
     }
 }
 
-skill opened(lines) {
-    @view = Page {
-        head = title.TitleBar {
-            path = code.PATH
+PageOwner = Box {
+    skill opened(lines) {
+        @view = Page {
+            head = title.TitleBar {
+                path = code.PATH
+            }
         }
+        view.open(code.PATH, lines, no)
+        view.told("образец с сайта — только чтение")
+        out view
     }
-    view.open(code.PATH, lines, no)
-    view.told("образец с сайта — только чтение")
-    out view
 }

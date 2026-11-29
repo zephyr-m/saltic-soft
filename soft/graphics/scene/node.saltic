@@ -39,11 +39,17 @@ Node = Box {
             shift = "{shift}{INDENT}"
         }
         @label = "{shift}{name}"
-        (group == yes) { out calls.call("tree-group", [["id", calls.quoted(id)], ["chevron", calls.quoted("chevron-down")], ["text", calls.quoted(label)], ["count", calls.quoted(kind)]]) }
+        (group == yes) {
+            out calls.call("tree-group", [["id", calls.quoted(id)], ["chevron", calls.quoted("chevron-down")], ["text", calls.quoted(label)], ["count", calls.quoted(kind)]])
+        }
         @kind_row = "menu-row"
-        (chosen == yes) { kind_row = "menu-row-current" }
+        (chosen == yes) {
+            kind_row = "menu-row-current"
+        }
         @count = "{triangles}"
-        (triangles == 0) { count = kind }
+        (triangles == 0) {
+            count = kind
+        }
         out calls.call(kind_row, [["id", calls.quoted(id)], ["icon", calls.quoted(icon)], ["text", calls.quoted(label)], ["count", calls.quoted(count)]])
     }
 

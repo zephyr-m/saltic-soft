@@ -38,123 +38,148 @@ Sample = Box {
     target = [],
     point = 0
 }
-
-skill sessions() {
-    @found = []
-    @points = []
-    @names = file.list(DATA)
-    drum (names) {
-        @name = group.get(names, beat)
-        (str.ends_with(name, ".GAZE") == yes) {
-            @buffer = file.read_bytes("{DATA}/{name}")
-            @record = 4 + gazenet.WIDE * gazenet.HIGH
-            @count = (bytes.count(buffer) - HEAD) / record
-            io.show("сессия {name}: снимков {count}")
-            drum (count) {
-                @at = HEAD + beat * record
-                @x = bytes.get(buffer, at) + bytes.get(buffer, at + 1) * 256
-                @y = bytes.get(buffer, at + 2) + bytes.get(buffer, at + 3) * 256
-                @key = y * 1000 + x
-                (group.contains(points, key) == no) { points = group.add(points, key) }
-                @target = [fraction.from(x * 2) / fraction.from(SCREEN_W) - 1.0, fraction.from(y * 2) / fraction.from(SCREEN_H) - 1.0]
-                found = group.add(found, Sample { input = gazenet.input_of(buffer, at + 4), target = target, point = key })
+Linux = Box {
+    skill sessions() {
+        @gazenet_ops = gazenet.Gazenet {}
+        @found = []
+        @points = []
+        @names = file.list(DATA)
+        drum (names) {
+            @name = group.get(names, beat)
+            (str.ends_with(name, ".GAZE") == yes) {
+                @buffer = file.read_bytes("{DATA}/{name}")
+                @record = 4 + gazenet.WIDE * gazenet.HIGH
+                @count = (bytes.count(buffer) - HEAD) / record
+                io.show("сессия {name}: снимков {count}")
+                drum (count) {
+                    @at = HEAD + beat * record
+                    @x = bytes.get(buffer, at) + bytes.get(buffer, at + 1) * 256
+                    @y = bytes.get(buffer, at + 2) + bytes.get(buffer, at + 3) * 256
+                    @key = y * 1000 + x
+                    (group.contains(points, key) == no) {
+                        points = group.add(points, key)
+                    }
+                    @target = [fraction.from(x * 2) / fraction.from(SCREEN_W) - 1.0, fraction.from(y * 2) / fraction.from(SCREEN_H) - 1.0]
+                    found = group.add(found, Sample {
+                        input = gazenet_ops.input_of(buffer, at + 4),
+                        target = target,
+                        point = key
+                    })
+                }
             }
         }
-    }
-    @sorted = points
-    @marked = []
-    drum (found) {
-        @entry = group.get(found, beat)
-        @place = 0
-        @key = entry.point
-        drum (sorted) {
-            (group.get(sorted, beat) == key) { place = beat }
+        @sorted = points
+        @marked = []
+        drum (found) {
+            @entry = group.get(found, beat)
+            @place = 0
+            @key = entry.point
+            drum (sorted) {
+                (group.get(sorted, beat) == key) {
+                    place = beat
+                }
+            }
+            marked = group.add(marked, Sample {
+                input = entry.input,
+                target = entry.target,
+                point = place
+            })
         }
-        marked = group.add(marked, Sample { input = entry.input, target = entry.target, point = place })
+        out marked
     }
-    out marked
-}
 
-skill distance(dx, dy) {
-    out fraction.sqrt(dx * dx + dy * dy)
-}
-
-skill pixels(answer, target) {
-    @dx = (0.0 + group.get(answer, 0) - group.get(target, 0)) * fraction.from(SCREEN_W) / 2.0
-    @dy = (0.0 + group.get(answer, 1) - group.get(target, 1)) * fraction.from(SCREEN_H) / 2.0
-    out distance(dx, dy)
-}
-
-skill error_of(net, samples) {
-    (group.count(samples) == 0) { out 0.0 }
-    @sum = 0.0
-    drum (samples) {
-        @sample = group.get(samples, beat)
-        @pass = gazenet.forward(net, sample.input)
-        sum = sum + pixels(pass.answer, sample.target)
+    skill distance(dx, dy) {
+        out fraction.sqrt(dx * dx + dy * dy)
     }
-    out sum / fraction.from(group.count(samples))
-}
 
-skill center_of(samples) {
-    @x = 0.0
-    @y = 0.0
-    drum (samples) {
-        @sample = group.get(samples, beat)
-        x = x + group.get(sample.target, 0)
-        y = y + group.get(sample.target, 1)
+    skill pixels(answer, target) {
+        @dx = (0.0 + group.get(answer, 0) - group.get(target, 0)) * fraction.from(SCREEN_W) / 2.0
+        @dy = (0.0 + group.get(answer, 1) - group.get(target, 1)) * fraction.from(SCREEN_H) / 2.0
+        out distance(dx, dy)
     }
-    @count = fraction.from(group.count(samples))
-    out [x / count, y / count]
-}
 
-skill center_error(samples, center) {
-    (group.count(samples) == 0) { out 0.0 }
-    @sum = 0.0
-    drum (samples) {
-        @sample = group.get(samples, beat)
-        sum = sum + pixels(center, sample.target)
+    skill error_of(net, samples) {
+        @gazenet_ops = gazenet.Gazenet {}
+        (group.count(samples) == 0) {
+            out 0.0
+        }
+        @sum = 0.0
+        drum (samples) {
+            @sample = group.get(samples, beat)
+            @pass = gazenet_ops.forward(net, sample.input)
+            sum = sum + pixels(pass.answer, sample.target)
+        }
+        out sum / fraction.from(group.count(samples))
     }
-    out sum / fraction.from(group.count(samples))
-}
 
-skill shuffled(count, seed) {
-    @order = []
-    @state = seed
-    drum (count) {
-        state = (state * 75 + 74) % 65537
-        @at = state % (group.count(order) + 1)
-        order = group.concat(group.concat(group.slice(order, 0, at), [beat]), group.slice(order, at, group.count(order)))
+    skill center_of(samples) {
+        @x = 0.0
+        @y = 0.0
+        drum (samples) {
+            @sample = group.get(samples, beat)
+            x = x + group.get(sample.target, 0)
+            y = y + group.get(sample.target, 1)
+        }
+        @count = fraction.from(group.count(samples))
+        out [x / count, y / count]
     }
-    out order
+
+    skill center_error(samples, center) {
+        (group.count(samples) == 0) {
+            out 0.0
+        }
+        @sum = 0.0
+        drum (samples) {
+            @sample = group.get(samples, beat)
+            sum = sum + pixels(center, sample.target)
+        }
+        out sum / fraction.from(group.count(samples))
+    }
+
+    skill shuffled(count, seed) {
+        @order = []
+        @state = seed
+        drum (count) {
+            state = (state * 75 + 74) % 65537
+            @at = state % (group.count(order) + 1)
+            order = group.concat(group.concat(group.slice(order, 0, at), [beat]), group.slice(order, at, group.count(order)))
+        }
+        out order
+    }
 }
 
 program() {
+    @linux_tool = Linux {}
+    @gazenet_ops = gazenet.Gazenet {}
     io.show("обучение взгляда: читаю {DATA}")
-    @all = sessions()
+    @all = linux_tool.sessions()
     @train = []
     @check = []
     drum (all) {
         @entry = group.get(all, beat)
         pick {
-            (entry.point % HOLD == 0) { check = group.add(check, entry) }
-            { train = group.add(train, entry) }
+            (entry.point % HOLD == 0) {
+                check = group.add(check, entry)
+            }
+            {
+                train = group.add(train, entry)
+            }
         }
     }
     @trained = group.count(train)
     @held = group.count(check)
     io.show("обучение: {trained} снимков, проверка: {held} (точки, которых сеть не видит)")
-    @center = center_of(train)
-    @plank_train = center_error(train, center)
-    @plank_check = center_error(check, center)
+    @center = linux_tool.center_of(train)
+    @plank_train = linux_tool.center_error(train, center)
+    @plank_check = linux_tool.center_error(check, center)
     io.show("планка «всегда середина»: обучение {plank_train} точек, проверка {plank_check} точек")
-    @net = gazenet.fresh(12345)
+    @net = gazenet_ops.fresh_gazenet(12345)
     @started = time.now()
     @seed = 1
     drum (EPOCHS) {
         @epoch = beat + 1
         seed = (seed * 75 + 74) % 65537
-        @order = shuffled(trained, seed)
+        @order = linux_tool.shuffled(trained, seed)
         @at = 0
         drum ((trained + BATCH - 1) / BATCH) {
             @sum = gazenet.Net {}
@@ -163,26 +188,32 @@ program() {
             drum (BATCH) {
                 (at < trained) {
                     @sample = group.get(train, group.get(order, at))
-                    @grad = gazenet.grads(net, gazenet.forward(net, sample.input), sample.target)
+                    @grad = gazenet_ops.grads(net, gazenet_ops.forward(net, sample.input), sample.target)
                     pick {
-                        (first == yes) { sum = grad }
-                        { sum = gazenet.add(sum, grad) }
+                        (first == yes) {
+                            sum = grad
+                        }
+                        {
+                            sum = gazenet_ops.add(sum, grad)
+                        }
                     }
                     first = no
                     size = size + 1
                     at = at + 1
                 }
             }
-            (size > 0) { net = gazenet.step(net, sum, RATE / fraction.from(size)) }
+            (size > 0) {
+                net = gazenet_ops.step(net, sum, RATE / fraction.from(size))
+            }
         }
         (epoch % REPORT == 0) {
-            @on_train = error_of(net, train)
-            @on_check = error_of(net, check)
+            @on_train = linux_tool.error_of(net, train)
+            @on_check = linux_tool.error_of(net, check)
             @spent = (time.now() - started) / 1000
             io.show("проход {epoch}/{EPOCHS}: обучение {on_train} точек, проверка {on_check} точек · {spent} с")
         }
     }
-    gazenet.save(net, WEIGHTS)
+    gazenet_ops.save(net, WEIGHTS)
     io.show("веса записаны: {WEIGHTS}")
     out none
 }

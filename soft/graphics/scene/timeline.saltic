@@ -35,7 +35,9 @@ Timeline = Box {
         drum (length / STEP + 1) {
             @at = beat * STEP
             @mark = calls.call("bar", [["width", "6"], ["height", "6"], ["tone", calls.quoted("line")], ["radius", "3"]])
-            (group.contains(keys, at) == yes) { mark = calls.call("bar", [["width", "12"], ["height", "12"], ["tone", calls.quoted(tone)], ["radius", "6"]]) }
+            (group.contains(keys, at) == yes) {
+                mark = calls.call("bar", [["width", "12"], ["height", "12"], ["tone", calls.quoted(tone)], ["radius", "6"]])
+            }
             cells = group.add(cells, "\{\"box\": \{\"width\": {CELL}, \"height\": 22, \"gap\": 0, \"align\": \"start\", \"justify\": \"center\", \"children\": [{mark}]\}\}")
         }
         @inside = calls.join(cells)

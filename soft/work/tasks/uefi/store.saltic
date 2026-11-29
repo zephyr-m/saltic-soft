@@ -37,170 +37,210 @@ AT = 64
 QUOTED = 62
 ITEM_HEAD = 6
 
-skill desk_buffer(base) {
-    out firmware.region(base, "tasks")
-}
-
-skill desk_limit() {
-    @room = arena_map.region("tasks")
-    out room.bytes
-}
-
-skill desk_bytes(desk) {
-    @utf8_ops = utf8.Utf8 {}
-    @found = []
-    drum (desk.names) {
-        found = group.add(found, ZERO + group.get(desk.columns, beat))
-        found = group.add(found, BAR)
-        found = group.concat(found, utf8_ops.encode(group.get(desk.names, beat)))
-        found = group.add(found, LINE_END)
-        @item_2s = group.get(desk.items, beat)
-        drum (item_2s) {
-            @item_2 = group.get(item_2s, beat)
-            @mark = SPACE
-            (group.get(item_2, 0) == yes) { mark = TICK }
-            found = group.concat(found, [SPACE, SPACE, OPEN, mark, CLOSE])
-            found = stamped(found, group.get(item_2, 2))
-            found = group.concat(found, utf8_ops.encode(group.get(item_2, 1)))
-            found = group.add(found, LINE_END)
-        }
-        @events_2 = group.get(desk.events, beat)
-        drum (events_2) {
-            @event = group.get(events_2, beat)
-            found = group.concat(found, [SPACE, SPACE, AT])
-            found = stamped(found, group.get(event, 0))
-            found = group.concat(found, utf8_ops.encode(group.get(event, 1)))
-            found = group.add(found, LINE_END)
-        }
-        @messages_2 = group.get(desk.messages, beat)
-        drum (messages_2) {
-            @message = group.get(messages_2, beat)
-            found = group.concat(found, [SPACE, SPACE, QUOTED])
-            found = stamped(found, group.get(message, 0))
-            found = group.add(group.concat(found, utf8_ops.encode(group.get(message, 1))), BAR)
-            found = group.concat(found, utf8_ops.encode(group.get(message, 2)))
-            found = group.add(found, LINE_END)
-        }
+Store = Box {
+    skill desk_buffer(base) {
+        out firmware.region(base, "tasks")
     }
-    out found
-}
 
-skill stamped(found, stamp) {
-    @utf8_ops = utf8.Utf8 {}
-    @made = found
-    (str.bytes(stamp) > 0) { made = group.concat(group.add(made, SPACE), utf8_ops.encode(stamp)) }
-    out group.add(made, BAR)
-}
-
-skill bar_after(stored, from, end) {
-    drum (end - from) {
-        (group.get(stored, from + beat) == BAR) { out from + beat }
+    skill desk_limit() {
+        @room = arena_map.region("tasks")
+        out room.bytes
     }
-    out -1
-}
 
-skill stamp_between(stored, from, bar) {
-    @utf8_ops = utf8.Utf8 {}
-    (bar - from < 2) { out "" }
-    out utf8_ops.decode_char(stored, from + 1, bar - from - 1)
-}
-
-skill drop_old(base, folder) {
-    @child_at = firmware.scratch(base, files.SCRATCH_POINTER)
-    @opened = firmware.call(base, firmware.pointer(folder, base, files.FILE_OPEN), [folder, child_at, files.wide_name(base, FILE_NAME), firmware.number(MODE_READ_WRITE), firmware.number(0)])
-    (opened.failed == yes) { out none }
-    @old = firmware.pointer(child_at, base, 0)
-    out firmware.call(base, firmware.pointer(old, base, FILE_DELETE), [old])
-}
-
-skill save_desk(base, desk) {
-    @written = desk_bytes(desk)
-    (group.count(written) > desk_limit()) { out error.DeskTooBig }
-    @buffer = desk_buffer(base)
-    drum (written) {
-        firmware.write8(buffer, base, beat, group.get(written, beat))
+    skill desk_bytes(desk) {
+        @utf8_ops = utf8.Utf8 {}
+        @found = []
+        drum (desk.names) {
+            found = group.add(found, ZERO + group.get(desk.columns, beat))
+            found = group.add(found, BAR)
+            found = group.concat(found, utf8_ops.encode(group.get(desk.names, beat)))
+            found = group.add(found, LINE_END)
+            @item_2s = group.get(desk.items, beat)
+            drum (item_2s) {
+                @item_2 = group.get(item_2s, beat)
+                @mark = SPACE
+                (group.get(item_2, 0) == yes) {
+                    mark = TICK
+                }
+                found = group.concat(found, [SPACE, SPACE, OPEN, mark, CLOSE])
+                found = stamped(found, group.get(item_2, 2))
+                found = group.concat(found, utf8_ops.encode(group.get(item_2, 1)))
+                found = group.add(found, LINE_END)
+            }
+            @events_2 = group.get(desk.events, beat)
+            drum (events_2) {
+                @event = group.get(events_2, beat)
+                found = group.concat(found, [SPACE, SPACE, AT])
+                found = stamped(found, group.get(event, 0))
+                found = group.concat(found, utf8_ops.encode(group.get(event, 1)))
+                found = group.add(found, LINE_END)
+            }
+            @messages_2 = group.get(desk.messages, beat)
+            drum (messages_2) {
+                @message = group.get(messages_2, beat)
+                found = group.concat(found, [SPACE, SPACE, QUOTED])
+                found = stamped(found, group.get(message, 0))
+                found = group.add(group.concat(found, utf8_ops.encode(group.get(message, 1))), BAR)
+                found = group.concat(found, utf8_ops.encode(group.get(message, 2)))
+                found = group.add(found, LINE_END)
+            }
+        }
+        out found
     }
-    @root = files.saltic_root(base)
-    @folder = files.create(base, root, FOLDER, files.DIRECTORY)
-    drop_old(base, folder)
-    @file = files.create(base, folder, FILE_NAME, 0)
-    @size_at = firmware.scratch(base, files.SCRATCH_SIZE)
-    firmware.write64(size_at, base, 0, firmware.number(group.count(written)))
-    @done = firmware.call(base, firmware.pointer(file, base, files.FILE_WRITE), [file, size_at, buffer])
-    firmware.call(base, firmware.pointer(file, base, files.FILE_FLUSH), [file])
-    files.close_file(base, file)
-    files.close_file(base, folder)
-    files.close_file(base, root)
-    (done.failed == yes) { out error.WriteFailed }
-    out group.count(written)
-}
 
-skill stored_bytes(base) {
-    @root = files.saltic_root(base)
-    @file = files.open_child(base, root, "SALTIC\\TASKS.TXT") rescue |err| {
+    skill stamped(found, stamp) {
+        @utf8_ops = utf8.Utf8 {}
+        @made = found
+        (str.bytes(stamp) > 0) {
+            made = group.concat(group.add(made, SPACE), utf8_ops.encode(stamp))
+        }
+        out group.add(made, BAR)
+    }
+
+    skill bar_after(stored, from, end) {
+        drum (end - from) {
+            (group.get(stored, from + beat) == BAR) {
+                out from + beat
+            }
+        }
+        out -1
+    }
+
+    skill stamp_between(stored, from, bar) {
+        @utf8_ops = utf8.Utf8 {}
+        (bar - from < 2) {
+            out ""
+        }
+        out utf8_ops.decode_char(stored, from + 1, bar - from - 1)
+    }
+
+    skill drop_old(base, folder) {
+        @child_at = firmware.scratch(base, files.SCRATCH_POINTER)
+        @opened = firmware.call(base, firmware.pointer(folder, base, files.FILE_OPEN), [folder, child_at, files.wide_name(base, FILE_NAME), firmware.number(MODE_READ_WRITE), firmware.number(0)])
+        (opened.failed == yes) {
+            out none
+        }
+        @old = firmware.pointer(child_at, base, 0)
+        out firmware.call(base, firmware.pointer(old, base, FILE_DELETE), [old])
+    }
+
+    skill save_desk(base, desk) {
+        @written = desk_bytes(desk)
+        (group.count(written) > desk_limit()) {
+            out error.DeskTooBig
+        }
+        @buffer = desk_buffer(base)
+        drum (written) {
+            firmware.write8(buffer, base, beat, group.get(written, beat))
+        }
+        @root = files.saltic_root(base)
+        @folder = files.create(base, root, FOLDER, files.DIRECTORY)
+        drop_old(base, folder)
+        @file = files.create(base, folder, FILE_NAME, 0)
+        @size_at = firmware.scratch(base, files.SCRATCH_SIZE)
+        firmware.write64(size_at, base, 0, firmware.number(group.count(written)))
+        @done = firmware.call(base, firmware.pointer(file, base, files.FILE_WRITE), [file, size_at, buffer])
+        firmware.call(base, firmware.pointer(file, base, files.FILE_FLUSH), [file])
+        files.close_file(base, file)
+        files.close_file(base, folder)
         files.close_file(base, root)
-        out []
+        (done.failed == yes) {
+            out error.WriteFailed
+        }
+        out group.count(written)
     }
-    @buffer = desk_buffer(base)
-    @size_at = firmware.scratch(base, files.SCRATCH_SIZE)
-    firmware.write64(size_at, base, 0, firmware.number(desk_limit()))
-    @asked = firmware.call(base, firmware.pointer(file, base, files.FILE_READ), [file, size_at, buffer])
-    files.close_file(base, file)
-    files.close_file(base, root)
-    (asked.failed == yes) { out [] }
-    @size = firmware.read16(size_at, base, 0)
-    @found = []
-    drum (size) {
-        found = group.add(found, firmware.read8(buffer, base, beat))
-    }
-    out found
-}
 
-skill under(desk, last, stored, start, end) {
-    @utf8_ops = utf8.Utf8 {}
-    @event = group.get(stored, start + 2) == AT
-    @message = group.get(stored, start + 2) == QUOTED
-    @from = start + 5
-    (event == yes) { from = start + 3 }
-    (message == yes) { from = start + 3 }
-    @bar = bar_after(stored, from, end)
-    (bar < 0) { out none }
-    @stamp = stamp_between(stored, from, bar)
-    @text = utf8_ops.decode_char(stored, bar + 1, end - bar - 1)
-    (event == yes) { out board.note_event(desk, last, stamp, text) }
-    (message == yes) {
-        @split = bar_after(stored, bar + 1, end)
-        (split < 0) { out none }
-        board.post(desk, last, stamp, utf8_ops.decode_char(stored, bar + 1, split - bar - 1), utf8_ops.decode_char(stored, split + 1, end - split - 1))
+    skill stored_bytes(base) {
+        @root = files.saltic_root(base)
+        @file = files.open_child(base, root, "SALTIC\\TASKS.TXT") rescue |err| {
+            files.close_file(base, root)
+            out []
+        }
+        @buffer = desk_buffer(base)
+        @size_at = firmware.scratch(base, files.SCRATCH_SIZE)
+        firmware.write64(size_at, base, 0, firmware.number(desk_limit()))
+        @asked = firmware.call(base, firmware.pointer(file, base, files.FILE_READ), [file, size_at, buffer])
+        files.close_file(base, file)
+        files.close_file(base, root)
+        (asked.failed == yes) {
+            out []
+        }
+        @size = firmware.read16(size_at, base, 0)
+        @found = []
+        drum (size) {
+            found = group.add(found, firmware.read8(buffer, base, beat))
+        }
+        out found
+    }
+
+    skill under(desk, last, stored, start, end) {
+        @board_ops = board.BoardOwner {}
+        @utf8_ops = utf8.Utf8 {}
+        @event = (group.get(stored, start + 2) == AT)
+        @message = (group.get(stored, start + 2) == QUOTED)
+        @from = start + 5
+        (event == yes) {
+            from = start + 3
+        }
+        (message == yes) {
+            from = start + 3
+        }
+        @bar = bar_after(stored, from, end)
+        (bar < 0) {
+            out none
+        }
+        @stamp = stamp_between(stored, from, bar)
+        @text = utf8_ops.decode_char(stored, bar + 1, end - bar - 1)
+        (event == yes) {
+            out board_ops.note_event(desk, last, stamp, text)
+        }
+        (message == yes) {
+            @split = bar_after(stored, bar + 1, end)
+            (split < 0) {
+                out none
+            }
+            board_ops.post(desk, last, stamp, utf8_ops.decode_char(stored, bar + 1, split - bar - 1), utf8_ops.decode_char(stored, split + 1, end - split - 1))
+            out none
+        }
+        @place = board_ops.add_item(desk, last, text, stamp)
+        (group.get(stored, start + 3) == TICK) {
+            board_ops.tick_item(desk, last, place, stamp)
+        }
         out none
     }
-    @place = board.add_item(desk, last, text, stamp)
-    (group.get(stored, start + 3) == TICK) { board.tick_item(desk, last, place, stamp) }
-    out none
-}
 
-skill load_desk(base) {
-    @utf8_ops = utf8.Utf8 {}
-    @stored = stored_bytes(base)
-    (group.count(stored) == 0) { out board.starting_board() }
-    @desk = board.Board {}
-    @start = 0
-    drum (stored) {
-        (group.get(stored, beat) == LINE_END) {
-            @item = group.get(stored, start) == SPACE
-            (item == no) {
-                (beat - start > 2) {
-                    @column = group.get(stored, start) - ZERO
-                    board.put_task(desk, column, utf8_ops.decode_char(stored, start + 2, beat - start - 2))
-                }
-            }
-            (item == yes) {
-                @last = group.count(desk.names)
-                (last > 0) { (beat - start >= ITEM_HEAD) { under(desk, last, stored, start, beat) } }
-            }
-            start = beat + 1
+    skill load_desk(base) {
+        @board_ops = board.BoardOwner {}
+        @utf8_ops = utf8.Utf8 {}
+        @stored = stored_bytes(base)
+        (group.count(stored) == 0) {
+            out board_ops.starting_board()
         }
+        @desk = board.Board {}
+        @start = 0
+        drum (stored) {
+            (group.get(stored, beat) == LINE_END) {
+                @item = (group.get(stored, start) == SPACE)
+                (item == no) {
+                    (beat - start > 2) {
+                        @column = group.get(stored, start) - ZERO
+                        board_ops.put_task(desk, column, utf8_ops.decode_char(stored, start + 2, beat - start - 2))
+                    }
+                }
+                (item == yes) {
+                    @last = group.count(desk.names)
+                    (last > 0) {
+                        (beat - start >= ITEM_HEAD) {
+                            under(desk, last, stored, start, beat)
+                        }
+                    }
+                }
+                start = beat + 1
+            }
+        }
+        (group.count(desk.names) == 0) {
+            out board_ops.starting_board()
+        }
+        out desk
     }
-    (group.count(desk.names) == 0) { out board.starting_board() }
-    out desk
 }

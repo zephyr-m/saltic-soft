@@ -7,7 +7,7 @@
 --
 -- paper(screen) -> цвет фона (тёмный, как у панелей)
 -- draw_header(agent, version, details) — метка версии и адрес в шапку
--- text_bytes(text, limit) -> [байты], не больше limit
+-- text_bytes_feed(text, limit) -> [байты], не больше limit
 -- show_command(agent, who, payload) — строка: время, кто, байты команды
 -- split_lines(bytes) -> [[байты]] по переводам строки
 -- show_reply / show_code(agent, bytes) — ответ (или код моноширинно), не
@@ -36,104 +36,150 @@ TOP = 92
 REPLY_LINES = 24
 STEP = 10
 
-skill paper(screen) {
-    out graphics.color(screen, 7, 9, 13)
-}
+Feed = Box {
+    front_ops = front.Front {}
 
-skill quiet(agent) {
-    (agent.console == yes) { out yes }
-    (agent.saver == yes) { out yes }
-    out agent.lent
-}
-
-skill draw_header(agent, version, details) {
-    agent.badge = "агент {version}"
-    agent.address = details
-    (quiet(agent) == yes) { out none }
-    out front.draw(agent)
-}
-
-skill text_bytes(text, limit) {
-    @bytes = []
-    @count = str.bytes(text)
-    (count > limit) { count = limit }
-    drum (count) {
-        bytes = group.add(bytes, str.byte(text, beat))
+    skill paper(screen) {
+        out graphics.color(screen, 7, 9, 13)
     }
-    out bytes
-}
 
-skill show_command(agent, who, payload) {
-    (quiet(agent) == yes) { out none }
-    @moment = clock.clock_text(clock.local_time(uefi.now(agent.card.base)))
-    front.remember(agent, front.Entry { kind = front.COMMAND, time = moment, who = who, bytes = payload })
-    out front.draw(agent)
-}
-
-skill split_lines(bytes) {
-    @lines = []
-    @line = []
-    drum (bytes) {
-        @entry = group.get(bytes, beat)
-        (entry == 10) {
-            lines = group.add(lines, line)
-            line = []
+    skill quiet(agent) {
+        (agent.console == yes) {
+            out yes
         }
-        ((entry == 10) == no) { line = group.add(line, entry) }
+        (agent.saver == yes) {
+            out yes
+        }
+        out agent.lent
     }
-    out group.add(lines, line)
-}
 
-skill told(agent, bytes, kind) {
-    (quiet(agent) == yes) { out none }
-    @all = split_lines(bytes)
-    @shown = group.count(all)
-    (shown > REPLY_LINES) { shown = REPLY_LINES }
-    drum (shown) {
-        front.remember(agent, front.Entry { kind = kind, bytes = group.get(all, beat) })
+    skill draw_header(agent, version, details) {
+        agent.badge = "агент {version}"
+        agent.address = details
+        (quiet(agent) == yes) {
+            out none
+        }
+        out front_ops.draw_front(agent)
     }
-    @hidden = group.count(all) - shown
-    (hidden > 0) { front.remember(agent, front.Entry { kind = front.REPLY, bytes = text_bytes("… и ещё {hidden} строк", 200) }) }
-    out front.draw(agent)
-}
 
-skill show_reply(agent, bytes) {
-    out told(agent, bytes, front.REPLY)
-}
+    skill text_bytes_feed(text, limit) {
+        @bytes = []
+        @count = str.bytes(text)
+        (count > limit) {
+            count = limit
+        }
+        drum (count) {
+            bytes = group.add(bytes, str.byte(text, beat))
+        }
+        out bytes
+    }
 
-skill show_code(agent, bytes) {
-    out told(agent, bytes, front.CODE)
-}
+    skill show_command(agent, who, payload) {
+        (quiet(agent) == yes) {
+            out none
+        }
+        @moment = clock.clock_text(clock.local_time(uefi.now(agent.card.base)))
+        front_ops.remember(agent, front.Entry {
+            kind = front.COMMAND,
+            time = moment,
+            who = who,
+            bytes = payload
+        })
+        out front_ops.draw_front(agent)
+    }
 
-skill print_big(agent, line_bytes) {
-    (quiet(agent) == yes) { out none }
-    front.remember(agent, front.Entry { kind = front.BIG, bytes = line_bytes })
-    out front.draw(agent)
-}
+    skill split_lines(bytes) {
+        @lines = []
+        @line = []
+        drum (bytes) {
+            @entry = group.get(bytes, beat)
+            (entry == 10) {
+                lines = group.add(lines, line)
+                line = []
+            }
+            ((entry == 10) == no) {
+                line = group.add(line, entry)
+            }
+        }
+        out group.add(lines, line)
+    }
 
-skill draw_clock(agent) {
-    @moment = clock.local_time(uefi.now(agent.card.base))
-    (moment.second == agent.shown_second) { out agent }
-    agent.shown_second = moment.second
-    front.draw(agent)
-    out agent
-}
+    skill told(agent, bytes, kind) {
+        (quiet(agent) == yes) {
+            out none
+        }
+        @all = split_lines(bytes)
+        @shown = group.count(all)
+        (shown > REPLY_LINES) {
+            shown = REPLY_LINES
+        }
+        drum (shown) {
+            front_ops.remember(agent, front.Entry {
+                kind = kind,
+                bytes = group.get(all, beat)
+            })
+        }
+        @hidden = group.count(all) - shown
+        (hidden > 0) { front_ops.remember(agent, front.Entry {
+            kind = front.REPLY,
+            bytes = text_bytes_feed("… и ещё {hidden} строк", 200)
+        }) }
+        out front_ops.draw_front(agent)
+    }
 
-skill draw_progress(agent) {
-    (agent.expected < 1) { out none }
-    @percent = agent.received / 1024 * 100 / (agent.expected / 1024 + 1)
-    (agent.received == agent.expected) { percent = 100 }
-    percent = percent / STEP * STEP
-    (percent == agent.bar) { out none }
-    agent.bar = percent
-    (quiet(agent) == yes) { out none }
-    out front.draw(agent)
-}
+    skill show_reply(agent, bytes) {
+        out told(agent, bytes, front.REPLY)
+    }
 
-skill banner(base, message) {
-    @screen = gop.open(base)
-    @top = screen.height - BAR_SPACE - 44
-    gop.fill(screen, 16, top, screen.width - 32, 36, graphics.color(screen, 49, 30, 40))
-    gop.fill(screen, 16, top, 3, 36, graphics.color(screen, 255, 90, 110))
-    out lettering.paint_text(screen, lettering.FACE_SMALL, 30, top + 12, message, graphics.color(screen, 255, 170, 180))
+    skill show_code(agent, bytes) {
+        out told(agent, bytes, front.CODE)
+    }
+
+    skill print_big(agent, line_bytes) {
+        (quiet(agent) == yes) {
+            out none
+        }
+        front_ops.remember(agent, front.Entry {
+            kind = front.BIG,
+            bytes = line_bytes
+        })
+        out front_ops.draw_front(agent)
+    }
+
+    skill draw_clock(agent) {
+        @moment = clock.local_time(uefi.now(agent.card.base))
+        (moment.second == agent.shown_second) {
+            out agent
+        }
+        agent.shown_second = moment.second
+        front_ops.draw_front(agent)
+        out agent
+    }
+
+    skill draw_progress(agent) {
+        (agent.expected < 1) {
+            out none
+        }
+        @percent = agent.received / 1024 * 100 / (agent.expected / 1024 + 1)
+        (agent.received == agent.expected) {
+            percent = 100
+        }
+        percent = percent / STEP * STEP
+        (percent == agent.bar) {
+            out none
+        }
+        agent.bar = percent
+        (quiet(agent) == yes) {
+            out none
+        }
+        out front_ops.draw_front(agent)
+    }
+
+    skill banner(base, message) {
+        @screen = gop.open(base)
+        @top = screen.height - BAR_SPACE - 44
+        gop.fill(screen, 16, top, screen.width - 32, 36, graphics.color(screen, 49, 30, 40))
+        gop.fill(screen, 16, top, 3, 36, graphics.color(screen, 255, 90, 110))
+        out lettering.paint_text(screen, lettering.FACE_SMALL, 30, top + 12, message, graphics.color(screen, 255, 170, 180))
+    }
 }

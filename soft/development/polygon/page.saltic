@@ -56,7 +56,9 @@ Polygon = Box {
 
     skill menu_row(id, icon, text, count, current) {
         @kind = "menu-row"
-        (current == yes) { kind = "menu-row-current" }
+        (current == yes) {
+            kind = "menu-row-current"
+        }
         out calls.call(kind, [["id", calls.quoted("{MENU}{id}")], ["icon", calls.quoted(icon)], ["text", calls.quoted(text)], ["count", calls.quoted(count)]])
     }
 
@@ -66,12 +68,18 @@ Polygon = Box {
             out yes
         }
         (section == "devices") {
-            (hardware.choose(id) == yes) { out yes }
+            (hardware.choose(id) == yes) {
+                out yes
+            }
         }
         (section == "packages") {
-            (registry.choose(id) == yes) { out yes }
+            (registry.choose(id) == yes) {
+                out yes
+            }
         }
-        (str.starts_with(id, MENU) == no) { out no }
+        (str.starts_with(id, MENU) == no) {
+            out no
+        }
         section = str.slice(id, str.bytes(MENU), str.bytes(id))
         out yes
     }
@@ -83,19 +91,27 @@ Polygon = Box {
     }
 
     skill type(text) {
-        ((section == "packages") == no) { out no }
+        ((section == "packages") == no) {
+            out no
+        }
         out registry.type(text)
     }
 
     skill poll() {
-        ((section == "devices") == no) { out no }
-        (hardware.due() == no) { out no }
+        ((section == "devices") == no) {
+            out no
+        }
+        (hardware.due() == no) {
+            out no
+        }
         hardware.survey()
         out yes
     }
 
     skill tip(id, x, y) {
-        ((section == "builds") == no) { out "" }
+        ((section == "builds") == no) {
+            out ""
+        }
         out calendar.tip(id, x, y)
     }
 
@@ -103,7 +119,9 @@ Polygon = Box {
         @project_2s = group.concat(group.concat(SECTIONS, PROJECTS), SHOWCASE)
         drum (project_2s) {
             @project_2 = group.get(project_2s, beat)
-            (group.get(project_2, 0) == section) { out group.get(project_2, 2) }
+            (group.get(project_2, 0) == section) {
+                out group.get(project_2, 2)
+            }
         }
         out section
     }
@@ -112,23 +130,25 @@ Polygon = Box {
         @rows = [calls.call("brand", [["letter", calls.quoted("S")], ["name", calls.quoted("Полигон Saltic")]])]
         drum (SECTIONS) {
             @section_2 = group.get(SECTIONS, beat)
-            rows = group.add(rows, menu_row(group.get(section_2, 0), group.get(section_2, 1), group.get(section_2, 2), group.get(section_2, 3), group.get(section_2, 0) == section))
+            rows = group.add(rows, menu_row(group.get(section_2, 0), group.get(section_2, 1), group.get(section_2, 2), group.get(section_2, 3), (group.get(section_2, 0) == section)))
         }
         rows = group.add(rows, calls.call("section-head", [["text", calls.quoted("проекты")]]))
         drum (PROJECTS) {
             @project_2 = group.get(PROJECTS, beat)
-            rows = group.add(rows, menu_row(group.get(project_2, 0), group.get(project_2, 1), group.get(project_2, 2), group.get(project_2, 3), group.get(project_2, 0) == section))
+            rows = group.add(rows, menu_row(group.get(project_2, 0), group.get(project_2, 1), group.get(project_2, 2), group.get(project_2, 3), (group.get(project_2, 0) == section)))
         }
         rows = group.add(rows, calls.call("section-head", [["text", calls.quoted("витрина")]]))
         drum (SHOWCASE) {
             @entry = group.get(SHOWCASE, beat)
-            rows = group.add(rows, menu_row(group.get(entry, 0), group.get(entry, 1), group.get(entry, 2), group.get(entry, 3), group.get(entry, 0) == section))
+            rows = group.add(rows, menu_row(group.get(entry, 0), group.get(entry, 1), group.get(entry, 2), group.get(entry, 3), (group.get(entry, 0) == section)))
         }
         rows = group.add(rows, calls.call("section-head", [["text", calls.quoted("темы")]]))
         drum (themes.NAMES) {
             @name_2 = group.get(themes.NAMES, beat)
             @kind = "menu-row"
-            (name_2 == theme) { kind = "menu-row-current" }
+            (name_2 == theme) {
+                kind = "menu-row-current"
+            }
             rows = group.add(rows, calls.call(kind, [["id", calls.quoted("{PAINT}{name_2}")], ["icon", calls.quoted("palette")], ["text", calls.quoted(name_2)], ["count", calls.quoted("")]]))
         }
         rows = group.add(rows, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}")
@@ -151,12 +171,24 @@ Polygon = Box {
         }
         @top = calls.call("crumbs", [["path", calls.quoted("полигон / {name}")], ["badge", calls.quoted(badge)], ["tone", calls.quoted(tone)]])
         @content = empty(name)
-        (section == "overview") { content = summary.jtml() }
-        (section == "builds") { content = calendar.jtml() }
-        (section == "devices") { content = hardware.jtml() }
-        (section == "packages") { content = registry.jtml() }
-        (section == "saltic") { content = language.jtml() }
-        (section == "circles") { content = rings.jtml() }
+        (section == "overview") {
+            content = summary.jtml()
+        }
+        (section == "builds") {
+            content = calendar.jtml()
+        }
+        (section == "devices") {
+            content = hardware.jtml()
+        }
+        (section == "packages") {
+            content = registry.jtml()
+        }
+        (section == "saltic") {
+            content = language.jtml()
+        }
+        (section == "circles") {
+            content = rings.jtml()
+        }
         out calls.call("polygon-deck", [["side", side()], ["top", top], ["content", content]])
     }
 }

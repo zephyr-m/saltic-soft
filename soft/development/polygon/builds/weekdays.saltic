@@ -34,7 +34,9 @@ Weekdays = Box {
         @per_day = sums()
         @most = 1
         drum (per_day) {
-            (beat > most) { most = beat }
+            (beat > most) {
+                most = beat
+            }
         }
         @first_week = group.get(calendar.weeks, 0)
         @bars = []

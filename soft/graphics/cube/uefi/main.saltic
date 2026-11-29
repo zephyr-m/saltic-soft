@@ -75,275 +75,406 @@ Spin = Box {
     quit = no,
     frames = 0
 }
+Uefi = Box {
+    remote_ops = remote.RemoteOwner {},
+    canvas_ops = canvas.Canvas {}
 
-skill sine(angle) {
-    out group.get(SINES, (angle + 3600) % 360)
-}
+    skill sine(angle) {
+        out group.get(SINES, (angle + 3600) % 360)
+    }
 
-skill cosine(angle) {
-    out sine(angle + 90)
-}
+    skill cosine(angle) {
+        out sine(angle + 90)
+    }
 
-skill turn(x, y, z, spin) {
-    @x1 = (x * cosine(spin.ay) + z * sine(spin.ay)) / 1024
-    @z1 = (z * cosine(spin.ay) - x * sine(spin.ay)) / 1024
-    @y2 = (y * cosine(spin.ax) - z1 * sine(spin.ax)) / 1024
-    @z2 = (y * sine(spin.ax) + z1 * cosine(spin.ax)) / 1024
-    out Vertex { x = x1, y = y2, z = z2 }
-}
+    skill turn(x, y, z, spin) {
+        @x1 = (x * cosine(spin.ay) + z * sine(spin.ay)) / 1024
+        @z1 = (z * cosine(spin.ay) - x * sine(spin.ay)) / 1024
+        @y2 = (y * cosine(spin.ax) - z1 * sine(spin.ax)) / 1024
+        @z2 = (y * sine(spin.ax) + z1 * cosine(spin.ax)) / 1024
+        out Vertex {
+            x = x1,
+            y = y2,
+            z = z2
+        }
+    }
 
-skill project(place, spin) {
-    @p = turn(place.x, place.y, place.z, spin)
-    @depth = p.z + DISTANCE
-    out Vertex { x = BOX / 2 + p.x * FOCAL / depth, y = BOX / 2 + p.y * FOCAL / depth, z = p.z }
-}
+    skill project(place, spin) {
+        @p = turn(place.x, place.y, place.z, spin)
+        @depth = p.z + DISTANCE
+        out Vertex {
+            x = BOX / 2 + p.x * FOCAL / depth,
+            y = BOX / 2 + p.y * FOCAL / depth,
+            z = p.z
+        }
+    }
 
-skill side(angle_cos) {
-    (angle_cos < 0) { out -1 }
-    out 1
-}
+    skill side(angle_cos) {
+        (angle_cos < 0) {
+            out -1
+        }
+        out 1
+    }
 
-skill surface(phi, theta, sx, sy, sz) {
-    @ct = cosine(theta)
-    @nx = ct * cosine(phi) / 1024
-    @ny = ct * sine(phi) / 1024
-    @nz = sine(theta)
-    out [Vertex { x = INNER * sx + ROUND * nx / 1024, y = INNER * sy + ROUND * ny / 1024, z = INNER * sz + ROUND * nz / 1024 }, Vertex { x = nx, y = ny, z = nz }]
-}
+    skill surface(phi, theta, sx, sy, sz) {
+        @ct = cosine(theta)
+        @nx = ct * cosine(phi) / 1024
+        @ny = ct * sine(phi) / 1024
+        @nz = sine(theta)
+        out [Vertex {
+            x = INNER * sx + ROUND * nx / 1024,
+            y = INNER * sy + ROUND * ny / 1024,
+            z = INNER * sz + ROUND * nz / 1024
+        }, Vertex {
+            x = nx,
+            y = ny,
+            z = nz
+        }]
+    }
 
-skill build_mesh() {
-    @places = []
-    @normals = []
-    @rows = 2 * SEGMENTS + 2
-    drum (rows) {
-        @row = beat
-        @sz = -1
-        @theta = 0
-        pick {
-            (row > SEGMENTS) {
-                sz = 1
-                theta = group.get(QUARTER, row - SEGMENTS - 1)
+    skill build_mesh() {
+        @places = []
+        @normals = []
+        @rows = 2 * SEGMENTS + 2
+        drum (rows) {
+            @row = beat
+            @sz = -1
+            @theta = 0
+            pick {
+                (row > SEGMENTS) {
+                    sz = 1
+                    theta = group.get(QUARTER, row - SEGMENTS - 1)
+                }
+                {
+                    theta = -90 + group.get(QUARTER, row)
+                }
             }
-            { theta = -90 + group.get(QUARTER, row) }
-        }
-        drum (4) {
-            @quadrant = beat
-            @sx = side(cosine(quadrant * 90 + 45))
-            @sy = side(sine(quadrant * 90 + 45))
-            drum (SEGMENTS + 1) {
-                @pair = surface(quadrant * 90 + group.get(QUARTER, beat), theta, sx, sy, sz)
-                places = group.add(places, group.get(pair, 0))
-                normals = group.add(normals, group.get(pair, 1))
+            drum (4) {
+                @quadrant = beat
+                @sx = side(cosine(quadrant * 90 + 45))
+                @sy = side(sine(quadrant * 90 + 45))
+                drum (SEGMENTS + 1) {
+                    @pair = surface(quadrant * 90 + group.get(QUARTER, beat), theta, sx, sy, sz)
+                    places = group.add(places, group.get(pair, 0))
+                    normals = group.add(normals, group.get(pair, 1))
+                }
             }
         }
-    }
-    @columns = 4 * (SEGMENTS + 1)
-    @quads = []
-    drum (rows - 1) {
-        @row = beat
-        drum (columns) {
-            @next = (beat + 1) % columns
-            quads = group.add(quads, [row * columns + beat, row * columns + next, (row + 1) * columns + next, (row + 1) * columns + beat])
+        @columns = 4 * (SEGMENTS + 1)
+        @quads = []
+        drum (rows - 1) {
+            @row = beat
+            drum (columns) {
+                @next = (beat + 1) % columns
+                quads = group.add(quads, [row * columns + beat, row * columns + next, (row + 1) * columns + next, (row + 1) * columns + beat])
+            }
+        }
+        @top = (rows - 1) * columns
+        quads = group.add(quads, [top + SEGMENTS, top + 2 * SEGMENTS + 1, top + 3 * SEGMENTS + 2, top + 4 * SEGMENTS + 3])
+        quads = group.add(quads, [3 * SEGMENTS + 2, 2 * SEGMENTS + 1, SEGMENTS, 4 * SEGMENTS + 3])
+        out Mesh {
+            places = places,
+            normals = normals,
+            quads = quads,
+            columns = columns
         }
     }
-    @top = (rows - 1) * columns
-    quads = group.add(quads, [top + SEGMENTS, top + 2 * SEGMENTS + 1, top + 3 * SEGMENTS + 2, top + 4 * SEGMENTS + 3])
-    quads = group.add(quads, [3 * SEGMENTS + 2, 2 * SEGMENTS + 1, SEGMENTS, 4 * SEGMENTS + 3])
-    out Mesh { places = places, normals = normals, quads = quads, columns = columns }
-}
 
-skill fill_quad(buffer, points, color) {
-    @low = BOX
-    @high = 0
-    drum (points) {
-        @point = group.get(points, beat)
-        (point.y < low) { low = point.y }
-        (point.y > high) { high = point.y }
+    skill fill_quad(buffer, points, color) {
+        @low = BOX
+        @high = 0
+        drum (points) {
+            @point = group.get(points, beat)
+            (point.y < low) {
+                low = point.y
+            }
+            (point.y > high) {
+                high = point.y
+            }
+        }
+        (low < 0) {
+            low = 0
+        }
+        (high > BOX - 1) {
+            high = BOX - 1
+        }
+        drum (high - low + 1) {
+            @y = low + beat
+            @left = BOX
+            @right = -1
+            drum (4) {
+                @a = group.get(points, beat)
+                @b = group.get(points, (beat + 1) % 4)
+                @inside = no
+                (a.y < b.y) {
+                    (y >= a.y) {
+                        (y < b.y) {
+                            inside = yes
+                        }
+                    }
+                }
+                (b.y < a.y) {
+                    (y >= b.y) {
+                        (y < a.y) {
+                            inside = yes
+                        }
+                    }
+                }
+                (inside == yes) {
+                    @x = a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)
+                    (x < left) {
+                        left = x
+                    }
+                    (x > right) {
+                        right = x
+                    }
+                }
+            }
+            (left < 0) {
+                left = 0
+            }
+            (right > BOX - 1) {
+                right = BOX - 1
+            }
+            (right >= left) {
+                gop.fill(buffer, left, y, right - left + 1, 1, color)
+            }
+        }
+        out none
     }
-    (low < 0) { low = 0 }
-    (high > BOX - 1) { high = BOX - 1 }
-    drum (high - low + 1) {
-        @y = low + beat
+
+    skill quad_color(mesh, quad, spin) {
+        @nx = 0
+        @ny = 0
+        @nz = 0
+        drum (quad) {
+            @n = group.get(mesh.normals, beat)
+            nx = nx + n.x
+            ny = ny + n.y
+            nz = nz + n.z
+        }
+        @n = turn(nx / 4, ny / 4, nz / 4, spin)
+        (n.z > -1) {
+            out none
+        }
+        @dot = (n.x * group.get(LIGHT, 0) + n.y * group.get(LIGHT, 1) + n.z * group.get(LIGHT, 2)) / 1024
+        (dot < 0) {
+            dot = 0
+        }
+        @light = 380 + 640 * dot / 1024
+        @face = dominant(nx, ny, nz)
+        @tint = group.get(TINTS, face)
+        out canvas.Rgb {
+            red = group.get(tint, 0) * light / 1024,
+            green = group.get(tint, 1) * light / 1024,
+            blue = group.get(tint, 2) * light / 1024
+        }
+    }
+
+    skill magnitude(value) {
+        (value < 0) {
+            out -value
+        }
+        out value
+    }
+
+    skill dominant(nx, ny, nz) {
+        @ax = magnitude(nx)
+        @ay = magnitude(ny)
+        @az = magnitude(nz)
+        (az >= ax) {
+            (az >= ay) {
+                (nz < 0) {
+                    out 0
+                }
+                out 1
+            }
+        }
+        (ax >= ay) {
+            (nx < 0) {
+                out 2
+            }
+            out 3
+        }
+        (ny < 0) {
+            out 4
+        }
+        out 5
+    }
+
+    skill render(buffer, mesh, spin) {
+        @points = []
+        drum (mesh.places) {
+            @place = group.get(mesh.places, beat)
+            points = group.add(points, project(place, spin))
+        }
         @left = BOX
-        @right = -1
-        drum (4) {
-            @a = group.get(points, beat)
-            @b = group.get(points, (beat + 1) % 4)
-            @inside = no
-            (a.y < b.y) {
-                (y >= a.y) {
-                    (y < b.y) { inside = yes }
+        @top = BOX
+        @right = 0
+        @bottom = 0
+        drum (points) {
+            @point_2 = group.get(points, beat)
+            (point_2.x < left) {
+                left = point_2.x
+            }
+            (point_2.y < top) {
+                top = point_2.y
+            }
+            (point_2.x > right) {
+                right = point_2.x
+            }
+            (point_2.y > bottom) {
+                bottom = point_2.y
+            }
+        }
+        (spin.left < left) {
+            left = spin.left
+        }
+        (spin.top < top) {
+            top = spin.top
+        }
+        (spin.right > right) {
+            right = spin.right
+        }
+        (spin.bottom > bottom) {
+            bottom = spin.bottom
+        }
+        (left < 0) {
+            left = 0
+        }
+        (top < 0) {
+            top = 0
+        }
+        (right > BOX - 1) {
+            right = BOX - 1
+        }
+        (bottom > BOX - 1) {
+            bottom = BOX - 1
+        }
+        gop.fill(buffer, left, top, right - left + 1, bottom - top + 1, canvas_ops.paint(buffer, canvas.PAPER))
+        drum (mesh.quads) {
+            @quad_2 = group.get(mesh.quads, beat)
+            @color = quad_color(mesh, quad_2, spin)
+            (color) |color| {
+                @quad = []
+                drum (quad_2) {
+                    quad = group.add(quad, group.get(points, beat))
                 }
-            }
-            (b.y < a.y) {
-                (y >= b.y) {
-                    (y < a.y) { inside = yes }
-                }
-            }
-            (inside == yes) {
-                @x = a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)
-                (x < left) { left = x }
-                (x > right) { right = x }
+                fill_quad(buffer, quad, canvas_ops.paint(buffer, color))
             }
         }
-        (left < 0) { left = 0 }
-        (right > BOX - 1) { right = BOX - 1 }
-        (right >= left) { gop.fill(buffer, left, y, right - left + 1, 1, color) }
-    }
-    out none
-}
-
-skill quad_color(mesh, quad, spin) {
-    @nx = 0
-    @ny = 0
-    @nz = 0
-    drum (quad) {
-        @n = group.get(mesh.normals, beat)
-        nx = nx + n.x
-        ny = ny + n.y
-        nz = nz + n.z
-    }
-    @n = turn(nx / 4, ny / 4, nz / 4, spin)
-    (n.z > -1) { out none }
-    @dot = (n.x * group.get(LIGHT, 0) + n.y * group.get(LIGHT, 1) + n.z * group.get(LIGHT, 2)) / 1024
-    (dot < 0) { dot = 0 }
-    @light = 380 + 640 * dot / 1024
-    @face = dominant(nx, ny, nz)
-    @tint = group.get(TINTS, face)
-    out canvas.Rgb { red = group.get(tint, 0) * light / 1024, green = group.get(tint, 1) * light / 1024, blue = group.get(tint, 2) * light / 1024 }
-}
-
-skill magnitude(value) {
-    (value < 0) { out -value }
-    out value
-}
-
-skill dominant(nx, ny, nz) {
-    @ax = magnitude(nx)
-    @ay = magnitude(ny)
-    @az = magnitude(nz)
-    (az >= ax) {
-        (az >= ay) {
-            (nz < 0) { out 0 }
-            out 1
+        @area = Vertex {
+            x = left,
+            y = top,
+            z = right - left + 1
         }
-    }
-    (ax >= ay) {
-        (nx < 0) { out 2 }
-        out 3
-    }
-    (ny < 0) { out 4 }
-    out 5
-}
-
-skill render(buffer, mesh, spin) {
-    @points = []
-    drum (mesh.places) {
-        @place = group.get(mesh.places, beat)
-        points = group.add(points, project(place, spin))
-    }
-    @left = BOX
-    @top = BOX
-    @right = 0
-    @bottom = 0
-    drum (points) {
-        @point_2 = group.get(points, beat)
-        (point_2.x < left) { left = point_2.x }
-        (point_2.y < top) { top = point_2.y }
-        (point_2.x > right) { right = point_2.x }
-        (point_2.y > bottom) { bottom = point_2.y }
-    }
-    (spin.left < left) { left = spin.left }
-    (spin.top < top) { top = spin.top }
-    (spin.right > right) { right = spin.right }
-    (spin.bottom > bottom) { bottom = spin.bottom }
-    (left < 0) { left = 0 }
-    (top < 0) { top = 0 }
-    (right > BOX - 1) { right = BOX - 1 }
-    (bottom > BOX - 1) { bottom = BOX - 1 }
-    gop.fill(buffer, left, top, right - left + 1, bottom - top + 1, canvas.paint(buffer, canvas.PAPER))
-    drum (mesh.quads) {
-        @quad_2 = group.get(mesh.quads, beat)
-        @color = quad_color(mesh, quad_2, spin)
-        (color) |color| {
-            @quad = []
-            drum (quad_2) {
-                quad = group.add(quad, group.get(points, beat))
+        spin.left = BOX
+        spin.top = BOX
+        spin.right = 0
+        spin.bottom = 0
+        drum (points) {
+            @point = group.get(points, beat)
+            (point.x < spin.left) {
+                spin.left = point.x
             }
-            fill_quad(buffer, quad, canvas.paint(buffer, color))
+            (point.y < spin.top) {
+                spin.top = point.y
+            }
+            (point.x > spin.right) {
+                spin.right = point.x
+            }
+            (point.y > spin.bottom) {
+                spin.bottom = point.y
+            }
         }
+        out [area, bottom - top + 1]
     }
-    @area = Vertex { x = left, y = top, z = right - left + 1 }
-    spin.left = BOX
-    spin.top = BOX
-    spin.right = 0
-    spin.bottom = 0
-    drum (points) {
-        @point = group.get(points, beat)
-        (point.x < spin.left) { spin.left = point.x }
-        (point.y < spin.top) { spin.top = point.y }
-        (point.x > spin.right) { spin.right = point.x }
-        (point.y > spin.bottom) { spin.bottom = point.y }
-    }
-    out [area, bottom - top + 1]
-}
 
-skill blit(screen, buffer, left, top, area, rows) {
-    drum (rows) {
-        @row = area.y + beat
-        @from = (row * buffer.stride + area.x) * graphics.PIXEL_BYTES
-        @to = ((top + row) * screen.stride + left + area.x) * graphics.PIXEL_BYTES
-        drum (area.z) {
-            mem.store32(address.from(screen.memory), usize.from(to + beat * graphics.PIXEL_BYTES), u32.from(num.from(mem.load32(address.from(buffer.memory), usize.from(from + beat * graphics.PIXEL_BYTES)))))
+    skill blit(screen, buffer, left, top, area, rows) {
+        drum (rows) {
+            @row = area.y + beat
+            @from = (row * buffer.stride + area.x) * graphics.PIXEL_BYTES
+            @to = ((top + row) * screen.stride + left + area.x) * graphics.PIXEL_BYTES
+            drum (area.z) {
+                mem.store32(address.from(screen.memory), usize.from(to + beat * graphics.PIXEL_BYTES), u32.from(num.from(mem.load32(address.from(buffer.memory), usize.from(from + beat * graphics.PIXEL_BYTES)))))
+            }
         }
+        out none
     }
-    out none
-}
 
-skill steer(spin, key) {
-    (key.ready == no) { out none }
-    (key.scan == SCAN_ESCAPE) { spin.quit = yes }
-    (key.scan == SCAN_RIGHT) { spin.sy = spin.sy + 1 }
-    (key.scan == SCAN_LEFT) { spin.sy = spin.sy - 1 }
-    (key.scan == SCAN_UP) { spin.sx = spin.sx + 1 }
-    (key.scan == SCAN_DOWN) { spin.sx = spin.sx - 1 }
-    (key.char == SPACE) { spin.paused = spin.paused == no }
-    out none
-}
-
-skill next_frame(screen, buffer, mesh, spin, base, link) {
-    @drawn = render(buffer, mesh, spin)
-    blit(screen, buffer, (screen.width - BOX) / 2, (screen.height - BOX) / 2 + 20, group.get(drawn, 0), group.get(drawn, 1))
-    remote.serve(link)
-    steer(spin, uefi.poll_key(base, PAUSE))
-    (spin.paused == no) {
-        spin.ax = (spin.ax + spin.sx + 360) % 360
-        spin.ay = (spin.ay + spin.sy + 360) % 360
+    skill steer(spin, key) {
+        (key.ready == no) {
+            out none
+        }
+        (key.scan == SCAN_ESCAPE) {
+            spin.quit = yes
+        }
+        (key.scan == SCAN_RIGHT) {
+            spin.sy = spin.sy + 1
+        }
+        (key.scan == SCAN_LEFT) {
+            spin.sy = spin.sy - 1
+        }
+        (key.scan == SCAN_UP) {
+            spin.sx = spin.sx + 1
+        }
+        (key.scan == SCAN_DOWN) {
+            spin.sx = spin.sx - 1
+        }
+        (key.char == SPACE) {
+            spin.paused = (spin.paused == no)
+        }
+        out none
     }
-    spin.frames = spin.frames + 1
-    out none
+
+    skill next_frame(screen, buffer, mesh, spin, base, link) {
+        @drawn = render(buffer, mesh, spin)
+        blit(screen, buffer, (screen.width - BOX) / 2, (screen.height - BOX) / 2 + 20, group.get(drawn, 0), group.get(drawn, 1))
+        remote_ops.serve(link)
+        steer(spin, uefi.poll_key(base, PAUSE))
+        (spin.paused == no) {
+            spin.ax = (spin.ax + spin.sx + 360) % 360
+            spin.ay = (spin.ay + spin.sy + 360) % 360
+        }
+        spin.frames = spin.frames + 1
+        out none
+    }
 }
 
 program() {
+    @fonts_ops = fonts.Fonts {}
+    @canvas_ops = canvas.Canvas {}
+    @reply_ops = reply.Reply {}
+    @remote_ops = remote.RemoteOwner {}
+    @uefi_tool = Uefi {}
     @base = firmware.guest_base()
     @screen = gop.open(base)
     uefi.forget_keys(base)
-    @link = remote.open_remote()
+    @link = remote_ops.open_remote()
     @room = arena_map.region("cube_buffer")
-    (BOX * BOX * graphics.PIXEL_BYTES > room.bytes) { out error.CubeBufferTooSmall }
+    (BOX * BOX * graphics.PIXEL_BYTES > room.bytes) {
+        out error.CubeBufferTooSmall
+    }
     @place = firmware.region(base, "cube_buffer")
-    @buffer = graphics.Screen { width = BOX, height = BOX, stride = BOX, format = screen.format, frame = place, memory = firmware.guest(place, base) }
-    gop.fill(screen, 0, 0, screen.width, screen.height, canvas.paint(screen, canvas.PAPER))
-    fonts.draw_text(screen, 24, 18, "Скруглённый куб на Saltic", canvas.ZINC_900, fonts.HEADING)
-    fonts.draw_text(screen, 24, 48, "← → ↑ ↓ скорость, пробел пауза, Esc назад. Целые числа, таблица синусов, перспектива, свет.", canvas.ZINC_500, fonts.REGULAR)
+    @buffer = graphics.Screen {
+        width = BOX,
+        height = BOX,
+        stride = BOX,
+        format = screen.format,
+        frame = place,
+        memory = firmware.guest(place, base)
+    }
+    gop.fill(screen, 0, 0, screen.width, screen.height, canvas_ops.paint(screen, canvas.PAPER))
+    fonts_ops.draw_text(screen, 24, 18, "Скруглённый куб на Saltic", canvas.ZINC_900, fonts.HEADING)
+    fonts_ops.draw_text(screen, 24, 48, "← → ↑ ↓ скорость, пробел пауза, Esc назад. Целые числа, таблица синусов, перспектива, свет.", canvas.ZINC_500, fonts.REGULAR)
     @spin = Spin {}
-    @mesh = build_mesh()
-    gop.fill(buffer, 0, 0, BOX, BOX, canvas.paint(buffer, canvas.PAPER))
+    @mesh = uefi_tool.build_mesh()
+    gop.fill(buffer, 0, 0, BOX, BOX, canvas_ops.paint(buffer, canvas.PAPER))
     always {
-        next_frame(screen, buffer, mesh, spin, base, link)
+        uefi_tool.next_frame(screen, buffer, mesh, spin, base, link)
         (spin.quit == yes) {
             @frames = spin.frames
-            reply.home("куб: кадров {frames}")
+            reply_ops.home("куб: кадров {frames}")
             out none
         }
     }

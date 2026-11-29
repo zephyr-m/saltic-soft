@@ -18,7 +18,7 @@
 --     последней полянки, тик (или секунда) последнего кадра; -1 — кадра ещё не было
 -- start(base) -> Dream — буферы и сцена (страницы); MemoryExhausted
 -- again(dream, base) — снова заснули: на первом кадре новая полянка
--- frame(dream, base) — кадр, если пора (due); раз в RENEW — новая полянка
+-- frame_saver(dream, base) — кадр, если пора (due); раз в RENEW — новая полянка
 -- stop(base, dream) — отдать буферы
 -- Внутри: due(dream, base) -> тиков с прошлого кадра (не больше CATCH), 0 — рано
 
@@ -44,49 +44,65 @@ Dream = Box {
     shown = -1
 }
 
-skill start(base) {
-    @set = stage.open_stage(base, gop.open_whole(base))
-    out Dream { set = set, made = stage.moment(base) }
-}
+Saver = Box {
+    forms_ops = forms.Forms {},
+    stage_ops = stage.StageOwner {}
 
-skill due(dream, base) {
-    @now = stage.ticks(dream.set)
-    @round_size = TICKS
-    @pace = PACE
-    @scale = 1
-    (now < 0) {
-        now = stage.moment(base)
-        round_size = DAY
-        pace = 1
-        scale = SECOND_TICKS
+    skill start(base) {
+        @set = stage_ops.open_stage(base, gop.open_whole(base))
+        out Dream {
+            set = set,
+            made = stage_ops.moment(base)
+        }
     }
-    @passed = pace
-    (dream.shown >= 0) { passed = (now - dream.shown + round_size) % round_size }
-    (passed < pace) { out 0 }
-    dream.shown = now
-    passed = passed * scale
-    (passed > CATCH) { passed = CATCH }
-    out passed
-}
 
-skill frame(dream, base) {
-    @passed = due(dream, base)
-    (passed == 0) { out none }
-    ((stage.moment(base) - dream.made + DAY) % DAY >= RENEW) {
-        stage.remake(dream.set, base)
-        dream.made = stage.moment(base)
+    skill due(dream, base) {
+        @now = stage_ops.ticks(dream.set)
+        @round_size = TICKS
+        @pace = PACE
+        @scale = 1
+        (now < 0) {
+            now = stage_ops.moment(base)
+            round_size = DAY
+            pace = 1
+            scale = SECOND_TICKS
+        }
+        @passed = pace
+        (dream.shown >= 0) {
+            passed = (now - dream.shown + round_size) % round_size
+        }
+        (passed < pace) {
+            out 0
+        }
+        dream.shown = now
+        passed = passed * scale
+        (passed > CATCH) {
+            passed = CATCH
+        }
+        out passed
     }
-    stage.render(dream.set, dream.angle, dream.lift, base)
-    dream.angle = forms.wrap(dream.angle + TURN * passed)
-    out none
-}
 
-skill again(dream, base) {
-    dream.made = (stage.moment(base) - RENEW + DAY) % DAY
-    dream.shown = -1
-    out none
-}
+    skill frame_saver(dream, base) {
+        @passed = due(dream, base)
+        (passed == 0) {
+            out none
+        }
+        ((stage_ops.moment(base) - dream.made + DAY) % DAY >= RENEW) {
+            stage_ops.remake(dream.set, base)
+            dream.made = stage_ops.moment(base)
+        }
+        stage_ops.render(dream.set, dream.angle, dream.lift, base)
+        dream.angle = forms_ops.wrap(dream.angle + TURN * passed)
+        out none
+    }
 
-skill stop(base, dream) {
-    out stage.close_stage(base, dream.set)
+    skill again(dream, base) {
+        dream.made = (stage_ops.moment(base) - RENEW + DAY) % DAY
+        dream.shown = -1
+        out none
+    }
+
+    skill stop(base, dream) {
+        out stage_ops.close_stage(base, dream.set)
+    }
 }

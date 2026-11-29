@@ -10,11 +10,11 @@
 -- соседей, например system_panel), затем SLOTS ячеек по SLOT байт:
 -- [вид, длина, байты строки]. Новые строки — внизу, длинные переносятся.
 --
--- ask(base, bytes) / say(base, bytes) / say_text(base, text) — записать запрос
+-- ask_netlog(base, bytes) / say(base, bytes) / say_text(base, text) — записать запрос
 --     или ответ; ошибок не бросают; перерисовать — sides.log
 -- clear(base) — забыть строки
--- find(base) -> адрес журнала; новый, если его нет или он вне окна
--- add(base, kind, bytes) — записать строку со временем; put(base, kind, line)
+-- find_netlog(base) -> адрес журнала; новый, если его нет или он вне окна
+-- add_netlog(base, kind, bytes) — записать строку со временем; put(base, kind, line)
 --     — готовую строку; note(base, bytes) — строка журнала агента
 --     (agent.trace), ошибок не бросает
 -- entries(base) -> [[вид, [байты]], …] — строки журнала, новые первыми
@@ -39,97 +39,107 @@ LEFT_CANVAS = 52
 SLOTS = 32
 SLOT = 256
 
-skill create(base) {
-    @place = uefi.pages_below_4g(base, PAGES)
-    drum (HEADER) {
-        firmware.write8(place, base, beat, 0)
-    }
-    uefi.add_table(base, GUID, place)
-    out place
-}
-
-skill find(base) {
-    @place = uefi.find_table(base, GUID)
-    (place == 0) { out create(base) }
-    out place
-}
-
-skill add(base, kind, bytes) {
-    out put(base, kind, journal.entry(kind, clock.clock_text(clock.local_time(uefi.now(base))), bytes, SLOT - 2))
-}
-
-skill entries(base) {
-    @log = find(base)
-    @next = firmware.read16(log, base, 0)
-    @found = []
-    drum (firmware.read16(log, base, 2)) {
-        @slot = firmware.add(log, HEADER + (next - 1 - beat + SLOTS) % SLOTS * SLOT)
-        @bytes = []
-        drum (firmware.read8(slot, base, 1)) {
-            bytes = group.add(bytes, firmware.read8(slot, base, 2 + beat))
+Netlog = Box {
+    skill create(base) {
+        @place = uefi.pages_below_4g(base, PAGES)
+        drum (HEADER) {
+            firmware.write8(place, base, beat, 0)
         }
-        found = group.add(found, [firmware.read8(slot, base, 0), bytes])
+        uefi.add_table(base, GUID, place)
+        out place
     }
-    out found
-}
 
-skill note(base, bytes) {
-    out put(base, journal.NOTE, journal.cut(bytes, SLOT - 2)) rescue |err| { none }
-}
-
-skill put(base, kind, line) {
-    @log = find(base)
-    @next = firmware.read16(log, base, 0)
-    @filled = firmware.read16(log, base, 2)
-    @slot = firmware.add(log, HEADER + next * SLOT)
-    firmware.write8(slot, base, 0, kind)
-    firmware.write8(slot, base, 1, group.count(line))
-    drum (line) {
-        firmware.write8(slot, base, 2 + beat, group.get(line, beat))
+    skill find_netlog(base) {
+        @place = uefi.find_table(base, GUID)
+        (place == 0) {
+            out create(base)
+        }
+        out place
     }
-    firmware.write16(log, base, 0, (next + 1) % SLOTS)
-    (filled < SLOTS) { firmware.write16(log, base, 2, filled + 1) }
-    out none
-}
 
-skill clear(base) {
-    @log = find(base)
-    firmware.write16(log, base, 0, 0)
-    out firmware.write16(log, base, 2, 0)
-}
-
-skill ask(base, bytes) {
-    out add(base, journal.ASK, bytes) rescue |err| { none }
-}
-
-skill say(base, bytes) {
-    out add(base, journal.SAY, bytes) rescue |err| { none }
-}
-
-skill say_text(base, text) {
-    out say(base, journal.bytes_of(text))
-}
-
-skill number_at(base, log, offset) {
-    out firmware.read16(log, base, offset) + firmware.read16(log, base, offset + 2) * 65536
-}
-
-skill set_number(base, log, offset, value) {
-    firmware.write16(log, base, offset, value % 65536)
-    out firmware.write16(log, base, offset + 2, value / 65536)
-}
-
-skill canvas(base, offset, width, whole) {
-    @log = find(base)
-    @place = firmware.read32(log, base, offset)
-    (place > 0) {
-        @seen = firmware.guest(place, base) rescue |err| { [] }
-        (group.count(seen) == 0) { place = 0 }
+    skill add_netlog(base, kind, bytes) {
+        @journal_ops = journal.Journal {}
+        out put(base, kind, journal_ops.entry_journal(kind, clock.clock_text(clock.local_time(uefi.now(base))), bytes, SLOT - 2))
     }
-    (place == 0) {
-        place = uefi.pages_in_window(base, (width * whole.height * graphics.PIXEL_BYTES + 4095) / 4096)
-        firmware.write_phys32(log, base, offset, place)
-    }
-    out gop.canvas_at(base, place, width, whole.height, whole)
-}
 
+    skill entries(base) {
+        @log = find_netlog(base)
+        @next = firmware.read16(log, base, 0)
+        @found = []
+        drum (firmware.read16(log, base, 2)) {
+            @slot = firmware.add(log, HEADER + (next - 1 - beat + SLOTS) % SLOTS * SLOT)
+            @bytes = []
+            drum (firmware.read8(slot, base, 1)) {
+                bytes = group.add(bytes, firmware.read8(slot, base, 2 + beat))
+            }
+            found = group.add(found, [firmware.read8(slot, base, 0), bytes])
+        }
+        out found
+    }
+
+    skill note(base, bytes) {
+        @journal_ops = journal.Journal {}
+        out put(base, journal.NOTE, journal_ops.cut_journal(bytes, SLOT - 2)) rescue |err| { none }
+    }
+
+    skill put(base, kind, line) {
+        @log = find_netlog(base)
+        @next = firmware.read16(log, base, 0)
+        @filled = firmware.read16(log, base, 2)
+        @slot = firmware.add(log, HEADER + next * SLOT)
+        firmware.write8(slot, base, 0, kind)
+        firmware.write8(slot, base, 1, group.count(line))
+        drum (line) {
+            firmware.write8(slot, base, 2 + beat, group.get(line, beat))
+        }
+        firmware.write16(log, base, 0, (next + 1) % SLOTS)
+        (filled < SLOTS) {
+            firmware.write16(log, base, 2, filled + 1)
+        }
+        out none
+    }
+
+    skill clear(base) {
+        @log = find_netlog(base)
+        firmware.write16(log, base, 0, 0)
+        out firmware.write16(log, base, 2, 0)
+    }
+
+    skill ask_netlog(base, bytes) {
+        out add_netlog(base, journal.ASK, bytes) rescue |err| { none }
+    }
+
+    skill say(base, bytes) {
+        out add_netlog(base, journal.SAY, bytes) rescue |err| { none }
+    }
+
+    skill say_text(base, text) {
+        @journal_ops = journal.Journal {}
+        out say(base, journal_ops.bytes_of(text))
+    }
+
+    skill number_at(base, log, offset) {
+        out firmware.read16(log, base, offset) + firmware.read16(log, base, offset + 2) * 65536
+    }
+
+    skill set_number(base, log, offset, value) {
+        firmware.write16(log, base, offset, value % 65536)
+        out firmware.write16(log, base, offset + 2, value / 65536)
+    }
+
+    skill canvas(base, offset, width, whole) {
+        @log = find_netlog(base)
+        @place = firmware.read32(log, base, offset)
+        (place > 0) {
+            @seen = firmware.guest(place, base) rescue |err| { [] }
+            (group.count(seen) == 0) {
+                place = 0
+            }
+        }
+        (place == 0) {
+            place = uefi.pages_in_window(base, (width * whole.height * graphics.PIXEL_BYTES + 4095) / 4096)
+            firmware.write_phys32(log, base, offset, place)
+        }
+        out gop.canvas_at(base, place, width, whole.height, whole)
+    }
+}

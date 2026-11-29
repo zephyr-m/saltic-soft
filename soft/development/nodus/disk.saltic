@@ -18,77 +18,110 @@ use core.group
 use soft.system.acer_bench.storage.notes
 use soft.development.nodus.graph
 
-skill clean(text) {
-    out str.join(str.split(str.join(str.split(text, "|"), "/"), ";"), "/")
-}
+Disk = Box {
+    graph_ops = graph.GraphOwner {},
+    notes_ops = notes.Notes {}
 
-skill joined(items) {
-    @made = []
-    drum (items) {
-        @item_2 = group.get(items, beat)
-        made = group.add(made, clean(item_2))
+    skill clean(text) {
+        out str.join(str.split(str.join(str.split(text, "|"), "/"), ";"), "/")
     }
-    out str.join(made, ";")
-}
 
-skill save(base, file, nodes_graph, view) {
-    @lines = ["view|{view.x}|{view.y}|{view.zoom}"]
-    drum (nodes_graph.nodes) {
-        @node = group.get(nodes_graph.nodes, beat)
-        @title = clean(node.title)
-        @inputs = joined(node.inputs)
-        @outputs = joined(node.outputs)
-        @shown = clean(node.value)
-        lines = group.add(lines, "node|={title}|{node.x}|{node.y}|{node.width}|{node.kind}|={inputs}|={outputs}|={shown}|={node.called}")
+    skill joined_disk(items) {
+        @made = []
+        drum (items) {
+            @item_2 = group.get(items, beat)
+            made = group.add(made, clean(item_2))
+        }
+        out str.join(made, ";")
     }
-    drum (nodes_graph.links) {
-        @link = group.get(nodes_graph.links, beat)
-        lines = group.add(lines, "link|{link.from}|{link.exit}|{link.to}|{link.entry}")
+
+    skill save(base, file, nodes_graph, view) {
+        @lines = ["view|{view.x}|{view.y}|{view.zoom}"]
+        drum (nodes_graph.nodes) {
+            @node = group.get(nodes_graph.nodes, beat)
+            @title = clean(node.title)
+            @inputs = joined_disk(node.inputs)
+            @outputs = joined_disk(node.outputs)
+            @shown = clean(node.value)
+            lines = group.add(lines, "node|={title}|{node.x}|{node.y}|{node.width}|{node.kind}|={inputs}|={outputs}|={shown}|={node.called}")
+        }
+        drum (nodes_graph.links) {
+            @link = group.get(nodes_graph.links, beat)
+            lines = group.add(lines, "link|{link.from}|{link.exit}|{link.to}|{link.entry}")
+        }
+        notes_ops.save_note(base, file, str.join(lines, "\n")) rescue |err| { none }
+        out none
     }
-    notes.save_note(base, file, str.join(lines, "\n")) rescue |err| { none }
-    out none
-}
 
-skill plain(text) {
-    (str.starts_with(text, "=") == yes) { out str.slice(text, 1, str.bytes(text)) }
-    out text
-}
+    skill plain(text) {
+        (str.starts_with(text, "=") == yes) {
+            out str.slice(text, 1, str.bytes(text))
+        }
+        out text
+    }
 
-skill names(text) {
-    @bare = plain(text)
-    (str.bytes(bare) == 0) { out [] }
-    out str.split(bare, ";")
-}
+    skill names(text) {
+        @bare = plain(text)
+        (str.bytes(bare) == 0) {
+            out []
+        }
+        out str.split(bare, ";")
+    }
 
-skill field(parts, index) {
-    out graph.whole(group.get(parts, index))
-}
+    skill field_disk(parts, index) {
+        out graph_ops.whole(group.get(parts, index))
+    }
 
-skill load(base, file, view) {
-    @text = notes.load_note(base, file) rescue |err| { "" }
-    (str.bytes(text) == 0) { out none }
-    @nodes = []
-    @links = []
-    @lines_2 = str.lines(text)
-    drum (lines_2) {
-        @line = group.get(lines_2, beat)
-        @parts = str.split(line, "|")
-        @kind = group.get(parts, 0)
-        (kind == "view") {
-            (group.count(parts) >= 3) {
-                view.x = field(parts, 1)
-                view.y = field(parts, 2)
+    skill load(base, file, view) {
+        @text = notes_ops.load_note(base, file) rescue |err| { "" }
+        (str.bytes(text) == 0) {
+            out none
+        }
+        @nodes = []
+        @links = []
+        @lines_2 = str.lines(text)
+        drum (lines_2) {
+            @line = group.get(lines_2, beat)
+            @parts = str.split(line, "|")
+            @kind = group.get(parts, 0)
+            (kind == "view") {
+                (group.count(parts) >= 3) {
+                    view.x = field_disk(parts, 1)
+                    view.y = field_disk(parts, 2)
+                }
+                (group.count(parts) == 4) {
+                    view.zoom = field_disk(parts, 3)
+                }
             }
-            (group.count(parts) == 4) { view.zoom = field(parts, 3) }
+            (kind == "node") {
+                @called = ""
+                (group.count(parts) == 10) {
+                    called = plain(group.get(parts, 9))
+                }
+                (group.count(parts) >= 9) { nodes = group.add(nodes, graph.Node {
+                    called = called,
+                    title = plain(group.get(parts, 1)),
+                    x = field_disk(parts, 2),
+                    y = field_disk(parts, 3),
+                    width = field_disk(parts, 4),
+                    kind = field_disk(parts, 5),
+                    inputs = names(group.get(parts, 6)),
+                    outputs = names(group.get(parts, 7)),
+                    value = plain(group.get(parts, 8))
+                }) }
+            }
+            (kind == "link") {
+                (group.count(parts) == 5) { links = group.add(links, graph.Link {
+                    from = field_disk(parts, 1),
+                    exit = field_disk(parts, 2),
+                    to = field_disk(parts, 3),
+                    entry = field_disk(parts, 4)
+                }) }
+            }
         }
-        (kind == "node") {
-            @called = ""
-            (group.count(parts) == 10) { called = plain(group.get(parts, 9)) }
-            (group.count(parts) >= 9) { nodes = group.add(nodes, graph.Node { called = called, title = plain(group.get(parts, 1)), x = field(parts, 2), y = field(parts, 3), width = field(parts, 4), kind = field(parts, 5), inputs = names(group.get(parts, 6)), outputs = names(group.get(parts, 7)), value = plain(group.get(parts, 8)) }) }
-        }
-        (kind == "link") {
-            (group.count(parts) == 5) { links = group.add(links, graph.Link { from = field(parts, 1), exit = field(parts, 2), to = field(parts, 3), entry = field(parts, 4) }) }
+        out graph.Graph {
+            nodes = nodes,
+            links = links
         }
     }
-    out graph.Graph { nodes = nodes, links = links }
 }

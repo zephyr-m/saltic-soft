@@ -5,10 +5,10 @@
 -- Answer: ok и data, иначе message — причина словами (Acer молчит, ошибка mRPC
 -- с кодом), её показывает экран. Работает на Linux и Android (то же ядро).
 --
--- Link { fd, host, port, next } — связь; open(host, port) -> Link; host —
+-- Link { fd, host, port, next } — связь; open_wire(host, port) -> Link; host —
 --     «a.b.c.d»; NoSocket, BadHost
 -- Answer { ok, data, message } — data — json.Value объекта data
--- ask(link, cmd, params) -> Answer; params — поля JSON текстом («"number":15»)
+-- ask_wire(link, cmd, params) -> Answer; params — поля JSON текстом («"number":15»)
 -- Внутри: address(host, port) -> байты sockaddr_in; reply_of(link, id) ->
 --     текст ответа или ""; parsed(text, id) -> Answer или none (чужой id)
 
@@ -44,76 +44,113 @@ Answer = Box {
     message = ""
 }
 
-skill address(host, port) {
-    @parse_ops = parse.TextParse {}
-    @parts = str.split(host, ".")
-    ((group.count(parts) == 4) == no) { out error.BadHost }
-    @made = bytes.new(16)
-    bytes.set(made, 0, INET)
-    bytes.set(made, 2, port / 256)
-    bytes.set(made, 3, port % 256)
-    drum (4) {
-        bytes.set(made, 4 + beat, parse_ops.parse_size(group.get(parts, beat)))
-    }
-    out made
-}
-
-skill open(host, port) {
-    @fd = socket.open(INET, DATAGRAM + NONBLOCK, 0)
-    (fd < 0) { out error.NoSocket }
-    socket.connect(fd, address(host, port))
-    out Link { fd = fd, host = host, port = port }
-}
-
-skill reply_of(link, id) {
-    @utf8_ops = utf8.Utf8 {}
-    @room = bytes.new(ROOM)
-    drum (TRIES) {
-        @got = socket.read(link.fd, room)
-        (got > 0) {
-            @text = utf8_ops.decode_char(bytes.to_group(bytes.slice(room, 0, got)), 0, got)
-            (parsed(text, id)) |answer| { out text }
+Wire = Box {
+    skill address(host, port) {
+        @parse_ops = parse.TextParse {}
+        @parts = str.split(host, ".")
+        ((group.count(parts) == 4) == no) {
+            out error.BadHost
         }
-        (got <= 0) { socket.sleep(WAIT_MS) }
+        @made = bytes.new(16)
+        bytes.set(made, 0, INET)
+        bytes.set(made, 2, port / 256)
+        bytes.set(made, 3, port % 256)
+        drum (4) {
+            bytes.set(made, 4 + beat, parse_ops.parse_size(group.get(parts, beat)))
+        }
+        out made
     }
-    out ""
-}
 
-skill parsed(text, id) {
-    @mrpc_ops = mrpc.Mrpc {}
-    @value_ops = value.JsonValue {}
-    @reader_ops = reader.JsonReader {}
-    @read = reader_ops.parse(text)
-    (read.ok == no) { out Answer { message = "ответ Acer — не JSON: {read.message}" } }
-    @asked = value_ops.get(read.value, "id")
-    (asked.found == no) { out none }
-    ((mrpc_ops.plain(asked.value) == "{id}") == no) { out none }
-    @fine = value_ops.get(read.value, "ok")
-    (fine.found == yes) {
-        (fine.value.answer == yes) {
-            @data = value_ops.get(read.value, "data")
-            out Answer { ok = yes, data = data.value }
+    skill open_wire(host, port) {
+        @fd = socket.open(INET, DATAGRAM + NONBLOCK, 0)
+        (fd < 0) {
+            out error.NoSocket
+        }
+        socket.connect(fd, address(host, port))
+        out Link {
+            fd = fd,
+            host = host,
+            port = port
         }
     }
-    @fault = value_ops.get(read.value, "error")
-    @code = value_ops.get(fault.value, "code")
-    @said = value_ops.get(fault.value, "message")
-    @code_text = mrpc_ops.plain(code.value)
-    @said_text = mrpc_ops.plain(said.value)
-    out Answer { message = "{code_text}: {said_text}" }
-}
 
-skill ask(link, cmd, params) {
-    @utf8_ops = utf8.Utf8 {}
-    @id = link.next
-    link.next = link.next + 1
-    @body = "\{\"cmd\":\"{cmd}\",\"id\":{id}\}"
-    (str.bytes(params) > 0) { body = "\{\"cmd\":\"{cmd}\",\"id\":{id},{params}\}" }
-    @sent = utf8_ops.encode(body)
-    socket.write(link.fd, bytes.from_group(sent), group.count(sent))
-    @text = reply_of(link, id)
-    (str.bytes(text) == 0) { out Answer { message = "Acer молчит ({link.host}:{link.port}) — нет связи или доска на нём закрыта" } }
-    @answer = parsed(text, id)
-    (answer) |answer| { out answer }
-    out Answer { message = "ответ Acer не разобран" }
+    skill reply_of(link, id) {
+        @utf8_ops = utf8.Utf8 {}
+        @room = bytes.new(ROOM)
+        drum (TRIES) {
+            @got = socket.read(link.fd, room)
+            (got > 0) {
+                @text = utf8_ops.decode_char(bytes.to_group(bytes.slice(room, 0, got)), 0, got)
+                (parsed(text, id)) |answer| {
+                    out text
+                }
+            }
+            (got <= 0) {
+                socket.sleep(WAIT_MS)
+            }
+        }
+        out ""
+    }
+
+    skill parsed(text, id) {
+        @mrpc_ops = mrpc.Mrpc {}
+        @value_ops = value.JsonValue {}
+        @reader_ops = reader.JsonReader {}
+        @read = reader_ops.parse(text)
+        (read.ok == no) {
+            out Answer {
+                message = "ответ Acer — не JSON: {read.message}"
+            }
+        }
+        @asked = value_ops.get(read.value, "id")
+        (asked.found == no) {
+            out none
+        }
+        ((mrpc_ops.plain(asked.value) == "{id}") == no) {
+            out none
+        }
+        @fine = value_ops.get(read.value, "ok")
+        (fine.found == yes) {
+            (fine.value.answer == yes) {
+                @data = value_ops.get(read.value, "data")
+                out Answer {
+                    ok = yes,
+                    data = data.value
+                }
+            }
+        }
+        @fault = value_ops.get(read.value, "error")
+        @code = value_ops.get(fault.value, "code")
+        @said = value_ops.get(fault.value, "message")
+        @code_text = mrpc_ops.plain(code.value)
+        @said_text = mrpc_ops.plain(said.value)
+        out Answer {
+            message = "{code_text}: {said_text}"
+        }
+    }
+
+    skill ask_wire(link, cmd, params) {
+        @utf8_ops = utf8.Utf8 {}
+        @id = link.next
+        link.next = link.next + 1
+        @body = "\{\"cmd\":\"{cmd}\",\"id\":{id}\}"
+        (str.bytes(params) > 0) {
+            body = "\{\"cmd\":\"{cmd}\",\"id\":{id},{params}\}"
+        }
+        @sent = utf8_ops.encode(body)
+        socket.write(link.fd, bytes.from_group(sent), group.count(sent))
+        @text = reply_of(link, id)
+        (str.bytes(text) == 0) {
+            out Answer {
+                message = "Acer молчит ({link.host}:{link.port}) — нет связи или доска на нём закрыта"
+            }
+        }
+        @answer = parsed(text, id)
+        (answer) |answer| {
+            out answer
+        }
+        out Answer {
+            message = "ответ Acer не разобран"
+        }
+    }
 }

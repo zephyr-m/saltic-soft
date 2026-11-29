@@ -36,75 +36,91 @@ STOPS = [
 ]
 SCAN_ESCAPE = 23
 PAUSE = 5000
+Fractal = Box {
+    remote_ops = remote.RemoteOwner {}
 
-skill escape_time(cx, cy) {
-    @x = 0
-    @y = 0
-    drum (DEPTH) {
-        @xx = x * x / ONE
-        @yy = y * y / ONE
-        (xx > FOUR) { out beat }
-        (yy > FOUR) { out beat }
-        (xx + yy > FOUR) { out beat }
-        @xy = x * y / ONE
-        x = xx - yy + cx
-        y = xy * 2 + cy
+    skill escape_time(cx, cy) {
+        @x = 0
+        @y = 0
+        drum (DEPTH) {
+            @xx = x * x / ONE
+            @yy = y * y / ONE
+            (xx > FOUR) {
+                out beat
+            }
+            (yy > FOUR) {
+                out beat
+            }
+            (xx + yy > FOUR) {
+                out beat
+            }
+            @xy = x * y / ONE
+            x = xx - yy + cx
+            y = xy * 2 + cy
+        }
+        out DEPTH
     }
-    out DEPTH
-}
 
-skill shade(screen, count) {
-    (count == DEPTH) { out graphics.color(screen, 9, 9, 11) }
-    @span = group.count(STOPS) - 1
-    @place = count * span * 256 / DEPTH
-    @index = place / 256
-    @part = place - index * 256
-    @low = group.get(STOPS, index)
-    @high = group.get(STOPS, index + 1)
-    @red = group.get(low, 0) + (group.get(high, 0) - group.get(low, 0)) * part / 256
-    @green = group.get(low, 1) + (group.get(high, 1) - group.get(low, 1)) * part / 256
-    @blue = group.get(low, 2) + (group.get(high, 2) - group.get(low, 2)) * part / 256
-    out graphics.color(screen, red, green, blue)
-}
-
-skill paint_row(screen, palette, row) {
-    @cy = TOP + row * STEP
-    @start = row * screen.stride * graphics.PIXEL_BYTES
-    drum (screen.width) {
-        @cx = LEFT + beat * STEP
-        mem.store32(address.from(screen.memory), usize.from(start + beat * graphics.PIXEL_BYTES), u32.from(group.get(palette, escape_time(cx, cy))))
+    skill shade(screen, count) {
+        (count == DEPTH) {
+            out graphics.color(screen, 9, 9, 11)
+        }
+        @span = group.count(STOPS) - 1
+        @place = count * span * 256 / DEPTH
+        @index = place / 256
+        @part = place - index * 256
+        @low = group.get(STOPS, index)
+        @high = group.get(STOPS, index + 1)
+        @red = group.get(low, 0) + (group.get(high, 0) - group.get(low, 0)) * part / 256
+        @green = group.get(low, 1) + (group.get(high, 1) - group.get(low, 1)) * part / 256
+        @blue = group.get(low, 2) + (group.get(high, 2) - group.get(low, 2)) * part / 256
+        out graphics.color(screen, red, green, blue)
     }
-    out none
-}
 
-skill colors(screen) {
-    @palette = []
-    drum (DEPTH + 1) {
-        palette = group.add(palette, shade(screen, beat))
+    skill paint_row(screen, palette, row) {
+        @cy = TOP + row * STEP
+        @start = row * screen.stride * graphics.PIXEL_BYTES
+        drum (screen.width) {
+            @cx = LEFT + beat * STEP
+            mem.store32(address.from(screen.memory), usize.from(start + beat * graphics.PIXEL_BYTES), u32.from(group.get(palette, escape_time(cx, cy))))
+        }
+        out none
     }
-    out palette
-}
 
-skill wait_escape(base, link) {
-    always {
-        remote.serve(link)
-        @key = uefi.poll_key(base, PAUSE)
-        (key.scan == SCAN_ESCAPE) { out none }
+    skill colors(screen) {
+        @palette = []
+        drum (DEPTH + 1) {
+            palette = group.add(palette, shade(screen, beat))
+        }
+        out palette
     }
-    out none
+
+    skill wait_escape(base, link) {
+        always {
+            remote_ops.serve(link)
+            @key = uefi.poll_key(base, PAUSE)
+            (key.scan == SCAN_ESCAPE) {
+                out none
+            }
+        }
+        out none
+    }
 }
 
 program() {
+    @reply_ops = reply.Reply {}
+    @remote_ops = remote.RemoteOwner {}
+    @fractal_tool = Fractal {}
     @base = firmware.guest_base()
     @screen = gop.open(base)
     uefi.forget_keys(base)
-    @link = remote.open_remote()
-    @palette = colors(screen)
+    @link = remote_ops.open_remote()
+    @palette = fractal_tool.colors(screen)
     drum (screen.height) {
-        paint_row(screen, palette, beat)
-        remote.serve(link)
+        fractal_tool.paint_row(screen, palette, beat)
+        remote_ops.serve(link)
     }
-    wait_escape(base, link)
-    reply.home("фрактал: {DEPTH} шагов на точку, Esc — назад")
+    fractal_tool.wait_escape(base, link)
+    reply_ops.home("фрактал: {DEPTH} шагов на точку, Esc — назад")
     out none
 }

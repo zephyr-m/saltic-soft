@@ -69,7 +69,9 @@ Painter = Box {
     lit_w = 0,
     lit_h = 0,
     rough = no,
-    pulse = meter.Meter {}
+    pulse = meter.Meter {},
+    table_ops = table.TableOwner {},
+    trace_ops = trace.TraceOwner {}
 
     skill rgb(red, green, blue) {
         out graphics.color(canvas, red, green, blue)
@@ -231,16 +233,16 @@ Painter = Box {
         @old_h = lit_h
         @card_x = screen.width - 16 - CARD_WIDE
         canvas = back
-        trace.copied(clean, back, old_x, old_y, old_w, old_h)
-        trace.copied(clean, back, card_x, 16, CARD_WIDE, CARD_HIGH)
+        trace_ops.copied(clean, back, old_x, old_y, old_w, old_h)
+        trace_ops.copied(clean, back, card_x, 16, CARD_WIDE, CARD_HIGH)
         highlighted()
-        trace.copied(back, screen, old_x, old_y, old_w, old_h)
-        trace.copied(back, screen, lit_x, lit_y, lit_w, lit_h)
-        trace.copied(back, screen, card_x, 16, CARD_WIDE, CARD_HIGH)
+        trace_ops.copied(back, screen, old_x, old_y, old_w, old_h)
+        trace_ops.copied(back, screen, lit_x, lit_y, lit_w, lit_h)
+        trace_ops.copied(back, screen, card_x, 16, CARD_WIDE, CARD_HIGH)
         @meter_x = screen.width - 16 - meter.WIDE
         @meter_y = screen.height - 16 - meter.HIGH
         pulse.drawn(panel, digits)
-        trace.put(panel, screen, meter_x, meter_y)
+        trace_ops.put_trace(panel, screen, meter_x, meter_y)
     }
 
     skill side_labels(axis, base) {
@@ -397,12 +399,12 @@ Painter = Box {
 
     skill prepared() {
         screen = canvas
-        back = trace.canvas_of("tesseract-back", screen.width, screen.height, screen.format)
-        clean = trace.canvas_of("tesseract-clean", screen.width, screen.height, screen.format)
-        panel = trace.canvas_of("tesseract-meter", meter.WIDE, meter.HIGH, screen.format)
-        delta.marks = trace.canvas_of("tesseract-marks", screen.width, screen.height, screen.format)
-        spots = table.table_of("tesseract-spots", 5, 4096)
-        taken = table.table_of("tesseract-taken", 4, 256)
+        back = trace_ops.canvas_of("tesseract-back", screen.width, screen.height, screen.format)
+        clean = trace_ops.canvas_of("tesseract-clean", screen.width, screen.height, screen.format)
+        panel = trace_ops.canvas_of("tesseract-meter", meter.WIDE, meter.HIGH, screen.format)
+        delta.marks = trace_ops.canvas_of("tesseract-marks", screen.width, screen.height, screen.format)
+        spots = table_ops.table_of("tesseract-spots", 5, 4096)
+        taken = table_ops.table_of("tesseract-taken", 4, 256)
         delta.banked("tesseract-strokes")
         pulse.readied()
         delta.kept(16, 16, 430, TITLE_HIGH)
@@ -421,10 +423,10 @@ Painter = Box {
             labels_drawn()
             title_drawn()
             pulse.drawn(panel, digits)
-            trace.put(panel, back, meter_x, meter_y)
-            trace.put(back, clean, 0, 0)
+            trace_ops.put_trace(panel, back, meter_x, meter_y)
+            trace_ops.put_trace(back, clean, 0, 0)
             highlighted()
-            trace.put(back, screen, 0, 0)
+            trace_ops.put_trace(back, screen, 0, 0)
             tracing = no
             out none
         }
@@ -440,9 +442,9 @@ Painter = Box {
         traced()
         delta.finished(ground)
         pulse.drawn(panel, digits)
-        trace.put(panel, delta.canvas, meter_x, meter_y)
+        trace_ops.put_trace(panel, delta.canvas, meter_x, meter_y)
         (start == yes) {
-            trace.put(back, screen, 0, 0)
+            trace_ops.put_trace(back, screen, 0, 0)
             delta.canvas = screen
             tracing = yes
         }

@@ -16,7 +16,7 @@
 -- write(path, lines) — записать строки, склеив через «\n»
 -- project_places() -> папки для нового проекта: корень «.», папки корня и их папки
 --     (скрытые не видны); folders_in(place) -> папки внутри place по алфавиту
--- Внутри: walk(folder, depth) -> строки поддерева; folder(path) -> yes, если
+-- Внутри: walk(folder, depth) -> строки поддерева; is_folder(path) -> yes, если
 --     папка; sorted(names) — по алфавиту байтов; before(a, b) -> yes/no
 
 use io.file
@@ -33,41 +33,16 @@ Text = Box {
     whole = no
 }
 
-skill before(left, right) {
-    @count = str.bytes(left)
-    (str.bytes(right) < count) { count = str.bytes(right) }
-    drum (count) {
-        @a = str.byte(left, beat)
-        @b = str.byte(right, beat)
-        (a < b) { out yes }
-        (a > b) { out no }
-    }
-    out str.bytes(left) < str.bytes(right)
-}
 
-skill sorted(names) {
-    @made = []
-    drum (names) {
-        @item = group.get(names, beat)
-        @at = 0
-        drum (made) {
-            (before(group.get(made, beat), item) == yes) { at = beat + 1 }
-        }
-        made = group.concat(group.add(group.slice(made, 0, at), item), group.slice(made, at, group.count(made)))
-    }
-    out made
-}
 
-skill folder(path) {
-    file.list(path) rescue |err| { out no }
-    out yes
-}
 
 Disk = Box {
     opened = []
 
     skill walk(place, depth) {
-        @names = file.list(place) rescue |err| { out [] }
+        @names = file.list(place) rescue |err| {
+            out []
+        }
         @folders = []
         @files = []
         @name_2s = sorted(names)
@@ -75,10 +50,16 @@ Disk = Box {
             @name_2 = group.get(name_2s, beat)
             ((str.byte(name_2, 0) == HIDDEN) == no) {
                 @path = name_2
-                ((place == ".") == no) { path = "{place}/{name_2}" }
+                ((place == ".") == no) {
+                    path = "{place}/{name_2}"
+                }
                 pick {
-                    (folder(path) == yes) { folders = group.add(folders, path) }
-                    { files = group.add(files, path) }
+                    (is_folder(path) == yes) {
+                        folders = group.add(folders, path)
+                    }
+                    {
+                        files = group.add(files, path)
+                    }
                 }
             }
         }
@@ -88,27 +69,46 @@ Disk = Box {
             @path = folder_2
             @open = group.contains(opened, path)
             @parts = str.split(path, "/")
-            made = group.add(made, project.Row { kind = project.FOLDER, name = group.get(parts, group.count(parts) - 1), path = path, depth = depth, open = open })
-            (open == yes) { made = group.concat(made, walk(path, depth + 1)) }
+            made = group.add(made, project.Row {
+                kind = project.FOLDER,
+                name = group.get(parts, group.count(parts) - 1),
+                path = path,
+                depth = depth,
+                open = open
+            })
+            (open == yes) {
+                made = group.concat(made, walk(path, depth + 1))
+            }
         }
         drum (files) {
             @file_2 = group.get(files, beat)
             @parts = str.split(file_2, "/")
-            made = group.add(made, project.Row { kind = project.FILE, name = group.get(parts, group.count(parts) - 1), path = file_2, depth = depth })
+            made = group.add(made, project.Row {
+                kind = project.FILE,
+                name = group.get(parts, group.count(parts) - 1),
+                path = file_2,
+                depth = depth
+            })
         }
         out made
     }
 
     skill folders_in(place) {
-        @names = file.list(place) rescue |err| { out [] }
+        @names = file.list(place) rescue |err| {
+            out []
+        }
         @found = []
         @names_2 = sorted(names)
         drum (names_2) {
             @name = group.get(names_2, beat)
             ((str.byte(name, 0) == HIDDEN) == no) {
                 @path = name
-                ((place == ".") == no) { path = "{place}/{name}" }
-                (folder(path) == yes) { found = group.add(found, path) }
+                ((place == ".") == no) {
+                    path = "{place}/{name}"
+                }
+                (is_folder(path) == yes) {
+                    found = group.add(found, path)
+                }
             }
         }
         out found
@@ -137,7 +137,9 @@ Disk = Box {
         @left = []
         drum (opened) {
             @entry = group.get(opened, beat)
-            ((entry == path) == no) { left = group.add(left, entry) }
+            ((entry == path) == no) {
+                left = group.add(left, entry)
+            }
         }
         opened = left
         out none
@@ -147,7 +149,9 @@ Disk = Box {
         @known = no
         drum (TEXTS) {
             @text_2 = group.get(TEXTS, beat)
-            (str.ends_with(path, text_2) == yes) { known = yes }
+            (str.ends_with(path, text_2) == yes) {
+                known = yes
+            }
         }
         (known == no) {
             out Text {
@@ -175,5 +179,45 @@ Disk = Box {
 
     skill write(path, lines) {
         out file.write(path, str.join(lines, "\n"))
+    }
+
+    skill before(left, right) {
+        @count = str.bytes(left)
+        (str.bytes(right) < count) {
+            count = str.bytes(right)
+        }
+        drum (count) {
+            @a = str.byte(left, beat)
+            @b = str.byte(right, beat)
+            (a < b) {
+                out yes
+            }
+            (a > b) {
+                out no
+            }
+        }
+        out (str.bytes(left) < str.bytes(right))
+    }
+
+    skill sorted(names) {
+        @made = []
+        drum (names) {
+            @item = group.get(names, beat)
+            @at = 0
+            drum (made) {
+                (before(group.get(made, beat), item) == yes) {
+                    at = beat + 1
+                }
+            }
+            made = group.concat(group.add(group.slice(made, 0, at), item), group.slice(made, at, group.count(made)))
+        }
+        out made
+    }
+
+    skill is_folder(path) {
+        file.list(path) rescue |err| {
+            out no
+        }
+        out yes
     }
 }

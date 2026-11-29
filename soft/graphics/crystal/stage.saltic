@@ -66,11 +66,13 @@ Stage = Box {
     }
 }
 
-skill lit() {
-    @math = vector.Vector {}
-    out Stage {
-        key = math.unit(KEY),
-        rim = math.unit(RIM),
-        side = math.unit(SIDE)
+StageOwner = Box {
+    skill lit() {
+        @math = vector.Vector {}
+        out Stage {
+            key = math.unit(KEY),
+            rim = math.unit(RIM),
+            side = math.unit(SIDE)
+        }
     }
 }

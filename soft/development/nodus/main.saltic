@@ -29,8 +29,8 @@
 -- moment(base) -> секунда суток
 -- status(desk) -> строка внизу
 -- steer(desk, key) — клавиша; out yes — выход
--- show(desk) — нарисовать и выложить кадр
--- answer(desk, link, packet) — ответить на команду mRPC программы
+-- show_nodus(desk) — нарисовать и выложить кадр
+-- answer_nodus(desk, link, packet) — ответить на команду mRPC программы
 -- program() — вход
 
 use core.group
@@ -91,218 +91,294 @@ Desk = Box {
     shelf = run.Shelf {},
     link = none
 }
+Nodus = Box {
+    remote_ops = remote.RemoteOwner {},
+    stream_ops = stream.Stream {}
 
-skill moment(base) {
-    @clock = uefi.now(base)
-    out clock.hour * 3600 + clock.minute * 60 + clock.second
-}
+    skill moment(base) {
+        @clock = uefi.now(base)
+        out clock.hour * 3600 + clock.minute * 60 + clock.second
+    }
 
-skill status(desk) {
-    @nodes = group.count(desk.nodes.nodes)
-    @links = group.count(desk.nodes.links)
-    @view = desk.view
-    @chosen = "холст"
-    @hint = "стрелки — двигать холст"
-    (view.chosen >= 0) {
+    skill status(desk) {
+        @catalog_ops = catalog.CatalogOwner {}
+        @nodes = group.count(desk.nodes.nodes)
+        @links = group.count(desk.nodes.links)
+        @view = desk.view
+        @chosen = "холст"
+        @hint = "стрелки — двигать холст"
+        (view.chosen >= 0) {
+            @node = group.get(desk.nodes.nodes, view.chosen)
+            chosen = node.title
+            hint = "стрелки — двигать узел"
+        }
+        @entry = catalog_ops.entry_at(desk.catalog, desk.catalog.open)
+        out "{entry.name}  |  узлов {nodes}  |  связей {links}  |  выбрано: {chosen}  |  {hint}  |  Tab — выбор  |  Esc — выход"
+    }
+
+    skill save_now(desk) {
+        @disk_ops = disk.Disk {}
+        out disk_ops.save(desk.base, file(desk), desk.nodes, desk.view)
+    }
+
+    skill file(desk) {
+        @catalog_ops = catalog.CatalogOwner {}
+        @entry = catalog_ops.entry_at(desk.catalog, desk.catalog.open)
+        out entry.file
+    }
+
+    skill opened(base, registry, view) {
+        @graph_ops = graph.GraphOwner {}
+        @disk_ops = disk.Disk {}
+        @catalog_ops = catalog.CatalogOwner {}
+        @entry = catalog_ops.entry_at(registry, registry.open)
+        @loaded = disk_ops.load(base, entry.file, view) rescue |err| { none }
+        (loaded) |loaded| {
+            out loaded
+        }
+        (entry.file == catalog.FIRST) {
+            out graph_ops.example()
+        }
+        out graph.Graph {}
+    }
+
+    skill switch(desk) {
+        @catalog_ops = catalog.CatalogOwner {}
+        @registry = desk.catalog
+        @wanted = desk.wanted
+        desk.wanted = -1
+        (desk.unsaved == yes) {
+            save_now(desk)
+            desk.unsaved = no
+        }
+        registry.open = wanted
+        catalog_ops.save_catalog(desk.base, registry)
+        @view = look.View {}
+        desk.nodes = opened(desk.base, registry, view)
+        desk.view = view
+        desk.shelf = run.Shelf {}
+        recount(desk, no)
+        desk.dirty = yes
+        out none
+    }
+
+    skill recount(desk, live) {
+        @run_ops = run.NodusRun {}
+        @clock = no
+        (live == yes) {
+            @second = moment(desk.base)
+            clock = ((second == desk.second) == no)
+            desk.second = second
+        }
+        out run_ops.evaluate(desk.base, desk.shelf, desk.nodes, desk.rounds * PAUSE / 1000, live, clock)
+    }
+
+    skill touched(desk) {
+        desk.shelf = run.Shelf {}
+        recount(desk, no)
+        desk.dirty = yes
+        desk.unsaved = yes
+        desk.changed = moment(desk.base)
+        out none
+    }
+
+    skill shift(desk, dx, dy) {
+        touched(desk)
+        @view = desk.view
+        (view.chosen < 0) {
+            view.x = view.x + dx * PAN
+            view.y = view.y + dy * PAN
+            out none
+        }
         @node = group.get(desk.nodes.nodes, view.chosen)
-        chosen = node.title
-        hint = "стрелки — двигать узел"
-    }
-    @entry = catalog.entry_at(desk.catalog, desk.catalog.open)
-    out "{entry.name}  |  узлов {nodes}  |  связей {links}  |  выбрано: {chosen}  |  {hint}  |  Tab — выбор  |  Esc — выход"
-}
-
-skill save_now(desk) {
-    out disk.save(desk.base, file(desk), desk.nodes, desk.view)
-}
-
-skill file(desk) {
-    @entry = catalog.entry_at(desk.catalog, desk.catalog.open)
-    out entry.file
-}
-
-skill opened(base, registry, view) {
-    @entry = catalog.entry_at(registry, registry.open)
-    @loaded = disk.load(base, entry.file, view) rescue |err| { none }
-    (loaded) |loaded| { out loaded }
-    (entry.file == catalog.FIRST) { out graph.example() }
-    out graph.Graph {}
-}
-
-skill switch(desk) {
-    @registry = desk.catalog
-    @wanted = desk.wanted
-    desk.wanted = -1
-    (desk.unsaved == yes) {
-        save_now(desk)
-        desk.unsaved = no
-    }
-    registry.open = wanted
-    catalog.save(desk.base, registry)
-    @view = look.View {}
-    desk.nodes = opened(desk.base, registry, view)
-    desk.view = view
-    desk.shelf = run.Shelf {}
-    recount(desk, no)
-    desk.dirty = yes
-    out none
-}
-
-skill recount(desk, live) {
-    @clock = no
-    (live == yes) {
-        @second = moment(desk.base)
-        clock = (second == desk.second) == no
-        desk.second = second
-    }
-    out run.evaluate(desk.base, desk.shelf, desk.nodes, desk.rounds * PAUSE / 1000, live, clock)
-}
-
-skill touched(desk) {
-    desk.shelf = run.Shelf {}
-    recount(desk, no)
-    desk.dirty = yes
-    desk.unsaved = yes
-    desk.changed = moment(desk.base)
-    out none
-}
-
-skill shift(desk, dx, dy) {
-    touched(desk)
-    @view = desk.view
-    (view.chosen < 0) {
-        view.x = view.x + dx * PAN
-        view.y = view.y + dy * PAN
+        node.x = node.x + dx * NUDGE
+        node.y = node.y + dy * NUDGE
         out none
     }
-    @node = group.get(desk.nodes.nodes, view.chosen)
-    node.x = node.x + dx * NUDGE
-    node.y = node.y + dy * NUDGE
-    out none
-}
 
-skill zoom(desk, step) {
-    @view = desk.view
-    view.zoom = view.zoom + step
-    (view.zoom < ZOOM_LEAST) { view.zoom = ZOOM_LEAST }
-    (view.zoom > ZOOM_MOST) { view.zoom = ZOOM_MOST }
-    out touched(desk)
-}
-
-skill steer(desk, key) {
-    (key.ready == no) { out no }
-    (key.scan == SCAN_ESCAPE) { out yes }
-    desk.dirty = yes
-    @view = desk.view
-    (key.char == TAB) {
-        view.chosen = view.chosen + 1
-        (view.chosen >= group.count(desk.nodes.nodes)) { view.chosen = -1 }
+    skill zoom(desk, step) {
+        @view = desk.view
+        view.zoom = view.zoom + step
+        (view.zoom < ZOOM_LEAST) {
+            view.zoom = ZOOM_LEAST
+        }
+        (view.zoom > ZOOM_MOST) {
+            view.zoom = ZOOM_MOST
+        }
+        out touched(desk)
     }
-    (key.char == ZOOM_OUT) { zoom(desk, -ZOOM_STEP) }
-    (key.char == ZOOM_IN) { zoom(desk, ZOOM_STEP) }
-    (key.char == ZOOM_IN_SHIFTED) { zoom(desk, ZOOM_STEP) }
-    @count = group.count(desk.catalog.entries)
-    (key.char == BACK) { desk.wanted = (desk.catalog.open + count - 1) % count }
-    (key.char == NEXT) { desk.wanted = (desk.catalog.open + 1) % count }
-    (key.scan == SCAN_LEFT) { shift(desk, -1, 0) }
-    (key.scan == SCAN_RIGHT) { shift(desk, 1, 0) }
-    (key.scan == SCAN_UP) { shift(desk, 0, -1) }
-    (key.scan == SCAN_DOWN) { shift(desk, 0, 1) }
-    out no
-}
 
-skill dressed(whole, base, link) {
-    @plain = themes.named("soft", whole)
-    @typed = atoms.with_fonts(themes.named("soft", whole), base) rescue |err| {
-        (link) |link| { stream.send(link.card, "nodus: шрифты TTF не загрузились ({err}), рисую Spleen") }
-        out plain
+    skill steer(desk, key) {
+        (key.ready == no) {
+            out no
+        }
+        (key.scan == SCAN_ESCAPE) {
+            out yes
+        }
+        desk.dirty = yes
+        @view = desk.view
+        (key.char == TAB) {
+            view.chosen = view.chosen + 1
+            (view.chosen >= group.count(desk.nodes.nodes)) {
+                view.chosen = -1
+            }
+        }
+        (key.char == ZOOM_OUT) {
+            zoom(desk, -ZOOM_STEP)
+        }
+        (key.char == ZOOM_IN) {
+            zoom(desk, ZOOM_STEP)
+        }
+        (key.char == ZOOM_IN_SHIFTED) {
+            zoom(desk, ZOOM_STEP)
+        }
+        @count = group.count(desk.catalog.entries)
+        (key.char == BACK) {
+            desk.wanted = (desk.catalog.open + count - 1) % count
+        }
+        (key.char == NEXT) {
+            desk.wanted = (desk.catalog.open + 1) % count
+        }
+        (key.scan == SCAN_LEFT) {
+            shift(desk, -1, 0)
+        }
+        (key.scan == SCAN_RIGHT) {
+            shift(desk, 1, 0)
+        }
+        (key.scan == SCAN_UP) {
+            shift(desk, 0, -1)
+        }
+        (key.scan == SCAN_DOWN) {
+            shift(desk, 0, 1)
+        }
+        out no
     }
-    (link) |link| {
-        remote.own(link, typed.regular.place, typed.regular.pages)
-        remote.own(link, typed.bold.place, typed.bold.pages)
-        remote.own(link, typed.mono.place, typed.mono.pages)
-    }
-    out typed
-}
 
-skill show(desk) {
-    desk.dirty = no
-    @screen = desk.back
-    @text = status(desk)
-    @names = []
-    drum (desk.catalog.entries) {
-        @entry = group.get(desk.catalog.entries, beat)
-        names = group.add(names, entry.name)
+    skill dressed(whole, base, link) {
+        @plain = themes.named("soft", whole)
+        @typed = atoms.with_fonts(themes.named("soft", whole), base) rescue |err| {
+            (link) |link| {
+                stream_ops.send(link.card, "nodus: шрифты TTF не загрузились ({err}), рисую Spleen")
+            }
+            out plain
+        }
+        (link) |link| {
+            remote_ops.own(link, typed.regular.place, typed.regular.pages)
+            remote_ops.own(link, typed.bold.place, typed.bold.pages)
+            remote_ops.own(link, typed.mono.place, typed.mono.pages)
+        }
+        out typed
     }
-    look.draw(desk.base, screen, desk.nodes, desk.view, desk.palette, desk.skin, text, [names, desk.catalog.open])
-    gop.push(desk.base, desk.whole, screen)
-    @link = desk.link
-    (link) |link| { remote.tell(link, "nodus: {text}") }
-    out none
-}
 
-skill answer(desk, link, packet) {
-    @mrpc_ops = mrpc.Mrpc {}
-    @call = mrpc_ops.decode(packet.text)
-    @text = commands.run(desk, call) rescue |err| {
-        remote.fail_mrpc(link, packet, "{err}")
+    skill show_nodus(desk) {
+        @look_ops = look.Look {}
+        desk.dirty = no
+        @screen = desk.back
+        @text = status(desk)
+        @names = []
+        drum (desk.catalog.entries) {
+            @entry = group.get(desk.catalog.entries, beat)
+            names = group.add(names, entry.name)
+        }
+        look_ops.draw_look(desk.base, screen, desk.nodes, desk.view, desk.palette, desk.skin, text, [names, desk.catalog.open])
+        gop.push(desk.base, desk.whole, screen)
+        @link = desk.link
+        (link) |link| {
+            remote_ops.tell(link, "nodus: {text}")
+        }
         out none
     }
-    desk.dirty = yes
-    @asked = call.cmd == "nodes"
-    (call.cmd == "programs") { asked = yes }
-    (asked == no) { touched(desk) }
-    out remote.reply_mrpc(link, packet, text)
+
+    skill answer_nodus(desk, link, packet) {
+        @commands_ops = commands.Commands {}
+        @mrpc_ops = mrpc.Mrpc {}
+        @call = mrpc_ops.decode(packet.text)
+        @text = commands_ops.run(desk, call) rescue |err| {
+            remote_ops.fail_mrpc(link, packet, "{err}")
+            out none
+        }
+        desk.dirty = yes
+        @asked = (call.cmd == "nodes")
+        (call.cmd == "programs") {
+            asked = yes
+        }
+        (asked == no) {
+            touched(desk)
+        }
+        out remote_ops.reply_mrpc(link, packet, text)
+    }
 }
 
 program() {
+    @reply_ops = reply.Reply {}
+    @remote_ops = remote.RemoteOwner {}
+    @nodus_tool = Nodus {}
+    @look_ops = look.Look {}
+    @catalog_ops = catalog.CatalogOwner {}
+    @run_ops = run.NodusRun {}
     @base = firmware.guest_base()
     uefi.forget_keys(base)
     @whole = gop.open_whole(base)
     @back = gop.buffer_like(base, whole)
-    @link = remote.open_remote() rescue |err| { none }
+    @link = remote_ops.open_remote() rescue |err| { none }
     (link) |link| {
-        remote.own(link, back.frame, gop.buffer_pages(whole))
-        remote.offer(link, commands.COMMANDS)
-        remote.hide_panels(link)
+        remote_ops.own(link, back.frame, gop.buffer_pages(whole))
+        remote_ops.offer_remote(link, commands.COMMANDS)
+        remote_ops.hide_panels(link)
     }
     @view = look.View {}
-    @registry = catalog.load(base)
-    @nodes = opened(base, registry, view)
-    @desk = Desk { catalog = registry, base = base, whole = whole, back = back, nodes = nodes, view = view, palette = look.palette(whole), skin = dressed(whole, base, link), link = link }
-    recount(desk, no)
+    @registry = catalog_ops.load_catalog(base)
+    @nodes = nodus_tool.opened(base, registry, view)
+    @desk = Desk {
+        catalog = registry,
+        base = base,
+        whole = whole,
+        back = back,
+        nodes = nodes,
+        view = view,
+        palette = look_ops.palette(whole),
+        skin = nodus_tool.dressed(whole, base, link),
+        link = link
+    }
+    nodus_tool.recount(desk, no)
     always {
         (link) |link| {
-            @entrys = remote.serve(link)
+            @entrys = remote_ops.serve(link)
             drum (entrys) {
                 @entry = group.get(entrys, beat)
-                answer(desk, link, entry)
+                nodus_tool.answer_nodus(desk, link, entry)
             }
         }
-        (steer(desk, uefi.poll_key(base, PAUSE)) == yes) {
-            (desk.unsaved == yes) { save_now(desk) }
+        (nodus_tool.steer(desk, uefi.poll_key(base, PAUSE)) == yes) {
+            (desk.unsaved == yes) {
+                nodus_tool.save_now(desk)
+            }
             uefi.free_pages(base, back.frame, gop.buffer_pages(whole))
-            reply.home("nodus: вышла")
+            reply_ops.home("nodus: вышла")
             out none
         }
         desk.rounds = desk.rounds + 1
         @rounds = desk.rounds
-        (desk.wanted >= 0) { switch(desk) }
+        (desk.wanted >= 0) {
+            nodus_tool.switch(desk)
+        }
         (rounds % TICK_EVERY == 0) {
-            (run.ticking(desk.nodes) == yes) {
-                recount(desk, yes)
+            (run_ops.ticking(desk.nodes) == yes) {
+                nodus_tool.recount(desk, yes)
                 desk.dirty = yes
             }
         }
         (desk.unsaved == yes) {
             (rounds % CLOCK_EVERY == 0) {
-                ((moment(base) - desk.changed + DAY) % DAY >= SAVE_AFTER) {
-                    save_now(desk)
+                ((nodus_tool.moment(base) - desk.changed + DAY) % DAY >= SAVE_AFTER) {
+                    nodus_tool.save_now(desk)
                     desk.unsaved = no
                 }
             }
         }
-        (desk.dirty == yes) { show(desk) }
+        (desk.dirty == yes) {
+            nodus_tool.show_nodus(desk)
+        }
     }
     out none
 }

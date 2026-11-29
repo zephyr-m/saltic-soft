@@ -41,204 +41,260 @@ Shape = Box {
     slot = 0
 }
 
-skill magnitude(value) {
-    (value < 0) { out -value }
-    out value
-}
-
-skill sine(angle) {
-    out group.get(SINES, (angle + 3600) % 360)
-}
-
-skill cosine(angle) {
-    out sine(angle + 90)
-}
-
-skill fine_sine(fine) {
-    @whole = (fine + 360 * FINE * 8) % (360 * FINE)
-    @degree = whole / FINE
-    @part = whole - degree * FINE
-    @low = sine(degree)
-    out low + (sine(degree + 1) - low) * part / FINE
-}
-
-skill fine_cosine(fine) {
-    out fine_sine(fine + 90 * FINE)
-}
-
-skill scaled(rows, size) {
-    @found = []
-    drum (rows) {
-        @row = group.get(rows, beat)
-        found = group.add(found, [group.get(row, 0) * size / ONE, group.get(row, 1) * size / ONE, group.get(row, 2) * size / ONE])
+Solids = Box {
+    skill magnitude(value) {
+        (value < 0) {
+            out -value
+        }
+        out value
     }
-    out found
-}
 
-skill apart(left, right) {
-    @dx = group.get(left, 0) - group.get(right, 0)
-    @dy = group.get(left, 1) - group.get(right, 1)
-    @dz = group.get(left, 2) - group.get(right, 2)
-    out (dx * dx + dy * dy + dz * dz) / 64
-}
+    skill sine(angle) {
+        out group.get(SINES, (angle + 3600) % 360)
+    }
 
-skill nearest_edges(points) {
-    @shortest = -1
-    drum (points) {
-        @first = beat
-        drum (group.count(points) - first - 1) {
-            @far = apart(group.get(points, first), group.get(points, first + beat + 1))
-            pick {
-                (shortest < 0) { shortest = far }
-                (far < shortest) { shortest = far }
-                { }
+    skill cosine(angle) {
+        out sine(angle + 90)
+    }
+
+    skill fine_sine(fine) {
+        @whole = (fine + 360 * FINE * 8) % (360 * FINE)
+        @degree = whole / FINE
+        @part = whole - degree * FINE
+        @low = sine(degree)
+        out low + (sine(degree + 1) - low) * part / FINE
+    }
+
+    skill fine_cosine(fine) {
+        out fine_sine(fine + 90 * FINE)
+    }
+
+    skill scaled_solids(rows, size) {
+        @found = []
+        drum (rows) {
+            @row = group.get(rows, beat)
+            found = group.add(found, [group.get(row, 0) * size / ONE, group.get(row, 1) * size / ONE, group.get(row, 2) * size / ONE])
+        }
+        out found
+    }
+
+    skill apart(left, right) {
+        @dx = group.get(left, 0) - group.get(right, 0)
+        @dy = group.get(left, 1) - group.get(right, 1)
+        @dz = group.get(left, 2) - group.get(right, 2)
+        out (dx * dx + dy * dy + dz * dz) / 64
+    }
+
+    skill nearest_edges(points) {
+        @shortest = -1
+        drum (points) {
+            @first = beat
+            drum (group.count(points) - first - 1) {
+                @far = apart(group.get(points, first), group.get(points, first + beat + 1))
+                pick {
+                    (shortest < 0) {
+                        shortest = far
+                    }
+                    (far < shortest) {
+                        shortest = far
+                    }
+                    { }
+                }
             }
         }
+        @edges = []
+        drum (points) {
+            @first = beat
+            drum (group.count(points) - first - 1) {
+                @second = first + beat + 1
+                (apart(group.get(points, first), group.get(points, second)) * 10 < shortest * 11) {
+                    edges = group.add(edges, [first, second])
+                }
+            }
+        }
+        out edges
     }
-    @edges = []
-    drum (points) {
-        @first = beat
-        drum (group.count(points) - first - 1) {
-            @second = first + beat + 1
-            (apart(group.get(points, first), group.get(points, second)) * 10 < shortest * 11) { edges = group.add(edges, [first, second]) }
+
+    skill solid(name, rows, size, place, speeds) {
+        @points = scaled_solids(rows, size)
+        out Shape {
+            name = name,
+            points = points,
+            edges = nearest_edges(points),
+            x = group.get(place, 0),
+            y = group.get(place, 1),
+            z = group.get(place, 2),
+            yaw_speed = group.get(speeds, 0),
+            roll_speed = group.get(speeds, 1)
         }
     }
-    out edges
-}
 
-skill solid(name, rows, size, place, speeds) {
-    @points = scaled(rows, size)
-    out Shape { name = name, points = points, edges = nearest_edges(points), x = group.get(place, 0), y = group.get(place, 1), z = group.get(place, 2), yaw_speed = group.get(speeds, 0), roll_speed = group.get(speeds, 1) }
-}
-
-skill tetrahedron() {
-    out [[ONE, ONE, ONE], [ONE, -ONE, -ONE], [-ONE, ONE, -ONE], [-ONE, -ONE, ONE]]
-}
-
-skill octahedron() {
-    out [[ONE, 0, 0], [-ONE, 0, 0], [0, ONE, 0], [0, -ONE, 0], [0, 0, ONE], [0, 0, -ONE]]
-}
-
-skill icosahedron() {
-    @found = []
-    @entries = [[1, 1], [1, -1], [-1, 1], [-1, -1]]
-    drum (entries) {
-        @entry = group.get(entries, beat)
-        @a = group.get(entry, 0) * ONE
-        @b = group.get(entry, 1) * GOLDEN
-        found = group.add(group.add(group.add(found, [0, a, b]), [a, b, 0]), [b, 0, a])
+    skill tetrahedron() {
+        out [[ONE, ONE, ONE], [ONE, -ONE, -ONE], [-ONE, ONE, -ONE], [-ONE, -ONE, ONE]]
     }
-    out found
-}
 
-skill dodecahedron() {
-    @found = []
-    @entry_2s = [[1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1], [-1, 1, 1], [-1, 1, -1], [-1, -1, 1], [-1, -1, -1]]
-    drum (entry_2s) {
-        @entry_2 = group.get(entry_2s, beat)
-        found = group.add(found, [group.get(entry_2, 0) * ONE, group.get(entry_2, 1) * ONE, group.get(entry_2, 2) * ONE])
+    skill octahedron() {
+        out [[ONE, 0, 0], [-ONE, 0, 0], [0, ONE, 0], [0, -ONE, 0], [0, 0, ONE], [0, 0, -ONE]]
     }
-    @entries = [[1, 1], [1, -1], [-1, 1], [-1, -1]]
-    drum (entries) {
-        @entry = group.get(entries, beat)
-        @a = group.get(entry, 0) * INVERSE_GOLDEN
-        @b = group.get(entry, 1) * GOLDEN
-        found = group.add(group.add(group.add(found, [0, a, b]), [a, b, 0]), [b, 0, a])
-    }
-    out found
-}
 
-skill pyramid(size, place, speeds) {
-    @half = size / 2
-    @points = [[half, -half, half], [half, -half, -half], [-half, -half, -half], [-half, -half, half], [0, size, 0]]
-    @edges = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 4], [2, 4], [3, 4]]
-    out Shape { name = "пирамида", points = points, edges = edges, x = group.get(place, 0), y = group.get(place, 1), z = group.get(place, 2), yaw_speed = group.get(speeds, 0), roll_speed = group.get(speeds, 1) }
-}
+    skill icosahedron() {
+        @found = []
+        @entries = [[1, 1], [1, -1], [-1, 1], [-1, -1]]
+        drum (entries) {
+            @entry = group.get(entries, beat)
+            @a = group.get(entry, 0) * ONE
+            @b = group.get(entry, 1) * GOLDEN
+            found = group.add(group.add(group.add(found, [0, a, b]), [a, b, 0]), [b, 0, a])
+        }
+        out found
+    }
 
-skill prism(size, place, speeds) {
-    @points = []
-    drum (6) {
-        points = group.add(points, [size * cosine(beat * 60) / ONE, size, size * sine(beat * 60) / ONE])
+    skill dodecahedron() {
+        @found = []
+        @entry_2s = [[1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1], [-1, 1, 1], [-1, 1, -1], [-1, -1, 1], [-1, -1, -1]]
+        drum (entry_2s) {
+            @entry_2 = group.get(entry_2s, beat)
+            found = group.add(found, [group.get(entry_2, 0) * ONE, group.get(entry_2, 1) * ONE, group.get(entry_2, 2) * ONE])
+        }
+        @entries = [[1, 1], [1, -1], [-1, 1], [-1, -1]]
+        drum (entries) {
+            @entry = group.get(entries, beat)
+            @a = group.get(entry, 0) * INVERSE_GOLDEN
+            @b = group.get(entry, 1) * GOLDEN
+            found = group.add(group.add(group.add(found, [0, a, b]), [a, b, 0]), [b, 0, a])
+        }
+        out found
     }
-    drum (6) {
-        points = group.add(points, [size * cosine(beat * 60) / ONE, -size, size * sine(beat * 60) / ONE])
-    }
-    @edges = []
-    drum (6) {
-        edges = group.add(group.add(group.add(edges, [beat, (beat + 1) % 6]), [beat + 6, (beat + 1) % 6 + 6]), [beat, beat + 6])
-    }
-    out Shape { name = "призма", points = points, edges = edges, x = group.get(place, 0), y = group.get(place, 1), z = group.get(place, 2), yaw_speed = group.get(speeds, 0), roll_speed = group.get(speeds, 1) }
-}
 
-skill sphere(size, place, speeds) {
-    @points = [[0, size, 0]]
-    drum (RINGS) {
-        @ring = (beat + 1) * STEP
-        @up = size * cosine(ring) / ONE
-        @wide = size * sine(ring) / ONE
-        drum (SLICES) {
-            points = group.add(points, [wide * cosine(beat * STEP) / ONE, up, wide * sine(beat * STEP) / ONE])
+    skill pyramid(size, place, speeds) {
+        @half = size / 2
+        @points = [[half, -half, half], [half, -half, -half], [-half, -half, -half], [-half, -half, half], [0, size, 0]]
+        @edges = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 4], [2, 4], [3, 4]]
+        out Shape {
+            name = "пирамида",
+            points = points,
+            edges = edges,
+            x = group.get(place, 0),
+            y = group.get(place, 1),
+            z = group.get(place, 2),
+            yaw_speed = group.get(speeds, 0),
+            roll_speed = group.get(speeds, 1)
         }
     }
-    points = group.add(points, [0, -size, 0])
-    @bottom = RINGS * SLICES + 1
-    @edges = []
-    drum (RINGS) {
-        @ring = beat
-        drum (SLICES) {
-            @here = 1 + ring * SLICES + beat
-            edges = group.add(edges, [here, 1 + ring * SLICES + (beat + 1) % SLICES])
-            (ring == 0) { edges = group.add(edges, [0, here]) }
-            (ring < RINGS - 1) { edges = group.add(edges, [here, here + SLICES]) }
-            (ring == RINGS - 1) { edges = group.add(edges, [here, bottom]) }
+
+    skill prism(size, place, speeds) {
+        @points = []
+        drum (6) {
+            points = group.add(points, [size * cosine(beat * 60) / ONE, size, size * sine(beat * 60) / ONE])
+        }
+        drum (6) {
+            points = group.add(points, [size * cosine(beat * 60) / ONE, -size, size * sine(beat * 60) / ONE])
+        }
+        @edges = []
+        drum (6) {
+            edges = group.add(group.add(group.add(edges, [beat, (beat + 1) % 6]), [beat + 6, (beat + 1) % 6 + 6]), [beat, beat + 6])
+        }
+        out Shape {
+            name = "призма",
+            points = points,
+            edges = edges,
+            x = group.get(place, 0),
+            y = group.get(place, 1),
+            z = group.get(place, 2),
+            yaw_speed = group.get(speeds, 0),
+            roll_speed = group.get(speeds, 1)
         }
     }
-    out Shape { name = "шар", points = points, edges = edges, x = group.get(place, 0), y = group.get(place, 1), z = group.get(place, 2), yaw_speed = group.get(speeds, 0), roll_speed = group.get(speeds, 1) }
-}
 
-skill segments(name, pairs) {
-    @points = []
-    @edges = []
-    drum (pairs) {
-        @pair = group.get(pairs, beat)
-        points = group.add(group.add(points, group.get(pair, 0)), group.get(pair, 1))
-        edges = group.add(edges, [group.count(points) - 2, group.count(points) - 1])
+    skill sphere(size, place, speeds) {
+        @points = [[0, size, 0]]
+        drum (RINGS) {
+            @ring = (beat + 1) * STEP
+            @up = size * cosine(ring) / ONE
+            @wide = size * sine(ring) / ONE
+            drum (SLICES) {
+                points = group.add(points, [wide * cosine(beat * STEP) / ONE, up, wide * sine(beat * STEP) / ONE])
+            }
+        }
+        points = group.add(points, [0, -size, 0])
+        @bottom = RINGS * SLICES + 1
+        @edges = []
+        drum (RINGS) {
+            @ring = beat
+            drum (SLICES) {
+                @here = 1 + ring * SLICES + beat
+                edges = group.add(edges, [here, 1 + ring * SLICES + (beat + 1) % SLICES])
+                (ring == 0) {
+                    edges = group.add(edges, [0, here])
+                }
+                (ring < RINGS - 1) {
+                    edges = group.add(edges, [here, here + SLICES])
+                }
+                (ring == RINGS - 1) {
+                    edges = group.add(edges, [here, bottom])
+                }
+            }
+        }
+        out Shape {
+            name = "шар",
+            points = points,
+            edges = edges,
+            x = group.get(place, 0),
+            y = group.get(place, 1),
+            z = group.get(place, 2),
+            yaw_speed = group.get(speeds, 0),
+            roll_speed = group.get(speeds, 1)
+        }
     }
-    out Shape { name = name, points = points, edges = edges }
-}
 
-skill room() {
-    @pairs = []
-    drum (ROOM * 2 / CELL + 1) {
-        @at = -ROOM + beat * CELL
-        pairs = group.add(pairs, [[at, FLOOR, -ROOM], [at, FLOOR, ROOM]])
-        pairs = group.add(pairs, [[-ROOM, FLOOR, at], [ROOM, FLOOR, at]])
-        pairs = group.add(pairs, [[at, FLOOR, ROOM], [at, CEILING, ROOM]])
-        pairs = group.add(pairs, [[-ROOM, FLOOR, at], [-ROOM, CEILING, at]])
+    skill segments(name, pairs) {
+        @points = []
+        @edges = []
+        drum (pairs) {
+            @pair = group.get(pairs, beat)
+            points = group.add(group.add(points, group.get(pair, 0)), group.get(pair, 1))
+            edges = group.add(edges, [group.count(points) - 2, group.count(points) - 1])
+        }
+        out Shape {
+            name = name,
+            points = points,
+            edges = edges
+        }
     }
-    drum ((CEILING - FLOOR) / ROW) {
-        @height = FLOOR + (beat + 1) * ROW
-        pairs = group.add(pairs, [[-ROOM, height, ROOM], [ROOM, height, ROOM]])
-        pairs = group.add(pairs, [[-ROOM, height, -ROOM], [-ROOM, height, ROOM]])
+
+    skill room() {
+        @pairs = []
+        drum (ROOM * 2 / CELL + 1) {
+            @at = -ROOM + beat * CELL
+            pairs = group.add(pairs, [[at, FLOOR, -ROOM], [at, FLOOR, ROOM]])
+            pairs = group.add(pairs, [[-ROOM, FLOOR, at], [ROOM, FLOOR, at]])
+            pairs = group.add(pairs, [[at, FLOOR, ROOM], [at, CEILING, ROOM]])
+            pairs = group.add(pairs, [[-ROOM, FLOOR, at], [-ROOM, CEILING, at]])
+        }
+        drum ((CEILING - FLOOR) / ROW) {
+            @height = FLOOR + (beat + 1) * ROW
+            pairs = group.add(pairs, [[-ROOM, height, ROOM], [ROOM, height, ROOM]])
+            pairs = group.add(pairs, [[-ROOM, height, -ROOM], [-ROOM, height, ROOM]])
+        }
+        out segments("комната", pairs)
     }
-    out segments("комната", pairs)
-}
 
-skill center_mark() {
-    @mark = segments("центр", [[[-CROSS, 0, 0], [CROSS, 0, 0]], [[0, -CROSS, 0], [0, CROSS, 0]], [[0, 0, -CROSS], [0, 0, CROSS]], [[0, 0, 0], [0, FLOOR - PIVOT, 0]]])
-    mark.y = PIVOT
-    out mark
-}
+    skill center_mark() {
+        @mark = segments("центр", [[[-CROSS, 0, 0], [CROSS, 0, 0]], [[0, -CROSS, 0], [0, CROSS, 0]], [[0, 0, -CROSS], [0, 0, CROSS]], [[0, 0, 0], [0, FLOOR - PIVOT, 0]]])
+        mark.y = PIVOT
+        out mark
+    }
 
-skill build_shapes() {
-    @shapes = [room()]
-    shapes = group.add(shapes, solid("октаэдр", octahedron(), 700, [-1600, -200, -1200], [6, 2]))
-    shapes = group.add(shapes, sphere(900, [1400, -300, 900], [3, 1]))
-    shapes = group.add(shapes, solid("тетраэдр", tetrahedron(), 520, [-2600, -500, 2300], [10, 4]))
-    shapes = group.add(shapes, solid("икосаэдр", icosahedron(), 420, [200, 900, 2600], [4, 7]))
-    shapes = group.add(shapes, solid("додекаэдр", dodecahedron(), 420, [2700, 0, -1900], [5, 3]))
-    shapes = group.add(shapes, pyramid(800, [-300, -800, -2700], [8, 0]))
-    shapes = group.add(shapes, prism(420, [2900, -700, 2700], [2, 5]))
-    shapes = group.add(shapes, solid("малый тетраэдр", tetrahedron(), 220, [-3000, 1500, -800], [14, 9]))
-    out group.add(shapes, center_mark())
+    skill build_shapes() {
+        @shapes = [room()]
+        shapes = group.add(shapes, solid("октаэдр", octahedron(), 700, [-1600, -200, -1200], [6, 2]))
+        shapes = group.add(shapes, sphere(900, [1400, -300, 900], [3, 1]))
+        shapes = group.add(shapes, solid("тетраэдр", tetrahedron(), 520, [-2600, -500, 2300], [10, 4]))
+        shapes = group.add(shapes, solid("икосаэдр", icosahedron(), 420, [200, 900, 2600], [4, 7]))
+        shapes = group.add(shapes, solid("додекаэдр", dodecahedron(), 420, [2700, 0, -1900], [5, 3]))
+        shapes = group.add(shapes, pyramid(800, [-300, -800, -2700], [8, 0]))
+        shapes = group.add(shapes, prism(420, [2900, -700, 2700], [2, 5]))
+        shapes = group.add(shapes, solid("малый тетраэдр", tetrahedron(), 220, [-3000, 1500, -800], [14, 9]))
+        out group.add(shapes, center_mark())
+    }
 }
