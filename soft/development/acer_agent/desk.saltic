@@ -24,7 +24,7 @@ use soft.development.acer_agent.saver
 use soft.development.acer_agent.inputs
 
 COUNTDOWN = 5
-VERSION = 58
+VERSION = 59
 REPLY_LIMIT = 1400
 DATA_PORT = 5556
 PAGE_BYTES = 4096
