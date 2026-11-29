@@ -1,0 +1,88 @@
+-- marquee — бегущая строка на SSD1306 (I2C: SDA — GPIO 23, SCL — GPIO 22). Сверху
+-- подпись шрифтом Spleen 5×8, посередине строка шрифтом Inter Bold высотой 32 точки
+-- едет справа налево по кругу, снизу — кадров в секунду. Inter на плате не читается:
+-- строка запечена заранее (marquee/bake → strip: по 4 байта на столбец). Кадр — 1 КБ в арене; каждый шаг
+-- перерисовываются только страницы ROW…ROW+3 (ssd1306.region), I2C ногодрыгом.
+--
+-- Esp32 — хозяин: strip_column(shift, x) — четыре байта столбца x строки в кадр;
+--     label(page, words) — мелкая подпись
+-- STEP — сдвиг за кадр в точках; ROW — первая страница строки; текст — в bake
+
+use io
+use core.str
+use core.group
+use core.time
+use core.arena
+use tarantul.fonts.spleen
+use tarantul.ink.font
+use tarantul.ssd1306.ssd1306
+use soft.hardware.marquee.esp32.strip
+
+STEP = 2
+ROW = 2
+SECOND = 160000000
+
+Esp32 = Box {
+    ssd1306_ops = ssd1306.Display {},
+    font_ops = font.Font {}
+
+    skill strip_column(shift, x) {
+        @at = (x + shift) % strip.WIDTH * 4
+        drum (4) {
+            arena.store8((ROW + beat) * 128 + x, group.get(strip.COLUMNS, at + beat))
+        }
+        out none
+    }
+
+    skill label(page, words) {
+        drum (32) {
+            arena.store32(page * 128 + beat * 4, 0)
+        }
+        @at = 0
+        @where = page * 128
+        drum (str.bytes(words)) {
+            (at < str.bytes(words)) {
+                @code = font_ops.font_decode(words, at)
+                @glyph = group.get(spleen.GLYPHS_5X8, font_ops.font_glyph_index(code.value))
+                drum (5) {
+                    arena.store8(where + beat, ssd1306_ops.column(glyph, beat))
+                }
+                where = where + 6
+                at = at + code.width
+            }
+        }
+        out ssd1306_ops.region(page, page, 0, 127)
+    }
+}
+
+program() {
+    @ssd1306_ops = ssd1306.Display {}
+    @esp32_tool = Esp32 {}
+    (ssd1306_ops.start() == no) {
+        io.show("экран не ответил: проверь SDA — 23, SCL — 22, VCC — 3V3, GND")
+        out none
+    }
+    io.show("бегущая строка поехала")
+    drum (256) {
+        arena.store32(beat * 4, 0)
+    }
+    ssd1306_ops.picture()
+    esp32_tool.label(0, "Saltic: бегущая строка")
+    @shift = 0
+    @frames = 0
+    @since = time.now()
+    always {
+        drum (128) {
+            esp32_tool.strip_column(shift, beat)
+        }
+        ssd1306_ops.region(ROW, ROW + 3, 0, 127)
+        shift = (shift + STEP) % strip.WIDTH
+        frames = frames + 1
+        (time.elapsed(since, time.now()) >= SECOND) {
+            esp32_tool.label(7, "кадр/с {frames}")
+            frames = 0
+            since = time.now()
+        }
+    }
+    out none
+}

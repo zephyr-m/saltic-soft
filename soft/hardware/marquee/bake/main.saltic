@@ -1,0 +1,131 @@
+-- bake — запекает бегущую строку шрифтом Inter для экрана SSD1306 (ESP32 TTF не
+-- читает: ни диска, ни памяти под шрифт). Строка TEXT рисуется Inter Bold кеглем SIZE
+-- в полосу высотой BAND точек (базовая линия — BASE от верха), точка горит, если буква
+-- закрывает её больше чем на половину (THRESHOLD). Каждый столбец — 4 байта, по байту
+-- на страницу экрана (бит 0 — верхняя точка). Пишет soft/hardware/marquee/esp32/strip.saltic.
+-- Запуск из корня софта: `just build soft/hardware/marquee/bake/main.saltic` и
+-- `.cache/build/tools/program`.
+--
+-- Bake — хозяин: band(font) -> [ширина, полоса точек 0/1 построчно]; columns(width,
+--     dots) -> байты столбцов; written(width, bytes) -> текст модуля strip
+
+use io
+use io.file
+use core.str
+use core.group
+use core.bytes
+use tarantul.fonts.ttf
+use tarantul.fonts.raster
+
+TEXT = "Привет, Зэф! Saltic бежит по ESP32 · всё по СОП · "
+FONT = "tarantul/fonts/inter/Inter-Bold.ttf"
+OUTPUT = "soft/hardware/marquee/esp32/strip.saltic"
+SIZE = 28
+BAND = 32
+BASE = 25
+THRESHOLD = 128
+GAP = 12
+PER_LINE = 32
+BITS = [1, 2, 4, 8, 16, 32, 64, 128]
+
+Bake = Box {
+    ttf_ops = ttf.Ttf {},
+    raster_ops = raster.Raster {}
+
+    skill band(font) {
+        @glyphs = []
+        @width = GAP
+        @parts = str.letters(TEXT)
+        drum (parts) {
+            @glyph = raster_ops.raster_render(font, raster_ops.code_of(group.get(parts, beat)), SIZE)
+            glyphs = group.add(glyphs, glyph)
+            width = width + glyph.advance
+        }
+        @dots = bytes.new(width * BAND)
+        @pen = GAP
+        drum (glyphs) {
+            @glyph = group.get(glyphs, beat)
+            drum (glyph.height) {
+                @row = beat
+                @y = BASE - glyph.top + row
+                ((y >= 0) ○ (y < BAND)) {
+                    drum (glyph.width) {
+                        @x = pen + glyph.left + beat
+                        @ink = bytes.get(glyph.mask, row * glyph.width + beat)
+                        ((ink >= THRESHOLD) ○ (x >= 0) ○ (x < width)) {
+                            bytes.set(dots, y * width + x, 1)
+                        }
+                    }
+                }
+            }
+            pen = pen + glyph.advance
+        }
+        out [width, dots]
+    }
+
+    skill columns(width, dots) {
+        @result = []
+        drum (width) {
+            @x = beat
+            drum (BAND / 8) {
+                @page = beat
+                @byte = 0
+                drum (8) {
+                    (bytes.get(dots, (page * 8 + beat) * width + x) == 1) {
+                        byte = byte + group.get(BITS, beat)
+                    }
+                }
+                result = group.add(result, byte)
+            }
+        }
+        out result
+    }
+
+    skill written(width, values) {
+        @lines = ["-- strip — бегущая строка, запечённая шрифтом Inter Bold (soft/hardware/marquee/bake).", "-- Сгенерировано bake из TEXT — руками не править; сменить строку — перезапечь.", "-- WIDTH — столбцов; COLUMNS — по 4 байта на столбец, байт на страницу (бит 0 — верх).", "", "WIDTH = {width}", "COLUMNS = ["]
+        @count = group.count(values)
+        @at = 0
+        drum (count / PER_LINE + 1) {
+            (at < count) {
+                @end = at + PER_LINE
+                (end > count) {
+                    end = count
+                }
+                @row = ""
+                drum (end - at) {
+                    @value = group.get(values, at + beat)
+                    pick {
+                        (beat == 0) {
+                            row = "{value}"
+                        }
+                        {
+                            row = "{row}, {value}"
+                        }
+                    }
+                }
+                @tail = ","
+                (end == count) {
+                    tail = ""
+                }
+                lines = group.add(lines, "    {row}{tail}")
+                at = end
+            }
+        }
+        lines = group.add(lines, "]")
+        out str.join(lines, "\n")
+    }
+}
+
+program() {
+    @bake_tool = Bake {}
+    @ttf_ops = ttf.Ttf {}
+    @font = ttf_ops.ttf_open(ttf_ops.from_bytes(file.read_bytes(FONT)))
+    @made = bake_tool.band(font)
+    @width = group.get(made, 0)
+    @values = bake_tool.columns(width, group.get(made, 1))
+    @text = bake_tool.written(width, values)
+    file.write(OUTPUT, "{text}\n")
+    @count = group.count(values)
+    io.show("bake: {width} столбцов, {count} байт → {OUTPUT}")
+    out none
+}
