@@ -13,11 +13,11 @@
     "camera": "8",
     "pointer": "7",
     "firmware": "6",
-    "graphics": "10",
+    "graphics": "11",
     "gop": "4",
     "fonts": "6",
-    "icons": "7",
-    "input": "9",
+    "icons": "8",
+    "input": "10",
     "lettering": "6",
     "net": "5",
     "files": "5",
@@ -25,10 +25,10 @@
     "qemu_virt": "5",
     "clib": "4",
     "wayland": "11",
-    "vector": "6",
-    "rotation": "6",
-    "random": "5",
-    "exponent": "6",
-    "tcp": "9"
+    "vector": "7",
+    "rotation": "7",
+    "random": "6",
+    "exponent": "7",
+    "tcp": "10"
   }
 }

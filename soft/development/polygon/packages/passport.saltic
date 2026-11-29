@@ -1,0 +1,60 @@
+-- passport — паспорт пакета реестра для экрана «Пакеты» Полигона: сам читает
+-- <путь>.passport.json (JSON «поле → текст»); нет файла или он не JSON — так и
+-- записано в title. Вынесен из catalog (закон 22: у модуля один хозяин).
+--
+-- Passport { title, version, state, made_for, depends, does } — поля
+--     паспорта (title, own_version, state, architectures, depends_on,
+--     purpose или primitives); read(path) — прочитать паспорт пакета по пути
+--     без расширения; taken(document, key) -> поле JSON текстом или ""
+-- SUFFIX — хвост имени файла паспорта
+
+use io.file
+use craft.protocols.data.json
+use craft.protocols.data.json.value
+use craft.protocols.data.json.reader
+use craft.protocols.mrpc
+
+SUFFIX = ".passport.json"
+
+Passport = Box {
+    title = "",
+    version = "",
+    state = "",
+    made_for = "",
+    depends = "",
+    does = "",
+    reader_ops = Reader {},
+    value_ops = Value {},
+    mrpc_ops = Mrpc {}
+
+    skill taken(document, key) {
+        @found = value_ops.get(document, key)
+        (found.found == no) {
+            out ""
+        }
+        out mrpc_ops.plain(found.value)
+    }
+
+    skill read(path) {
+        @text = file.read("{path}{SUFFIX}") rescue |err| {
+            title = "паспорта нет — {err}"
+            out none
+        }
+        @parsed = reader_ops.parse(text)
+        (parsed.ok == no) {
+            title = "паспорт не JSON — {parsed.message}"
+            out none
+        }
+        @document = parsed.value
+        title = taken(document, "title")
+        version = taken(document, "own_version")
+        state = taken(document, "state")
+        made_for = taken(document, "architectures")
+        depends = taken(document, "depends_on")
+        does = taken(document, "purpose")
+        (does == "") {
+            does = taken(document, "primitives")
+        }
+        out none
+    }
+}

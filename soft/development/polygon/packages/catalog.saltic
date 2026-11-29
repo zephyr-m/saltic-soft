@@ -2,22 +2,9 @@
 -- читает оба каталога (CATALOGS: адаптеры и библиотеки — «имя путь» по
 -- строке, # — комментарий) там, где их держит tarantul: копия реестра по
 -- tarantul.json (workbench/tarantul/catalog) или папка рядом; каждый пакет —
--- субъект Package со своим
--- паспортом — субъектом Passport: тот сам читает <путь>.passport.json (JSON
--- «поле → текст»); нет файла или он не JSON — так и записано в title. Нет
+-- Package (package.saltic) со своим паспортом Passport (passport.saltic). Нет
 -- каталога — trouble словами.
 --
--- Passport { title, version, state, made_for, depends, does } — поля
---     паспорта (title, own_version, state, architectures, depends_on,
---     purpose или primitives); read(path) — прочитать паспорт пакета по пути
---     без расширения; taken(document, key) -> поле JSON текстом или ""
---
--- Package { name, path, source, role, passport } — имя, путь без
---     расширения, тот же путь на диске (в копии реестра), роль
---     (adapter / library), паспорт; dress() — прочитать свой паспорт;
---     matches(query) -> yes, если query (нижний
---     регистр) есть в имени, заголовке или пути; details() -> JTML раскрытого
---     паспорта; row(chevron, icon, tone, id) -> строка дерева
 -- Catalog { packages, trouble } — refresh() — прочитать реестр заново;
 --     document(path) -> JSON файла или пустой объект;
 --     count(role) -> пакетов этой роли
@@ -25,109 +12,21 @@
 use core.str
 use core.group
 use io.file
-use tarantul.uiengine.jtml.calls
 use craft.protocols.data.json
 use craft.protocols.data.json.value
 use craft.protocols.data.json.reader
-use craft.protocols.mrpc
 use workbench.tarantul.catalog
+use soft.development.polygon.packages.package
 
-SUFFIX = ".passport.json"
 MANIFEST = "tarantul.json"
 LOCK = "tarantul.lock"
 CATALOGS = [["adapter", "registry/adapters/adapters.txt"], ["library", "registry/libraries/libraries.txt"]]
 
-Passport = Box {
-    title = "",
-    version = "",
-    state = "",
-    made_for = "",
-    depends = "",
-    does = "",
-    reader_ops = reader.Reader {},
-    value_ops = value.Value {},
-    mrpc_ops = mrpc.Mrpc {}
-
-    skill taken(document, key) {
-        @found = value_ops.get(document, key)
-        (found.found == no) {
-            out ""
-        }
-        out mrpc_ops.plain(found.value)
-    }
-
-    skill read(path) {
-        @text = file.read("{path}{SUFFIX}") rescue |err| {
-            title = "паспорта нет — {err}"
-            out none
-        }
-        @parsed = reader_ops.parse(text)
-        (parsed.ok == no) {
-            title = "паспорт не JSON — {parsed.message}"
-            out none
-        }
-        @document = parsed.value
-        title = taken(document, "title")
-        version = taken(document, "own_version")
-        state = taken(document, "state")
-        made_for = taken(document, "architectures")
-        depends = taken(document, "depends_on")
-        does = taken(document, "purpose")
-        (does == "") {
-            does = taken(document, "primitives")
-        }
-        out none
-    }
-}
-
-Package = Box {
-    name = "",
-    path = "",
-    source = "",
-    role = "",
-    passport = Passport {},
-    calls_ops = calls.Calls {}
-
-    skill dress() {
-        passport = Passport {}
-        out passport.read(source)
-    }
-
-    skill matches(query) {
-        (query == "") {
-            out yes
-        }
-        (str.contains(str.lower(name), query) == yes) {
-            out yes
-        }
-        (str.contains(str.lower(passport.title), query) == yes) {
-            out yes
-        }
-        out str.contains(str.lower(path), query)
-    }
-
-    skill row(chevron, icon, tone, id) {
-        out calls_ops.jtml_call("tree-row", [["id", calls_ops.quoted(id)], ["chevron", calls_ops.quoted(chevron)], ["icon", calls_ops.quoted(icon)], ["tone", calls_ops.quoted(tone)], ["name", calls_ops.quoted(name)], ["title", calls_ops.quoted(passport.title)], ["version", calls_ops.quoted("v{passport.version}")], ["state", calls_ops.quoted(passport.state)]])
-    }
-
-    skill details() {
-        @rows = [calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("путь")], ["value", calls_ops.quoted(path)]])]
-        rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("что умеет")], ["value", calls_ops.quoted(passport.does)]]))
-        rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("для чего собирается")], ["value", calls_ops.quoted(passport.made_for)]]))
-        rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("зависит от")], ["value", calls_ops.quoted(passport.depends)]]))
-        rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("состояние")], ["value", calls_ops.quoted(passport.state)]]))
-        @inside = calls_ops.jtml_join(rows)
-        @body = "\{\"box\": \{\"padding\": [10, 14, 10, 14], \"gap\": 0, \"children\": [{inside}]\}\}"
-        @cell = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("well")], ["edge", calls_ops.quoted("line")], ["children", calls_ops.listed([body])]])
-        out "\{\"box\": \{\"padding\": [0, 8, 8, 46], \"gap\": 0, \"children\": [{cell}]\}\}"
-    }
-}
-
 Catalog = Box {
     packages = [],
     trouble = "",
-    reader_ops = reader.Reader {},
-    value_ops = value.Value {}
+    reader_ops = Reader {},
+    value_ops = Value {}
 
     skill document(path) {
         @text = file.read(path) rescue |err| {
@@ -179,8 +78,8 @@ Catalog = Box {
     skill count(role) {
         @many = 0
         drum (packages) {
-            @package = group.get(packages, beat)
-            (package.role == role) {
+            @one = group.get(packages, beat)
+            (one.role == role) {
                 many = many + 1
             }
         }
