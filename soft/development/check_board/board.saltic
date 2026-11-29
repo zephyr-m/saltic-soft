@@ -16,8 +16,8 @@
 -- Board { home, started, launched, expected, asked, pending, mode, ended, driver, prep, field } —
 --     expected — проверок в прошлом прогоне этого вида (EXPECTED), 0 — не знаю;
 --     mode — QUICK, GLOBAL или REFRESH (прошлый — в MODE; рефреш — самосборка
---     полки: шаги SHELF по строкам bootstrap refresh, рецепты — RECIPES); driver — журнал
---     самого just global-check (board.log);
+--     полки: шаги — у lineup по строкам bootstrap refresh, рецепты — RECIPES); driver — журнал
+--     самого just global-check (board.log); состав веток — ребёнок lineup;
 --     lay(root) — разложить ветки; start(mode) — стереть журналы прошлого прогона и
 --     запустить just quick или just global-check с самым низким приоритетом (nice 19, ionice 3:
 --     первенство — у отрисовки для человека, HUMAN-CONTRACT); ask() — спросить журналы в
@@ -36,6 +36,7 @@ use core.time
 use core.group
 use core.process
 use io.file
+use soft.development.check_board.lineup
 
 WORK = ".cache/build/workbench"
 EXPECTED = "board-checks"
@@ -45,13 +46,8 @@ QUICK = "quick"
 GLOBAL = "global"
 REFRESH = "refresh"
 RECIPES = [["quick", "quick"], ["global", "global-check"], ["refresh", "bootstrap-refresh"]]
-SHELF = [["собирает stage-1", "stage1"], ["stage-1 собирает stage-2", "stage2"], ["собирает stage-3 (rv64)", "stage3 rv64"], ["собирает stage-3 (x86-64)", "stage3 x86-64"], ["собирает stage-3 (rv32i", "stage3 rv32i"], ["собирает stage-3 (arm64)", "stage3 arm64"], ["проверяю fixed point", "fixed point"], ["bootstrap refresh: saltic-", "на полку"]]
 DAY = 86400000
 TAIL = 10
-TOOLS = ["limits", "tests", "refresh", "refresh-qemu", "x86-encoder-golden", "arm64-encoder-golden", "esp32", "esp32-toolchain"]
-TESTS = [["rv32i", "all", "все тесты"], ["x86_64", "native", "все тесты"], ["x86_64", "os", "ОС"], ["x86_64", "cross", "чужие процессоры"], ["rv64", "all", "все тесты"], ["arm64", "all", "все тесты"], ["rv32i", "platforms", "платформы"]]
-GOLDEN = [["шаг 1:", "GNU as"], ["шаг 2:", "сборка команд"], ["шаг 3:", "сверка"]]
-ESP32 = [["шаг 1:", "плата или кодировщик"], ["шаг 2:", "сборка"], ["шаг 3:", "сверка"]]
 CASES = "случаи: "
 CASE = "случай: "
 PROBE = "for f in \"$@\"; do if [ -e \"$f\" ]; then ok=$(grep -ac '\\[ok\\]' \"$f\"); bad=$(grep -ac 'FAIL\\]' \"$f\"); cs=$(grep -a -m1 '^случаи: ' \"$f\"); c=$(grep -a '^случай: ' \"$f\" | tail -n1); l=$(grep -av '^[[:space:]]*$' \"$f\" | tail -n1 | tr '\\t' ' '); code=''; if [ -e \"$f.code\" ]; then code=$(head -c 8 \"$f.code\" | tr -dc '0-9'); fi; printf '%s\\t1\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' \"$f\" \"$ok\" \"$bad\" \"$code\" \"$cs\" \"$c\" \"$l\"; else printf '%s\\t0\\n' \"$f\"; fi; done"
@@ -89,7 +85,8 @@ Board = Box {
     ended = -1,
     driver = Branch {},
     prep = [],
-    field = []
+    field = [],
+    lineup_ops = lineup.Lineup {}
 
     skill since(moment) {
         @gone = time.now() - moment
@@ -97,22 +94,6 @@ Board = Box {
             gone = gone + DAY
         }
         out gone
-    }
-
-    skill steps_of(pairs) {
-        @result = []
-        drum (pairs) {
-            @pair = group.get(pairs, beat)
-            result = group.add(result, Step {
-                name = group.get(pair, 1),
-                marker = group.get(pair, 0)
-            })
-        }
-        out result
-    }
-
-    skill self_steps(target) {
-        out steps_of([["собирает компилятор под {target}", "stage1"], ["компилятор {target} собирает себя", "stage2 и stage3"], ["проверяю fixed point", "fixed point"], ["сверяю с эталоном", "сверка с полкой"]])
     }
 
     skill number(text) {
@@ -150,90 +131,15 @@ Board = Box {
         prep = []
         field = []
         (mode == QUICK) {
-            field = [Branch {
-                name = "быстрая · случаи языка",
-                proc = "x86-64",
-                log = "{work}/board.log",
-                cases = yes
-            }]
+            field = lineup_ops.quick_field(work)
             out none
         }
         (mode == REFRESH) {
-            field = [Branch {
-                name = "рефреш · самосборка полки",
-                proc = "x86-64",
-                log = "{work}/board.log",
-                steps = steps_of(SHELF)
-            }]
+            field = lineup_ops.refresh_field(work)
             out none
         }
-        drum (TOOLS) {
-            @tool = group.get(TOOLS, beat)
-            prep = group.add(prep, Branch {
-                name = tool,
-                proc = "x86-64",
-                log = "{work}/build-{tool}.log"
-            })
-        }
-        prep = group.add(prep, Branch {
-            name = "лимиты канона",
-            proc = "x86-64",
-            log = "{work}/limits.log"
-        })
-        prep = group.add(prep, Branch {
-            name = "самосборка",
-            proc = "x86-64",
-            log = "{work}/refresh.log"
-        })
-        drum (TESTS) {
-            @test = group.get(TESTS, beat)
-            @host = group.get(test, 0)
-            @suites = group.get(test, 1)
-            @proc = host
-            (host == "x86_64") {
-                proc = "x86-64"
-            }
-            field = group.add(field, Branch {
-                name = group.get(test, 2),
-                proc = proc,
-                log = "{work}/check-{host}-{suites}.log",
-                cases = yes
-            })
-        }
-        @entries = ["rv64", "arm64"]
-        drum (entries) {
-            @entry = group.get(entries, beat)
-            field = group.add(field, Branch {
-                name = "самосборка",
-                proc = entry,
-                log = "{work}/check-{entry}-self.log",
-                steps = self_steps(entry)
-            })
-        }
-        field = group.add(field, Branch {
-            name = "кодировщик",
-            proc = "x86-64",
-            log = "{work}/check-x86-golden.log",
-            steps = steps_of(GOLDEN)
-        })
-        field = group.add(field, Branch {
-            name = "кодировщик",
-            proc = "arm64",
-            log = "{work}/check-arm64-golden.log",
-            steps = steps_of(GOLDEN)
-        })
-        field = group.add(field, Branch {
-            name = "плата",
-            proc = "esp32",
-            log = "{work}/check-esp32.log",
-            steps = steps_of(ESP32)
-        })
-        field = group.add(field, Branch {
-            name = "под Node",
-            proc = "wasm",
-            log = "{work}/check-wasm.log",
-            cases = yes
-        })
+        prep = lineup_ops.prep(work)
+        field = lineup_ops.global_field(work)
         out none
     }
 
@@ -586,7 +492,7 @@ Board = Box {
             out "быстрая · случаи языка на x86-64"
         }
         @builds = 0
-        drum (TOOLS) {
+        drum (lineup.TOOLS) {
             (state(group.get(prep, beat)) == "run") {
                 builds = builds + 1
             }

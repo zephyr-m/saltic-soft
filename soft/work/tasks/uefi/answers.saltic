@@ -1,0 +1,214 @@
+-- answers — ответы доски задач по сети (ребёнок tasks/uefi, 29.11.2026: main перерос 512
+-- строк): реестр команд mRPC (COMMANDS), итог Said, поля data, задача кратко и целиком,
+-- страницы с from, номер задачи из команды; ответ mRPC или текстом; строка команды из mRPC.
+--
+-- Said { text, fields, pages, kind, from } — итог: текст, поля data, страницы (kind — их поле)
+-- Answers — хозяин (поля remote_ops, board_ops): told, number_field, text_field, summary, full, pages_of, asked_number, paged, answered, spoken
+
+use core.str
+use core.group
+use craft.text.parse
+use soft.system.acer_bench.network.remote
+use craft.protocols.mrpc
+use soft.work.tasks.board
+
+COMMANDS = [
+    mrpc.Command {
+        name = "tasks-list",
+        kind = "query",
+        options = ["from"],
+        about = "задачи страницами: number, column, name, done, items (сделано / всего пунктов); total, next — с какой следующая страница (from)"
+    },
+    mrpc.Command {
+        name = "tasks-show",
+        kind = "query",
+        params = ["number"],
+        about = "одна задача: name, column, done, и сколько в ней items, events, messages (сами — tasks-items, tasks-events, tasks-messages)"
+    },
+    mrpc.Command {
+        name = "tasks-items",
+        kind = "query",
+        params = ["number"],
+        options = ["from"],
+        about = "пункты задачи страницами: items (item, done, text, time), total, next"
+    },
+    mrpc.Command {
+        name = "tasks-events",
+        kind = "query",
+        params = ["number"],
+        options = ["from"],
+        about = "события задачи страницами: events (time, text), total, next"
+    },
+    mrpc.Command {
+        name = "tasks-messages",
+        kind = "query",
+        params = ["number"],
+        options = ["from"],
+        about = "лента задачи страницами: messages (message, time, author, text), total, next — с какого следующая страница (from)"
+    },
+    mrpc.Command {
+        name = "tasks-message",
+        kind = "exec",
+        params = ["number", "author", "text"],
+        about = "сообщение в ленту задачи number: author — кто пишет одним словом (Claude, Зэф, имя агента); ответ — номер сообщения и время"
+    },
+    mrpc.Command {
+        name = "tasks-add",
+        kind = "exec",
+        params = ["text"],
+        about = "новая задача в «Надо»; ответ — её номер"
+    },
+    mrpc.Command {
+        name = "tasks-move",
+        kind = "exec",
+        params = ["number", "column"],
+        about = "задачу number в колонку: 0..2 или надо, делаю, готово"
+    },
+    mrpc.Command {
+        name = "tasks-todo-add",
+        kind = "exec",
+        params = ["number", "text"],
+        about = "пункт в список задачи number; ответ — номер пункта"
+    },
+    mrpc.Command {
+        name = "tasks-todo-done",
+        kind = "exec",
+        params = ["number", "item"],
+        about = "поставить или снять галочку у пункта item задачи number"
+    }
+]
+
+Said = Box {
+    text = "",
+    fields = [],
+    pages = [],
+    kind = "tasks",
+    from = 0
+}
+
+Answers = Box {
+    remote_ops = remote.RemoteOwner {},
+    board_ops = board.BoardOwner {}
+
+    skill told(text) {
+        out Said {
+            text = text
+        }
+    }
+
+    skill number_field(name, number) {
+        @mrpc_ops = mrpc.Mrpc {}
+        out mrpc_ops.field(name, mrpc_ops.number_value(number))
+    }
+
+    skill text_field(name, text) {
+        @mrpc_ops = mrpc.Mrpc {}
+        out mrpc_ops.field(name, mrpc_ops.text_value(text))
+    }
+
+    skill summary(desk, number) {
+        @mrpc_ops = mrpc.Mrpc {}
+        @list = board_ops.items_of(desk, number)
+        @column = group.get(board.COLUMN_NAMES, group.get(desk.columns, number - 1))
+        out mrpc_ops.object_value([number_field("number", number), text_field("column", column), text_field("name", group.get(desk.names, number - 1)), number_field("done", board_ops.done_count(list)), number_field("items", group.count(list))])
+    }
+
+    skill full(desk, number) {
+        @list = board_ops.items_of(desk, number)
+        @column = group.get(board.COLUMN_NAMES, group.get(desk.columns, number - 1))
+        out [number_field("number", number), text_field("column", column), text_field("name", group.get(desk.names, number - 1)), number_field("done", board_ops.done_count(list)), number_field("items", group.count(list)), number_field("events", group.count(board_ops.events_of(desk, number))), number_field("messages", group.count(board_ops.messages_of(desk, number)))]
+    }
+
+    skill pages_of(number, pages, kind, parts, text) {
+        @parse_ops = parse.TextParse {}
+        @from = 0
+        (group.count(parts) > 3) {
+            from = parse_ops.parse_size(group.get(parts, 3))
+        }
+        out Said {
+            text = text,
+            fields = [number_field("number", number)],
+            pages = pages,
+            kind = kind,
+            from = from
+        }
+    }
+
+    skill asked_number(desk, parts) {
+        @parse_ops = parse.TextParse {}
+        (group.count(parts) < 3) {
+            out error.NoSuchTask
+        }
+        @number = parse_ops.parse_size(group.get(parts, 2))
+        board_ops.items_of(desk, number)
+        out number
+    }
+
+    skill paged(link, packet, said) {
+        @mrpc_ops = mrpc.Mrpc {}
+        @call = mrpc_ops.decode(packet.text)
+        @total = group.count(said.pages)
+        @used = mrpc_ops.reply_size(call, group.concat(said.fields, [mrpc_ops.field(said.kind, mrpc_ops.list_value([])), number_field("total", total), number_field("next", total)]))
+        @chosen = []
+        @next = total
+        drum (total) {
+            (beat >= said.from) {
+                (next == total) {
+                    @piece = group.get(said.pages, beat)
+                    @grown = used + group.count(piece)
+                    (group.count(chosen) > 0) {
+                        grown = grown + 1
+                    }
+                    pick {
+                        (grown <= remote.REPLY_LIMIT) {
+                            chosen = group.add(chosen, piece)
+                            used = grown
+                        }
+                        {
+                            next = beat
+                        }
+                    }
+                }
+            }
+        }
+        (group.count(chosen) == 0) {
+            (next < total) {
+                @place = next + 1
+                out remote_ops.fail_mrpc(link, packet, "запись {place} в {said.kind} одна больше датаграммы ({remote.REPLY_LIMIT} байт) — её не отдать даже отдельно")
+            }
+        }
+        @fields = group.concat(said.fields, [mrpc_ops.field(said.kind, mrpc_ops.list_value(chosen)), number_field("total", total)])
+        (next < total) {
+            fields = group.add(fields, number_field("next", next))
+        }
+        out remote_ops.reply_data(link, packet, fields)
+    }
+
+    skill answered(link, packet, said) {
+        (group.count(said.pages) > 0) {
+            out paged(link, packet, said)
+        }
+        (group.count(said.fields) > 0) {
+            out remote_ops.reply_data(link, packet, said.fields)
+        }
+        out remote_ops.fail_mrpc(link, packet, said.text)
+    }
+
+    skill spoken(link, packet) {
+        @mrpc_ops = mrpc.Mrpc {}
+        @call = mrpc_ops.decode(packet.text)
+        @found = mrpc_ops.find(COMMANDS, call.cmd)
+        (found) |command| {
+            @asked = mrpc_ops.line(call, command)
+            (asked.ok == no) {
+                remote_ops.fail_mrpc(link, packet, "нужен параметр {asked.param}")
+                out none
+            }
+            @rest = str.slice(asked.text, str.bytes(command.name), str.bytes(asked.text))
+            @name = str.join(str.split(command.name, "-"), " ")
+            out str.concat(name, rest)
+        }
+        remote_ops.fail_mrpc(link, packet, "нет такой команды: {call.cmd}")
+        out none
+    }
+}

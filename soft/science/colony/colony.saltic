@@ -12,6 +12,9 @@
 -- click(screen, model, x, y) -> Model — выбор инструмента или правка клетки
 -- edit(model, x, y) / edit_cell(screen, …) -> Model — правка клетки без экрана
 --     и с ним; add_food / remove_food / remove_wall(model, x, y)
+-- рисунок — ребёнок colony_view, вопросы к полю — ребёнок colony_field (их навыки,
+--     которые зовут снаружи, — переходниками: draw, tool_name, food_at, food_total,
+--     inside_nest, wall_at)
 -- step_worker(model, worker); move_toward(model, worker, tx, ty);
 --     random_move / collect(model, worker); try_move(model, worker, dx, dy)
 -- grow(model); food_total(model) -> число
@@ -27,6 +30,8 @@ use core.group
 use core.num
 use tarantul.ink.font
 use tarantul.ink.graphics
+use soft.science.colony.colony_field
+use soft.science.colony.colony_view
 
 BOARD_COLUMNS = 56
 BOARD_ROWS = 32
@@ -81,96 +86,19 @@ Model = Box {
 }
 
 Colony = Box {
-    skill magnitude(value) {
-        (value < 0) {
-            out -value
-        }
-        out value
-    }
-
-    skill same(cell, x, y) {
-        (cell.x == x) {
-            out (cell.y == y)
-        }
-        out no
-    }
-
-    skill inside(x, y, left, top, width, height) {
-        (x < left) {
-            out no
-        }
-        (y < top) {
-            out no
-        }
-        (x >= left + width) {
-            out no
-        }
-        (y >= top + height) {
-            out no
-        }
-        out yes
-    }
+    field_ops = colony_field.Field {},
+    view_ops = colony_view.ColonyView {}
 
     skill inside_nest(x, y) {
-        (magnitude(x - NEST_X) > 1) {
-            out no
-        }
-        out (magnitude(y - NEST_Y) < 2)
+        out field_ops.inside_nest(x, y)
     }
 
     skill wall_at(model, x, y) {
-        @index = 0
-        @count = group.count(model.walls)
-        drum (count) {
-            (same(group.get(model.walls, index), x, y) == yes) {
-                out yes
-            }
-            index = index + 1
-        }
-        out no
-    }
-
-    skill worker_at(model, x, y) {
-        @index = 0
-        @count = group.count(model.workers)
-        drum (count) {
-            (same(group.get(model.workers, index), x, y) == yes) {
-                out yes
-            }
-            index = index + 1
-        }
-        out no
+        out field_ops.wall_at(model, x, y)
     }
 
     skill food_at(model, x, y) {
-        @index = 0
-        @count = group.count(model.foods)
-        drum (count) {
-            @food = group.get(model.foods, index)
-            (same(food, x, y) == yes) {
-                (food.amount > 0) {
-                    out yes
-                }
-            }
-            index = index + 1
-        }
-        out no
-    }
-
-    skill open_cell(model, x, y) {
-        (x < 0) {
-            out no
-        }
-        (y < 0) {
-            out no
-        }
-        (x >= BOARD_COLUMNS) {
-            out no
-        }
-        (y >= BOARD_ROWS) {
-            out no
-        }
-        out (wall_at(model, x, y) == no)
+        out field_ops.food_at(model, x, y)
     }
 
     skill new_worker(x, y, pulse, route) {
@@ -219,7 +147,7 @@ Colony = Box {
     skill try_move(model, worker, dx, dy) {
         @x = worker.x + dx
         @y = worker.y + dy
-        (open_cell(model, x, y) == no) {
+        (field_ops.open_cell(model, x, y) == no) {
             out no
         }
         worker.x = x
@@ -275,8 +203,8 @@ Colony = Box {
             step_y = -1
         }
 
-        @x_first = (magnitude(dx) > magnitude(dy))
-        (magnitude(dx) == magnitude(dy)) {
+        @x_first = (field_ops.magnitude(dx) > field_ops.magnitude(dy))
+        (field_ops.magnitude(dx) == field_ops.magnitude(dy)) {
             x_first = (worker.pulse % 2 == 0)
         }
         @moved = no
@@ -317,7 +245,7 @@ Colony = Box {
         @count = group.count(model.foods)
         drum (count) {
             @food = group.get(model.foods, index)
-            (same(food, worker.x, worker.y) == yes) {
+            (field_ops.same(food, worker.x, worker.y) == yes) {
                 (food.amount > 0) {
                     food.amount = food.amount - 1
                     worker.carrying = yes
@@ -333,7 +261,7 @@ Colony = Box {
         worker.pulse = (worker.pulse + 29) % 997
         (worker.carrying == yes) {
             move_toward(model, worker, NEST_X, NEST_Y)
-            (inside_nest(worker.x, worker.y) == yes) {
+            (field_ops.inside_nest(worker.x, worker.y) == yes) {
                 worker.carrying = no
                 model.stored = model.stored + 1
                 model.delivered = model.delivered + 1
@@ -354,7 +282,7 @@ Colony = Box {
         drum (count) {
             @food = group.get(model.foods, index)
             (food.amount > 0) {
-                @distance = magnitude(food.x - worker.x) + magnitude(food.y - worker.y)
+                @distance = field_ops.magnitude(food.x - worker.x) + field_ops.magnitude(food.y - worker.y)
                 (index == preferred) {
                     distance = distance / 2
                 }
@@ -395,211 +323,36 @@ Colony = Box {
     }
 
     skill food_total(model) {
-        @result = 0
-        @index = 0
-        @count = group.count(model.foods)
-        drum (count) {
-            @food = group.get(model.foods, index)
-            result = result + food.amount
-            index = index + 1
-        }
-        out result
-    }
-
-    skill cell_left(x) {
-        out BOARD_X + x * CELL_SIZE
-    }
-
-    skill cell_top(y) {
-        out BOARD_Y + y * CELL_SIZE
-    }
-
-    skill draw_food(screen, x, y) {
-        @left = cell_left(x)
-        @top = cell_top(y)
-        graphics.graphics_rect(screen, left + 7, top + 4, 6, 12, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, left + 4, top + 7, 12, 6, graphics.Ink.FOREGROUND)
-        out none
-    }
-
-    skill draw_nest_cell(screen, x, y) {
-        graphics.graphics_frame(
-            screen,
-            cell_left(x) + 3,
-            cell_top(y) + 3,
-            CELL_SIZE - 6,
-            CELL_SIZE - 6,
-            2,
-            graphics.Ink.FOREGROUND
-        )
-        out none
-    }
-
-    skill draw_base_cell(screen, model, x, y) {
-        @left = cell_left(x)
-        @top = cell_top(y)
-        graphics.graphics_rect(screen, left, top, CELL_SIZE, CELL_SIZE, graphics.Ink.BACKGROUND)
-        (wall_at(model, x, y) == yes) {
-            graphics.graphics_rect(screen, left + 2, top + 2, CELL_SIZE - 4, CELL_SIZE - 4, graphics.Ink.FOREGROUND)
-            out none
-        }
-        (inside_nest(x, y) == yes) {
-            draw_nest_cell(screen, x, y)
-        }
-        (food_at(model, x, y) == yes) {
-            draw_food(screen, x, y)
-        }
-        out none
-    }
-
-    skill draw_worker(screen, worker) {
-        @left = cell_left(worker.x)
-        @top = cell_top(worker.y)
-        graphics.graphics_rect(screen, left + 3, top + 8, 4, 4, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, left + 8, top + 7, 5, 6, graphics.Ink.FOREGROUND)
-        graphics.graphics_rect(screen, left + 14, top + 8, 3, 4, graphics.Ink.FOREGROUND)
-        (worker.carrying == yes) {
-            graphics.graphics_rect(screen, left + 8, top + 2, 5, 4, graphics.Ink.FOREGROUND)
-        }
-        out none
-    }
-
-    skill draw_workers(screen, model) {
-        @index = 0
-        @count = group.count(model.workers)
-        drum (count) {
-            draw_worker(screen, group.get(model.workers, index))
-            index = index + 1
-        }
-        out none
-    }
-
-    skill draw_board(screen, model) {
-        graphics.graphics_rect(screen, BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_HEIGHT, graphics.Ink.BACKGROUND)
-        drum (BOARD_ROWS) {
-            @row = beat
-            drum (BOARD_COLUMNS) {
-                draw_base_cell(screen, model, beat, row)
-            }
-        }
-        graphics.graphics_frame(
-            screen,
-            BOARD_X - 3,
-            BOARD_Y - 3,
-            BOARD_WIDTH + 6,
-            BOARD_HEIGHT + 6,
-            3,
-            graphics.Ink.FOREGROUND
-        )
-        draw_workers(screen, model)
-        out none
+        out field_ops.food_total(model)
     }
 
     skill tool_name(tool) {
-        (tool == Tool.FOOD) {
-            out "FOOD"
-        }
-        (tool == Tool.WALL) {
-            out "WALL"
-        }
-        out "ERASE"
-    }
-
-    skill tool_button(screen, model, tool, y) {
-        @thickness = 1
-        (model.tool == tool) {
-            thickness = 4
-        }
-        graphics.graphics_frame(screen, SIDEBAR_X, y, SIDEBAR_WIDTH, 56, thickness, graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, SIDEBAR_X + 24, y + 20, tool_name(tool), graphics.Ink.FOREGROUND)
-        out none
-    }
-
-    skill draw_tools(screen, model) {
-        graphics.graphics_rect(screen, SIDEBAR_X - 4, 490, SIDEBAR_WIDTH + 8, 224, graphics.Ink.BACKGROUND)
-        font.graphics_text(screen, SIDEBAR_X, 490, "### TOOL", graphics.Ink.FOREGROUND)
-        tool_button(screen, model, Tool.FOOD, 548)
-        tool_button(screen, model, Tool.WALL, 612)
-        tool_button(screen, model, Tool.ERASE, 676)
-        out none
-    }
-
-    skill draw_counts(screen, model) {
-        graphics.graphics_rect(screen, SIDEBAR_X - 4, 260, SIDEBAR_WIDTH + 8, 190, graphics.Ink.BACKGROUND)
-        font.graphics_text(screen, SIDEBAR_X, 260, "### COLONY", graphics.Ink.FOREGROUND)
-        font.graphics_body_text(
-            screen,
-            SIDEBAR_X,
-            326,
-            str.concat("WORKERS  ", num.text(group.count(model.workers))),
-            graphics.Ink.FOREGROUND
-        )
-        font.graphics_body_text(
-            screen,
-            SIDEBAR_X,
-            358,
-            "STORED   {model.stored}",
-            graphics.Ink.FOREGROUND
-        )
-        font.graphics_body_text(
-            screen,
-            SIDEBAR_X,
-            390,
-            str.concat("OUTSIDE  ", num.text(food_total(model))),
-            graphics.Ink.FOREGROUND
-        )
-        font.graphics_body_text(
-            screen,
-            SIDEBAR_X,
-            422,
-            "BORN     {model.born}",
-            graphics.Ink.FOREGROUND
-        )
-        out none
+        out view_ops.tool_name(tool)
     }
 
     skill draw(screen, model) {
-        graphics.graphics_fill(screen, graphics.Ink.BACKGROUND)
-        font.graphics_text(screen, BOARD_X, 150, "## SALTIC COLONY", graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, BOARD_X, 212, "A LIVING WORLD IN MEMORY", graphics.Ink.FOREGROUND)
-        draw_board(screen, model)
-        draw_counts(screen, model)
-        draw_tools(screen, model)
-        font.graphics_body_text(screen, SIDEBAR_X, 790, "CLICK TOOL, THEN WORLD", graphics.Ink.FOREGROUND)
-        font.graphics_body_text(screen, SIDEBAR_X, 822, "ENTER RESTARTS COLONY", graphics.Ink.FOREGROUND)
-        out none
-    }
-
-    skill clear_workers(screen, model) {
-        @index = 0
-        @count = group.count(model.workers)
-        drum (count) {
-            @worker = group.get(model.workers, index)
-            draw_base_cell(screen, model, worker.x, worker.y)
-            index = index + 1
-        }
-        out none
+        out view_ops.draw(screen, model)
     }
 
     skill tick(screen, model) {
         @old_stored = model.stored
         @old_count = group.count(model.workers)
-        @old_food = food_total(model)
-        clear_workers(screen, model)
+        @old_food = field_ops.food_total(model)
+        view_ops.clear_workers(screen, model)
         drum (old_count) {
             step_worker(model, group.get(model.workers, beat))
         }
         grow(model)
-        draw_workers(screen, model)
+        view_ops.draw_workers(screen, model)
         @status_changed = (model.stored == old_stored)
         (status_changed == yes) {
             status_changed = (group.count(model.workers) == old_count)
         }
         (status_changed == yes) {
-            status_changed = (food_total(model) == old_food)
+            status_changed = (field_ops.food_total(model) == old_food)
         }
         (status_changed == no) {
-            draw_counts(screen, model)
+            view_ops.draw_counts(screen, model)
         }
         out model
     }
@@ -608,7 +361,7 @@ Colony = Box {
         @walls = []
         drum (model.walls) {
             @wall = group.get(model.walls, beat)
-            (same(wall, x, y) == no) {
+            (field_ops.same(wall, x, y) == no) {
                 walls = group.add(walls, wall)
             }
         }
@@ -622,7 +375,7 @@ Colony = Box {
         @count = group.count(model.foods)
         drum (count) {
             @food = group.get(model.foods, index)
-            (same(food, x, y) == no) {
+            (field_ops.same(food, x, y) == no) {
                 foods = group.add(foods, food)
             }
             index = index + 1
@@ -636,7 +389,7 @@ Colony = Box {
         @count = group.count(model.foods)
         drum (count) {
             @food = group.get(model.foods, index)
-            (same(food, x, y) == yes) {
+            (field_ops.same(food, x, y) == yes) {
                 food.amount = food.amount + FOOD_DROP
                 out none
             }
@@ -651,24 +404,24 @@ Colony = Box {
     }
 
     skill edit(model, x, y) {
-        (inside_nest(x, y) == yes) {
+        (field_ops.inside_nest(x, y) == yes) {
             out model
         }
         (model.tool == Tool.FOOD) {
-            (wall_at(model, x, y) == no) {
+            (field_ops.wall_at(model, x, y) == no) {
                 add_food(model, x, y)
             }
         }
         (model.tool == Tool.WALL) {
-            @allowed = (food_at(model, x, y) == no)
-            (worker_at(model, x, y) == yes) {
+            @allowed = (field_ops.food_at(model, x, y) == no)
+            (field_ops.worker_at(model, x, y) == yes) {
                 allowed = no
             }
             (allowed == yes) {
-                (wall_at(model, x, y) == yes) {
+                (field_ops.wall_at(model, x, y) == yes) {
                     remove_wall(model, x, y)
                 }
-                (wall_at(model, x, y) == no) {
+                (field_ops.wall_at(model, x, y) == no) {
                     model.walls = group.add(model.walls, Cell {
                         x = x,
                         y = y
@@ -684,38 +437,38 @@ Colony = Box {
     }
 
     skill edit_cell(screen, model, x, y) {
-        (inside_nest(x, y) == yes) {
+        (field_ops.inside_nest(x, y) == yes) {
             out model
         }
         edit(model, x, y)
-        draw_base_cell(screen, model, x, y)
+        view_ops.draw_base_cell(screen, model, x, y)
         drum (model.workers) {
             @worker = group.get(model.workers, beat)
-            (same(worker, x, y) == yes) {
-                draw_worker(screen, worker)
+            (field_ops.same(worker, x, y) == yes) {
+                view_ops.draw_worker(screen, worker)
             }
         }
-        draw_counts(screen, model)
+        view_ops.draw_counts(screen, model)
         out model
     }
 
     skill click(screen, model, x, y) {
-        (inside(x, y, SIDEBAR_X, 548, SIDEBAR_WIDTH, 56) == yes) {
+        (field_ops.inside(x, y, SIDEBAR_X, 548, SIDEBAR_WIDTH, 56) == yes) {
             model.tool = Tool.FOOD
-            draw_tools(screen, model)
+            view_ops.draw_tools(screen, model)
             out model
         }
-        (inside(x, y, SIDEBAR_X, 612, SIDEBAR_WIDTH, 56) == yes) {
+        (field_ops.inside(x, y, SIDEBAR_X, 612, SIDEBAR_WIDTH, 56) == yes) {
             model.tool = Tool.WALL
-            draw_tools(screen, model)
+            view_ops.draw_tools(screen, model)
             out model
         }
-        (inside(x, y, SIDEBAR_X, 676, SIDEBAR_WIDTH, 56) == yes) {
+        (field_ops.inside(x, y, SIDEBAR_X, 676, SIDEBAR_WIDTH, 56) == yes) {
             model.tool = Tool.ERASE
-            draw_tools(screen, model)
+            view_ops.draw_tools(screen, model)
             out model
         }
-        (inside(x, y, BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_HEIGHT) == yes) {
+        (field_ops.inside(x, y, BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_HEIGHT) == yes) {
             out edit_cell(
                 screen,
                 model,

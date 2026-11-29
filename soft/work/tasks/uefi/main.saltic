@@ -27,16 +27,14 @@
 -- Доска хранится в \SALTIC\TASKS.TXT и переживает перезагрузку. Рисует в задний
 -- буфер, на экран уходит только дельта (gop.present); её размер — в state.
 --
--- COMMANDS — реестр mRPC; program() — доска; без кабеля — только клавиатура
--- Said { text, fields, pages, kind, from } — итог: текст, поля data, страницы (kind — их поле)
--- Внутри: dressed — шрифты TTF в палитру; told(text) -> Said; summary / full — задача data;
---     listing / showing / itemizing / happening / talking — list, show, items,
---     events, messages (pages_of — страницы с from; asked_number — номер задачи); paged / answered(link, packet, said) —
---     ответ mRPC; stamp() -> время; moved(desk, number, column) — событие
---     переезда; seen_board / seen_task — экран за чтением по сети (idle —
---     тактов без клавиш); todo / message — пункты и сообщения; inside — клавиши задачи;
---     spoken(link, packet) -> строка команды из mRPC («-» — пробел только в
---     имени) или none (нет параметра или команды — ответ ошибкой)
+-- program() — доска; без кабеля — только клавиатура; ответы по сети (COMMANDS, Said) —
+--     ребёнок answers
+-- Внутри: dressed — шрифты TTF в палитру; listing / showing / itemizing / happening /
+--     talking — list, show, items, events, messages; stamp() -> время; moved(desk,
+--     number, column) — событие переезда; seen_board / seen_task — экран за чтением по
+--     сети (idle — тактов без клавиш); todo / message — пункты и сообщения; inside —
+--     клавиши задачи; разметка и отправка ответов (told, summary, full, pages_of,
+--     asked_number, paged, answered, spoken) — у answers
 
 use core.str
 use core.group
@@ -57,6 +55,7 @@ use soft.work.tasks.view
 use soft.work.tasks.uefi.store
 use soft.work.tasks.task_view
 use tarantul.uiengine.themes
+use soft.work.tasks.uefi.answers
 
 SCAN_ESCAPE = 23
 ENTER = 13
@@ -64,79 +63,6 @@ SPACE = 32
 PAUSE = 2000
 CALM = 2500
 PREFIX = "tasks"
-COMMANDS = [
-    mrpc.Command {
-        name = "tasks-list",
-        kind = "query",
-        options = ["from"],
-        about = "задачи страницами: number, column, name, done, items (сделано / всего пунктов); total, next — с какой следующая страница (from)"
-    },
-    mrpc.Command {
-        name = "tasks-show",
-        kind = "query",
-        params = ["number"],
-        about = "одна задача: name, column, done, и сколько в ней items, events, messages (сами — tasks-items, tasks-events, tasks-messages)"
-    },
-    mrpc.Command {
-        name = "tasks-items",
-        kind = "query",
-        params = ["number"],
-        options = ["from"],
-        about = "пункты задачи страницами: items (item, done, text, time), total, next"
-    },
-    mrpc.Command {
-        name = "tasks-events",
-        kind = "query",
-        params = ["number"],
-        options = ["from"],
-        about = "события задачи страницами: events (time, text), total, next"
-    },
-    mrpc.Command {
-        name = "tasks-messages",
-        kind = "query",
-        params = ["number"],
-        options = ["from"],
-        about = "лента задачи страницами: messages (message, time, author, text), total, next — с какого следующая страница (from)"
-    },
-    mrpc.Command {
-        name = "tasks-message",
-        kind = "exec",
-        params = ["number", "author", "text"],
-        about = "сообщение в ленту задачи number: author — кто пишет одним словом (Claude, Зэф, имя агента); ответ — номер сообщения и время"
-    },
-    mrpc.Command {
-        name = "tasks-add",
-        kind = "exec",
-        params = ["text"],
-        about = "новая задача в «Надо»; ответ — её номер"
-    },
-    mrpc.Command {
-        name = "tasks-move",
-        kind = "exec",
-        params = ["number", "column"],
-        about = "задачу number в колонку: 0..2 или надо, делаю, готово"
-    },
-    mrpc.Command {
-        name = "tasks-todo-add",
-        kind = "exec",
-        params = ["number", "text"],
-        about = "пункт в список задачи number; ответ — номер пункта"
-    },
-    mrpc.Command {
-        name = "tasks-todo-done",
-        kind = "exec",
-        params = ["number", "item"],
-        about = "поставить или снять галочку у пункта item задачи number"
-    }
-]
-
-Said = Box {
-    text = "",
-    fields = [],
-    pages = [],
-    kind = "tasks",
-    from = 0
-}
 
 Session = Box {
     quit = no,
@@ -151,7 +77,8 @@ TasksApp = Box {
     board_ops = board.BoardOwner {},
     task_view_ops = task_view.TaskView {},
     store_ops = store.Store {},
-    view_ops = view.View {}
+    view_ops = view.View {},
+    answers_ops = answers.Answers {}
 
     skill dressed(base, link, session) {
         @screen = session.frames.back
@@ -209,64 +136,10 @@ TasksApp = Box {
         out none
     }
 
-    skill told(text) {
-        out Said {
-            text = text
-        }
-    }
-
-    skill number_field(name, number) {
-        @mrpc_ops = mrpc.Mrpc {}
-        out mrpc_ops.field(name, mrpc_ops.number_value(number))
-    }
-
-    skill text_field(name, text) {
-        @mrpc_ops = mrpc.Mrpc {}
-        out mrpc_ops.field(name, mrpc_ops.text_value(text))
-    }
-
-    skill summary(desk, number) {
-        @mrpc_ops = mrpc.Mrpc {}
-        @list = board_ops.items_of(desk, number)
-        @column = group.get(board.COLUMN_NAMES, group.get(desk.columns, number - 1))
-        out mrpc_ops.object_value([number_field("number", number), text_field("column", column), text_field("name", group.get(desk.names, number - 1)), number_field("done", board_ops.done_count(list)), number_field("items", group.count(list))])
-    }
-
-    skill full(desk, number) {
-        @list = board_ops.items_of(desk, number)
-        @column = group.get(board.COLUMN_NAMES, group.get(desk.columns, number - 1))
-        out [number_field("number", number), text_field("column", column), text_field("name", group.get(desk.names, number - 1)), number_field("done", board_ops.done_count(list)), number_field("items", group.count(list)), number_field("events", group.count(board_ops.events_of(desk, number))), number_field("messages", group.count(board_ops.messages_of(desk, number)))]
-    }
-
-    skill pages_of(number, pages, kind, parts, text) {
-        @parse_ops = parse.TextParse {}
-        @from = 0
-        (group.count(parts) > 3) {
-            from = parse_ops.parse_size(group.get(parts, 3))
-        }
-        out Said {
-            text = text,
-            fields = [number_field("number", number)],
-            pages = pages,
-            kind = kind,
-            from = from
-        }
-    }
-
-    skill asked_number(desk, parts) {
-        @parse_ops = parse.TextParse {}
-        (group.count(parts) < 3) {
-            out error.NoSuchTask
-        }
-        @number = parse_ops.parse_size(group.get(parts, 2))
-        board_ops.items_of(desk, number)
-        out number
-    }
-
     skill itemizing(desk, session, parts) {
         @mrpc_ops = mrpc.Mrpc {}
-        @number = asked_number(desk, parts) rescue |err| {
-            out told("как: tasks items <номер> [с]; нет такой задачи")
+        @number = answers_ops.asked_number(desk, parts) rescue |err| {
+            out answers_ops.told("как: tasks items <номер> [с]; нет такой задачи")
         }
         seen_task(desk, session, number, "пункты")
         @list = board_ops.items_of(desk, number)
@@ -274,17 +147,17 @@ TasksApp = Box {
         @text = "№{number}, пункты:"
         drum (list) {
             @item = group.get(list, beat)
-            pages = group.add(pages, mrpc_ops.object_value([number_field("item", beat + 1), mrpc_ops.field("done", mrpc_ops.flag_value(group.get(item, 0))), text_field("text", group.get(item, 1)), text_field("time", group.get(item, 2))]))
+            pages = group.add(pages, mrpc_ops.object_value([answers_ops.number_field("item", beat + 1), mrpc_ops.field("done", mrpc_ops.flag_value(group.get(item, 0))), answers_ops.text_field("text", group.get(item, 1)), answers_ops.text_field("time", group.get(item, 2))]))
             @what = group.get(item, 1)
             text = "{text}\n{what}"
         }
-        out pages_of(number, pages, "items", parts, text)
+        out answers_ops.pages_of(number, pages, "items", parts, text)
     }
 
     skill happening(desk, session, parts) {
         @mrpc_ops = mrpc.Mrpc {}
-        @number = asked_number(desk, parts) rescue |err| {
-            out told("как: tasks events <номер> [с]; нет такой задачи")
+        @number = answers_ops.asked_number(desk, parts) rescue |err| {
+            out answers_ops.told("как: tasks events <номер> [с]; нет такой задачи")
         }
         seen_task(desk, session, number, "события")
         @pages = []
@@ -292,18 +165,18 @@ TasksApp = Box {
         @entries = board_ops.events_of(desk, number)
         drum (entries) {
             @entry = group.get(entries, beat)
-            pages = group.add(pages, mrpc_ops.object_value([text_field("time", group.get(entry, 0)), text_field("text", group.get(entry, 1))]))
+            pages = group.add(pages, mrpc_ops.object_value([answers_ops.text_field("time", group.get(entry, 0)), answers_ops.text_field("text", group.get(entry, 1))]))
             @when = group.get(entry, 0)
             @what = group.get(entry, 1)
             text = "{text}\n{when} {what}"
         }
-        out pages_of(number, pages, "events", parts, text)
+        out answers_ops.pages_of(number, pages, "events", parts, text)
     }
 
     skill talking(desk, session, parts) {
         @mrpc_ops = mrpc.Mrpc {}
-        @number = asked_number(desk, parts) rescue |err| {
-            out told("как: tasks messages <номер> [с]; нет такой задачи")
+        @number = answers_ops.asked_number(desk, parts) rescue |err| {
+            out answers_ops.told("как: tasks messages <номер> [с]; нет такой задачи")
         }
         seen_task(desk, session, number, "сообщения")
         @said = board_ops.messages_of(desk, number)
@@ -311,13 +184,13 @@ TasksApp = Box {
         @text = "№{number}, сообщения:"
         drum (said) {
             @line = group.get(said, beat)
-            pages = group.add(pages, mrpc_ops.object_value([number_field("message", beat + 1), text_field("time", group.get(line, 0)), text_field("author", group.get(line, 1)), text_field("text", group.get(line, 2))]))
+            pages = group.add(pages, mrpc_ops.object_value([answers_ops.number_field("message", beat + 1), answers_ops.text_field("time", group.get(line, 0)), answers_ops.text_field("author", group.get(line, 1)), answers_ops.text_field("text", group.get(line, 2))]))
             @when = group.get(line, 0)
             @who = group.get(line, 1)
             @what = group.get(line, 2)
             text = "{text}\n{when} {who}: {what}"
         }
-        out pages_of(number, pages, "messages", parts, text)
+        out answers_ops.pages_of(number, pages, "messages", parts, text)
     }
 
     skill seen_board(desk, session, from) {
@@ -357,14 +230,14 @@ TasksApp = Box {
         @parse_ops = parse.TextParse {}
         @pages = []
         drum (desk.names) {
-            pages = group.add(pages, summary(desk, beat + 1))
+            pages = group.add(pages, answers_ops.summary(desk, beat + 1))
         }
         @from = 0
         (group.count(parts) > 2) {
             from = parse_ops.parse_size(group.get(parts, 2))
         }
         seen_board(desk, session, from)
-        out Said {
+        out answers.Said {
             text = board_ops.board_text(desk),
             pages = pages,
             from = from
@@ -374,20 +247,20 @@ TasksApp = Box {
     skill showing(desk, session, parts) {
         @parse_ops = parse.TextParse {}
         (group.count(parts) < 3) {
-            out told("как: tasks show <номер>")
+            out answers_ops.told("как: tasks show <номер>")
         }
         @number = parse_ops.parse_size(group.get(parts, 2))
         (number < 1) {
-            out told("нет задачи №{number}")
+            out answers_ops.told("нет задачи №{number}")
         }
         (number > group.count(desk.names)) {
-            out told("нет задачи №{number}")
+            out answers_ops.told("нет задачи №{number}")
         }
         seen_task(desk, session, number, "задача")
         @name = group.get(desk.names, number - 1)
-        out Said {
+        out answers.Said {
             text = "№{number}. {name}",
-            fields = full(desk, number)
+            fields = answers_ops.full(desk, number)
         }
     }
 
@@ -416,32 +289,32 @@ TasksApp = Box {
         (verb == "add") {
             @name = str.slice(words, str.bytes("tasks add "), str.bytes(words))
             (str.bytes(name) == 0) {
-                out told("как: tasks add <текст>")
+                out answers_ops.told("как: tasks add <текст>")
             }
             @number = board_ops.put_task(desk, 0, name)
             board_ops.note_event(desk, number, stamp(), "создана в «Надо»")
             session.note = "Claude добавила №{number}"
-            out Said {
+            out answers.Said {
                 text = "добавлена №{number}: {name}",
-                fields = [number_field("number", number)]
+                fields = [answers_ops.number_field("number", number)]
             }
         }
         (verb == "move") {
             (group.count(parts) < 4) {
-                out told("как: tasks move <номер> <надо|делаю|готово>")
+                out answers_ops.told("как: tasks move <номер> <надо|делаю|готово>")
             }
             @number = parse_ops.parse_size(group.get(parts, 2))
             @column = board_ops.column_word(group.get(parts, 3))
             (board_ops.shift_task(desk, number, column) == no) {
-                out told("нет такой задачи или колонки")
+                out answers_ops.told("нет такой задачи или колонки")
             }
             @where = group.get(board.COLUMN_NAMES, column)
             moved(desk, number, column)
             desk.selected = number
             session.note = "Claude: №{number} в «{where}»"
-            out Said {
+            out answers.Said {
                 text = "№{number} теперь в «{where}»",
-                fields = [number_field("number", number), text_field("column", where)]
+                fields = [answers_ops.number_field("number", number), answers_ops.text_field("column", where)]
             }
         }
         (verb == "todo") {
@@ -450,13 +323,13 @@ TasksApp = Box {
         (verb == "message") {
             out message(desk, session, parts, words)
         }
-        out told("команды: tasks list [с] | tasks show <номер> | tasks add <текст> | tasks move <номер> <колонка> | tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
+        out answers_ops.told("команды: tasks list [с] | tasks show <номер> | tasks add <текст> | tasks move <номер> <колонка> | tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
     }
 
     skill message(desk, session, parts, words) {
         @parse_ops = parse.TextParse {}
         (group.count(parts) < 5) {
-            out told("как: tasks message <номер> <автор> <текст>")
+            out answers_ops.told("как: tasks message <номер> <автор> <текст>")
         }
         @number = parse_ops.parse_size(group.get(parts, 2))
         @author = group.get(parts, 3)
@@ -464,13 +337,13 @@ TasksApp = Box {
         @text = str.slice(words, skip, str.bytes(words))
         @now = stamp()
         @place = board_ops.post(desk, number, now, author, text) rescue |err| {
-            out told("нет задачи №{number}")
+            out answers_ops.told("нет задачи №{number}")
         }
         seen_task(desk, session, number, "сообщения")
         session.note = "{author}: сообщение в №{number}"
-        out Said {
+        out answers.Said {
             text = "в №{number} сообщение {place} от {author}",
-            fields = [number_field("number", number), number_field("message", place), text_field("time", now)]
+            fields = [answers_ops.number_field("number", number), answers_ops.number_field("message", place), answers_ops.text_field("time", now)]
         }
     }
 
@@ -478,7 +351,7 @@ TasksApp = Box {
         @parse_ops = parse.TextParse {}
         @mrpc_ops = mrpc.Mrpc {}
         (group.count(parts) < 5) {
-            out told("как: tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
+            out answers_ops.told("как: tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
         }
         @action = group.get(parts, 2)
         @number = parse_ops.parse_size(group.get(parts, 3))
@@ -487,21 +360,21 @@ TasksApp = Box {
             @text = str.slice(words, skip, str.bytes(words))
             @now = stamp()
             @place = board_ops.add_item(desk, number, text, now) rescue |err| {
-                out told("нет задачи №{number}")
+                out answers_ops.told("нет задачи №{number}")
             }
             board_ops.note_event(desk, number, now, "пункт {place} добавлен")
             seen_task(desk, session, number, "пункты")
             session.note = "Claude: пункт {place} у №{number}"
-            out Said {
+            out answers.Said {
                 text = "у №{number} пункт {place}: {text}",
-                fields = [number_field("number", number), number_field("item", place), text_field("time", now)]
+                fields = [answers_ops.number_field("number", number), answers_ops.number_field("item", place), answers_ops.text_field("time", now)]
             }
         }
         (action == "done") {
             @item = parse_ops.parse_size(group.get(parts, 4))
             @now = stamp()
             @done = board_ops.tick_item(desk, number, item, now) rescue |err| {
-                out told("нет задачи №{number} или пункта {item}")
+                out answers_ops.told("нет задачи №{number} или пункта {item}")
             }
             @said = "снята галочка"
             (done == yes) {
@@ -510,80 +383,12 @@ TasksApp = Box {
             board_ops.note_event(desk, number, now, "пункт {item}: {said}")
             seen_task(desk, session, number, "пункты")
             session.note = "Claude: №{number}, пункт {item} {said}"
-            out Said {
+            out answers.Said {
                 text = "№{number}, пункт {item}: {said}",
-                fields = [number_field("number", number), number_field("item", item), mrpc_ops.field("done", mrpc_ops.flag_value(done)), text_field("time", now)]
+                fields = [answers_ops.number_field("number", number), answers_ops.number_field("item", item), mrpc_ops.field("done", mrpc_ops.flag_value(done)), answers_ops.text_field("time", now)]
             }
         }
-        out told("как: tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
-    }
-
-    skill paged(link, packet, said) {
-        @mrpc_ops = mrpc.Mrpc {}
-        @call = mrpc_ops.decode(packet.text)
-        @total = group.count(said.pages)
-        @used = mrpc_ops.reply_size(call, group.concat(said.fields, [mrpc_ops.field(said.kind, mrpc_ops.list_value([])), number_field("total", total), number_field("next", total)]))
-        @chosen = []
-        @next = total
-        drum (total) {
-            (beat >= said.from) {
-                (next == total) {
-                    @piece = group.get(said.pages, beat)
-                    @grown = used + group.count(piece)
-                    (group.count(chosen) > 0) {
-                        grown = grown + 1
-                    }
-                    pick {
-                        (grown <= remote.REPLY_LIMIT) {
-                            chosen = group.add(chosen, piece)
-                            used = grown
-                        }
-                        {
-                            next = beat
-                        }
-                    }
-                }
-            }
-        }
-        (group.count(chosen) == 0) {
-            (next < total) {
-                @place = next + 1
-                out remote_ops.fail_mrpc(link, packet, "запись {place} в {said.kind} одна больше датаграммы ({remote.REPLY_LIMIT} байт) — её не отдать даже отдельно")
-            }
-        }
-        @fields = group.concat(said.fields, [mrpc_ops.field(said.kind, mrpc_ops.list_value(chosen)), number_field("total", total)])
-        (next < total) {
-            fields = group.add(fields, number_field("next", next))
-        }
-        out remote_ops.reply_data(link, packet, fields)
-    }
-
-    skill answered(link, packet, said) {
-        (group.count(said.pages) > 0) {
-            out paged(link, packet, said)
-        }
-        (group.count(said.fields) > 0) {
-            out remote_ops.reply_data(link, packet, said.fields)
-        }
-        out remote_ops.fail_mrpc(link, packet, said.text)
-    }
-
-    skill spoken(link, packet) {
-        @mrpc_ops = mrpc.Mrpc {}
-        @call = mrpc_ops.decode(packet.text)
-        @found = mrpc_ops.find(COMMANDS, call.cmd)
-        (found) |command| {
-            @asked = mrpc_ops.line(call, command)
-            (asked.ok == no) {
-                remote_ops.fail_mrpc(link, packet, "нужен параметр {asked.param}")
-                out none
-            }
-            @rest = str.slice(asked.text, str.bytes(command.name), str.bytes(asked.text))
-            @name = str.join(str.split(command.name, "-"), " ")
-            out str.concat(name, rest)
-        }
-        remote_ops.fail_mrpc(link, packet, "нет такой команды: {call.cmd}")
-        out none
+        out answers_ops.told("как: tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
     }
 
     skill listen(link, desk, session) {
@@ -594,7 +399,7 @@ TasksApp = Box {
             @packet = group.get(packets, beat)
             @asked = mrpc_ops.is_request(packet.payload)
             (asked == yes) {
-                @words = spoken(link, packet)
+                @words = answers_ops.spoken(link, packet)
                 (words) |words| {
                     heard = group.add(heard, [packet, command(desk, session, words), yes])
                 }
@@ -700,7 +505,7 @@ TasksApp = Box {
             @entry = group.get(heard, beat)
             @said = group.get(entry, 1)
             (group.get(entry, 2) == yes) {
-                answered(link, group.get(entry, 0), said)
+                answers_ops.answered(link, group.get(entry, 0), said)
             }
             (group.get(entry, 2) == no) {
                 remote_ops.reply_text(link, group.get(entry, 0), "{said.text}\n\n{after}")
@@ -730,7 +535,7 @@ program() {
     }
     tasks_tool.redraw(link, desk, session)
     (link) |link| {
-        remote_ops.offer_remote(link, COMMANDS)
+        remote_ops.offer_remote(link, answers.COMMANDS)
         remote_ops.own(link, session.frames.back.frame, session.frames.pages)
         remote_ops.own(link, session.frames.last.frame, session.frames.pages)
     }

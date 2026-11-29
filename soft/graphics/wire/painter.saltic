@@ -1,0 +1,239 @@
+-- painter — художник каркасной сцены wire (ребёнок, 29.11.2026: main перерос 512
+-- строк): проекция фигур в точки кэша, тени по глубине, линии с отметками кадра,
+-- стирание старых пикселей; кэш точек — участок арены (Cache).
+--
+-- Cache { memory, total, bank, ready } — участок арены под точки двух банков
+-- Painter — хозяин: spot, project, shade, make_shades, plot, wire_line, draw_edges, clear_stamps, scene_frame, make_cache
+
+use core.mem
+use core.group
+use tarantul.firmware.firmware
+use tarantul.firmware.firmware.arena_map
+use tarantul.firmware.firmware.uefi
+use tarantul.graphics.graphics
+use tarantul.gop.gop
+use soft.graphics.wire.solids
+use core.num
+use core.usize
+use core.address
+use core.u32
+
+DISTANCE = 20000
+FOCAL = 2500
+NEAR = 14000
+FAR = 26000
+TINT = [90, 210, 230]
+ROOM_MARK = 268435000
+BIAS = 1048576
+WORD = 4
+BOOT_SET_MEM = 360
+
+Cache = Box {
+    memory = 0,
+    total = 0,
+    bank = 0,
+    ready = no
+}
+
+Painter = Box {
+    solids_ops = solids.Solids {}
+
+    skill spot(cache, bank, shape, index) {
+        out ((bank * cache.total + shape.slot + index) * 3) * WORD
+    }
+
+    skill project(screen, shape, scene, cache, bank) {
+        @c0 = solids_ops.fine_cosine(shape.yaw)
+        @s0 = solids_ops.fine_sine(shape.yaw)
+        @c3 = solids_ops.fine_cosine(shape.roll)
+        @s3 = solids_ops.fine_sine(shape.roll)
+        @c1 = solids_ops.cosine(scene.turn)
+        @s1 = solids_ops.sine(scene.turn)
+        @c2 = solids_ops.cosine(scene.tilt)
+        @s2 = solids_ops.sine(scene.tilt)
+        @index = 0
+        drum (shape.points) {
+            @point = group.get(shape.points, beat)
+            @lx = group.get(point, 0)
+            @ly = group.get(point, 1)
+            @lz = group.get(point, 2)
+            @ry = (ly * c3 - lz * s3) / solids.ONE
+            @rz = (ly * s3 + lz * c3) / solids.ONE
+            @x = (lx * c0 - rz * s0) / solids.ONE + shape.x
+            @y = ry + shape.y - solids.PIVOT
+            @z = (lx * s0 + rz * c0) / solids.ONE + shape.z
+            @x1 = (x * c1 - z * s1) / solids.ONE
+            @z1 = (x * s1 + z * c1) / solids.ONE
+            @y2 = (y * c2 - z1 * s2) / solids.ONE
+            @z2 = (y * s2 + z1 * c2) / solids.ONE + DISTANCE
+            @at = spot(cache, bank, shape, index)
+            mem.store32(address.from(cache.memory), usize.from(at), u32.from(screen.width / 2 + x1 * FOCAL / z2 + BIAS))
+            mem.store32(address.from(cache.memory), usize.from(at + WORD), u32.from(screen.height / 2 - y2 * FOCAL / z2 + BIAS))
+            mem.store32(address.from(cache.memory), usize.from(at + 2 * WORD), u32.from(z2))
+            index = index + 1
+        }
+        out none
+    }
+
+    skill shade(shades, depth) {
+        @level = (depth - NEAR) * 16 / (FAR - NEAR)
+        (level < 0) {
+            level = 0
+        }
+        (level > 15) {
+            level = 15
+        }
+        out group.get(shades, level)
+    }
+
+    skill make_shades(screen) {
+        @shades = []
+        drum (16) {
+            @bright = 220 - beat * 11
+            shades = group.add(shades, graphics.color(screen, group.get(TINT, 0) * bright / 256, group.get(TINT, 1) * bright / 256, group.get(TINT, 2) * bright / 256))
+        }
+        out shades
+    }
+
+    skill plot(screen, stamps, x, y, value, mark) {
+        (x < 0) {
+            out none
+        }
+        (y < 0) {
+            out none
+        }
+        (x >= screen.width) {
+            out none
+        }
+        (y >= screen.height) {
+            out none
+        }
+        @at = (y * screen.stride + x) * graphics.PIXEL_BYTES
+        @was = num.from(mem.load32(address.from(stamps.memory), usize.from(at)))
+        (mark == ROOM_MARK) {
+            mem.store32(address.from(stamps.memory), usize.from(at), u32.from(ROOM_MARK))
+            out mem.store32(address.from(screen.memory), usize.from(at), u32.from(value))
+        }
+        (was == ROOM_MARK) {
+            out none
+        }
+        (mark > 0) {
+            mem.store32(address.from(stamps.memory), usize.from(at), u32.from(mark))
+            out mem.store32(address.from(screen.memory), usize.from(at), u32.from(value))
+        }
+        (was == -mark) {
+            out none
+        }
+        (was == 0) {
+            out none
+        }
+        mem.store32(address.from(stamps.memory), usize.from(at), u32.from(0))
+        out mem.store32(address.from(screen.memory), usize.from(at), u32.from(value))
+    }
+
+    skill wire_line(screen, stamps, x, y, x_end, y_end, value, mark) {
+        @dx = solids_ops.magnitude(x_end - x)
+        @dy = -solids_ops.magnitude(y_end - y)
+        @sx = 1
+        (x_end < x) {
+            sx = -1
+        }
+        @sy = 1
+        (y_end < y) {
+            sy = -1
+        }
+        @fault = dx + dy
+        @steps = dx
+        (-dy > steps) {
+            steps = -dy
+        }
+        drum (steps + 1) {
+            plot(screen, stamps, x, y, value, mark)
+            @twice = fault * 2
+            (twice >= dy) {
+                fault = fault + dy
+                x = x + sx
+            }
+            (twice <= dx) {
+                fault = fault + dx
+                y = y + sy
+            }
+        }
+        out none
+    }
+
+    skill draw_edges(screen, stamps, shape, cache, bank, value, shades, mark) {
+        drum (shape.edges) {
+            @edge = group.get(shape.edges, beat)
+            @from = spot(cache, bank, shape, group.get(edge, 0))
+            @to = spot(cache, bank, shape, group.get(edge, 1))
+            @ink = value
+            (value < 0) {
+                ink = shade(shades, (num.from(mem.load32(address.from(cache.memory), usize.from(from + 2 * WORD))) + num.from(mem.load32(address.from(cache.memory), usize.from(to + 2 * WORD)))) / 2)
+            }
+            wire_line(screen, stamps, num.from(mem.load32(address.from(cache.memory), usize.from(from))) - BIAS, num.from(mem.load32(address.from(cache.memory), usize.from(from + WORD))) - BIAS, num.from(mem.load32(address.from(cache.memory), usize.from(to))) - BIAS, num.from(mem.load32(address.from(cache.memory), usize.from(to + WORD))) - BIAS, ink, mark)
+        }
+        out none
+    }
+
+    skill clear_stamps(stamps) {
+        @base = firmware.guest_base()
+        @set = firmware.pointer(uefi.boot_services(base), base, BOOT_SET_MEM)
+        out firmware.call(base, set, [stamps.frame, firmware.number(stamps.stride * stamps.height * graphics.PIXEL_BYTES), firmware.number(0)])
+    }
+
+    skill scene_frame(screen, stamps, shapes, scene, shades, chosen_ink, background, cache) {
+        (scene.moved == yes) {
+            gop.fill(screen, 0, 0, screen.width, screen.height, background)
+            clear_stamps(stamps)
+            @walls = group.get(shapes, 0)
+            project(screen, walls, scene, cache, 0)
+            draw_edges(screen, stamps, walls, cache, 0, -1, shades, ROOM_MARK)
+            cache.ready = no
+            scene.panel = ""
+            scene.moved = no
+        }
+        scene.stamp = scene.stamp + 1
+        @fresh = cache.bank
+        @old = 1 - fresh
+        drum (group.count(shapes) - 1) {
+            @index = beat + 1
+            @shape = group.get(shapes, index)
+            (scene.frozen == no) {
+                shape.yaw = shape.yaw + shape.yaw_speed
+                shape.roll = shape.roll + shape.roll_speed
+            }
+            project(screen, shape, scene, cache, fresh)
+            @ink = -1
+            (index == scene.chosen + 1) {
+                ink = chosen_ink
+            }
+            draw_edges(screen, stamps, shape, cache, fresh, ink, shades, scene.stamp)
+        }
+        (cache.ready == yes) {
+            drum (group.count(shapes) - 1) {
+                draw_edges(screen, stamps, group.get(shapes, beat + 1), cache, old, background, shades, -scene.stamp)
+            }
+        }
+        cache.bank = old
+        cache.ready = yes
+        out none
+    }
+
+    skill make_cache(base, shapes) {
+        @total = 0
+        drum (shapes) {
+            @shape = group.get(shapes, beat)
+            shape.slot = total
+            total = total + group.count(shape.points)
+        }
+        @room = arena_map.region("wire_cache")
+        (total * 2 * 3 * WORD > room.bytes) {
+            out error.CacheTooSmall
+        }
+        out Cache {
+            memory = firmware.guest(firmware.region(base, "wire_cache"), base),
+            total = total
+        }
+    }
+}
