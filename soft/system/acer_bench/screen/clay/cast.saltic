@@ -231,8 +231,7 @@ CastOwner = Box {
         @body = part(cast, row)
         @seen = projected(cast, camera, body)
         drum (body.quads) {
-            @quad = group.get(body.quads, beat)
-            face_cast(cast, sink, camera, body, quad, seen, gpu)
+            face_cast(cast, sink, camera, body, beat, seen, gpu)
         }
         out none
     }
