@@ -122,11 +122,11 @@ SystemPanel = Box {
     }
 
     skill memory(base) {
-        @size_at = firmware_ops.scratch(base, SCRATCH_MAP_SIZE)
+        @size_at = firmware_ops.fw_scratch(base, SCRATCH_MAP_SIZE)
         firmware_ops.write64(size_at, base, 0, firmware_ops.number(MAP_BYTES))
-        @map = firmware_ops.scratch(base, SCRATCH_MAP)
-        @step_at = firmware_ops.scratch(base, SCRATCH_MAP_STEP)
-        @asked = firmware_ops.fw_call(base, firmware_ops.pointer(uefi_ops.boot_services(base), base, BOOT_GET_MEMORY_MAP), [size_at, map, firmware_ops.scratch(base, SCRATCH_MAP_KEY), step_at, firmware_ops.scratch(base, SCRATCH_MAP_VERSION)])
+        @map = firmware_ops.fw_scratch(base, SCRATCH_MAP)
+        @step_at = firmware_ops.fw_scratch(base, SCRATCH_MAP_STEP)
+        @asked = firmware_ops.fw_call(base, firmware_ops.pointer(uefi_ops.boot_services(base), base, BOOT_GET_MEMORY_MAP), [size_at, map, firmware_ops.fw_scratch(base, SCRATCH_MAP_KEY), step_at, firmware_ops.fw_scratch(base, SCRATCH_MAP_VERSION)])
         (asked.failed == yes) {
             out error.NoMemoryMap
         }

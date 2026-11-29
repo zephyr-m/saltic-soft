@@ -103,8 +103,8 @@ TraceOwner = Box {
     }
 
     skill write_file(base, file, bytes) {
-        @buffer = firmware_ops.scratch(base, CHUNK_AT)
-        @size_at = firmware_ops.scratch(base, files.SCRATCH_SIZE)
+        @buffer = firmware_ops.fw_scratch(base, CHUNK_AT)
+        @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)
         @done = 0
         @total = group.count(bytes)
         drum ((total + CHUNK - 1) / CHUNK) {

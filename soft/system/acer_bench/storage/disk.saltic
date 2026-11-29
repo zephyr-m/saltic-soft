@@ -232,8 +232,8 @@ Disk = Box {
 
     skill files_protocol(base, handle, guid) {
         @services = uefi_ops.boot_services(base)
-        @at = firmware_ops.scratch(base, 24)
-        @guid_at = firmware_ops.scratch(base, 0)
+        @at = firmware_ops.fw_scratch(base, 24)
+        @guid_at = firmware_ops.fw_scratch(base, 0)
         drum (16) {
             firmware_ops.write8(guid_at, base, beat, group.get(guid, beat))
         }
@@ -276,7 +276,7 @@ Disk = Box {
 
     skill crc(base, at, size) {
         @services = uefi_ops.boot_services(base)
-        @result_at = firmware_ops.scratch(base, 40)
+        @result_at = firmware_ops.fw_scratch(base, 40)
         firmware_ops.fw_call(base, firmware_ops.pointer(services, base, BOOT_CALCULATE_CRC), [at, firmware_ops.number(size), result_at])
         out firmware_ops.fw_read32(result_at, base, 0)
     }

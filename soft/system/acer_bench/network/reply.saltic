@@ -33,7 +33,7 @@ Reply = Box {
         @base = firmware_ops.guest_base()
         @services = uefi_ops.boot_services(base)
         @size = str.bytes(text) + 2
-        @pool_at = firmware_ops.scratch(base, SCRATCH_POOL)
+        @pool_at = firmware_ops.fw_scratch(base, SCRATCH_POOL)
         @got = firmware_ops.fw_call(base, firmware_ops.pointer(services, base, BOOT_ALLOCATE_POOL), [firmware_ops.number(LOADER_DATA), firmware_ops.number(size), pool_at])
         (got.failed == yes) {
             out error.MemoryExhausted

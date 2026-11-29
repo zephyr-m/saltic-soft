@@ -119,7 +119,7 @@ Store = Box {
     }
 
     skill drop_old(base, folder) {
-        @child_at = firmware_ops.scratch(base, files.SCRATCH_POINTER)
+        @child_at = firmware_ops.fw_scratch(base, files.SCRATCH_POINTER)
         @opened = firmware_ops.fw_call(base, firmware_ops.pointer(folder, base, files.FILE_OPEN), [folder, child_at, files_ops.wide_name(base, FILE_NAME), firmware_ops.number(MODE_READ_WRITE), firmware_ops.number(0)])
         (opened.failed == yes) {
             out none
@@ -141,7 +141,7 @@ Store = Box {
         @folder = files_ops.files_create(base, root, FOLDER, files.DIRECTORY)
         drop_old(base, folder)
         @file = files_ops.files_create(base, folder, FILE_NAME, 0)
-        @size_at = firmware_ops.scratch(base, files.SCRATCH_SIZE)
+        @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)
         firmware_ops.write64(size_at, base, 0, firmware_ops.number(group.count(written)))
         @done = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_WRITE), [file, size_at, buffer])
         firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_FLUSH), [file])
@@ -161,7 +161,7 @@ Store = Box {
             out []
         }
         @buffer = desk_buffer(base)
-        @size_at = firmware_ops.scratch(base, files.SCRATCH_SIZE)
+        @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)
         firmware_ops.write64(size_at, base, 0, firmware_ops.number(desk_limit()))
         @asked = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_READ), [file, size_at, buffer])
         files_ops.close_file(base, file)
