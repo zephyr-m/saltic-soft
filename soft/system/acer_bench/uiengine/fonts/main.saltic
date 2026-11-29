@@ -108,21 +108,19 @@ HEADING = Face {
 
 Fonts = Box {
     skill glyph_of(code) {
-        (code > 31) {
-            (code < 127) {
-                out code - 32
+        ((code > 31) ○ (code < 127)) {
+            out code - 32
+        }
+        ((code > 1039) ○ (code < 1104)) {
+            out 95 + code - 1040
+        }
+        pick {
+            (code == 1025) {
+                out 159
             }
-        }
-        (code > 1039) {
-            (code < 1104) {
-                out 95 + code - 1040
+            (code == 1105) {
+                out 160
             }
-        }
-        (code == 1025) {
-            out 159
-        }
-        (code == 1105) {
-            out 160
         }
         drum (EXTRA) {
             (group.get(EXTRA, beat) == code) {
@@ -177,11 +175,9 @@ Fonts = Box {
                 (level == LEVELS) {
                     mem.store32(address.from(screen.memory), usize.from(at), u32.from(solid))
                 }
-                (level > 0) {
-                    (level < LEVELS) {
-                        @under = canvas_ops.unpack(screen, num.from(mem.load32(address.from(screen.memory), usize.from(at))))
-                        mem.store32(address.from(screen.memory), usize.from(at), u32.from(canvas_ops.paint(screen, canvas_ops.mix(under, ink, level, LEVELS))))
-                    }
+                ((level > 0) ○ (level < LEVELS)) {
+                    @under = canvas_ops.unpack(screen, num.from(mem.load32(address.from(screen.memory), usize.from(at))))
+                    mem.store32(address.from(screen.memory), usize.from(at), u32.from(canvas_ops.paint(screen, canvas_ops.mix(under, ink, level, LEVELS))))
                 }
             }
         }

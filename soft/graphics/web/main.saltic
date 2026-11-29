@@ -97,25 +97,27 @@ Web = Box {
     shapes_ops = shapes.Shapes {}
 
     skill ink_color(ink) {
-        (ink == weave.FRAME) {
-            out canvas.Rgb {
-                red = 120,
-                green = 126,
-                blue = 140
+        pick {
+            (ink == weave.FRAME) {
+                out canvas.Rgb {
+                    red = 120,
+                    green = 126,
+                    blue = 140
+                }
             }
-        }
-        (ink == weave.SPOKE) {
-            out canvas.Rgb {
-                red = 175,
-                green = 182,
-                blue = 198
+            (ink == weave.SPOKE) {
+                out canvas.Rgb {
+                    red = 175,
+                    green = 182,
+                    blue = 198
+                }
             }
-        }
-        (ink == FLASH) {
-            out canvas.Rgb {
-                red = 250,
-                green = 204,
-                blue = 21
+            (ink == FLASH) {
+                out canvas.Rgb {
+                    red = 250,
+                    green = 204,
+                    blue = 21
+                }
             }
         }
         out canvas.Rgb {
@@ -260,20 +262,22 @@ Web = Box {
     }
 
     skill steer(spinner, stage, key) {
-        (key.scan == SCAN_ESCAPE) {
-            spinner.quit = yes
-        }
-        (key.scan == SCAN_LEFT) {
-            spinner.aim_x = spinner.aim_x - AIM_STEP
-        }
-        (key.scan == SCAN_RIGHT) {
-            spinner.aim_x = spinner.aim_x + AIM_STEP
-        }
-        (key.scan == SCAN_UP) {
-            spinner.aim_y = spinner.aim_y - AIM_STEP
-        }
-        (key.scan == SCAN_DOWN) {
-            spinner.aim_y = spinner.aim_y + AIM_STEP
+        pick {
+            (key.scan == SCAN_ESCAPE) {
+                spinner.quit = yes
+            }
+            (key.scan == SCAN_LEFT) {
+                spinner.aim_x = spinner.aim_x - AIM_STEP
+            }
+            (key.scan == SCAN_RIGHT) {
+                spinner.aim_x = spinner.aim_x + AIM_STEP
+            }
+            (key.scan == SCAN_UP) {
+                spinner.aim_y = spinner.aim_y - AIM_STEP
+            }
+            (key.scan == SCAN_DOWN) {
+                spinner.aim_y = spinner.aim_y + AIM_STEP
+            }
         }
         (spinner.aim_x < 10) {
             spinner.aim_x = 10
@@ -287,17 +291,15 @@ Web = Box {
         (spinner.aim_y > stage.front.height - HUD - 10) {
             spinner.aim_y = stage.front.height - HUD - 10
         }
-        (key.char == ENTER) {
-            (spinner.phase == Phase.WAIT) {
-                @target = weave_ops.nearest(spinner.web, spinner.aim_x, spinner.aim_y)
-                spinner.fly = target
-                spinner.lit = target
-                spinner.flash = FLASH_FRAMES
-                spinner.pieces = weave_ops.walk(spinner.web, weave_ops.route(spinner.web, spinner.node, target), STEP)
-                spinner.at = 0
-                spinner.phase = Phase.HUNT
-                out flash_rect(stage, spinner, FLASH)
-            }
+        ((key.char == ENTER) ○ (spinner.phase == Phase.WAIT)) {
+            @target = weave_ops.nearest(spinner.web, spinner.aim_x, spinner.aim_y)
+            spinner.fly = target
+            spinner.lit = target
+            spinner.flash = FLASH_FRAMES
+            spinner.pieces = weave_ops.walk(spinner.web, weave_ops.route(spinner.web, spinner.node, target), STEP)
+            spinner.at = 0
+            spinner.phase = Phase.HUNT
+            out flash_rect(stage, spinner, FLASH)
         }
         out [stage.front.width, stage.front.height, 0, 0]
     }

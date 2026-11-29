@@ -110,13 +110,11 @@ Wire = Box {
             out none
         }
         @fine = value_ops.get(read.value, "ok")
-        (fine.found == yes) {
-            (fine.value.answer == yes) {
-                @data = value_ops.get(read.value, "data")
-                out Answer {
-                    ok = yes,
-                    data = data.value
-                }
+        ((fine.found == yes) ○ (fine.value.answer == yes)) {
+            @data = value_ops.get(read.value, "data")
+            out Answer {
+                ok = yes,
+                data = data.value
             }
         }
         @fault = value_ops.get(read.value, "error")

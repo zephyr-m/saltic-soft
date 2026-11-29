@@ -71,43 +71,49 @@ program() {
         @moved = no
         drum (drained.gestures) {
             @gesture = group.get(drained.gestures, beat)
-            (gesture.kind == gestures.Kind.DRAG) {
-                (gesture.text == "left") {
-                    eye.dragged_by(gesture.dx, gesture.dy)
-                }
-                (gesture.text == "middle") {
-                    eye.moved_by(gesture.dx, gesture.dy)
-                }
-                moved = yes
-            }
-            (gesture.kind == gestures.Kind.WHEEL) {
-                eye.zoomed(gesture.amount)
-                moved = yes
-            }
-            (gesture.kind == gestures.Kind.TYPE) {
-                (gesture.text == "1") {
-                    shape.rotated()
+            pick {
+                (gesture.kind == gestures.Kind.DRAG) {
+                    pick {
+                        (gesture.text == "left") {
+                            eye.dragged_by(gesture.dx, gesture.dy)
+                        }
+                        (gesture.text == "middle") {
+                            eye.moved_by(gesture.dx, gesture.dy)
+                        }
+                    }
                     moved = yes
                 }
-                (gesture.text == "2") {
-                    shape.swapped()
+                (gesture.kind == gestures.Kind.WHEEL) {
+                    eye.zoomed(gesture.amount)
                     moved = yes
                 }
-                (gesture.text == "3") {
-                    eye.faced(camera.FRONT)
-                    moved = yes
-                }
-                (gesture.text == "4") {
-                    eye.faced(camera.SIDE)
-                    moved = yes
-                }
-                (gesture.text == "5") {
-                    eye.faced(camera.TOP)
-                    moved = yes
-                }
-                (gesture.text == "6") {
-                    eye.flattened()
-                    moved = yes
+                (gesture.kind == gestures.Kind.TYPE) {
+                    pick {
+                        (gesture.text == "1") {
+                            shape.rotated()
+                            moved = yes
+                        }
+                        (gesture.text == "2") {
+                            shape.swapped()
+                            moved = yes
+                        }
+                        (gesture.text == "3") {
+                            eye.faced(camera.FRONT)
+                            moved = yes
+                        }
+                        (gesture.text == "4") {
+                            eye.faced(camera.SIDE)
+                            moved = yes
+                        }
+                        (gesture.text == "5") {
+                            eye.faced(camera.TOP)
+                            moved = yes
+                        }
+                        (gesture.text == "6") {
+                            eye.flattened()
+                            moved = yes
+                        }
+                    }
                 }
             }
         }

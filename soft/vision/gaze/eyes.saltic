@@ -149,11 +149,9 @@ Eyes = Box {
         @done = no
         drum (list) {
             @entry = group.get(list, beat)
-            (done == no) {
-                (spot.score > entry.score) {
-                    made = group.add(made, spot)
-                    done = yes
-                }
+            ((done == no) ○ (spot.score > entry.score)) {
+                made = group.add(made, spot)
+                done = yes
             }
             made = group.add(made, entry)
         }
@@ -234,14 +232,12 @@ Eyes = Box {
                 ((first.radius == second.radius) == no) {
                     fits = no
                 }
-                (fits == yes) {
-                    (first.score + second.score > best) {
-                        best = first.score + second.score
-                        chosen = Pair {
-                            found = yes,
-                            left = first,
-                            right = second
-                        }
+                ((fits == yes) ○ (first.score + second.score > best)) {
+                    best = first.score + second.score
+                    chosen = Pair {
+                        found = yes,
+                        left = first,
+                        right = second
                     }
                 }
             }

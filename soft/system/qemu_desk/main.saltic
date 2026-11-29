@@ -38,11 +38,13 @@ program() {
     }
 
     @sound_device = sound.sound_open()
-    (sound_device.ready == yes) {
-        uart.uart_line("звук Saltic готов")
-    }
-    (sound_device.ready == no) {
-        uart.uart_line("звук недоступен, этап {sound_device.status}")
+    pick {
+        (sound_device.ready == yes) {
+            uart.uart_line("звук Saltic готов")
+        }
+        (sound_device.ready == no) {
+            uart.uart_line("звук недоступен, этап {sound_device.status}")
+        }
     }
     @shell = launcher_ops.new_launcher(screen, sound_device)
     launcher_ops.draw(screen, shell)
@@ -55,12 +57,10 @@ program() {
             io.show("ошибка клавиатуры: {err}")
             out keyboard.KeyEvent {}
         }
-        (event.ready == yes) {
-            (event.type == keyboard.VIRTIO_EVENT_KEY) {
-                pointer_device = pointer.pointer_cursor_hide(screen, pointer_device)
-                shell = launcher_ops.key(screen, shell, event.code, keyboard_device.shift, event.value)
-                pointer_device = pointer.pointer_cursor_show(screen, pointer_device)
-            }
+        ((event.ready == yes) ○ (event.type == keyboard.VIRTIO_EVENT_KEY)) {
+            pointer_device = pointer.pointer_cursor_hide(screen, pointer_device)
+            shell = launcher_ops.key(screen, shell, event.code, keyboard_device.shift, event.value)
+            pointer_device = pointer.pointer_cursor_show(screen, pointer_device)
         }
 
         @pointer_event = pointer.pointer_poll(pointer_device)

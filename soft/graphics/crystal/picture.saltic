@@ -73,25 +73,17 @@ Picture = Box {
 
     skill edge(pixels, x, y) {
         @here = bytes.get(pixels, y * width + x)
-        (x > 0) {
-            (apart(here, bytes.get(pixels, y * width + x - 1)) == yes) {
-                out yes
-            }
+        ((x > 0) ○ (apart(here, bytes.get(pixels, y * width + x - 1)) == yes)) {
+            out yes
         }
-        ((x + 1) < width) {
-            (apart(here, bytes.get(pixels, y * width + x + 1)) == yes) {
-                out yes
-            }
+        (((x + 1) < width) ○ (apart(here, bytes.get(pixels, y * width + x + 1)) == yes)) {
+            out yes
         }
-        (y > 0) {
-            (apart(here, bytes.get(pixels, (y - 1) * width + x)) == yes) {
-                out yes
-            }
+        ((y > 0) ○ (apart(here, bytes.get(pixels, (y - 1) * width + x)) == yes)) {
+            out yes
         }
-        ((y + 1) < height) {
-            (apart(here, bytes.get(pixels, (y + 1) * width + x)) == yes) {
-                out yes
-            }
+        (((y + 1) < height) ○ (apart(here, bytes.get(pixels, (y + 1) * width + x)) == yes)) {
+            out yes
         }
         out no
     }

@@ -213,11 +213,13 @@ SceneOwner = Box {
             (world.season.snow == yes) {
                 kind = 2
             }
-            (kind == 0) {
-                out group.concat([ball(screen, world, x, z, 40, [9, 42, 9], bark, 4)], capped(screen, world, x, z, 82 + size / 2, [size, size + 6, size], crown, 7))
-            }
-            (kind == 1) {
-                out group.concat([ball(screen, world, x, z, 50, [8, 52, 8], bark, 4)], capped(screen, world, x, z, 96 + size * 3 / 4, [size * 3 / 4, size * 3 / 2, size * 3 / 4], crown, 7))
+            pick {
+                (kind == 0) {
+                    out group.concat([ball(screen, world, x, z, 40, [9, 42, 9], bark, 4)], capped(screen, world, x, z, 82 + size / 2, [size, size + 6, size], crown, 7))
+                }
+                (kind == 1) {
+                    out group.concat([ball(screen, world, x, z, 50, [8, 52, 8], bark, 4)], capped(screen, world, x, z, 96 + size * 3 / 4, [size * 3 / 4, size * 3 / 2, size * 3 / 4], crown, 7))
+                }
             }
             @parts = [ball(screen, world, x, z, 28, [8, 30, 8], bark, 4)]
             @lift = 56

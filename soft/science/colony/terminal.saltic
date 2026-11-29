@@ -52,13 +52,11 @@ Terminal = Box {
         @colony_ops = colony.Colony {}
         drum (model.workers) {
             @worker = group.get(model.workers, beat)
-            (worker.x == x) {
-                (worker.y == y) {
-                    (worker.carrying == yes) {
-                        out CARRIER
-                    }
-                    out WORKER
+            ((worker.x == x) ○ (worker.y == y)) {
+                (worker.carrying == yes) {
+                    out CARRIER
                 }
+                out WORKER
             }
         }
         (colony_ops.wall_at(model, x, y) == yes) {
@@ -90,10 +88,8 @@ Terminal = Box {
             drum (colony.BOARD_COLUMNS) {
                 @shown = cell_text(model, beat, y)
                 @here = (beat == desk.x)
-                (y == desk.y) {
-                    (here == yes) {
-                        shown = "{mark}{shown}{plain}"
-                    }
+                ((y == desk.y) ○ (here == yes)) {
+                    shown = "{mark}{shown}{plain}"
                 }
                 line = "{line}{shown}"
             }

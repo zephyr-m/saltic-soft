@@ -100,10 +100,8 @@ Board = Box {
         @value = 0
         drum (str.bytes(text)) {
             @digit = str.byte(text, beat) - 48
-            (digit >= 0) {
-                (digit < 10) {
-                    value = value * 10 + digit
-                }
+            ((digit >= 0) ○ (digit < 10)) {
+                value = value * 10 + digit
             }
         }
         out value
@@ -130,13 +128,15 @@ Board = Box {
         expected = number(known)
         prep = []
         field = []
-        (mode == QUICK) {
-            field = lineup_ops.quick_field(work)
-            out none
-        }
-        (mode == REFRESH) {
-            field = lineup_ops.refresh_field(work)
-            out none
+        pick {
+            (mode == QUICK) {
+                field = lineup_ops.quick_field(work)
+                out none
+            }
+            (mode == REFRESH) {
+                field = lineup_ops.refresh_field(work)
+                out none
+            }
         }
         prep = lineup_ops.prep(work)
         field = lineup_ops.global_field(work)
@@ -185,10 +185,10 @@ Board = Box {
         branch.ok = number(group.get(fields, 2))
         branch.bad = number(group.get(fields, 3))
         branch.last = str.join(group.slice(fields, 7, count), " ")
-        (branch.cases == yes) {
-            @listed = group.get(fields, 5)
-            (group.count(branch.steps) == 0) {
-                (str.starts_with(listed, CASES) == yes) {
+        pick {
+            (branch.cases == yes) {
+                @listed = group.get(fields, 5)
+                ((group.count(branch.steps) == 0) ○ (str.starts_with(listed, CASES) == yes)) {
                     @cases_2 = group.without(str.split(str.slice(listed, str.bytes(CASES), str.bytes(listed)), " "), "")
                     drum (cases_2) {
                         @case = group.get(cases_2, beat)
@@ -198,25 +198,25 @@ Board = Box {
                         })
                     }
                 }
-            }
-            @current = group.get(fields, 6)
-            @reached = -1
-            drum (branch.steps) {
-                @item = group.get(branch.steps, beat)
-                (item.marker == current) {
-                    reached = beat
+                @current = group.get(fields, 6)
+                @reached = -1
+                drum (branch.steps) {
+                    @item = group.get(branch.steps, beat)
+                    (item.marker == current) {
+                        reached = beat
+                    }
+                }
+                drum (reached + 1) {
+                    @item = group.get(branch.steps, beat)
+                    (item.seen == no) {
+                        item.seen = yes
+                        item.since = time.now()
+                    }
                 }
             }
-            drum (reached + 1) {
-                @item = group.get(branch.steps, beat)
-                (item.seen == no) {
-                    item.seen = yes
-                    item.since = time.now()
-                }
+            (branch.cases == no) {
+                scan(branch)
             }
-        }
-        (branch.cases == no) {
-            scan(branch)
         }
         @code = group.get(fields, 4)
         (str.bytes(code) > 0) {
@@ -241,11 +241,9 @@ Board = Box {
             @line = group.get(lines_2, beat)
             drum (branch.steps) {
                 @step = group.get(branch.steps, beat)
-                (step.seen == no) {
-                    (str.contains(line, step.marker) == yes) {
-                        step.seen = yes
-                        step.since = time.now()
-                    }
+                ((step.seen == no) ○ (str.contains(line, step.marker) == yes)) {
+                    step.seen = yes
+                    step.since = time.now()
                 }
             }
         }
@@ -297,20 +295,16 @@ Board = Box {
             @entries = group.concat([driver], group.concat(prep, field))
             drum (entries) {
                 @entry = group.get(entries, beat)
-                (entry.done == no) {
-                    (entry.log == path) {
-                        take(entry, fields)
-                    }
+                ((entry.done == no) ○ (entry.log == path)) {
+                    take(entry, fields)
                 }
             }
         }
-        (finished() == yes) {
-            (launched == yes) {
-                ended = since(started)
-                @made = checks()
-                @total = group.get(made, 0) + group.get(made, 1)
-                file.write("{home}/{WORK}/{EXPECTED}-{mode}", "{total}\n") rescue |err| { none }
-            }
+        ((finished() == yes) ○ (launched == yes)) {
+            ended = since(started)
+            @made = checks()
+            @total = group.get(made, 0) + group.get(made, 1)
+            file.write("{home}/{WORK}/{EXPECTED}-{mode}", "{total}\n") rescue |err| { none }
         }
         out yes
     }
@@ -388,22 +382,7 @@ Board = Box {
             @entry = group.get(prep, beat)
             @slot = 3
             @state = state(entry)
-            (state == "ok") {
-                slot = 0
-            }
-            (state == "fail") {
-                slot = 1
-            }
-            (state == "run") {
-                slot = 2
-            }
-            tally = group.replaced(tally, slot, group.get(tally, slot) + 1)
-        }
-        drum (field) {
-            @branch = group.get(field, beat)
-            drum (branch.steps) {
-                @slot = 3
-                @state = step_state(branch, beat)
+            pick {
                 (state == "ok") {
                     slot = 0
                 }
@@ -412,6 +391,25 @@ Board = Box {
                 }
                 (state == "run") {
                     slot = 2
+                }
+            }
+            tally = group.replaced(tally, slot, group.get(tally, slot) + 1)
+        }
+        drum (field) {
+            @branch = group.get(field, beat)
+            drum (branch.steps) {
+                @slot = 3
+                @state = step_state(branch, beat)
+                pick {
+                    (state == "ok") {
+                        slot = 0
+                    }
+                    (state == "fail") {
+                        slot = 1
+                    }
+                    (state == "run") {
+                        slot = 2
+                    }
                 }
                 tally = group.replaced(tally, slot, group.get(tally, slot) + 1)
             }
@@ -423,10 +421,8 @@ Board = Box {
         @count = 0
         drum (field) {
             @branch = group.get(field, beat)
-            (branch.done == yes) {
-                (branch.code == 0) {
-                    count = count + 1
-                }
+            ((branch.done == yes) ○ (branch.code == 0)) {
+                count = count + 1
             }
         }
         out count
@@ -475,21 +471,23 @@ Board = Box {
             }
             out "итог · ✓ всё зелёное: {all} из {all} веток — проверка кончилась, время остановлено"
         }
-        (mode == REFRESH) {
-            @shelf = group.get(field, 0)
-            @at = last_seen(shelf)
-            (at < 0) {
-                out "рефреш · сборка инструмента самосборки"
+        pick {
+            (mode == REFRESH) {
+                @shelf = group.get(field, 0)
+                @at = last_seen(shelf)
+                (at < 0) {
+                    out "рефреш · сборка инструмента самосборки"
+                }
+                @step = group.get(shelf.steps, at)
+                out "рефреш · {step.name}"
             }
-            @step = group.get(shelf.steps, at)
-            out "рефреш · {step.name}"
-        }
-        (mode == QUICK) {
-            @quick = group.get(field, 0)
-            (group.count(quick.steps) == 0) {
-                out "быстрая · лимиты канона и сборка проверок"
+            (mode == QUICK) {
+                @quick = group.get(field, 0)
+                (group.count(quick.steps) == 0) {
+                    out "быстрая · лимиты канона и сборка проверок"
+                }
+                out "быстрая · случаи языка на x86-64"
             }
-            out "быстрая · случаи языка на x86-64"
         }
         @builds = 0
         drum (lineup.TOOLS) {

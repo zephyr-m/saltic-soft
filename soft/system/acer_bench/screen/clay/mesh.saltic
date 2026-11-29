@@ -251,19 +251,11 @@ Mesh = Box {
                 @ay = group.get(a, 1)
                 @by = group.get(b, 1)
                 @inside = no
-                (ay < by) {
-                    (y >= ay) {
-                        (y < by) {
-                            inside = yes
-                        }
-                    }
+                ((ay < by) ○ (y >= ay) ○ (y < by)) {
+                    inside = yes
                 }
-                (by < ay) {
-                    (y >= by) {
-                        (y < ay) {
-                            inside = yes
-                        }
-                    }
+                ((by < ay) ○ (y >= by) ○ (y < ay)) {
+                    inside = yes
                 }
                 (inside == yes) {
                     @ax = group.get(a, 0)

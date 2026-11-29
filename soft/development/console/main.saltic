@@ -120,16 +120,16 @@ Console = Box {
         }
         @count = group.count(page.LOOKS)
         @asked = key.char - FIRST_DIGIT
-        (asked >= 0) {
-            (asked < count) {
-                desk.chosen = asked
+        ((asked >= 0) ○ (asked < count)) {
+            desk.chosen = asked
+        }
+        pick {
+            (key.scan == SCAN_RIGHT) {
+                desk.chosen = (desk.chosen + 1) % count
             }
-        }
-        (key.scan == SCAN_RIGHT) {
-            desk.chosen = (desk.chosen + 1) % count
-        }
-        (key.scan == SCAN_LEFT) {
-            desk.chosen = (desk.chosen + count - 1) % count
+            (key.scan == SCAN_LEFT) {
+                desk.chosen = (desk.chosen + count - 1) % count
+            }
         }
         desk.mark = ""
         out no

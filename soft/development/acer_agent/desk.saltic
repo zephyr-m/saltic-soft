@@ -81,10 +81,8 @@ Desk = Box {
         @base = agent.card.base
         @spare = arena_map.region("bay")
         @pages = (bytes + PAGE_BYTES - 1) / PAGE_BYTES
-        (bytes > spare.bytes) {
-            (agent.bay_pages == pages) {
-                out none
-            }
+        ((bytes > spare.bytes) ○ (agent.bay_pages == pages)) {
+            out none
         }
         (agent.bay_pages > 0) {
             uefi.free_pages(base, agent.bay, agent.bay_pages)
@@ -195,26 +193,24 @@ Desk = Box {
         (size > group.count(bytes) - 46) {
             size = group.count(bytes) - 46
         }
-        (agent.expected > 0) {
-            (offset == agent.received) {
-                (offset + size > agent.expected) {
-                    size = agent.expected - offset
-                }
-                drum (size) {
-                    @value = group.get(bytes, 46 + beat)
-                    firmware.write8(agent.bay, agent.card.base, offset + beat, value)
-                    agent.total = (agent.total + value) % 65536
-                }
-                agent.received = offset + size
-                (agent.received % REPORT_EVERY < size) {
-                    @received = agent.received
-                    @expected = agent.expected
-                    log(agent, "upload: {received} of {expected} bytes")
-                    draw_progress(agent)
-                }
-                (agent.received == agent.expected) {
-                    draw_progress(agent)
-                }
+        ((agent.expected > 0) ○ (offset == agent.received)) {
+            (offset + size > agent.expected) {
+                size = agent.expected - offset
+            }
+            drum (size) {
+                @value = group.get(bytes, 46 + beat)
+                firmware.write8(agent.bay, agent.card.base, offset + beat, value)
+                agent.total = (agent.total + value) % 65536
+            }
+            agent.received = offset + size
+            (agent.received % REPORT_EVERY < size) {
+                @received = agent.received
+                @expected = agent.expected
+                log(agent, "upload: {received} of {expected} bytes")
+                draw_progress(agent)
+            }
+            (agent.received == agent.expected) {
+                draw_progress(agent)
             }
         }
         @said = "ok {agent.received}"

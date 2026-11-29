@@ -27,11 +27,13 @@ Menu = Box {
     left = 0
 
     skill items() {
-        (open == "Файл") {
-            out FILE_ITEMS
-        }
-        (open == "Сборка") {
-            out BUILD_ITEMS
+        pick {
+            (open == "Файл") {
+                out FILE_ITEMS
+            }
+            (open == "Сборка") {
+                out BUILD_ITEMS
+            }
         }
         out []
     }

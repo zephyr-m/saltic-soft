@@ -46,11 +46,13 @@ Info = Box {
 
 Syntax = Box {
     skill kind(byte) {
-        (byte == QUOTE) {
-            out STRING
-        }
-        (byte == 32) {
-            out SPACE
+        pick {
+            (byte == QUOTE) {
+                out STRING
+            }
+            (byte == 32) {
+                out SPACE
+            }
         }
         (byte >= 128) {
             out WORD
@@ -58,38 +60,32 @@ Syntax = Box {
         (byte == 95) {
             out WORD
         }
-        (byte >= 48) {
-            (byte <= 57) {
-                out WORD
-            }
+        ((byte >= 48) ○ (byte <= 57)) {
+            out WORD
         }
-        (byte >= 65) {
-            (byte <= 90) {
-                out WORD
-            }
+        ((byte >= 65) ○ (byte <= 90)) {
+            out WORD
         }
-        (byte >= 97) {
-            (byte <= 122) {
-                out WORD
-            }
+        ((byte >= 97) ○ (byte <= 122)) {
+            out WORD
         }
         out OTHER
     }
 
     skill run_end(text, start, sort) {
         @size = str.bytes(text)
-        (sort == STRING) {
-            drum (size - start - 1) {
-                (str.byte(text, start + 1 + beat) == QUOTE) {
-                    ((str.byte(text, start + beat) == 92) == no) {
+        pick {
+            (sort == STRING) {
+                drum (size - start - 1) {
+                    ((str.byte(text, start + 1 + beat) == QUOTE) ○ ((str.byte(text, start + beat) == 92) == no)) {
                         out start + 2 + beat
                     }
                 }
+                out size
             }
-            out size
-        }
-        (sort == OTHER) {
-            out start + 1
+            (sort == OTHER) {
+                out start + 1
+            }
         }
         drum (size - start - 1) {
             ((kind(str.byte(text, start + 1 + beat)) == sort) == no) {
@@ -107,13 +103,9 @@ Syntax = Box {
             (beat >= next) {
                 @sort = kind(str.byte(text, beat))
                 @end = run_end(text, beat, sort)
-                (str.byte(text, beat) == AT) {
-                    (beat + 1 < size) {
-                        (kind(str.byte(text, beat + 1)) == WORD) {
-                            end = run_end(text, beat + 1, WORD)
-                            sort = WORD
-                        }
-                    }
+                ((str.byte(text, beat) == AT) ○ (beat + 1 < size) ○ (kind(str.byte(text, beat + 1)) == WORD)) {
+                    end = run_end(text, beat + 1, WORD)
+                    sort = WORD
                 }
                 found = group.add(found, [str.slice(text, beat, end), sort])
                 next = end
@@ -126,10 +118,8 @@ Syntax = Box {
         @size = str.bytes(text)
         @end = start
         drum (size - start) {
-            (end == start + beat) {
-                (kind(str.byte(text, start + beat)) == WORD) {
-                    end = start + beat + 1
-                }
+            ((end == start + beat) ○ (kind(str.byte(text, start + beat)) == WORD)) {
+                end = start + beat + 1
             }
         }
         out str.slice(text, start, end)
@@ -138,10 +128,8 @@ Syntax = Box {
     skill params(text) {
         @open = 0
         drum (str.bytes(text)) {
-            (open == 0) {
-                (str.byte(text, beat) == OPEN) {
-                    open = beat + 1
-                }
+            ((open == 0) ○ (str.byte(text, beat) == OPEN)) {
+                open = beat + 1
             }
         }
         @names = []
@@ -192,10 +180,8 @@ Syntax = Box {
             (str.contains(text, " = Box") == yes) {
                 info.types = group.add(info.types, [word_after(text, 0), number])
             }
-            (in_enum == yes) {
-                (str.starts_with(text, "    ") == yes) {
-                    info.members = group.add(info.members, word_after(text, 4))
-                }
+            ((in_enum == yes) ○ (str.starts_with(text, "    ") == yes)) {
+                info.members = group.add(info.members, word_after(text, 4))
             }
             (open == yes) {
                 @pieces_2 = pieces(text)
@@ -208,10 +194,8 @@ Syntax = Box {
                 }
                 @bar = 0
                 drum (str.bytes(text)) {
-                    (bar == 0) {
-                        (str.byte(text, beat) == BAR) {
-                            bar = beat + 1
-                        }
+                    ((bar == 0) ○ (str.byte(text, beat) == BAR)) {
+                        bar = beat + 1
                     }
                 }
                 (bar > 0) {
@@ -242,10 +226,8 @@ Syntax = Box {
     skill defined_skill(info, word, number) {
         drum (info.scopes) {
             @scope = group.get(info.scopes, beat)
-            (scope.name == word) {
-                (scope.line == number) {
-                    out yes
-                }
+            ((scope.name == word) ○ (scope.line == number)) {
+                out yes
             }
         }
         out no
@@ -264,10 +246,8 @@ Syntax = Box {
     skill defined_type(info, word, number) {
         drum (info.types) {
             @type = group.get(info.types, beat)
-            (group.get(type, 0) == word) {
-                (group.get(type, 1) == number) {
-                    out yes
-                }
+            ((group.get(type, 0) == word) ○ (group.get(type, 1) == number)) {
+                out yes
             }
         }
         out no
@@ -275,10 +255,8 @@ Syntax = Box {
 
     skill capital(word) {
         @first = str.byte(word, 0)
-        (first >= 65) {
-            (first <= 90) {
-                out yes
-            }
+        ((first >= 65) ○ (first <= 90)) {
+            out yes
         }
         out no
     }
@@ -286,10 +264,8 @@ Syntax = Box {
     skill shouting(word) {
         drum (str.bytes(word)) {
             @byte = str.byte(word, beat)
-            (byte >= 97) {
-                (byte <= 122) {
-                    out no
-                }
+            ((byte >= 97) ○ (byte <= 122)) {
+                out no
             }
         }
         out capital(word)
@@ -308,20 +284,22 @@ Syntax = Box {
         (group.contains(DATA, word) == yes) {
             out "string"
         }
-        (word == "use") {
-            out "use"
-        }
-        (word == "skill") {
-            out "up"
-        }
-        (word == "enum") {
-            out "name"
-        }
-        (word == "Box") {
-            out "name"
-        }
-        (word == "rescue") {
-            out "down"
+        pick {
+            (word == "use") {
+                out "use"
+            }
+            (word == "skill") {
+                out "up"
+            }
+            (word == "enum") {
+                out "name"
+            }
+            (word == "Box") {
+                out "name"
+            }
+            (word == "rescue") {
+                out "down"
+            }
         }
         (str.starts_with(word, "○") == yes) {
             out "keyword"
@@ -332,20 +310,14 @@ Syntax = Box {
         (word == "error") {
             out "down"
         }
-        (dotted == yes) {
-            (before == "error") {
-                out "down"
-            }
+        ((dotted == yes) ○ (before == "error")) {
+            out "down"
         }
-        (group.contains(scope.errs, word) == yes) {
-            (dotted == no) {
-                out "down"
-            }
+        ((group.contains(scope.errs, word) == yes) ○ (dotted == no)) {
+            out "down"
         }
-        (defined_skill(info, word, number) == yes) {
-            ((word == "program") == no) {
-                out ""
-            }
+        ((defined_skill(info, word, number) == yes) ○ ((word == "program") == no)) {
+            out ""
         }
         (defined_type(info, word, number) == yes) {
             out ""
@@ -370,10 +342,8 @@ Syntax = Box {
                 out "up"
             }
         }
-        (dotted == no) {
-            (group.contains(scope.vars, word) == yes) {
-                out "info"
-            }
+        ((dotted == no) ○ (group.contains(scope.vars, word) == yes)) {
+            out "info"
         }
         out ""
     }
@@ -400,22 +370,20 @@ Syntax = Box {
         @from = 0
         drum (size) {
             @at = beat
-            (at >= next) {
-                (str.byte(text, at) == OPEN_BRACE) {
-                    @end = close_of(text, at)
-                    (end > at) {
-                        (at > from) {
-                            nodes = group.add(nodes, piece(str.slice(text, from, at), "string"))
-                        }
-                        @name = str.slice(text, at + 1, end)
-                        @tone = "info"
-                        (group.contains(scope.errs, name) == yes) {
-                            tone = "down"
-                        }
-                        nodes = group.add(nodes, piece(str.slice(text, at, end + 1), tone))
-                        from = end + 1
-                        next = end + 1
+            ((at >= next) ○ (str.byte(text, at) == OPEN_BRACE)) {
+                @end = close_of(text, at)
+                (end > at) {
+                    (at > from) {
+                        nodes = group.add(nodes, piece(str.slice(text, from, at), "string"))
                     }
+                    @name = str.slice(text, at + 1, end)
+                    @tone = "info"
+                    (group.contains(scope.errs, name) == yes) {
+                        tone = "down"
+                    }
+                    nodes = group.add(nodes, piece(str.slice(text, at, end + 1), tone))
+                    from = end + 1
+                    next = end + 1
                 }
             }
         }
@@ -428,10 +396,8 @@ Syntax = Box {
     skill line_syntax(text, number, info) {
         @trimmed = 0
         drum (str.bytes(text)) {
-            (trimmed == beat) {
-                (str.byte(text, beat) == 32) {
-                    trimmed = beat + 1
-                }
+            ((trimmed == beat) ○ (str.byte(text, beat) == 32)) {
+                trimmed = beat + 1
             }
         }
         (str.starts_at(text, "--", trimmed) == yes) {
@@ -446,44 +412,40 @@ Syntax = Box {
             @part = group.get(parts, index)
             @value = group.get(part, 0)
             @sort = group.get(part, 1)
-            (sort == SPACE) {
-                nodes = group.add(nodes, piece(value, ""))
-            }
-            (sort == STRING) {
-                nodes = group.concat(nodes, string_parts(value, scope))
-                seen = group.add(seen, value)
-            }
-            (sort == OTHER) {
-                @tone = ""
-                (value == "|") {
-                    (str.contains(text, "rescue") == yes) {
+            pick {
+                (sort == SPACE) {
+                    nodes = group.add(nodes, piece(value, ""))
+                }
+                (sort == STRING) {
+                    nodes = group.concat(nodes, string_parts(value, scope))
+                    seen = group.add(seen, value)
+                }
+                (sort == OTHER) {
+                    @tone = ""
+                    ((value == "|") ○ (str.contains(text, "rescue") == yes)) {
                         tone = "down"
                     }
+                    nodes = group.add(nodes, piece(value, tone))
+                    seen = group.add(seen, value)
                 }
-                nodes = group.add(nodes, piece(value, tone))
-                seen = group.add(seen, value)
-            }
-            (sort == WORD) {
-                @count = group.count(seen)
-                @dotted = no
-                @before = ""
-                (count > 0) {
-                    (group.get(seen, count - 1) == ".") {
+                (sort == WORD) {
+                    @count = group.count(seen)
+                    @dotted = no
+                    @before = ""
+                    ((count > 0) ○ (group.get(seen, count - 1) == ".")) {
                         dotted = yes
                     }
-                }
-                (count > 1) {
-                    before = group.get(seen, count - 2)
-                }
-                @call = no
-                @after = index + 1
-                (after < group.count(parts)) {
-                    (group.get(group.get(parts, after), 0) == "(") {
+                    (count > 1) {
+                        before = group.get(seen, count - 2)
+                    }
+                    @call = no
+                    @after = index + 1
+                    ((after < group.count(parts)) ○ (group.get(group.get(parts, after), 0) == "(")) {
                         call = yes
                     }
+                    nodes = group.add(nodes, piece(value, tone_of(info, scope, value, [dotted, before, call], number)))
+                    seen = group.add(seen, value)
                 }
-                nodes = group.add(nodes, piece(value, tone_of(info, scope, value, [dotted, before, call], number)))
-                seen = group.add(seen, value)
             }
         }
         out nodes

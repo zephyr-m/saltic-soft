@@ -58,11 +58,13 @@ Panels = Box {
     }
 
     skill line_tone(kind) {
-        (kind == journal.ASK) {
-            out "info"
-        }
-        (kind == journal.NOTE) {
-            out "mustard"
+        pick {
+            (kind == journal.ASK) {
+                out "info"
+            }
+            (kind == journal.NOTE) {
+                out "mustard"
+            }
         }
         out "ink"
     }

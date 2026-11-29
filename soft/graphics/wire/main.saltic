@@ -205,31 +205,35 @@ WireApp = Box {
             (scene.chosen == last) {
                 scene.moved = yes
                 scene.keep_view = yes
-                (action == "left") {
-                    scene.turn = (scene.turn + 360 - TURN_STEP) % 360
-                }
-                (action == "right") {
-                    scene.turn = (scene.turn + TURN_STEP) % 360
-                }
-                (action == "up") {
-                    scene.tilt = (scene.tilt + TURN_STEP) % 360
-                }
-                (action == "down") {
-                    scene.tilt = (scene.tilt + 360 - TURN_STEP) % 360
+                pick {
+                    (action == "left") {
+                        scene.turn = (scene.turn + 360 - TURN_STEP) % 360
+                    }
+                    (action == "right") {
+                        scene.turn = (scene.turn + TURN_STEP) % 360
+                    }
+                    (action == "up") {
+                        scene.tilt = (scene.tilt + TURN_STEP) % 360
+                    }
+                    (action == "down") {
+                        scene.tilt = (scene.tilt + 360 - TURN_STEP) % 360
+                    }
                 }
             }
             {
-                (action == "left") {
-                    shape.yaw = shape.yaw - TURN_STEP * solids.FINE
-                }
-                (action == "right") {
-                    shape.yaw = shape.yaw + TURN_STEP * solids.FINE
-                }
-                (action == "up") {
-                    shape.y = shape.y + LIFT_STEP
-                }
-                (action == "down") {
-                    shape.y = shape.y - LIFT_STEP
+                pick {
+                    (action == "left") {
+                        shape.yaw = shape.yaw - TURN_STEP * solids.FINE
+                    }
+                    (action == "right") {
+                        shape.yaw = shape.yaw + TURN_STEP * solids.FINE
+                    }
+                    (action == "up") {
+                        shape.y = shape.y + LIFT_STEP
+                    }
+                    (action == "down") {
+                        shape.y = shape.y - LIFT_STEP
+                    }
                 }
             }
         }
@@ -237,23 +241,27 @@ WireApp = Box {
     }
 
     skill key_action(key) {
-        (key.char == TAB) {
-            out "tab"
+        pick {
+            (key.char == TAB) {
+                out "tab"
+            }
+            (key.char == SPACE) {
+                out "pause"
+            }
         }
-        (key.char == SPACE) {
-            out "pause"
-        }
-        (key.scan == SCAN_LEFT) {
-            out "left"
-        }
-        (key.scan == SCAN_RIGHT) {
-            out "right"
-        }
-        (key.scan == SCAN_UP) {
-            out "up"
-        }
-        (key.scan == SCAN_DOWN) {
-            out "down"
+        pick {
+            (key.scan == SCAN_LEFT) {
+                out "left"
+            }
+            (key.scan == SCAN_RIGHT) {
+                out "right"
+            }
+            (key.scan == SCAN_UP) {
+                out "up"
+            }
+            (key.scan == SCAN_DOWN) {
+                out "down"
+            }
         }
         out ""
     }

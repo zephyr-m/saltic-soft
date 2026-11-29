@@ -67,14 +67,16 @@ Polygon = Box {
             theme = str.slice(id, str.bytes(PAINT), str.bytes(id))
             out yes
         }
-        (section == "devices") {
-            (hardware.choose(id) == yes) {
-                out yes
+        pick {
+            (section == "devices") {
+                (hardware.choose(id) == yes) {
+                    out yes
+                }
             }
-        }
-        (section == "packages") {
-            (registry.choose(id) == yes) {
-                out yes
+            (section == "packages") {
+                (registry.choose(id) == yes) {
+                    out yes
+                }
             }
         }
         (str.starts_with(id, MENU) == no) {
@@ -171,23 +173,25 @@ Polygon = Box {
         }
         @top = calls.call("crumbs", [["path", calls.quoted("полигон / {name}")], ["badge", calls.quoted(badge)], ["tone", calls.quoted(tone)]])
         @content = empty(name)
-        (section == "overview") {
-            content = summary.jtml()
-        }
-        (section == "builds") {
-            content = calendar.jtml()
-        }
-        (section == "devices") {
-            content = hardware.jtml()
-        }
-        (section == "packages") {
-            content = registry.jtml()
-        }
-        (section == "saltic") {
-            content = language.jtml()
-        }
-        (section == "circles") {
-            content = rings.jtml()
+        pick {
+            (section == "overview") {
+                content = summary.jtml()
+            }
+            (section == "builds") {
+                content = calendar.jtml()
+            }
+            (section == "devices") {
+                content = hardware.jtml()
+            }
+            (section == "packages") {
+                content = registry.jtml()
+            }
+            (section == "saltic") {
+                content = language.jtml()
+            }
+            (section == "circles") {
+                content = rings.jtml()
+            }
         }
         out calls.call("polygon-deck", [["side", side()], ["top", top], ["content", content]])
     }

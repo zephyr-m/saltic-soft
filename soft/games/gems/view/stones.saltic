@@ -72,15 +72,17 @@ Stones = Box {
             }
         }
         @light = colour(palette, "ink")
-        (power == board.LINE_ROW) {
-            shapes.shape(canvas, x + GAP, y + cell / 2 - 3, cell - GAP * 2, 6, 3, light)
-        }
-        (power == board.LINE_COLUMN) {
-            shapes.shape(canvas, x + cell / 2 - 3, y + GAP, 6, cell - GAP * 2, 3, light)
-        }
-        (power == board.STAR) {
-            shapes.shape(canvas, x0 + third, y0 + third, inner - third * 2, inner - third * 2, (inner - third * 2) / 2, light)
-            shapes.ring(canvas, x + GAP, y + GAP, cell - GAP * 2, cell - GAP * 2, (cell - GAP * 2) / 2, 3, light)
+        pick {
+            (power == board.LINE_ROW) {
+                shapes.shape(canvas, x + GAP, y + cell / 2 - 3, cell - GAP * 2, 6, 3, light)
+            }
+            (power == board.LINE_COLUMN) {
+                shapes.shape(canvas, x + cell / 2 - 3, y + GAP, 6, cell - GAP * 2, 3, light)
+            }
+            (power == board.STAR) {
+                shapes.shape(canvas, x0 + third, y0 + third, inner - third * 2, inner - third * 2, (inner - third * 2) / 2, light)
+                shapes.ring(canvas, x + GAP, y + GAP, cell - GAP * 2, cell - GAP * 2, (cell - GAP * 2) / 2, 3, light)
+            }
         }
         out none
     }

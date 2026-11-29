@@ -59,23 +59,27 @@ Form = Box {
 
     skill press(scan, char) {
         @step = 0
-        (scan == SCAN_RIGHT) {
-            step = 1
+        pick {
+            (scan == SCAN_RIGHT) {
+                step = 1
+            }
+            (scan == SCAN_LEFT) {
+                step = -1
+            }
         }
-        (scan == SCAN_LEFT) {
-            step = -1
-        }
-        (focus == 0) {
-            price_text = typed(price_text, char)
-        }
-        (focus == 1) {
-            amount_text = typed(amount_text, char)
-        }
-        (focus == 2) {
-            share = market_ops.within(share + step * 5, 0, 100)
-        }
-        (focus == 3) {
-            leverage = market_ops.within(leverage + step, 1, 10)
+        pick {
+            (focus == 0) {
+                price_text = typed(price_text, char)
+            }
+            (focus == 1) {
+                amount_text = typed(amount_text, char)
+            }
+            (focus == 2) {
+                share = market_ops.within(share + step * 5, 0, 100)
+            }
+            (focus == 3) {
+                leverage = market_ops.within(leverage + step, 1, 10)
+            }
         }
         out none
     }

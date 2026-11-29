@@ -166,17 +166,13 @@ Trace = Box {
             (inside == yes) {
                 @at = usize.from((y * canvas.stride + x) * graphics.PIXEL_BYTES)
                 @was = num.from(mem.load32(field, at))
-                (lit == yes) {
-                    ((was == FOREVER) == no) {
-                        mem.store32(field, at, mark)
-                        mem.store32(base, at, point)
-                    }
+                ((lit == yes) ○ ((was == FOREVER) == no)) {
+                    mem.store32(field, at, mark)
+                    mem.store32(base, at, point)
                 }
-                (lit == no) {
-                    ((((was == FOREVER) ○○ (was == stamp)) ○○ (was == 0)) == no) {
-                        mem.store32(field, at, blank)
-                        mem.store32(base, at, point)
-                    }
+                ((lit == no) ○ ((((was == FOREVER) ○○ (was == stamp)) ○○ (was == 0)) == no)) {
+                    mem.store32(field, at, blank)
+                    mem.store32(base, at, point)
                 }
             }
             @twice = drift * 2
@@ -231,7 +227,7 @@ TraceOwner = Box {
         }
         drum (height) {
             @row = y + beat
-            (((row >= 0) ○ (row < from.height)) ○ (left < right)) {
+            ((row >= 0) ○ (row < from.height) ○ (left < right)) {
                 drum (right - left) {
                     @at = usize.from((row * from.stride + left + beat) * graphics.PIXEL_BYTES)
                     mem.store32(target, at, mem.load32(source, at))

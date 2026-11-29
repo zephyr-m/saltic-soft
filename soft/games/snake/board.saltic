@@ -110,10 +110,8 @@ Board = Box {
     }
 
     skill press(x, y, width) {
-        (x >= width - 48) {
-            (y < 48) {
-                out -1
-            }
+        ((x >= width - 48) ○ (y < 48)) {
+            out -1
         }
         (button(x, y, 216, 348) == yes) {
             out 103
@@ -134,32 +132,34 @@ Board = Box {
     }
 
     skill playing(code) {
-        (code == 17) {
-            out yes
-        }
-        (code == 30) {
-            out yes
-        }
-        (code == 31) {
-            out yes
-        }
-        (code == 32) {
-            out yes
-        }
-        (code == 28) {
-            out yes
-        }
-        (code == 103) {
-            out yes
-        }
-        (code == 105) {
-            out yes
-        }
-        (code == 106) {
-            out yes
-        }
-        (code == 108) {
-            out yes
+        pick {
+            (code == 17) {
+                out yes
+            }
+            (code == 30) {
+                out yes
+            }
+            (code == 31) {
+                out yes
+            }
+            (code == 32) {
+                out yes
+            }
+            (code == 28) {
+                out yes
+            }
+            (code == 103) {
+                out yes
+            }
+            (code == 105) {
+                out yes
+            }
+            (code == 106) {
+                out yes
+            }
+            (code == 108) {
+                out yes
+            }
         }
         out no
     }
@@ -168,17 +168,13 @@ Board = Box {
         (session.way_keyed == yes) {
             session.way_keyed = no
             @code = session.way_key
-            (playing(code) == no) {
-                (code >= 8) {
-                    code = code - 8
-                }
+            ((playing(code) == no) ○ (code >= 8)) {
+                code = code - 8
             }
-            (code == ENTER) {
-                (session.way_model.alive == no) {
-                    session.way_model = snake_ops.new_snake()
-                    paint_board(buffer, width, 440, session.way_model)
-                    out yes
-                }
+            ((code == ENTER) ○ (session.way_model.alive == no)) {
+                session.way_model = snake_ops.new_snake()
+                paint_board(buffer, width, 440, session.way_model)
+                out yes
             }
             session.way_model = snake_ops.turn_snake(session.way_model, code)
         }

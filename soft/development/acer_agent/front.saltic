@@ -94,12 +94,14 @@ Front = Box {
             @entry = group.get(agent.lines, index)
             @tone = "ink"
             @prefix = []
-            (entry.kind == COMMAND) {
-                tone = "quiet"
-                prefix = journal_ops.bytes_of("{entry.time}  {entry.who}  ")
-            }
-            (entry.kind == CODE) {
-                tone = "info"
+            pick {
+                (entry.kind == COMMAND) {
+                    tone = "quiet"
+                    prefix = journal_ops.bytes_of("{entry.time}  {entry.who}  ")
+                }
+                (entry.kind == CODE) {
+                    tone = "info"
+                }
             }
             @pieces = journal_ops.wrap_journal(group.concat(prefix, entry.bytes), letters)
             @count = group.count(pieces)
@@ -152,12 +154,10 @@ Front = Box {
         drum (agent.names) {
             @name = group.get(agent.names, beat)
             @size = tile_width(name)
-            (used + size > room) {
-                (group.count(line) > 0) {
-                    lines = group.add(lines, calls.call("strip", [["gap", "8"], ["children", calls.listed(line)]]))
-                    line = []
-                    used = 0
-                }
+            ((used + size > room) ○ (group.count(line) > 0)) {
+                lines = group.add(lines, calls.call("strip", [["gap", "8"], ["children", calls.listed(line)]]))
+                line = []
+                used = 0
             }
             @fill = "panel"
             @tone = "ink"

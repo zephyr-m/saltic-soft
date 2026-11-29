@@ -102,11 +102,13 @@ SystemPanel = Box {
     sizes_ops = sizes.Sizes {}
 
     skill counted(kind) {
-        (kind == 9) {
-            out yes
-        }
-        (kind == 10) {
-            out yes
+        pick {
+            (kind == 9) {
+                out yes
+            }
+            (kind == 10) {
+                out yes
+            }
         }
         (kind < 1) {
             out no

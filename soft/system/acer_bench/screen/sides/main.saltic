@@ -121,10 +121,8 @@ Sides = Box {
         }
         @heard = group.count(told.heard)
         @mark = system_panel_ops.signature("{told.heap_used}/{told.escapes}/{told.memory_used}/{told.memory_total}/{told.disk_used}/{told.disk_total}/{told.cable}/{told.incoming}/{told.outgoing}/{told.received}/{told.sent}/{latest}/{heard}/{told.wifi_step}/{told.wifi_text}")
-        (forced == no) {
-            (mark == netlog_ops.number_at(base, journal, system_panel.SIGNATURE)) {
-                out none
-            }
+        ((forced == no) ○ (mark == netlog_ops.number_at(base, journal, system_panel.SIGNATURE))) {
+            out none
         }
         netlog_ops.set_number(base, journal, system_panel.SIGNATURE, mark)
         @whole = gop.open_whole(base)

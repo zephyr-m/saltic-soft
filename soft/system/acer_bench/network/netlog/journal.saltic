@@ -67,10 +67,8 @@ Journal = Box {
         @end = limit
         drum (3) {
             @byte = group.get(bytes, end)
-            (byte > 127) {
-                (byte < 192) {
-                    end = end - 1
-                }
+            ((byte > 127) ○ (byte < 192)) {
+                end = end - 1
             }
         }
         out group.slice(bytes, 0, end)
@@ -126,10 +124,8 @@ Journal = Box {
                 (end > count) {
                     end = count
                 }
-                (end < count) {
-                    (space > start) {
-                        end = space + 1
-                    }
+                ((end < count) ○ (space > start)) {
+                    end = space + 1
                 }
                 rows = group.add(rows, group.slice(bytes, start, end))
                 start = end

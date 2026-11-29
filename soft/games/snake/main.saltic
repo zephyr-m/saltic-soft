@@ -97,50 +97,54 @@ Snake = Box {
 
     skill turn_snake(model, code) {
         @next = model.direction
-        (code == 17) {
-            next = Direction.UP
-        }
-        (code == 103) {
-            next = Direction.UP
-        }
-        (code == 32) {
-            next = Direction.RIGHT
-        }
-        (code == 106) {
-            next = Direction.RIGHT
-        }
-        (code == 31) {
-            next = Direction.DOWN
-        }
-        (code == 108) {
-            next = Direction.DOWN
-        }
-        (code == 30) {
-            next = Direction.LEFT
-        }
-        (code == 105) {
-            next = Direction.LEFT
+        pick {
+            (code == 17) {
+                next = Direction.UP
+            }
+            (code == 103) {
+                next = Direction.UP
+            }
+            (code == 32) {
+                next = Direction.RIGHT
+            }
+            (code == 106) {
+                next = Direction.RIGHT
+            }
+            (code == 31) {
+                next = Direction.DOWN
+            }
+            (code == 108) {
+                next = Direction.DOWN
+            }
+            (code == 30) {
+                next = Direction.LEFT
+            }
+            (code == 105) {
+                next = Direction.LEFT
+            }
         }
 
         @opposite = no
-        (model.direction == Direction.UP) {
-            (next == Direction.DOWN) {
-                opposite = yes
+        pick {
+            (model.direction == Direction.UP) {
+                (next == Direction.DOWN) {
+                    opposite = yes
+                }
             }
-        }
-        (model.direction == Direction.RIGHT) {
-            (next == Direction.LEFT) {
-                opposite = yes
+            (model.direction == Direction.RIGHT) {
+                (next == Direction.LEFT) {
+                    opposite = yes
+                }
             }
-        }
-        (model.direction == Direction.DOWN) {
-            (next == Direction.UP) {
-                opposite = yes
+            (model.direction == Direction.DOWN) {
+                (next == Direction.UP) {
+                    opposite = yes
+                }
             }
-        }
-        (model.direction == Direction.LEFT) {
-            (next == Direction.RIGHT) {
-                opposite = yes
+            (model.direction == Direction.LEFT) {
+                (next == Direction.RIGHT) {
+                    opposite = yes
+                }
             }
         }
         (opposite == no) {
@@ -153,17 +157,19 @@ Snake = Box {
         @head = group.get(model.body, 0)
         @x = head.x
         @y = head.y
-        (model.direction == Direction.UP) {
-            y = y - 1
-        }
-        (model.direction == Direction.RIGHT) {
-            x = x + 1
-        }
-        (model.direction == Direction.DOWN) {
-            y = y + 1
-        }
-        (model.direction == Direction.LEFT) {
-            x = x - 1
+        pick {
+            (model.direction == Direction.UP) {
+                y = y - 1
+            }
+            (model.direction == Direction.RIGHT) {
+                x = x + 1
+            }
+            (model.direction == Direction.DOWN) {
+                y = y + 1
+            }
+            (model.direction == Direction.LEFT) {
+                x = x - 1
+            }
         }
         out Cell {
             x = x,

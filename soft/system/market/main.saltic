@@ -131,27 +131,29 @@ Window = Box {
         @changed = no
         drum (drained.gestures) {
             @gesture = group.get(drained.gestures, beat)
-            (gesture.kind == gestures.Kind.CLICK) {
-                @hit = jtml.hit(runtime, gesture.x, gesture.y)
-                (hit.found == yes) {
-                    pick {
-                        (hit.id == choice.RUN) {
-                            launch()
-                        }
-                        (picked.press(hit.id) == yes) {
-                            changed = yes
+            pick {
+                (gesture.kind == gestures.Kind.CLICK) {
+                    @hit = jtml.hit(runtime, gesture.x, gesture.y)
+                    (hit.found == yes) {
+                        pick {
+                            (hit.id == choice.RUN) {
+                                launch()
+                            }
+                            (picked.press(hit.id) == yes) {
+                                changed = yes
+                            }
                         }
                     }
                 }
-            }
-            (gesture.kind == gestures.Kind.TYPE) {
-                picked.typed(gesture.text)
-                changed = yes
-            }
-            (gesture.kind == gestures.Kind.WHEEL) {
-                @total = group.count(shelf_of.found(picked.category, picked.query, picked.wanted))
-                picked.wheel(gesture.amount, total)
-                changed = yes
+                (gesture.kind == gestures.Kind.TYPE) {
+                    picked.typed(gesture.text)
+                    changed = yes
+                }
+                (gesture.kind == gestures.Kind.WHEEL) {
+                    @total = group.count(shelf_of.found(picked.category, picked.query, picked.wanted))
+                    picked.wheel(gesture.amount, total)
+                    changed = yes
+                }
             }
         }
         (changed == yes) {

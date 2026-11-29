@@ -207,22 +207,14 @@ Disk = Box {
                 @last = firmware.read32(media, base, MEDIA_LAST_BLOCK)
                 @upper = firmware.read32(media, base, MEDIA_LAST_BLOCK + 4)
                 @megabytes = last / 2048
-                (whole == yes) {
-                    (fixed == yes) {
-                        (present == yes) {
-                            (upper == 0) {
-                                (megabytes > DISK_MINIMUM_MB) {
-                                    found = group.add(found, Target {
-                                        handle = owner,
-                                        device = device,
-                                        media = firmware.read16(media, base, 0),
-                                        last = last,
-                                        megabytes = megabytes
-                                    })
-                                }
-                            }
-                        }
-                    }
+                ((whole == yes) ○ (fixed == yes) ○ (present == yes) ○ (upper == 0) ○ (megabytes > DISK_MINIMUM_MB)) {
+                    found = group.add(found, Target {
+                        handle = owner,
+                        device = device,
+                        media = firmware.read16(media, base, 0),
+                        last = last,
+                        megabytes = megabytes
+                    })
                 }
             }
         }

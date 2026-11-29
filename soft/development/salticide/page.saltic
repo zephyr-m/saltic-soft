@@ -79,20 +79,22 @@ Page = Box {
     syntax_ops = syntax.Syntax {}
 
     skill act(name) {
-        (name == "close") {
-            (pane.active == "") {
-                out none
+        pick {
+            (name == "close") {
+                (pane.active == "") {
+                    out none
+                }
+                out close(pane.active)
             }
-            out close(pane.active)
-        }
-        (name == "build") {
-            foot.mode = status.BUILD
-            foot.mark = builder.demo(pane.active)
-            out told("демо-сборка: настоящую подключу после твоего ОК")
-        }
-        (name == "run") {
-            foot.mode = status.BUILD
-            out told("макет: запуск подключу после твоего ОК")
+            (name == "build") {
+                foot.mode = status.BUILD
+                foot.mark = builder.demo(pane.active)
+                out told("демо-сборка: настоящую подключу после твоего ОК")
+            }
+            (name == "run") {
+                foot.mode = status.BUILD
+                out told("макет: запуск подключу после твоего ОК")
+            }
         }
         wanted = name
         out none
@@ -139,25 +141,27 @@ Page = Box {
             maker.kind = str.slice(id, str.bytes(wizard.KIND), str.bytes(id))
             out yes
         }
-        (id == wizard.NEXT) {
-            maker.step = 2
-            out yes
-        }
-        (id == wizard.BACK) {
-            maker.step = 1
-            out yes
-        }
-        (id == wizard.CANCEL) {
-            maker.open = no
-            out yes
-        }
-        (id == wizard.PLACE) {
-            maker.place = (maker.place + 1) % group.count(maker.places)
-            out yes
-        }
-        (id == wizard.CREATE) {
-            made()
-            out yes
+        pick {
+            (id == wizard.NEXT) {
+                maker.step = 2
+                out yes
+            }
+            (id == wizard.BACK) {
+                maker.step = 1
+                out yes
+            }
+            (id == wizard.CANCEL) {
+                maker.open = no
+                out yes
+            }
+            (id == wizard.PLACE) {
+                maker.place = (maker.place + 1) % group.count(maker.places)
+                out yes
+            }
+            (id == wizard.CREATE) {
+                made()
+                out yes
+            }
         }
         out no
     }
@@ -200,12 +204,10 @@ Page = Box {
     }
 
     skill close(path) {
-        (dirty_of(path) == yes) {
-            ((warned == path) == no) {
-                warned = path
-                foot.note = "{path} не сохранён: Ctrl+S — сохранить, × ещё раз — закрыть без сохранения"
-                out none
-            }
+        ((dirty_of(path) == yes) ○ ((warned == path) == no)) {
+            warned = path
+            foot.note = "{path} не сохранён: Ctrl+S — сохранить, × ещё раз — закрыть без сохранения"
+            out none
         }
         warned = ""
         foot.note = ""
@@ -308,20 +310,22 @@ Page = Box {
     }
 
     skill press(name) {
-        (name == "escape") {
-            ((menus.open == "") == no) {
-                menus.open = ""
+        pick {
+            (name == "escape") {
+                ((menus.open == "") == no) {
+                    menus.open = ""
+                    out yes
+                }
+                (maker.open == yes) {
+                    maker.open = no
+                    out yes
+                }
+                out no
+            }
+            (name == "f5") {
+                act("build")
                 out yes
             }
-            (maker.open == yes) {
-                maker.open = no
-                out yes
-            }
-            out no
-        }
-        (name == "f5") {
-            act("build")
-            out yes
         }
         (foot.mode == status.BUILD) {
             out no

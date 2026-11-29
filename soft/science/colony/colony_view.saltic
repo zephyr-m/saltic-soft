@@ -104,11 +104,13 @@ ColonyView = Box {
     }
 
     skill tool_name(tool) {
-        (tool == colony.Tool.FOOD) {
-            out "FOOD"
-        }
-        (tool == colony.Tool.WALL) {
-            out "WALL"
+        pick {
+            (tool == colony.Tool.FOOD) {
+                out "FOOD"
+            }
+            (tool == colony.Tool.WALL) {
+                out "WALL"
+            }
         }
         out "ERASE"
     }

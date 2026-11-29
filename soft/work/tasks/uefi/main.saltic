@@ -271,57 +271,59 @@ TasksApp = Box {
             out listing(desk, session, parts)
         }
         @verb = group.get(parts, 1)
-        (verb == "list") {
-            out listing(desk, session, parts)
-        }
-        (verb == "show") {
-            out showing(desk, session, parts)
-        }
-        (verb == "messages") {
-            out talking(desk, session, parts)
-        }
-        (verb == "items") {
-            out itemizing(desk, session, parts)
-        }
-        (verb == "events") {
-            out happening(desk, session, parts)
-        }
-        (verb == "add") {
-            @name = str.slice(words, str.bytes("tasks add "), str.bytes(words))
-            (str.bytes(name) == 0) {
-                out answers_ops.told("как: tasks add <текст>")
+        pick {
+            (verb == "list") {
+                out listing(desk, session, parts)
             }
-            @number = board_ops.put_task(desk, 0, name)
-            board_ops.note_event(desk, number, stamp(), "создана в «Надо»")
-            session.note = "Claude добавила №{number}"
-            out answers.Said {
-                text = "добавлена №{number}: {name}",
-                fields = [answers_ops.number_field("number", number)]
+            (verb == "show") {
+                out showing(desk, session, parts)
             }
-        }
-        (verb == "move") {
-            (group.count(parts) < 4) {
-                out answers_ops.told("как: tasks move <номер> <надо|делаю|готово>")
+            (verb == "messages") {
+                out talking(desk, session, parts)
             }
-            @number = parse_ops.parse_size(group.get(parts, 2))
-            @column = board_ops.column_word(group.get(parts, 3))
-            (board_ops.shift_task(desk, number, column) == no) {
-                out answers_ops.told("нет такой задачи или колонки")
+            (verb == "items") {
+                out itemizing(desk, session, parts)
             }
-            @where = group.get(board.COLUMN_NAMES, column)
-            moved(desk, number, column)
-            desk.selected = number
-            session.note = "Claude: №{number} в «{where}»"
-            out answers.Said {
-                text = "№{number} теперь в «{where}»",
-                fields = [answers_ops.number_field("number", number), answers_ops.text_field("column", where)]
+            (verb == "events") {
+                out happening(desk, session, parts)
             }
-        }
-        (verb == "todo") {
-            out todo(desk, session, parts, words)
-        }
-        (verb == "message") {
-            out message(desk, session, parts, words)
+            (verb == "add") {
+                @name = str.slice(words, str.bytes("tasks add "), str.bytes(words))
+                (str.bytes(name) == 0) {
+                    out answers_ops.told("как: tasks add <текст>")
+                }
+                @number = board_ops.put_task(desk, 0, name)
+                board_ops.note_event(desk, number, stamp(), "создана в «Надо»")
+                session.note = "Claude добавила №{number}"
+                out answers.Said {
+                    text = "добавлена №{number}: {name}",
+                    fields = [answers_ops.number_field("number", number)]
+                }
+            }
+            (verb == "move") {
+                (group.count(parts) < 4) {
+                    out answers_ops.told("как: tasks move <номер> <надо|делаю|готово>")
+                }
+                @number = parse_ops.parse_size(group.get(parts, 2))
+                @column = board_ops.column_word(group.get(parts, 3))
+                (board_ops.shift_task(desk, number, column) == no) {
+                    out answers_ops.told("нет такой задачи или колонки")
+                }
+                @where = group.get(board.COLUMN_NAMES, column)
+                moved(desk, number, column)
+                desk.selected = number
+                session.note = "Claude: №{number} в «{where}»"
+                out answers.Said {
+                    text = "№{number} теперь в «{where}»",
+                    fields = [answers_ops.number_field("number", number), answers_ops.text_field("column", where)]
+                }
+            }
+            (verb == "todo") {
+                out todo(desk, session, parts, words)
+            }
+            (verb == "message") {
+                out message(desk, session, parts, words)
+            }
         }
         out answers_ops.told("команды: tasks list [с] | tasks show <номер> | tasks add <текст> | tasks move <номер> <колонка> | tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
     }
@@ -355,37 +357,39 @@ TasksApp = Box {
         }
         @action = group.get(parts, 2)
         @number = parse_ops.parse_size(group.get(parts, 3))
-        (action == "add") {
-            @skip = str.bytes("tasks todo add ") + str.bytes(group.get(parts, 3)) + 1
-            @text = str.slice(words, skip, str.bytes(words))
-            @now = stamp()
-            @place = board_ops.add_item(desk, number, text, now) rescue |err| {
-                out answers_ops.told("нет задачи №{number}")
+        pick {
+            (action == "add") {
+                @skip = str.bytes("tasks todo add ") + str.bytes(group.get(parts, 3)) + 1
+                @text = str.slice(words, skip, str.bytes(words))
+                @now = stamp()
+                @place = board_ops.add_item(desk, number, text, now) rescue |err| {
+                    out answers_ops.told("нет задачи №{number}")
+                }
+                board_ops.note_event(desk, number, now, "пункт {place} добавлен")
+                seen_task(desk, session, number, "пункты")
+                session.note = "Claude: пункт {place} у №{number}"
+                out answers.Said {
+                    text = "у №{number} пункт {place}: {text}",
+                    fields = [answers_ops.number_field("number", number), answers_ops.number_field("item", place), answers_ops.text_field("time", now)]
+                }
             }
-            board_ops.note_event(desk, number, now, "пункт {place} добавлен")
-            seen_task(desk, session, number, "пункты")
-            session.note = "Claude: пункт {place} у №{number}"
-            out answers.Said {
-                text = "у №{number} пункт {place}: {text}",
-                fields = [answers_ops.number_field("number", number), answers_ops.number_field("item", place), answers_ops.text_field("time", now)]
-            }
-        }
-        (action == "done") {
-            @item = parse_ops.parse_size(group.get(parts, 4))
-            @now = stamp()
-            @done = board_ops.tick_item(desk, number, item, now) rescue |err| {
-                out answers_ops.told("нет задачи №{number} или пункта {item}")
-            }
-            @said = "снята галочка"
-            (done == yes) {
-                said = "сделан"
-            }
-            board_ops.note_event(desk, number, now, "пункт {item}: {said}")
-            seen_task(desk, session, number, "пункты")
-            session.note = "Claude: №{number}, пункт {item} {said}"
-            out answers.Said {
-                text = "№{number}, пункт {item}: {said}",
-                fields = [answers_ops.number_field("number", number), answers_ops.number_field("item", item), mrpc_ops.field("done", mrpc_ops.flag_value(done)), answers_ops.text_field("time", now)]
+            (action == "done") {
+                @item = parse_ops.parse_size(group.get(parts, 4))
+                @now = stamp()
+                @done = board_ops.tick_item(desk, number, item, now) rescue |err| {
+                    out answers_ops.told("нет задачи №{number} или пункта {item}")
+                }
+                @said = "снята галочка"
+                (done == yes) {
+                    said = "сделан"
+                }
+                board_ops.note_event(desk, number, now, "пункт {item}: {said}")
+                seen_task(desk, session, number, "пункты")
+                session.note = "Claude: №{number}, пункт {item} {said}"
+                out answers.Said {
+                    text = "№{number}, пункт {item}: {said}",
+                    fields = [answers_ops.number_field("number", number), answers_ops.number_field("item", item), mrpc_ops.field("done", mrpc_ops.flag_value(done)), answers_ops.text_field("time", now)]
+                }
             }
         }
         out answers_ops.told("как: tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
@@ -398,15 +402,17 @@ TasksApp = Box {
         drum (packets) {
             @packet = group.get(packets, beat)
             @asked = mrpc_ops.is_request(packet.payload)
-            (asked == yes) {
-                @words = answers_ops.spoken(link, packet)
-                (words) |words| {
-                    heard = group.add(heard, [packet, command(desk, session, words), yes])
+            pick {
+                (asked == yes) {
+                    @words = answers_ops.spoken(link, packet)
+                    (words) |words| {
+                        heard = group.add(heard, [packet, command(desk, session, words), yes])
+                    }
                 }
-            }
-            (asked == no) {
-                (str.starts_with(packet.text, PREFIX) == yes) {
-                    heard = group.add(heard, [packet, command(desk, session, packet.text), no])
+                (asked == no) {
+                    (str.starts_with(packet.text, PREFIX) == yes) {
+                        heard = group.add(heard, [packet, command(desk, session, packet.text), no])
+                    }
                 }
             }
         }
@@ -424,12 +430,10 @@ TasksApp = Box {
         (desk.opened > 0) {
             out inside(desk, session, key)
         }
-        (key.char == SPACE) {
-            (desk.holding == no) {
-                board_ops.open_task_board(desk)
-                session.note = "открыта №{desk.opened}"
-                out yes
-            }
+        ((key.char == SPACE) ○ (desk.holding == no)) {
+            board_ops.open_task_board(desk)
+            session.note = "открыта №{desk.opened}"
+            out yes
         }
         (key.scan == SCAN_ESCAPE) {
             session.quit = yes

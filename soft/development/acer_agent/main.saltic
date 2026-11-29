@@ -226,11 +226,13 @@ AcerAgent = Box {
         (count == 0) {
             out none
         }
-        (key.scan == SCAN_RIGHT) {
-            agent.chosen = (agent.chosen + 1) % count
-        }
-        (key.scan == SCAN_LEFT) {
-            agent.chosen = (agent.chosen + count - 1) % count
+        pick {
+            (key.scan == SCAN_RIGHT) {
+                agent.chosen = (agent.chosen + 1) % count
+            }
+            (key.scan == SCAN_LEFT) {
+                agent.chosen = (agent.chosen + count - 1) % count
+            }
         }
         (key.char == ENTER) {
             out open_program(agent) rescue |err| { feed_ops.show_reply(agent, feed_ops.text_bytes_feed("не открылась: {err}", 200)) }

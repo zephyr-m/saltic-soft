@@ -345,11 +345,13 @@ Painter = Box {
         drum (3) {
             @dimension = shape.on_axis(beat)
             @index = hover_x
-            (beat == 1) {
-                index = hover_y
-            }
-            (beat == 2) {
-                index = hover_z
+            pick {
+                (beat == 1) {
+                    index = hover_y
+                }
+                (beat == 2) {
+                    index = hover_z
+                }
             }
             @top = 58 + beat * 50
             text_at(digits, left + 16, top, shape.dimension_title(dimension), 11, rgb(93, 102, 117))
@@ -382,10 +384,8 @@ Painter = Box {
             }
         }
         @same = (found == hovering)
-        (found == yes) {
-            ((((fx == hover_x) ○ (fy == hover_y)) ○ (fz == hover_z)) == no) {
-                same = no
-            }
+        ((found == yes) ○ ((((fx == hover_x) ○ (fy == hover_y)) ○ (fz == hover_z)) == no)) {
+            same = no
         }
         (same == yes) {
             out no

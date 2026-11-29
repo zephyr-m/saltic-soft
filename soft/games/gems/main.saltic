@@ -111,19 +111,21 @@ Window = Box {
     }
 
     skill press(id, x, y) {
-        (id == panel.FIELD) {
-            @index = pieces.cell_of(game, x, y)
-            (index >= 0) {
-                game.touch(index)
-                cascade_wait = CASCADE_GAP
+        pick {
+            (id == panel.FIELD) {
+                @index = pieces.cell_of(game, x, y)
+                (index >= 0) {
+                    game.touch(index)
+                    cascade_wait = CASCADE_GAP
+                }
+                out none
             }
-            out none
-        }
-        (id == "hint") {
-            out game.show_hint()
-        }
-        (id == "new") {
-            out game.fresh(clock)
+            (id == "hint") {
+                out game.show_hint()
+            }
+            (id == "new") {
+                out game.fresh(clock)
+            }
         }
         out none
     }

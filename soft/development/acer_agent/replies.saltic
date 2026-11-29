@@ -113,10 +113,8 @@ Replies = Box {
             }
         }
         agent.active_at = desk_ops.day_second(agent.card.base)
-        (outcome.failed == no) {
-            (code == reply.HOME) {
-                desk_ops.clear_screen(agent)
-            }
+        ((outcome.failed == no) ○ (code == reply.HOME)) {
+            desk_ops.clear_screen(agent)
         }
         (group.count(agent.output) > 0) {
             desk_ops.clear_screen(agent)
@@ -317,103 +315,105 @@ Replies = Box {
     skill execute(agent, text, payload) {
         @words = str.split(text, " ")
         @name = group.get(words, 0)
-        (name == "help") {
-            out commands_ops.help_text()
-        }
-        (name == "info") {
-            out desk_ops.information(agent)
-        }
-        (name == "pci") {
-            out device_list(agent)
-        }
-        (name == "mem") {
-            out memory_dump(agent, words)
-        }
-        (name == "echo") {
-            out str.slice(text, 4, str.bytes(text))
-        }
-        (name == "upload") {
-            out begin_upload(agent, words)
-        }
-        (name == "check") {
-            out desk_ops.upload_state(agent)
-        }
-        (name == "run") {
-            out launch(agent)
-        }
-        (name == "screen") {
-            out draw_test(agent)
-        }
-        (name == "clear") {
-            out desk_ops.clear_screen(agent)
-        }
-        (name == "volumes") {
-            out files.report(agent.card.base)
-        }
-        (name == "usb") {
-            out usb.report(agent.card.base)
-        }
-        (name == "code") {
-            out show_code(agent, payload)
-        }
-        (name == "keep") {
-            out keep_program(agent, words)
-        }
-        (name == "drop") {
-            out drop_program(agent, words)
-        }
-        (name == "open") {
-            out open_by_word(agent, words)
-        }
-        (name == "state") {
-            out home_state(agent)
-        }
-        (name == "camera") {
-            out camera.report(agent.card.base)
-        }
-        (name == "protocols") {
-            out usb.protocols(agent.card.base, words)
-        }
-        (name == "time") {
-            out time_reply(agent)
-        }
-        (name == "key") {
-            out key_reply(agent.card.base, str.slice(text, 4, str.bytes(text)))
-        }
-        (name == "reboot") {
-            out restart_later(agent)
-        }
-        (name == "shot") {
-            @taken = shot_ops.capture(agent.card) rescue |err| {
-                out "снимок не сделан: {err} (участок shot — половина экрана до 1920 × 1080)"
+        pick {
+            (name == "help") {
+                out commands_ops.help_text()
             }
-            agent.shot_bytes = taken
-            out shot_ops.caption(agent.card, agent.shot_bytes)
-        }
-        (name == "prepare-disk") {
-            out prepare_disk(agent, words)
-        }
-        (name == "install") {
-            out install_image(agent)
-        }
-        (name == "wifi") {
-            @network = desk.WIFI_NETWORK
-            (group.count(words) > 1) {
-                network = str.slice(text, 5, str.bytes(text))
+            (name == "info") {
+                out desk_ops.information(agent)
             }
-            out inputs_ops.wifi_up(agent, network, desk.VERSION)
-        }
-        (name == "wifi-keep") {
-            out desk_ops.wifi_keep(agent)
-        }
-        (name == "keep-file") {
-            out keep_file_command(agent, words)
-        }
-        (name == "log") {
-            out trace_ops.level(agent.trace, agent.card.base, words)
-        }
-        (name == "print") {
-            out print_line(agent, group.slice(payload, 6, group.count(payload)))
+            (name == "pci") {
+                out device_list(agent)
+            }
+            (name == "mem") {
+                out memory_dump(agent, words)
+            }
+            (name == "echo") {
+                out str.slice(text, 4, str.bytes(text))
+            }
+            (name == "upload") {
+                out begin_upload(agent, words)
+            }
+            (name == "check") {
+                out desk_ops.upload_state(agent)
+            }
+            (name == "run") {
+                out launch(agent)
+            }
+            (name == "screen") {
+                out draw_test(agent)
+            }
+            (name == "clear") {
+                out desk_ops.clear_screen(agent)
+            }
+            (name == "volumes") {
+                out files.report(agent.card.base)
+            }
+            (name == "usb") {
+                out usb.report(agent.card.base)
+            }
+            (name == "code") {
+                out show_code(agent, payload)
+            }
+            (name == "keep") {
+                out keep_program(agent, words)
+            }
+            (name == "drop") {
+                out drop_program(agent, words)
+            }
+            (name == "open") {
+                out open_by_word(agent, words)
+            }
+            (name == "state") {
+                out home_state(agent)
+            }
+            (name == "camera") {
+                out camera.report(agent.card.base)
+            }
+            (name == "protocols") {
+                out usb.protocols(agent.card.base, words)
+            }
+            (name == "time") {
+                out time_reply(agent)
+            }
+            (name == "key") {
+                out key_reply(agent.card.base, str.slice(text, 4, str.bytes(text)))
+            }
+            (name == "reboot") {
+                out restart_later(agent)
+            }
+            (name == "shot") {
+                @taken = shot_ops.capture(agent.card) rescue |err| {
+                    out "снимок не сделан: {err} (участок shot — половина экрана до 1920 × 1080)"
+                }
+                agent.shot_bytes = taken
+                out shot_ops.caption(agent.card, agent.shot_bytes)
+            }
+            (name == "prepare-disk") {
+                out prepare_disk(agent, words)
+            }
+            (name == "install") {
+                out install_image(agent)
+            }
+            (name == "wifi") {
+                @network = desk.WIFI_NETWORK
+                (group.count(words) > 1) {
+                    network = str.slice(text, 5, str.bytes(text))
+                }
+                out inputs_ops.wifi_up(agent, network, desk.VERSION)
+            }
+            (name == "wifi-keep") {
+                out desk_ops.wifi_keep(agent)
+            }
+            (name == "keep-file") {
+                out keep_file_command(agent, words)
+            }
+            (name == "log") {
+                out trace_ops.level(agent.trace, agent.card.base, words)
+            }
+            (name == "print") {
+                out print_line(agent, group.slice(payload, 6, group.count(payload)))
+            }
         }
         @help = commands_ops.help_text()
         out "не знаю команду '{name}'. {help}"
@@ -429,14 +429,16 @@ Replies = Box {
         (call.ok == no) {
             out mrpc_ops.mrpc_failure(call, "invalid_param", call.message, "", 0)
         }
-        (call.cmd == "help") {
-            out mrpc_ops.help(call, registry, 0, desk.REPLY_LIMIT)
-        }
-        (call.cmd == "describe") {
-            out mrpc_ops.describe(call, registry, 0)
-        }
-        (call.cmd == "info") {
-            out data_ops.reply(call, desk_ops.info_fields(desk_ops.gather(agent)), 0)
+        pick {
+            (call.cmd == "help") {
+                out mrpc_ops.help(call, registry, 0, desk.REPLY_LIMIT)
+            }
+            (call.cmd == "describe") {
+                out mrpc_ops.describe(call, registry, 0)
+            }
+            (call.cmd == "info") {
+                out data_ops.reply(call, desk_ops.info_fields(desk_ops.gather(agent)), 0)
+            }
         }
         @command = mrpc_ops.find(registry, call.cmd)
         (command == none) {

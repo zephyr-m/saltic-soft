@@ -78,10 +78,8 @@ Field = Box {
         @count = group.count(model.foods)
         drum (count) {
             @food = group.get(model.foods, index)
-            (same(food, x, y) == yes) {
-                (food.amount > 0) {
-                    out yes
-                }
+            ((same(food, x, y) == yes) ○ (food.amount > 0)) {
+                out yes
             }
             index = index + 1
         }

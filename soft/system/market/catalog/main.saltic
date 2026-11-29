@@ -151,14 +151,16 @@ Catalog = Box {
     }
 
     skill platform_of(text, place) {
-        (place == "uefi") {
-            out "uefi"
-        }
-        (place == "android") {
-            out "android"
-        }
-        (place == "esp32") {
-            out "esp32"
+        pick {
+            (place == "uefi") {
+                out "uefi"
+            }
+            (place == "android") {
+                out "android"
+            }
+            (place == "esp32") {
+                out "esp32"
+            }
         }
         (str.contains(text, "use tarantul.qemu_virt") == yes) {
             out "qemu_virt"
@@ -223,10 +225,8 @@ Catalog = Box {
             ((category == "") == no) {
                 kept = (program_2.category == category)
             }
-            (kept == yes) {
-                (program_2.fits(query, wanted) == yes) {
-                    chosen = group.add(chosen, program_2)
-                }
+            ((kept == yes) ○ (program_2.fits(query, wanted) == yes)) {
+                chosen = group.add(chosen, program_2)
             }
         }
         out chosen

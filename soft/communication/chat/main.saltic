@@ -222,14 +222,16 @@ ChatOwner = Box {
             chat.quit = yes
             out none
         }
-        (key.char == ENTER) {
-            out send_chat(chat, screen, link)
-        }
-        (key.char == BACKSPACE) {
-            (str.bytes(chat.typed) > 0) {
-                chat.typed = str.slice(chat.typed, 0, str.bytes(chat.typed) - 1)
+        pick {
+            (key.char == ENTER) {
+                out send_chat(chat, screen, link)
             }
-            out draw_input(screen, chat)
+            (key.char == BACKSPACE) {
+                (str.bytes(chat.typed) > 0) {
+                    chat.typed = str.slice(chat.typed, 0, str.bytes(chat.typed) - 1)
+                }
+                out draw_input(screen, chat)
+            }
         }
         (key.char < SPACE) {
             out none

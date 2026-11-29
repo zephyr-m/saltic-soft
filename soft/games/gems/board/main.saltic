@@ -70,15 +70,11 @@ Board = Box {
         @column = index % width
         @row = index / width
         @kind = group.get(made, index)
-        (column >= 2) {
-            ((group.get(made, index - 1) == kind) ○ (group.get(made, index - 2) == kind)) {
-                out no
-            }
+        ((column >= 2) ○ (group.get(made, index - 1) == kind) ○ (group.get(made, index - 2) == kind)) {
+            out no
         }
-        (row >= 2) {
-            ((group.get(made, index - width) == kind) ○ (group.get(made, index - 2 * width) == kind)) {
-                out no
-            }
+        ((row >= 2) ○ (group.get(made, index - width) == kind) ○ (group.get(made, index - 2 * width) == kind)) {
+            out no
         }
         out yes
     }
@@ -138,15 +134,11 @@ Board = Box {
             @a = beat
             @right = a + 1
             @down = a + width
-            (((a % width) + 1) < width) {
-                (group.count(finder.runs(swapped(cells, a, right), width, height)) > 0) {
-                    out [a, right]
-                }
+            ((((a % width) + 1) < width) ○ (group.count(finder.runs(swapped(cells, a, right), width, height)) > 0)) {
+                out [a, right]
             }
-            (down < (width * height)) {
-                (group.count(finder.runs(swapped(cells, a, down), width, height)) > 0) {
-                    out [a, down]
-                }
+            ((down < (width * height)) ○ (group.count(finder.runs(swapped(cells, a, down), width, height)) > 0)) {
+                out [a, down]
             }
             ((power_of(group.get(cells, a)) == STAR) == yes) {
                 out [a, right % (width * height)]
@@ -191,10 +183,8 @@ Board = Box {
             @kind = kind_of(other)
             @marks = [star]
             drum (width * height) {
-                ((power_of(group.get(cells, beat)) == STAR) == no) {
-                    (kind_of(group.get(cells, beat)) == kind) {
-                        marks = group.add(marks, beat)
-                    }
+                (((power_of(group.get(cells, beat)) == STAR) == no) ○ (kind_of(group.get(cells, beat)) == kind)) {
+                    marks = group.add(marks, beat)
                 }
             }
             moves = moves - 1
@@ -228,16 +218,18 @@ Board = Box {
             ((group.contains(gone, index) == no) ○ (group.get(cells, index) >= 0)) {
                 gone = group.add(gone, index)
                 @power = power_of(group.get(cells, index))
-                (power == LINE_ROW) {
-                    @row = index / width
-                    drum (width) {
-                        queue = group.add(queue, row * width + beat)
+                pick {
+                    (power == LINE_ROW) {
+                        @row = index / width
+                        drum (width) {
+                            queue = group.add(queue, row * width + beat)
+                        }
                     }
-                }
-                (power == LINE_COLUMN) {
-                    @column = index % width
-                    drum (height) {
-                        queue = group.add(queue, beat * width + column)
+                    (power == LINE_COLUMN) {
+                        @column = index % width
+                        drum (height) {
+                            queue = group.add(queue, beat * width + column)
+                        }
                     }
                 }
             }

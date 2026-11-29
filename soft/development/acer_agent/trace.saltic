@@ -164,21 +164,15 @@ TraceOwner = Box {
             @wanted = group.get(FLASH_LABELS, beat)
             drum (handles) {
                 @handle_2 = group.get(handles, beat)
-                (trace.file == 0) {
-                    (files.fixed_volume(base, handle_2) == no) {
-                        (label_of(base, handle_2) == wanted) {
-                            attempt(trace, base, handle_2, "usb '{wanted}'")
-                        }
-                    }
+                ((trace.file == 0) ○ (files.fixed_volume(base, handle_2) == no) ○ (label_of(base, handle_2) == wanted)) {
+                    attempt(trace, base, handle_2, "usb '{wanted}'")
                 }
             }
         }
         drum (handles) {
             @handle = group.get(handles, beat)
-            (trace.file == 0) {
-                (files.fixed_volume(base, handle) == yes) {
-                    attempt(trace, base, handle, "internal disk (no writable flash)")
-                }
+            ((trace.file == 0) ○ (files.fixed_volume(base, handle) == yes)) {
+                attempt(trace, base, handle, "internal disk (no writable flash)")
             }
         }
         @place = trace.place
@@ -309,31 +303,33 @@ TraceOwner = Box {
         }
         @from = net.mac_text(net.slice_bytes(bytes, 6, 6))
         @kind = net.word(bytes, 12)
-        (kind == net.TYPE_ARP) {
-            (length < 42) {
-                out note_trace(trace, base, "rx {via}: ARP short, {length} bytes from {from}")
-            }
-            @op = net.word(bytes, 20)
-            @sender = ip(bytes, 28)
-            @wanted = ip(bytes, 38)
-            out note_trace(trace, base, "rx {via}: ARP op {op} {sender} asks {wanted}, from {from}, {length} bytes")
-        }
-        (kind == net.TYPE_IPV4) {
-            (length < 38) {
-                out note_trace(trace, base, "rx {via}: IPv4 short, {length} bytes from {from}")
-            }
-            @source = ip(bytes, 26)
-            @target = ip(bytes, 30)
-            @protocol = group.get(bytes, 23)
-            (protocol == net.PROTOCOL_UDP) {
-                @source_port = net.word(bytes, 34)
-                @port = net.word(bytes, 36)
-                (port == UPLOAD_PORT) {
-                    out none
+        pick {
+            (kind == net.TYPE_ARP) {
+                (length < 42) {
+                    out note_trace(trace, base, "rx {via}: ARP short, {length} bytes from {from}")
                 }
-                out note_trace(trace, base, "rx {via}: IPv4-UDP {source}:{source_port} -> {target}:{port}, {length} bytes")
+                @op = net.word(bytes, 20)
+                @sender = ip(bytes, 28)
+                @wanted = ip(bytes, 38)
+                out note_trace(trace, base, "rx {via}: ARP op {op} {sender} asks {wanted}, from {from}, {length} bytes")
             }
-            out note_trace(trace, base, "rx {via}: IPv4 proto {protocol} {source} -> {target}, {length} bytes")
+            (kind == net.TYPE_IPV4) {
+                (length < 38) {
+                    out note_trace(trace, base, "rx {via}: IPv4 short, {length} bytes from {from}")
+                }
+                @source = ip(bytes, 26)
+                @target = ip(bytes, 30)
+                @protocol = group.get(bytes, 23)
+                (protocol == net.PROTOCOL_UDP) {
+                    @source_port = net.word(bytes, 34)
+                    @port = net.word(bytes, 36)
+                    (port == UPLOAD_PORT) {
+                        out none
+                    }
+                    out note_trace(trace, base, "rx {via}: IPv4-UDP {source}:{source_port} -> {target}:{port}, {length} bytes")
+                }
+                out note_trace(trace, base, "rx {via}: IPv4 proto {protocol} {source} -> {target}, {length} bytes")
+            }
         }
         @code = firmware.hex(kind, 4)
         out note_trace(trace, base, "rx {via}: other type 0x{code} from {from}, {length} bytes")

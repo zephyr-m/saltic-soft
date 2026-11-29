@@ -235,25 +235,27 @@ Shop = Box {
     }
 
     skill press(realm, id) {
-        (id == "pause") {
-            realm.paused = (realm.paused == no)
-            realm.news = "пауза"
-            (realm.paused == no) {
-                realm.news = "дальше"
+        pick {
+            (id == "pause") {
+                realm.paused = (realm.paused == no)
+                realm.news = "пауза"
+                (realm.paused == no) {
+                    realm.news = "дальше"
+                }
+                out none
             }
-            out none
-        }
-        (id == "up-damage") {
-            out bought_upgrade(realm, upgrade_price(200, realm.damage_level), "damage")
-        }
-        (id == "up-speed") {
-            out bought_upgrade(realm, upgrade_price(150, realm.speed_level), "speed")
-        }
-        (id == "up-income") {
-            out bought_upgrade(realm, upgrade_price(300, realm.income_level), "income")
-        }
-        (id == "up-tower") {
-            out raised_tower(realm, weakest(realm))
+            (id == "up-damage") {
+                out bought_upgrade(realm, upgrade_price(200, realm.damage_level), "damage")
+            }
+            (id == "up-speed") {
+                out bought_upgrade(realm, upgrade_price(150, realm.speed_level), "speed")
+            }
+            (id == "up-income") {
+                out bought_upgrade(realm, upgrade_price(300, realm.income_level), "income")
+            }
+            (id == "up-tower") {
+                out raised_tower(realm, weakest(realm))
+            }
         }
         @ids = ["buy-archer", "buy-cannon", "buy-frost"]
         drum (3) {
@@ -271,14 +273,16 @@ Shop = Box {
         }
         realm.gold = realm.gold - price
         realm.news = "улучшено за {price}"
-        (which == "damage") {
-            realm.damage_level = realm.damage_level + 1
-        }
-        (which == "speed") {
-            realm.speed_level = realm.speed_level + 1
-        }
-        (which == "income") {
-            realm.income_level = realm.income_level + 1
+        pick {
+            (which == "damage") {
+                realm.damage_level = realm.damage_level + 1
+            }
+            (which == "speed") {
+                realm.speed_level = realm.speed_level + 1
+            }
+            (which == "income") {
+                realm.income_level = realm.income_level + 1
+            }
         }
         out none
     }

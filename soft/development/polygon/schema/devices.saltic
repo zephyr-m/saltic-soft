@@ -51,18 +51,18 @@ Device = Box {
         drum (str.bytes(text)) {
             @code = str.byte(text, beat)
             @digit = no
-            (code >= 48) {
-                (code <= 57) {
-                    digit = yes
+            ((code >= 48) ○ (code <= 57)) {
+                digit = yes
+            }
+            pick {
+                (digit == yes) {
+                    result = result * 10 + code - 48
+                    started = yes
                 }
-            }
-            (digit == yes) {
-                result = result * 10 + code - 48
-                started = yes
-            }
-            (digit == no) {
-                (started == yes) {
-                    out result
+                (digit == no) {
+                    (started == yes) {
+                        out result
+                    }
                 }
             }
         }
@@ -88,14 +88,16 @@ Device = Box {
     }
 
     skill ask() {
-        (role == "laptop") {
-            out ask_laptop()
-        }
-        (role == "acer") {
-            out ask_acer()
-        }
-        (role == "phone") {
-            out ask_phone()
+        pick {
+            (role == "laptop") {
+                out ask_laptop()
+            }
+            (role == "acer") {
+                out ask_acer()
+            }
+            (role == "phone") {
+                out ask_phone()
+            }
         }
         out ask_board()
     }

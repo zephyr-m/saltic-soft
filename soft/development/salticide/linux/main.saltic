@@ -165,81 +165,85 @@ Window = Box {
         @closing = no
         drum (drained.gestures) {
             @gesture = group.get(drained.gestures, beat)
-            (gesture.kind == gestures.Kind.CLICK) {
-                @hit = jtml.hit(runtime, gesture.x, gesture.y)
-                note("клик {gesture.x},{gesture.y} → «{hit.id}»")
-                (hit.id == "close") {
-                    closing = yes
-                }
-                (hit.id == "minimize") {
-                    screen.minimize(link)
-                }
-                (pressed(hit, gesture.x, gesture.y) == yes) {
-                    changed = yes
-                }
-                (gesture.ctrl == yes) {
-                    (str.starts_with(hit.id, editor.LINE) == yes) {
+            pick {
+                (gesture.kind == gestures.Kind.CLICK) {
+                    @hit = jtml.hit(runtime, gesture.x, gesture.y)
+                    note("клик {gesture.x},{gesture.y} → «{hit.id}»")
+                    pick {
+                        (hit.id == "close") {
+                            closing = yes
+                        }
+                        (hit.id == "minimize") {
+                            screen.minimize(link)
+                        }
+                    }
+                    (pressed(hit, gesture.x, gesture.y) == yes) {
+                        changed = yes
+                    }
+                    ((gesture.ctrl == yes) ○ (str.starts_with(hit.id, editor.LINE) == yes)) {
                         go()
                         changed = yes
                     }
                 }
-            }
-            (gesture.kind == gestures.Kind.TYPE) {
-                view.typed(gesture.text)
-                changed = yes
-            }
-            (gesture.kind == gestures.Kind.PRESS) {
-                note("клавиша {gesture.text}, ctrl {gesture.ctrl}")
-                pick {
-                    (gesture.ctrl == yes) {
-                        (gesture.text == "s") {
-                            save()
+                (gesture.kind == gestures.Kind.TYPE) {
+                    view.typed(gesture.text)
+                    changed = yes
+                }
+                (gesture.kind == gestures.Kind.PRESS) {
+                    note("клавиша {gesture.text}, ctrl {gesture.ctrl}")
+                    pick {
+                        (gesture.ctrl == yes) {
+                            pick {
+                                (gesture.text == "s") {
+                                    save()
+                                    changed = yes
+                                }
+                                (gesture.text == "n") {
+                                    view.wanted = "new"
+                                    changed = yes
+                                }
+                                (gesture.text == "w") {
+                                    view.act("close")
+                                    changed = yes
+                                }
+                                (gesture.text == "f5") {
+                                    view.act("run")
+                                    changed = yes
+                                }
+                            }
+                        }
+                        (view.press(gesture.text) == yes) {
                             changed = yes
                         }
-                        (gesture.text == "n") {
-                            view.wanted = "new"
-                            changed = yes
+                        (gesture.text == "escape") {
+                            closing = yes
                         }
-                        (gesture.text == "w") {
-                            view.act("close")
-                            changed = yes
-                        }
-                        (gesture.text == "f5") {
-                            view.act("run")
-                            changed = yes
-                        }
-                    }
-                    (view.press(gesture.text) == yes) {
-                        changed = yes
-                    }
-                    (gesture.text == "escape") {
-                        closing = yes
                     }
                 }
-            }
-            (gesture.kind == gestures.Kind.WHEEL) {
-                note("колесо {gesture.amount}")
-                view.wheel(gesture.amount, gesture.x)
-                changed = yes
+                (gesture.kind == gestures.Kind.WHEEL) {
+                    note("колесо {gesture.amount}")
+                    view.wheel(gesture.amount, gesture.x)
+                    changed = yes
+                }
             }
         }
         ((view.wanted == "") == no) {
             changed = yes
         }
-        (view.wanted == "save") {
-            save()
-        }
-        (view.wanted == "quit") {
-            closing = yes
-        }
-        (view.wanted == "new") {
-            view.offer(files.project_places())
+        pick {
+            (view.wanted == "save") {
+                save()
+            }
+            (view.wanted == "quit") {
+                closing = yes
+            }
+            (view.wanted == "new") {
+                view.offer(files.project_places())
+            }
         }
         view.wanted = ""
-        (closing == yes) {
-            (leaving() == yes) {
-                out no
-            }
+        ((closing == yes) ○ (leaving() == yes)) {
+            out no
         }
         (changed == yes) {
             runtime = drawn()

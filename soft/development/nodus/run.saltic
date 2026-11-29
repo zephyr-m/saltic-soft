@@ -69,11 +69,13 @@ NodusRun = Box {
     skill ticking(nodes_graph) {
         drum (nodes_graph.nodes) {
             @node_2 = group.get(nodes_graph.nodes, beat)
-            (node_2.title == "время") {
-                out yes
-            }
-            (node_2.title == "регистр") {
-                out yes
+            pick {
+                (node_2.title == "время") {
+                    out yes
+                }
+                (node_2.title == "регистр") {
+                    out yes
+                }
             }
             (node_2.kind == graph.CALL) {
                 out yes
@@ -85,10 +87,8 @@ NodusRun = Box {
     skill source(nodes_graph, index, entry) {
         drum (nodes_graph.links) {
             @link = group.get(nodes_graph.links, beat)
-            (link.to == index) {
-                (link.entry == entry) {
-                    out link
-                }
+            ((link.to == index) ○ (link.entry == entry)) {
+                out link
             }
         }
         out none
@@ -134,71 +134,73 @@ NodusRun = Box {
             out none
         }
         @b = group.get(args, 1)
-        (title == "равно") {
-            (values_ops.same(a, b) == yes) {
-                out [values_ops.numeric(node_values.MILLI)]
-            }
-            out [values_ops.numeric(0)]
-        }
-        (title == "склеить") {
-            @left = values_ops.plain(a)
-            @right = values_ops.plain(b)
-            out [values_ops.textual("{left}{right}")]
-        }
-        (title == "добавить") {
-            ((a.kind == node_values.LIST) == no) {
-                out none
-            }
-            out [node_values.Val {
-                kind = node_values.LIST,
-                items = group.add(a.items, b)
-            }]
-        }
-        (title == "взять") {
-            ((a.kind == node_values.LIST) == no) {
-                out none
-            }
-            ((b.kind == node_values.NUMBER) == no) {
-                out none
-            }
-            @at = b.number / node_values.MILLI
-            (at < 0) {
-                out none
-            }
-            (at >= group.count(a.items)) {
-                out none
-            }
-            out [group.get(a.items, at)]
-        }
-        (values_ops.numbers(args, 2) == yes) {
-            (title == "меньше") {
-                (a.number < b.number) {
+        pick {
+            (title == "равно") {
+                (values_ops.same(a, b) == yes) {
                     out [values_ops.numeric(node_values.MILLI)]
                 }
                 out [values_ops.numeric(0)]
             }
-            (title == "или") {
-                (a.number == 0) {
+            (title == "склеить") {
+                @left = values_ops.plain(a)
+                @right = values_ops.plain(b)
+                out [values_ops.textual("{left}{right}")]
+            }
+            (title == "добавить") {
+                ((a.kind == node_values.LIST) == no) {
+                    out none
+                }
+                out [node_values.Val {
+                    kind = node_values.LIST,
+                    items = group.add(a.items, b)
+                }]
+            }
+            (title == "взять") {
+                ((a.kind == node_values.LIST) == no) {
+                    out none
+                }
+                ((b.kind == node_values.NUMBER) == no) {
+                    out none
+                }
+                @at = b.number / node_values.MILLI
+                (at < 0) {
+                    out none
+                }
+                (at >= group.count(a.items)) {
+                    out none
+                }
+                out [group.get(a.items, at)]
+            }
+        }
+        (values_ops.numbers(args, 2) == yes) {
+            pick {
+                (title == "меньше") {
+                    (a.number < b.number) {
+                        out [values_ops.numeric(node_values.MILLI)]
+                    }
+                    out [values_ops.numeric(0)]
+                }
+                (title == "или") {
+                    ((a.number == 0) ○ (b.number == 0)) {
+                        out [values_ops.numeric(0)]
+                    }
+                    out [values_ops.numeric(node_values.MILLI)]
+                }
+                (title == "и") {
+                    (a.number == 0) {
+                        out [values_ops.numeric(0)]
+                    }
                     (b.number == 0) {
                         out [values_ops.numeric(0)]
                     }
+                    out [values_ops.numeric(node_values.MILLI)]
                 }
-                out [values_ops.numeric(node_values.MILLI)]
-            }
-            (title == "и") {
-                (a.number == 0) {
-                    out [values_ops.numeric(0)]
+                (title == "исключающее или") {
+                    ((a.number == 0) == (b.number == 0)) {
+                        out [values_ops.numeric(0)]
+                    }
+                    out [values_ops.numeric(node_values.MILLI)]
                 }
-                (b.number == 0) {
-                    out [values_ops.numeric(0)]
-                }
-                out [values_ops.numeric(node_values.MILLI)]
-            }
-            (title == "исключающее или") {
-                ((a.number == 0) == (b.number == 0)) {
-                    out [values_ops.numeric(0)]
-                }
-                out [values_ops.numeric(node_values.MILLI)]
             }
         }
         out none
@@ -320,34 +322,38 @@ NodusRun = Box {
 
     skill compute(run, node, args, slot) {
         @title = node.title
-        (node.kind == graph.IN) {
-            (group.count(slot) > 0) {
-                out slot
-            }
-            out none
-        }
-        (node.kind == graph.CALL) {
-            (run.depth >= DEPTH) {
+        pick {
+            (node.kind == graph.IN) {
+                (group.count(slot) > 0) {
+                    out slot
+                }
                 out none
             }
-            @inner = start(run.base, run.shelf, instance_of(run, node), run.now, args, run.depth + 1)
-            run.children = group.add(run.children, inner)
-            out outputs_from(inner)
-        }
-        (title == "число") {
-            @value = values_ops.number_of(node.value) rescue |err| {
-                out none
+            (node.kind == graph.CALL) {
+                (run.depth >= DEPTH) {
+                    out none
+                }
+                @inner = start(run.base, run.shelf, instance_of(run, node), run.now, args, run.depth + 1)
+                run.children = group.add(run.children, inner)
+                out outputs_from(inner)
             }
-            out [values_ops.numeric(value)]
         }
-        (title == "текст") {
-            out [values_ops.textual(node.value)]
-        }
-        (title == "время") {
-            out [values_ops.numeric(run.now)]
-        }
-        (title == "свернуть") {
-            out fold(run, node, args)
+        pick {
+            (title == "число") {
+                @value = values_ops.number_of(node.value) rescue |err| {
+                    out none
+                }
+                out [values_ops.numeric(value)]
+            }
+            (title == "текст") {
+                out [values_ops.textual(node.value)]
+            }
+            (title == "время") {
+                out [values_ops.numeric(run.now)]
+            }
+            (title == "свернуть") {
+                out fold(run, node, args)
+            }
         }
         @shaped = values_ops.shapes(title, args)
         (shaped) |shaped| {
@@ -362,11 +368,13 @@ NodusRun = Box {
             out worded
         }
         (group.count(args) > 0) {
-            (title == "показать") {
-                out [group.get(args, 0)]
-            }
-            (title == "график") {
-                out [group.get(args, 0)]
+            pick {
+                (title == "показать") {
+                    out [group.get(args, 0)]
+                }
+                (title == "график") {
+                    out [group.get(args, 0)]
+                }
             }
             (node.kind == graph.OUT) {
                 out [group.get(args, 0)]
@@ -377,27 +385,27 @@ NodusRun = Box {
 
     skill work(run, index) {
         @node = group.get(run.nodes.nodes, index)
-        (node.title == "регистр") {
-            (group.count(node.memory) > 0) {
-                out node.memory
+        pick {
+            (node.title == "регистр") {
+                (group.count(node.memory) > 0) {
+                    out node.memory
+                }
+                out [values_ops.numeric(0)]
             }
-            out [values_ops.numeric(0)]
-        }
-        (node.title == "если") {
-            @condition = input(run, index, 0)
-            (condition) |condition| {
-                @entry = 1
-                (condition.kind == node_values.NUMBER) {
-                    (condition.number == 0) {
+            (node.title == "если") {
+                @condition = input(run, index, 0)
+                (condition) |condition| {
+                    @entry = 1
+                    ((condition.kind == node_values.NUMBER) ○ (condition.number == 0)) {
                         entry = 2
                     }
+                    @chosen = input(run, index, entry)
+                    (chosen) |chosen| {
+                        out [chosen]
+                    }
                 }
-                @chosen = input(run, index, entry)
-                (chosen) |chosen| {
-                    out [chosen]
-                }
+                out none
             }
-            out none
         }
         @args = []
         drum (node.inputs) {
@@ -448,12 +456,12 @@ NodusRun = Box {
                 (group.count(outputs) > 0) {
                     @first = group.get(outputs, 0)
                     node.result = values_ops.shown(first)
-                    (node.title == "экран") {
-                        node.picture = values_ops.bits_of(first)
-                    }
-                    (node.title == "график") {
-                        (live == yes) {
-                            (first.kind == node_values.NUMBER) {
+                    pick {
+                        (node.title == "экран") {
+                            node.picture = values_ops.bits_of(first)
+                        }
+                        (node.title == "график") {
+                            ((live == yes) ○ (first.kind == node_values.NUMBER)) {
                                 @history = group.add(node.history, first.number)
                                 (group.count(history) > HISTORY) {
                                     history = group.slice(history, group.count(history) - HISTORY, group.count(history))

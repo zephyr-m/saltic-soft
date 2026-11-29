@@ -121,10 +121,7 @@ Painter = Box {
             mem.store32(address.from(stamps.memory), usize.from(at), u32.from(mark))
             out mem.store32(address.from(screen.memory), usize.from(at), u32.from(value))
         }
-        (was == -mark) {
-            out none
-        }
-        (was == 0) {
+        ((was == -mark) ○○ (was == 0)) {
             out none
         }
         mem.store32(address.from(stamps.memory), usize.from(at), u32.from(0))

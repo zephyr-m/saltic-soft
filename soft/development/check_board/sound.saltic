@@ -138,20 +138,22 @@ SoundOwner = Box {
     }
 
     skill wave(kind, phase) {
-        (kind == TRIANGLE) {
-            (phase < 32768) {
-                out phase * 2 - 32768
+        pick {
+            (kind == TRIANGLE) {
+                (phase < 32768) {
+                    out phase * 2 - 32768
+                }
+                out (65535 - phase) * 2 - 32768
             }
-            out (65535 - phase) * 2 - 32768
-        }
-        (kind == SAW) {
-            out phase - 32768
-        }
-        (kind == SQUARE) {
-            (phase < 32768) {
-                out 32767
+            (kind == SAW) {
+                out phase - 32768
             }
-            out -32767
+            (kind == SQUARE) {
+                (phase < 32768) {
+                    out 32767
+                }
+                out -32767
+            }
         }
         @half = phase % 32768
         @lift = (4 * half * (32768 - half)) / 32768

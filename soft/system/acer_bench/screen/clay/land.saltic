@@ -42,14 +42,16 @@ LandOwner = Box {
     }
 
     skill along(kind, x, z) {
-        (kind == 0) {
-            out x
-        }
-        (kind == 1) {
-            out z
-        }
-        (kind == 2) {
-            out x + z
+        pick {
+            (kind == 0) {
+                out x
+            }
+            (kind == 1) {
+                out z
+            }
+            (kind == 2) {
+                out x + z
+            }
         }
         out x - z
     }

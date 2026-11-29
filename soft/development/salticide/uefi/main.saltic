@@ -87,12 +87,10 @@ program() {
             }
         }
         @key = uefi.poll_key(base, PAUSE)
-        (key.ready == yes) {
-            (key.scan == SCAN_ESCAPE) {
-                uefi.free_pages(base, back.frame, gop.buffer_pages(whole))
-                reply_ops.home("salticide: вышла")
-                out none
-            }
+        ((key.ready == yes) ○ (key.scan == SCAN_ESCAPE)) {
+            uefi.free_pages(base, back.frame, gop.buffer_pages(whole))
+            reply_ops.home("salticide: вышла")
+            out none
         }
     }
     out none

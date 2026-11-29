@@ -137,11 +137,13 @@ Window = Box {
         }
         spots_before = now_spots
         @compared_at = time.now()
-        (whole == yes) {
-            atoms.draw(canvas, runtime, palette)
-        }
-        (whole == no) {
-            regions.redraw(canvas, runtime, palette, parts)
+        pick {
+            (whole == yes) {
+                atoms.draw(canvas, runtime, palette)
+            }
+            (whole == no) {
+                regions.redraw(canvas, runtime, palette, parts)
+            }
         }
         whole = no
         @drawn_at = time.now()
@@ -177,14 +179,16 @@ Window = Box {
 
     skill click(id) {
         @asked = ""
-        (id == page.QUICK) {
-            asked = board.QUICK
-        }
-        (id == page.AGAIN) {
-            asked = board.GLOBAL
-        }
-        (id == page.REFRESH) {
-            asked = board.REFRESH
+        pick {
+            (id == page.QUICK) {
+                asked = board.QUICK
+            }
+            (id == page.AGAIN) {
+                asked = board.GLOBAL
+            }
+            (id == page.REFRESH) {
+                asked = board.REFRESH
+            }
         }
         (str.bytes(asked) > 0) {
             checks.start(asked)
@@ -198,14 +202,16 @@ Window = Box {
             first = 0
             out yes
         }
-        (id == page.CLOSE) {
-            picked = []
-            fresh_log()
-            out yes
-        }
-        (id == page.SOUND) {
-            voice.toggle()
-            out yes
+        pick {
+            (id == page.CLOSE) {
+                picked = []
+                fresh_log()
+                out yes
+            }
+            (id == page.SOUND) {
+                voice.toggle()
+                out yes
+            }
         }
         (str.starts_with(id, "filter-") == yes) {
             log.filter = id
@@ -248,11 +254,13 @@ Window = Box {
             path = branch.log
         }
         @sifted = "grep -av '\\[ok\\]' \"$1\""
-        (log.filter == page.FILTER_FAILS) {
-            sifted = "grep -av '\\[ok\\]' \"$1\" | grep -aE 'FAIL\\]|✗|^ошибка:'"
-        }
-        (log.filter == page.FILTER_ALL) {
-            sifted = "cat \"$1\""
+        pick {
+            (log.filter == page.FILTER_FAILS) {
+                sifted = "grep -av '\\[ok\\]' \"$1\" | grep -aE 'FAIL\\]|✗|^ошибка:'"
+            }
+            (log.filter == page.FILTER_ALL) {
+                sifted = "cat \"$1\""
+            }
         }
         log_asked = time.now()
         @script = "( echo \"seq $2\"; if [ -e \"$1\" ]; then wc -c < \"$1\"; {sifted} | grep -av '^[[:space:]]*$' | tail -n {page.LOG_LINES}; fi ) > \"$0.part\" && mv -f \"$0.part\" \"$0\" &"
@@ -338,12 +346,8 @@ Window = Box {
         (prepared > was_prep) {
             voice.play("prep")
         }
-        (launched_now == yes) {
-            (went == no) {
-                (group.count(checks.prep) > 0) {
-                    voice.play("launch")
-                }
-            }
+        ((launched_now == yes) ○ (went == no) ○ (group.count(checks.prep) > 0)) {
+            voice.play("launch")
         }
         @fresh = group.get(tally, 0) - was_ok - (prepared - was_prep)
         (fresh > 0) {
@@ -355,18 +359,16 @@ Window = Box {
         (branches_now > was_branches) {
             voice.play("branch")
         }
-        (finished_now == yes) {
-            (ended == no) {
-                @made = checks.checks()
-                @verdict = "win"
-                (group.get(tally, 1) > 0) {
-                    verdict = "lose"
-                }
-                (group.get(made, 1) > 0) {
-                    verdict = "lose"
-                }
-                voice.play(verdict)
+        ((finished_now == yes) ○ (ended == no)) {
+            @made = checks.checks()
+            @verdict = "win"
+            (group.get(tally, 1) > 0) {
+                verdict = "lose"
             }
+            (group.get(made, 1) > 0) {
+                verdict = "lose"
+            }
+            voice.play(verdict)
         }
         heard = [group.get(tally, 0), group.get(tally, 1), prepared, branches_now]
         went = launched_now
@@ -379,11 +381,9 @@ Window = Box {
         @now_target = (group.get(made, 0) + group.get(made, 1)) * 1000
         @spent = gone(counted_at)
         counted_at = time.now()
-        (now_target > target) {
-            (spent > 0) {
-                @measured = (now_target - target) / spent
-                pace = (pace * 3 + measured) / 4
-            }
+        ((now_target > target) ○ (spent > 0)) {
+            @measured = (now_target - target) / spent
+            pace = (pace * 3 + measured) / 4
         }
         target = now_target
         out none
@@ -427,22 +427,24 @@ Window = Box {
         @changed = no
         drum (drained.gestures) {
             @gesture = group.get(drained.gestures, beat)
-            (gesture.kind == gestures.Kind.CLICK) {
-                @hit = jtml.hit(runtime, gesture.x, gesture.y)
-                (click(hit.id) == yes) {
+            pick {
+                (gesture.kind == gestures.Kind.CLICK) {
+                    @hit = jtml.hit(runtime, gesture.x, gesture.y)
+                    (click(hit.id) == yes) {
+                        changed = yes
+                    }
+                }
+                (gesture.kind == gestures.Kind.WHEEL) {
+                    first = first + gesture.amount
+                    (first < 0) {
+                        first = 0
+                    }
+                    @last = group.count(checks.field) - 1
+                    (first > last) {
+                        first = last
+                    }
                     changed = yes
                 }
-            }
-            (gesture.kind == gestures.Kind.WHEEL) {
-                first = first + gesture.amount
-                (first < 0) {
-                    first = 0
-                }
-                @last = group.count(checks.field) - 1
-                (first > last) {
-                    first = last
-                }
-                changed = yes
             }
         }
         @running = live()

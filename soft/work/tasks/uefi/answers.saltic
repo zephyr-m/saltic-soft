@@ -152,30 +152,26 @@ Answers = Box {
         @chosen = []
         @next = total
         drum (total) {
-            (beat >= said.from) {
-                (next == total) {
-                    @piece = group.get(said.pages, beat)
-                    @grown = used + group.count(piece)
-                    (group.count(chosen) > 0) {
-                        grown = grown + 1
+            ((beat >= said.from) ○ (next == total)) {
+                @piece = group.get(said.pages, beat)
+                @grown = used + group.count(piece)
+                (group.count(chosen) > 0) {
+                    grown = grown + 1
+                }
+                pick {
+                    (grown <= remote.REPLY_LIMIT) {
+                        chosen = group.add(chosen, piece)
+                        used = grown
                     }
-                    pick {
-                        (grown <= remote.REPLY_LIMIT) {
-                            chosen = group.add(chosen, piece)
-                            used = grown
-                        }
-                        {
-                            next = beat
-                        }
+                    {
+                        next = beat
                     }
                 }
             }
         }
-        (group.count(chosen) == 0) {
-            (next < total) {
-                @place = next + 1
-                out remote_ops.fail_mrpc(link, packet, "запись {place} в {said.kind} одна больше датаграммы ({remote.REPLY_LIMIT} байт) — её не отдать даже отдельно")
-            }
+        ((group.count(chosen) == 0) ○ (next < total)) {
+            @place = next + 1
+            out remote_ops.fail_mrpc(link, packet, "запись {place} в {said.kind} одна больше датаграммы ({remote.REPLY_LIMIT} байт) — её не отдать даже отдельно")
         }
         @fields = group.concat(said.fields, [mrpc_ops.field(said.kind, mrpc_ops.list_value(chosen)), number_field("total", total)])
         (next < total) {

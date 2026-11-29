@@ -214,32 +214,34 @@ Launcher = Box {
         @space_ops = space.Space {}
         @snake_ops = snake.Snake {}
         @colony_ops = colony.Colony {}
-        (shell.active == App.HOME) {
-            draw_home(screen)
-        }
-        (shell.active == App.TASKS) {
-            jtml.draw(screen, shell.task_ui)
-            draw_home_button(screen)
-        }
-        (shell.active == App.TYPOGRAPHY) {
-            jtml.draw(screen, shell.type_ui)
-            draw_home_button(screen)
-        }
-        (shell.active == App.SNAKE) {
-            snake_ops.draw_snake(screen, shell.snake_model)
-            draw_home_button(screen)
-        }
-        (shell.active == App.COLONY) {
-            colony_ops.draw(screen, shell.colony_model)
-            draw_home_button(screen)
-        }
-        (shell.active == App.PIANO) {
-            piano_ops.draw_piano(screen, shell.piano_model)
-            draw_home_button(screen)
-        }
-        (shell.active == App.SPACE) {
-            space_ops.draw_space(screen, shell.space_model)
-            draw_home_button(screen)
+        pick {
+            (shell.active == App.HOME) {
+                draw_home(screen)
+            }
+            (shell.active == App.TASKS) {
+                jtml.draw(screen, shell.task_ui)
+                draw_home_button(screen)
+            }
+            (shell.active == App.TYPOGRAPHY) {
+                jtml.draw(screen, shell.type_ui)
+                draw_home_button(screen)
+            }
+            (shell.active == App.SNAKE) {
+                snake_ops.draw_snake(screen, shell.snake_model)
+                draw_home_button(screen)
+            }
+            (shell.active == App.COLONY) {
+                colony_ops.draw(screen, shell.colony_model)
+                draw_home_button(screen)
+            }
+            (shell.active == App.PIANO) {
+                piano_ops.draw_piano(screen, shell.piano_model)
+                draw_home_button(screen)
+            }
+            (shell.active == App.SPACE) {
+                space_ops.draw_space(screen, shell.space_model)
+                draw_home_button(screen)
+            }
         }
         out none
     }
@@ -283,17 +285,21 @@ Launcher = Box {
     skill draw_task_change(screen, shell, target) {
         jtml.draw_root_child(screen, shell.task_ui, 0)
         @filter_changed = (target == todo.FILTER_ALL_ID)
-        (target == todo.FILTER_ACTIVE_ID) {
-            filter_changed = yes
+        pick {
+            (target == todo.FILTER_ACTIVE_ID) {
+                filter_changed = yes
+            }
+            (target == todo.FILTER_DONE_ID) {
+                filter_changed = yes
+            }
         }
-        (target == todo.FILTER_DONE_ID) {
-            filter_changed = yes
-        }
-        (filter_changed == yes) {
-            jtml.draw_root_child(screen, shell.task_ui, 1)
-        }
-        (filter_changed == no) {
-            jtml.draw_root_grandchild(screen, shell.task_ui, 1, 1)
+        pick {
+            (filter_changed == yes) {
+                jtml.draw_root_child(screen, shell.task_ui, 1)
+            }
+            (filter_changed == no) {
+                jtml.draw_root_grandchild(screen, shell.task_ui, 1, 1)
+            }
         }
         draw_home_button(screen)
         out none
@@ -301,14 +307,16 @@ Launcher = Box {
 
     skill task_click(screen, shell, x, y) {
         @hit = jtml.hit(shell.task_ui, x, y)
-        (hit.found == yes) {
-            @draft = jtml.value(shell.task_ui, "command")
-            shell.task_model = todo_ops.activate(shell.task_model, hit.id)
-            shell.task_ui = jtml.mount(screen, todo_ops.view(shell.task_model, draft.value))
-            draw_task_change(screen, shell, hit.id)
-        }
-        (hit.found == no) {
-            shell.task_ui = jtml.focus_at(shell.task_ui, x, y)
+        pick {
+            (hit.found == yes) {
+                @draft = jtml.value(shell.task_ui, "command")
+                shell.task_model = todo_ops.activate(shell.task_model, hit.id)
+                shell.task_ui = jtml.mount(screen, todo_ops.view(shell.task_model, draft.value))
+                draw_task_change(screen, shell, hit.id)
+            }
+            (hit.found == no) {
+                shell.task_ui = jtml.focus_at(shell.task_ui, x, y)
+            }
         }
         out shell
     }
@@ -325,14 +333,16 @@ Launcher = Box {
             draw_home(screen)
             out shell
         }
-        (shell.active == App.TASKS) {
-            out task_click(screen, shell, x, y)
-        }
-        (shell.active == App.COLONY) {
-            shell.colony_model = colony_ops.click(screen, shell.colony_model, x, y)
-        }
-        (shell.active == App.PIANO) {
-            shell.piano_model = piano_ops.click_piano(screen, shell.piano_model, shell.sound_device, x, y)
+        pick {
+            (shell.active == App.TASKS) {
+                out task_click(screen, shell, x, y)
+            }
+            (shell.active == App.COLONY) {
+                shell.colony_model = colony_ops.click(screen, shell.colony_model, x, y)
+            }
+            (shell.active == App.PIANO) {
+                shell.piano_model = piano_ops.click_piano(screen, shell.piano_model, shell.sound_device, x, y)
+            }
         }
         out shell
     }
@@ -379,52 +389,54 @@ Launcher = Box {
         (value == 0) {
             out shell
         }
-        (shell.active == App.TASKS) {
-            out task_key(screen, shell, code, shift)
-        }
-        (shell.active == App.SNAKE) {
-            (code == keymap_us.KEY_ENTER) {
-                (shell.snake_model.alive == no) {
+        pick {
+            (shell.active == App.TASKS) {
+                out task_key(screen, shell, code, shift)
+            }
+            (shell.active == App.SNAKE) {
+                ((code == keymap_us.KEY_ENTER) ○ (shell.snake_model.alive == no)) {
                     shell.snake_model = snake_ops.new_snake()
                     shell.last_tick = timer.timer_now()
                     snake_ops.draw_snake(screen, shell.snake_model)
                     draw_home_button(screen)
                 }
+                (shell.snake_model.alive == yes) {
+                    shell.snake_model = snake_ops.turn_snake(shell.snake_model, code)
+                }
             }
-            (shell.snake_model.alive == yes) {
-                shell.snake_model = snake_ops.turn_snake(shell.snake_model, code)
-            }
-        }
-        (shell.active == App.COLONY) {
-            (code == keymap_us.KEY_ENTER) {
-                shell.colony_model = colony_ops.new()
-                shell.last_tick = timer.timer_now()
-                colony_ops.draw(screen, shell.colony_model)
-                draw_home_button(screen)
+            (shell.active == App.COLONY) {
+                (code == keymap_us.KEY_ENTER) {
+                    shell.colony_model = colony_ops.new()
+                    shell.last_tick = timer.timer_now()
+                    colony_ops.draw(screen, shell.colony_model)
+                    draw_home_button(screen)
+                }
             }
         }
         out shell
     }
 
     skill tick_due(shell, now) {
-        (shell.active == App.SNAKE) {
-            (shell.snake_model.alive == yes) {
+        pick {
+            (shell.active == App.SNAKE) {
+                (shell.snake_model.alive == yes) {
+                    @elapsed = time.elapsed(shell.last_tick, now)
+                    (elapsed >= snake.TICK_TICKS) {
+                        out yes
+                    }
+                }
+            }
+            (shell.active == App.COLONY) {
                 @elapsed = time.elapsed(shell.last_tick, now)
-                (elapsed >= snake.TICK_TICKS) {
+                (elapsed >= colony.TICK_TICKS) {
                     out yes
                 }
             }
-        }
-        (shell.active == App.COLONY) {
-            @elapsed = time.elapsed(shell.last_tick, now)
-            (elapsed >= colony.TICK_TICKS) {
-                out yes
-            }
-        }
-        (shell.active == App.SPACE) {
-            @elapsed = time.elapsed(shell.last_tick, now)
-            (elapsed >= space.TICK_TICKS) {
-                out yes
+            (shell.active == App.SPACE) {
+                @elapsed = time.elapsed(shell.last_tick, now)
+                (elapsed >= space.TICK_TICKS) {
+                    out yes
+                }
             }
         }
         out no
@@ -434,20 +446,22 @@ Launcher = Box {
         @space_ops = space.Space {}
         @snake_ops = snake.Snake {}
         @colony_ops = colony.Colony {}
-        (shell.active == App.SNAKE) {
-            @result = snake_ops.step(shell.snake_model)
-            shell.snake_model = result.model
-            shell.last_tick = now
-            snake_ops.draw_tick(screen, result)
-            out shell
-        }
-        (shell.active == App.COLONY) {
-            shell.colony_model = colony_ops.tick(screen, shell.colony_model)
-            shell.last_tick = now
-        }
-        (shell.active == App.SPACE) {
-            shell.space_model = space_ops.tick_space(screen, shell.space_model)
-            shell.last_tick = now
+        pick {
+            (shell.active == App.SNAKE) {
+                @result = snake_ops.step(shell.snake_model)
+                shell.snake_model = result.model
+                shell.last_tick = now
+                snake_ops.draw_tick(screen, result)
+                out shell
+            }
+            (shell.active == App.COLONY) {
+                shell.colony_model = colony_ops.tick(screen, shell.colony_model)
+                shell.last_tick = now
+            }
+            (shell.active == App.SPACE) {
+                shell.space_model = space_ops.tick_space(screen, shell.space_model)
+                shell.last_tick = now
+            }
         }
         out shell
     }

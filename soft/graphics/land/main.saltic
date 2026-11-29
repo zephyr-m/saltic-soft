@@ -179,14 +179,16 @@ Land = Box {
     }
 
     skill steer(flight, key) {
-        (key.scan == SCAN_ESCAPE) {
-            flight.quit = yes
-        }
-        (key.scan == SCAN_LEFT) {
-            flight.angle = flight.angle + TURN_STEP
-        }
-        (key.scan == SCAN_RIGHT) {
-            flight.angle = flight.angle - TURN_STEP
+        pick {
+            (key.scan == SCAN_ESCAPE) {
+                flight.quit = yes
+            }
+            (key.scan == SCAN_LEFT) {
+                flight.angle = flight.angle + TURN_STEP
+            }
+            (key.scan == SCAN_RIGHT) {
+                flight.angle = flight.angle - TURN_STEP
+            }
         }
         (flight.angle < 0) {
             flight.angle = flight.angle + geometry.TURN
@@ -194,11 +196,13 @@ Land = Box {
         (flight.angle >= geometry.TURN) {
             flight.angle = flight.angle - geometry.TURN
         }
-        (key.scan == SCAN_UP) {
-            flight.lift = flight.lift + LIFT_STEP
-        }
-        (key.scan == SCAN_DOWN) {
-            flight.lift = flight.lift - LIFT_STEP
+        pick {
+            (key.scan == SCAN_UP) {
+                flight.lift = flight.lift + LIFT_STEP
+            }
+            (key.scan == SCAN_DOWN) {
+                flight.lift = flight.lift - LIFT_STEP
+            }
         }
         (flight.lift < 12) {
             flight.lift = 12

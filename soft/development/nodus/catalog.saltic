@@ -51,15 +51,17 @@ CatalogOwner = Box {
             @line = group.get(lines_2, beat)
             @parts = str.split(line, "|")
             @kind = group.get(parts, 0)
-            (kind == "program") {
-                (group.count(parts) == 3) { catalog.entries = group.add(catalog.entries, Entry {
-                    file = group.get(parts, 1),
-                    name = plain(group.get(parts, 2))
-                }) }
-            }
-            (kind == "open") {
-                (group.count(parts) == 2) {
-                    catalog.open = graph_ops.whole(group.get(parts, 1)) rescue |err| { 0 }
+            pick {
+                (kind == "program") {
+                    (group.count(parts) == 3) { catalog.entries = group.add(catalog.entries, Entry {
+                        file = group.get(parts, 1),
+                        name = plain(group.get(parts, 2))
+                    }) }
+                }
+                (kind == "open") {
+                    (group.count(parts) == 2) {
+                        catalog.open = graph_ops.whole(group.get(parts, 1)) rescue |err| { 0 }
+                    }
                 }
             }
         }

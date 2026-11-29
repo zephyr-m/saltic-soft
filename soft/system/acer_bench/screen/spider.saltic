@@ -50,20 +50,22 @@ SPIDER = [
 
 Spider = Box {
     skill paint_color(screen, mark) {
-        (mark == "b") {
-            out graphics.color(screen, 120, 86, 60)
-        }
-        (mark == "B") {
-            out graphics.color(screen, 70, 48, 36)
-        }
-        (mark == "E") {
-            out graphics.color(screen, 15, 15, 18)
-        }
-        (mark == "w") {
-            out graphics.color(screen, 255, 255, 255)
-        }
-        (mark == "O") {
-            out graphics.color(screen, 245, 158, 11)
+        pick {
+            (mark == "b") {
+                out graphics.color(screen, 120, 86, 60)
+            }
+            (mark == "B") {
+                out graphics.color(screen, 70, 48, 36)
+            }
+            (mark == "E") {
+                out graphics.color(screen, 15, 15, 18)
+            }
+            (mark == "w") {
+                out graphics.color(screen, 255, 255, 255)
+            }
+            (mark == "O") {
+                out graphics.color(screen, 245, 158, 11)
+            }
         }
         out graphics.color(screen, 55, 40, 32)
     }

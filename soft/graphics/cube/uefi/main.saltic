@@ -206,19 +206,11 @@ Uefi = Box {
                 @a = group.get(points, beat)
                 @b = group.get(points, (beat + 1) % 4)
                 @inside = no
-                (a.y < b.y) {
-                    (y >= a.y) {
-                        (y < b.y) {
-                            inside = yes
-                        }
-                    }
+                ((a.y < b.y) ○ (y >= a.y) ○ (y < b.y)) {
+                    inside = yes
                 }
-                (b.y < a.y) {
-                    (y >= b.y) {
-                        (y < a.y) {
-                            inside = yes
-                        }
-                    }
+                ((b.y < a.y) ○ (y >= b.y) ○ (y < a.y)) {
+                    inside = yes
                 }
                 (inside == yes) {
                     @x = a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)
@@ -282,13 +274,11 @@ Uefi = Box {
         @ax = magnitude(nx)
         @ay = magnitude(ny)
         @az = magnitude(nz)
-        (az >= ax) {
-            (az >= ay) {
-                (nz < 0) {
-                    out 0
-                }
-                out 1
+        ((az >= ax) ○ (az >= ay)) {
+            (nz < 0) {
+                out 0
             }
+            out 1
         }
         (ax >= ay) {
             (nx < 0) {
@@ -406,20 +396,22 @@ Uefi = Box {
         (key.ready == no) {
             out none
         }
-        (key.scan == SCAN_ESCAPE) {
-            spin.quit = yes
-        }
-        (key.scan == SCAN_RIGHT) {
-            spin.sy = spin.sy + 1
-        }
-        (key.scan == SCAN_LEFT) {
-            spin.sy = spin.sy - 1
-        }
-        (key.scan == SCAN_UP) {
-            spin.sx = spin.sx + 1
-        }
-        (key.scan == SCAN_DOWN) {
-            spin.sx = spin.sx - 1
+        pick {
+            (key.scan == SCAN_ESCAPE) {
+                spin.quit = yes
+            }
+            (key.scan == SCAN_RIGHT) {
+                spin.sy = spin.sy + 1
+            }
+            (key.scan == SCAN_LEFT) {
+                spin.sy = spin.sy - 1
+            }
+            (key.scan == SCAN_UP) {
+                spin.sx = spin.sx + 1
+            }
+            (key.scan == SCAN_DOWN) {
+                spin.sx = spin.sx - 1
+            }
         }
         (key.char == SPACE) {
             spin.paused = (spin.paused == no)

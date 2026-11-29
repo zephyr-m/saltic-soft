@@ -51,14 +51,16 @@ Wizard = Box {
     }
 
     skill planned() {
-        (kind == "console") {
-            out [["main.saltic", "program() с io.show"], ["tarantul.json", "без пакетов"]]
-        }
-        (kind == "library") {
-            out [["{draft}.saltic", "навыки пакета"], ["{draft}.passport.json", "паспорт пакета для реестра"]]
-        }
-        (kind == "hardware") {
-            out [["main.saltic", "program() на прошивке, без ОС"], ["tarantul.json", "адаптеры firmware и gop"]]
+        pick {
+            (kind == "console") {
+                out [["main.saltic", "program() с io.show"], ["tarantul.json", "без пакетов"]]
+            }
+            (kind == "library") {
+                out [["{draft}.saltic", "навыки пакета"], ["{draft}.passport.json", "паспорт пакета для реестра"]]
+            }
+            (kind == "hardware") {
+                out [["main.saltic", "program() на прошивке, без ОС"], ["tarantul.json", "адаптеры firmware и gop"]]
+            }
         }
         out [["main.saltic", "program() с окном и always"], ["tarantul.json", "wayland 4, graphics 4, input 5, uiengine 7"]]
     }

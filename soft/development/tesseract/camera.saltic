@@ -93,11 +93,13 @@ Camera = Box {
     skill faced(view) {
         yaw_raw = 0.0
         pitch_raw = 0.0
-        (view == SIDE) {
-            yaw_raw = QUARTER
-        }
-        (view == TOP) {
-            pitch_raw = QUARTER
+        pick {
+            (view == SIDE) {
+                yaw_raw = QUARTER
+            }
+            (view == TOP) {
+                pitch_raw = QUARTER
+            }
         }
         pan_x = 0
         pan_y = 0

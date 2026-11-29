@@ -153,19 +153,21 @@ Piano = Box {
 
     skill draw_indicator(screen, note, pressed) {
         @left = note_left(note)
-        (note.black == no) {
-            @ink = graphics.Ink.BACKGROUND
-            (pressed == yes) {
-                ink = graphics.Ink.FOREGROUND
+        pick {
+            (note.black == no) {
+                @ink = graphics.Ink.BACKGROUND
+                (pressed == yes) {
+                    ink = graphics.Ink.FOREGROUND
+                }
+                graphics.graphics_rect(screen, left + 8, PIANO_Y + WHITE_HEIGHT - 16, WHITE_WIDTH - 16, 8, ink)
             }
-            graphics.graphics_rect(screen, left + 8, PIANO_Y + WHITE_HEIGHT - 16, WHITE_WIDTH - 16, 8, ink)
-        }
-        (note.black == yes) {
-            @ink = graphics.Ink.FOREGROUND
-            (pressed == yes) {
-                ink = graphics.Ink.BACKGROUND
+            (note.black == yes) {
+                @ink = graphics.Ink.FOREGROUND
+                (pressed == yes) {
+                    ink = graphics.Ink.BACKGROUND
+                }
+                graphics.graphics_rect(screen, left + 10, PIANO_Y + BLACK_HEIGHT - 16, BLACK_WIDTH - 20, 8, ink)
             }
-            graphics.graphics_rect(screen, left + 10, PIANO_Y + BLACK_HEIGHT - 16, BLACK_WIDTH - 20, 8, ink)
         }
         out none
     }

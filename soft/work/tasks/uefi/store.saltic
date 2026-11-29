@@ -221,16 +221,16 @@ Store = Box {
         drum (stored) {
             (group.get(stored, beat) == LINE_END) {
                 @item = (group.get(stored, start) == SPACE)
-                (item == no) {
-                    (beat - start > 2) {
-                        @column = group.get(stored, start) - ZERO
-                        board_ops.put_task(desk, column, utf8_ops.decode_char(stored, start + 2, beat - start - 2))
+                pick {
+                    (item == no) {
+                        (beat - start > 2) {
+                            @column = group.get(stored, start) - ZERO
+                            board_ops.put_task(desk, column, utf8_ops.decode_char(stored, start + 2, beat - start - 2))
+                        }
                     }
-                }
-                (item == yes) {
-                    @last = group.count(desk.names)
-                    (last > 0) {
-                        (beat - start >= ITEM_HEAD) {
+                    (item == yes) {
+                        @last = group.count(desk.names)
+                        ((last > 0) ○ (beat - start >= ITEM_HEAD)) {
                             under(desk, last, stored, start, beat)
                         }
                     }

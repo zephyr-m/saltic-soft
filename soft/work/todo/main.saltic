@@ -150,20 +150,22 @@ Todo = Box {
     }
 
     skill activate(model, target) {
-        (target == FILTER_ALL_ID) {
-            out set_filter(model, Filter.ALL)
-        }
-        (target == FILTER_ACTIVE_ID) {
-            out set_filter(model, Filter.ACTIVE)
-        }
-        (target == FILTER_DONE_ID) {
-            out set_filter(model, Filter.DONE)
-        }
-        (target == ACTION_TOGGLE_ID) {
-            out toggle(model, model.selected)
-        }
-        (target == ACTION_DELETE_ID) {
-            out delete_selected(model)
+        pick {
+            (target == FILTER_ALL_ID) {
+                out set_filter(model, Filter.ALL)
+            }
+            (target == FILTER_ACTIVE_ID) {
+                out set_filter(model, Filter.ACTIVE)
+            }
+            (target == FILTER_DONE_ID) {
+                out set_filter(model, Filter.DONE)
+            }
+            (target == ACTION_TOGGLE_ID) {
+                out toggle(model, model.selected)
+            }
+            (target == ACTION_DELETE_ID) {
+                out delete_selected(model)
+            }
         }
 
         @index = 0
@@ -200,11 +202,13 @@ Todo = Box {
     }
 
     skill visible(model, task) {
-        (model.filter == Filter.ALL) {
-            out yes
-        }
-        (model.filter == Filter.ACTIVE) {
-            out (task.done == no)
+        pick {
+            (model.filter == Filter.ALL) {
+                out yes
+            }
+            (model.filter == Filter.ACTIVE) {
+                out (task.done == no)
+            }
         }
         out task.done
     }

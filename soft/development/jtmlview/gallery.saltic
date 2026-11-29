@@ -131,10 +131,8 @@ Gallery = Box {
         (nested < 0) {
             nested = str.bytes(text)
         }
-        (padded >= 0) {
-            (padded < nested) {
-                inside = "\{\"box\": \{\"gap\": 0, \"align\": \"start\", \"children\": [{inside}]\}\}"
-            }
+        ((padded >= 0) ○ (padded < nested)) {
+            inside = "\{\"box\": \{\"gap\": 0, \"align\": \"start\", \"children\": [{inside}]\}\}"
         }
         @meta = calls.call("console-line", [["text", calls.quoted(list)], ["tone", calls.quoted("quiet")], ["size", "11"]])
         @made_of = calls.call("strip", [["gap", "6"], ["children", calls.listed(marks)]])
@@ -222,10 +220,8 @@ GalleryOwner = Box {
     skill trimmed(text) {
         @end = str.bytes(text)
         drum (str.bytes(text)) {
-            (end > 0) {
-                (str.byte(text, end - 1) == SPACE) {
-                    end = end - 1
-                }
+            ((end > 0) ○ (str.byte(text, end - 1) == SPACE)) {
+                end = end - 1
             }
         }
         out str.slice(text, 0, end)
@@ -265,10 +261,8 @@ GalleryOwner = Box {
                     open = -1
                 }
             }
-            (open >= 0) {
-                (key_before(str.slice(head, 0, open)) == "at") {
-                    out ["value", "at"]
-                }
+            ((open >= 0) ○ (key_before(str.slice(head, 0, open)) == "at")) {
+                out ["value", "at"]
             }
             out ["list", ""]
         }
@@ -295,43 +289,43 @@ GalleryOwner = Box {
         @where = context(text, param)
         @kind = group.get(where, 0)
         @key = group.get(where, 1)
-        (kind == "list") {
-            out calls.listed([calls.call("label", [["text", calls.quoted("образец")]])])
-        }
-        (kind == "value") {
-            (group.contains(COLORS, key) == yes) {
-                (key == "fill") {
-                    (param == "fill") {
-                        (place(text, "\"width\": \"\{fill\}\"") >= 0) {
-                            out "80"
+        pick {
+            (kind == "list") {
+                out calls.listed([calls.call("label", [["text", calls.quoted("образец")]])])
+            }
+            (kind == "value") {
+                (group.contains(COLORS, key) == yes) {
+                    pick {
+                        (key == "fill") {
+                            ((param == "fill") ○ (place(text, "\"width\": \"\{fill\}\"") >= 0)) {
+                                out "80"
+                            }
+                            out calls.quoted("accent_soft")
+                        }
+                        (key == "edge") {
+                            out calls.quoted("accent_rim")
                         }
                     }
+                    out calls.quoted("accent")
                 }
-                (key == "fill") {
-                    out calls.quoted("accent_soft")
+                (key == "icon") {
+                    out calls.quoted("box")
                 }
-                (key == "edge") {
-                    out calls.quoted("accent_rim")
+                drum (ENUMS) {
+                    @variant = group.get(ENUMS, beat)
+                    (group.get(variant, 0) == key) {
+                        out calls.quoted(group.get(variant, 1))
+                    }
                 }
-                out calls.quoted("accent")
-            }
-            (key == "icon") {
-                out calls.quoted("box")
-            }
-            drum (ENUMS) {
-                @variant = group.get(ENUMS, beat)
-                (group.get(variant, 0) == key) {
-                    out calls.quoted(group.get(variant, 1))
+                (key == "at") {
+                    out number_of(param, "0")
                 }
-            }
-            (key == "at") {
-                out number_of(param, "0")
-            }
-            (group.contains(["width", "height", "size", "gap", "padding", "radius", "grow", "border", "leading", "shadow", "inset", "level", "least", "most"], key) == yes) {
-                out number_of(param, number_of(key, "8"))
-            }
-            (key == "value") {
-                out calls.quoted(param)
+                (group.contains(["width", "height", "size", "gap", "padding", "radius", "grow", "border", "leading", "shadow", "inset", "level", "least", "most"], key) == yes) {
+                    out number_of(param, number_of(key, "8"))
+                }
+                (key == "value") {
+                    out calls.quoted(param)
+                }
             }
         }
         out calls.quoted(param)
@@ -402,10 +396,8 @@ GalleryOwner = Box {
         drum (value.keys) {
             @key = group.get(value.keys, beat)
             @inner = group.get(value.items, beat)
-            (group.contains(["text", "field", "slider", "circle"], key) == yes) {
-                (inner.kind == reader.Kind.JTML_OBJECT) {
-                    found = found + 1
-                }
+            ((group.contains(["text", "field", "slider", "circle"], key) == yes) ○ (inner.kind == reader.Kind.JTML_OBJECT)) {
+                found = found + 1
             }
             (key == "box") {
                 @seen = no

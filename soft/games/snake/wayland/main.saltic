@@ -177,73 +177,73 @@ Wayland = Box {
             }
             @object = wire.get32(packet, at)
             @opcode = wire.get16(packet, at + 4)
-            (object == DISPLAY) {
-                (opcode == 0) {
-                    session.way_failed = yes
-                }
-            }
-            (object == REGISTRY) {
-                (opcode == 0) {
-                    remember(session, packet, at)
-                }
-            }
-            (object == CALLBACK) {
-                (opcode == 0) {
-                    session.way_synced = yes
-                }
-            }
-            (object == SHELL) {
-                (opcode == 0) {
-                    session.way_ping = wire.get32(packet, at + 8)
-                    session.way_pinged = yes
-                }
-            }
-            (object == XDG_SURFACE) {
-                (opcode == 0) {
-                    session.way_serial = wire.get32(packet, at + 8)
-                    session.way_configured = yes
-                }
-            }
-            (object == TOPLEVEL) {
-                (opcode == 1) {
-                    session.way_closed = yes
-                }
-            }
-            (object == POINTER) {
-                (opcode == 0) {
-                    (size >= 24) {
-                        session.way_pointer_x = wire.get32(packet, at + 16) / 256
-                        session.way_pointer_y = wire.get32(packet, at + 20) / 256
+            pick {
+                (object == DISPLAY) {
+                    (opcode == 0) {
+                        session.way_failed = yes
                     }
                 }
-                (opcode == 2) {
-                    (size >= 20) {
-                        session.way_pointer_x = wire.get32(packet, at + 12) / 256
-                        session.way_pointer_y = wire.get32(packet, at + 16) / 256
+                (object == REGISTRY) {
+                    (opcode == 0) {
+                        remember(session, packet, at)
                     }
                 }
-                (opcode == 3) {
-                    (size >= 24) {
-                        @button = wire.get32(packet, at + 16)
-                        @state = wire.get32(packet, at + 20)
-                        (button == LEFT_BUTTON) {
-                            (state == 1) {
-                                @hit = board_ops.press(session.way_pointer_x, session.way_pointer_y, WIDTH)
-                                (hit == -1) {
-                                    session.way_closed = yes
-                                }
-                                (hit > 0) {
-                                    session.way_key = hit
-                                    session.way_keyed = yes
+                (object == CALLBACK) {
+                    (opcode == 0) {
+                        session.way_synced = yes
+                    }
+                }
+                (object == SHELL) {
+                    (opcode == 0) {
+                        session.way_ping = wire.get32(packet, at + 8)
+                        session.way_pinged = yes
+                    }
+                }
+                (object == XDG_SURFACE) {
+                    (opcode == 0) {
+                        session.way_serial = wire.get32(packet, at + 8)
+                        session.way_configured = yes
+                    }
+                }
+                (object == TOPLEVEL) {
+                    (opcode == 1) {
+                        session.way_closed = yes
+                    }
+                }
+                (object == POINTER) {
+                    pick {
+                        (opcode == 0) {
+                            (size >= 24) {
+                                session.way_pointer_x = wire.get32(packet, at + 16) / 256
+                                session.way_pointer_y = wire.get32(packet, at + 20) / 256
+                            }
+                        }
+                        (opcode == 2) {
+                            (size >= 20) {
+                                session.way_pointer_x = wire.get32(packet, at + 12) / 256
+                                session.way_pointer_y = wire.get32(packet, at + 16) / 256
+                            }
+                        }
+                        (opcode == 3) {
+                            (size >= 24) {
+                                @button = wire.get32(packet, at + 16)
+                                @state = wire.get32(packet, at + 20)
+                                ((button == LEFT_BUTTON) ○ (state == 1)) {
+                                    @hit = board_ops.press(session.way_pointer_x, session.way_pointer_y, WIDTH)
+                                    (hit == -1) {
+                                        session.way_closed = yes
+                                    }
+                                    (hit > 0) {
+                                        session.way_key = hit
+                                        session.way_keyed = yes
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-            (object == KEYBOARD) {
-                (opcode == 3) {
-                    (size >= 24) {
+                (object == KEYBOARD) {
+                    ((opcode == 3) ○ (size >= 24)) {
                         @scan = wire.get32(packet, at + 16)
                         @down = wire.get32(packet, at + 20)
                         (down == 1) {
@@ -471,17 +471,13 @@ program() {
         (session.way_closed == yes) {
             leave
         }
-        (session.way_configured == yes) {
-            (session.way_shown == no) {
-                wayland_tool.present(session, pixels)
-                session.way_shown = yes
-                io.show("змейка на экране")
-            }
+        ((session.way_configured == yes) ○ (session.way_shown == no)) {
+            wayland_tool.present(session, pixels)
+            session.way_shown = yes
+            io.show("змейка на экране")
         }
-        (session.way_shown == yes) {
-            (board_ops.advance(session, pixels, WIDTH, time.now()) == yes) {
-                wayland_tool.frame(session, pixels)
-            }
+        ((session.way_shown == yes) ○ (board_ops.advance(session, pixels, WIDTH, time.now()) == yes)) {
+            wayland_tool.frame(session, pixels)
         }
         socket.sleep(20)
     }

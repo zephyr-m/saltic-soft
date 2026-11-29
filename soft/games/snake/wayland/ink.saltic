@@ -89,18 +89,14 @@ Ink = Box {
     }
 
     skill glyph_index(code) {
-        (code >= 32) {
-            (code <= 126) {
-                out code - 32
-            }
+        ((code >= 32) ○ (code <= 126)) {
+            out code - 32
         }
         (code == 1025) {
             out 95
         }
-        (code >= 1040) {
-            (code <= 1103) {
-                out 96 + code - 1040
-            }
+        ((code >= 1040) ○ (code <= 1103)) {
+            out 96 + code - 1040
         }
         (code == 1105) {
             out 160
@@ -133,17 +129,11 @@ Ink = Box {
             @first = str.byte(line, index)
             @value = first
             @step = 1
-            (first >= 194) {
-                (first <= 223) {
-                    (index + 1 < count) {
-                        @second = str.byte(line, index + 1)
-                        (second >= 128) {
-                            (second <= 191) {
-                                value = (first - 192) * 64 + second - 128
-                                step = 2
-                            }
-                        }
-                    }
+            ((first >= 194) ○ (first <= 223) ○ (index + 1 < count)) {
+                @second = str.byte(line, index + 1)
+                ((second >= 128) ○ (second <= 191)) {
+                    value = (first - 192) * 64 + second - 128
+                    step = 2
                 }
             }
             glyph(buffer, width, mark, cursor, y, value, color)

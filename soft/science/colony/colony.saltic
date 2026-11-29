@@ -158,17 +158,19 @@ Colony = Box {
     skill random_move(model, worker) {
         @choice = worker.pulse % 4
         @moved = no
-        (choice == 0) {
-            moved = try_move(model, worker, 1, 0)
-        }
-        (choice == 1) {
-            moved = try_move(model, worker, 0, 1)
-        }
-        (choice == 2) {
-            moved = try_move(model, worker, -1, 0)
-        }
-        (choice == 3) {
-            moved = try_move(model, worker, 0, -1)
+        pick {
+            (choice == 0) {
+                moved = try_move(model, worker, 1, 0)
+            }
+            (choice == 1) {
+                moved = try_move(model, worker, 0, 1)
+            }
+            (choice == 2) {
+                moved = try_move(model, worker, -1, 0)
+            }
+            (choice == 3) {
+                moved = try_move(model, worker, 0, -1)
+            }
         }
         (moved == no) {
             moved = try_move(model, worker, 1, 0)
@@ -208,28 +210,26 @@ Colony = Box {
             x_first = (worker.pulse % 2 == 0)
         }
         @moved = no
-        (x_first == yes) {
-            (step_x == 0) {
-                moved = try_move(model, worker, 0, step_y)
-            }
-            ((step_x == 0) == no) {
-                moved = try_move(model, worker, step_x, 0)
-            }
-            (moved == no) {
-                ((step_y == 0) == no) {
+        pick {
+            (x_first == yes) {
+                (step_x == 0) {
+                    moved = try_move(model, worker, 0, step_y)
+                }
+                ((step_x == 0) == no) {
+                    moved = try_move(model, worker, step_x, 0)
+                }
+                ((moved == no) ○ ((step_y == 0) == no)) {
                     moved = try_move(model, worker, 0, step_y)
                 }
             }
-        }
-        (x_first == no) {
-            (step_y == 0) {
-                moved = try_move(model, worker, step_x, 0)
-            }
-            ((step_y == 0) == no) {
-                moved = try_move(model, worker, 0, step_y)
-            }
-            (moved == no) {
-                ((step_x == 0) == no) {
+            (x_first == no) {
+                (step_y == 0) {
+                    moved = try_move(model, worker, step_x, 0)
+                }
+                ((step_y == 0) == no) {
+                    moved = try_move(model, worker, 0, step_y)
+                }
+                ((moved == no) ○ ((step_x == 0) == no)) {
                     moved = try_move(model, worker, step_x, 0)
                 }
             }
@@ -245,12 +245,10 @@ Colony = Box {
         @count = group.count(model.foods)
         drum (count) {
             @food = group.get(model.foods, index)
-            (field_ops.same(food, worker.x, worker.y) == yes) {
-                (food.amount > 0) {
-                    food.amount = food.amount - 1
-                    worker.carrying = yes
-                    out none
-                }
+            ((field_ops.same(food, worker.x, worker.y) == yes) ○ (food.amount > 0)) {
+                food.amount = food.amount - 1
+                worker.carrying = yes
+                out none
             }
             index = index + 1
         }
@@ -295,11 +293,13 @@ Colony = Box {
             }
             index = index + 1
         }
-        (found == yes) {
-            move_toward(model, worker, target_x, target_y)
-        }
-        (found == no) {
-            random_move(model, worker)
+        pick {
+            (found == yes) {
+                move_toward(model, worker, target_x, target_y)
+            }
+            (found == no) {
+                random_move(model, worker)
+            }
         }
         collect(model, worker)
         out none
@@ -407,31 +407,33 @@ Colony = Box {
         (field_ops.inside_nest(x, y) == yes) {
             out model
         }
-        (model.tool == Tool.FOOD) {
-            (field_ops.wall_at(model, x, y) == no) {
-                add_food(model, x, y)
-            }
-        }
-        (model.tool == Tool.WALL) {
-            @allowed = (field_ops.food_at(model, x, y) == no)
-            (field_ops.worker_at(model, x, y) == yes) {
-                allowed = no
-            }
-            (allowed == yes) {
-                (field_ops.wall_at(model, x, y) == yes) {
-                    remove_wall(model, x, y)
-                }
+        pick {
+            (model.tool == Tool.FOOD) {
                 (field_ops.wall_at(model, x, y) == no) {
-                    model.walls = group.add(model.walls, Cell {
-                        x = x,
-                        y = y
-                    })
+                    add_food(model, x, y)
                 }
             }
-        }
-        (model.tool == Tool.ERASE) {
-            remove_wall(model, x, y)
-            remove_food(model, x, y)
+            (model.tool == Tool.WALL) {
+                @allowed = (field_ops.food_at(model, x, y) == no)
+                (field_ops.worker_at(model, x, y) == yes) {
+                    allowed = no
+                }
+                (allowed == yes) {
+                    (field_ops.wall_at(model, x, y) == yes) {
+                        remove_wall(model, x, y)
+                    }
+                    (field_ops.wall_at(model, x, y) == no) {
+                        model.walls = group.add(model.walls, Cell {
+                            x = x,
+                            y = y
+                        })
+                    }
+                }
+            }
+            (model.tool == Tool.ERASE) {
+                remove_wall(model, x, y)
+                remove_food(model, x, y)
+            }
         }
         out model
     }

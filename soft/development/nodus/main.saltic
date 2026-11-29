@@ -217,39 +217,45 @@ Nodus = Box {
         }
         desk.dirty = yes
         @view = desk.view
-        (key.char == TAB) {
-            view.chosen = view.chosen + 1
-            (view.chosen >= group.count(desk.nodes.nodes)) {
-                view.chosen = -1
+        pick {
+            (key.char == TAB) {
+                view.chosen = view.chosen + 1
+                (view.chosen >= group.count(desk.nodes.nodes)) {
+                    view.chosen = -1
+                }
+            }
+            (key.char == ZOOM_OUT) {
+                zoom(desk, -ZOOM_STEP)
+            }
+            (key.char == ZOOM_IN) {
+                zoom(desk, ZOOM_STEP)
+            }
+            (key.char == ZOOM_IN_SHIFTED) {
+                zoom(desk, ZOOM_STEP)
             }
         }
-        (key.char == ZOOM_OUT) {
-            zoom(desk, -ZOOM_STEP)
-        }
-        (key.char == ZOOM_IN) {
-            zoom(desk, ZOOM_STEP)
-        }
-        (key.char == ZOOM_IN_SHIFTED) {
-            zoom(desk, ZOOM_STEP)
-        }
         @count = group.count(desk.catalog.entries)
-        (key.char == BACK) {
-            desk.wanted = (desk.catalog.open + count - 1) % count
+        pick {
+            (key.char == BACK) {
+                desk.wanted = (desk.catalog.open + count - 1) % count
+            }
+            (key.char == NEXT) {
+                desk.wanted = (desk.catalog.open + 1) % count
+            }
         }
-        (key.char == NEXT) {
-            desk.wanted = (desk.catalog.open + 1) % count
-        }
-        (key.scan == SCAN_LEFT) {
-            shift(desk, -1, 0)
-        }
-        (key.scan == SCAN_RIGHT) {
-            shift(desk, 1, 0)
-        }
-        (key.scan == SCAN_UP) {
-            shift(desk, 0, -1)
-        }
-        (key.scan == SCAN_DOWN) {
-            shift(desk, 0, 1)
+        pick {
+            (key.scan == SCAN_LEFT) {
+                shift(desk, -1, 0)
+            }
+            (key.scan == SCAN_RIGHT) {
+                shift(desk, 1, 0)
+            }
+            (key.scan == SCAN_UP) {
+                shift(desk, 0, -1)
+            }
+            (key.scan == SCAN_DOWN) {
+                shift(desk, 0, 1)
+            }
         }
         out no
     }
@@ -362,19 +368,13 @@ program() {
         (desk.wanted >= 0) {
             nodus_tool.switch(desk)
         }
-        (rounds % TICK_EVERY == 0) {
-            (run_ops.ticking(desk.nodes) == yes) {
-                nodus_tool.recount(desk, yes)
-                desk.dirty = yes
-            }
+        ((rounds % TICK_EVERY == 0) ○ (run_ops.ticking(desk.nodes) == yes)) {
+            nodus_tool.recount(desk, yes)
+            desk.dirty = yes
         }
-        (desk.unsaved == yes) {
-            (rounds % CLOCK_EVERY == 0) {
-                ((nodus_tool.moment(base) - desk.changed + DAY) % DAY >= SAVE_AFTER) {
-                    nodus_tool.save_now(desk)
-                    desk.unsaved = no
-                }
-            }
+        ((desk.unsaved == yes) ○ (rounds % CLOCK_EVERY == 0) ○ ((nodus_tool.moment(base) - desk.changed + DAY) % DAY >= SAVE_AFTER)) {
+            nodus_tool.save_now(desk)
+            desk.unsaved = no
         }
         (desk.dirty == yes) {
             nodus_tool.show_nodus(desk)

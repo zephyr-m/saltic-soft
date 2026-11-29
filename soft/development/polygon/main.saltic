@@ -132,15 +132,17 @@ Window = Box {
         @changed = no
         drum (drained.gestures) {
             @gesture = group.get(drained.gestures, beat)
-            (gesture.kind == gestures.Kind.CLICK) {
-                @hit = jtml.hit(runtime, gesture.x, gesture.y)
-                (view.choose(hit.id) == yes) {
-                    changed = yes
+            pick {
+                (gesture.kind == gestures.Kind.CLICK) {
+                    @hit = jtml.hit(runtime, gesture.x, gesture.y)
+                    (view.choose(hit.id) == yes) {
+                        changed = yes
+                    }
                 }
-            }
-            (gesture.kind == gestures.Kind.TYPE) {
-                (view.type(gesture.text) == yes) {
-                    changed = yes
+                (gesture.kind == gestures.Kind.TYPE) {
+                    (view.type(gesture.text) == yes) {
+                        changed = yes
+                    }
                 }
             }
         }
@@ -151,18 +153,18 @@ Window = Box {
         ((view.theme == view.worn) == no) {
             dress()
         }
-        (changed == yes) {
-            build()
-        }
-        (changed == no) {
-            (moved == yes) {
-                atoms.draw(canvas, runtime, palette)
+        pick {
+            (changed == yes) {
+                build()
+            }
+            (changed == no) {
+                (moved == yes) {
+                    atoms.draw(canvas, runtime, palette)
+                }
             }
         }
-        (moved == yes) {
-            (palette.glow_x >= 0) {
-                hover()
-            }
+        ((moved == yes) ○ (palette.glow_x >= 0)) {
+            hover()
         }
         @shown = changed
         (moved == yes) {

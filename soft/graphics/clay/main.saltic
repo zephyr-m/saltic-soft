@@ -76,20 +76,22 @@ Clay = Box {
     fonts_ops = fonts.Fonts {}
 
     skill steer(orbit, key) {
-        (key.scan == SCAN_ESCAPE) {
-            orbit.quit = yes
-        }
-        (key.scan == SCAN_LEFT) {
-            orbit.speed = orbit.speed - SPEED_STEP
-        }
-        (key.scan == SCAN_RIGHT) {
-            orbit.speed = orbit.speed + SPEED_STEP
-        }
-        (key.scan == SCAN_UP) {
-            orbit.lift = orbit.lift + LIFT_STEP
-        }
-        (key.scan == SCAN_DOWN) {
-            orbit.lift = orbit.lift - LIFT_STEP
+        pick {
+            (key.scan == SCAN_ESCAPE) {
+                orbit.quit = yes
+            }
+            (key.scan == SCAN_LEFT) {
+                orbit.speed = orbit.speed - SPEED_STEP
+            }
+            (key.scan == SCAN_RIGHT) {
+                orbit.speed = orbit.speed + SPEED_STEP
+            }
+            (key.scan == SCAN_UP) {
+                orbit.lift = orbit.lift + LIFT_STEP
+            }
+            (key.scan == SCAN_DOWN) {
+                orbit.lift = orbit.lift - LIFT_STEP
+            }
         }
         (orbit.lift < 160) {
             orbit.lift = 160
@@ -97,20 +99,22 @@ Clay = Box {
         (orbit.lift > 1400) {
             orbit.lift = 1400
         }
-        (key.char == SPACE) {
-            orbit.paused = (orbit.paused == no)
-        }
-        (key.char == LETTER_V) {
-            orbit.vsync = (orbit.vsync == no)
-        }
-        (key.char == LETTER_V_UPPER) {
-            orbit.vsync = (orbit.vsync == no)
-        }
-        (key.char == LETTER_R) {
-            orbit.remake = yes
-        }
-        (key.char == LETTER_R_UPPER) {
-            orbit.remake = yes
+        pick {
+            (key.char == SPACE) {
+                orbit.paused = (orbit.paused == no)
+            }
+            (key.char == LETTER_V) {
+                orbit.vsync = (orbit.vsync == no)
+            }
+            (key.char == LETTER_V_UPPER) {
+                orbit.vsync = (orbit.vsync == no)
+            }
+            (key.char == LETTER_R) {
+                orbit.remake = yes
+            }
+            (key.char == LETTER_R_UPPER) {
+                orbit.remake = yes
+            }
         }
         out none
     }

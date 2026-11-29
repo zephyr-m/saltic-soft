@@ -110,14 +110,16 @@ GraphOwner = Box {
         @outputs = []
         drum (nodes_graph.nodes) {
             @node = group.get(nodes_graph.nodes, beat)
-            (node.kind == IN) {
-                (group.count(node.outputs) > 0) {
-                    inputs = group.add(inputs, group.get(node.outputs, 0))
+            pick {
+                (node.kind == IN) {
+                    (group.count(node.outputs) > 0) {
+                        inputs = group.add(inputs, group.get(node.outputs, 0))
+                    }
                 }
-            }
-            (node.kind == OUT) {
-                (group.count(node.inputs) > 0) {
-                    outputs = group.add(outputs, group.get(node.inputs, 0))
+                (node.kind == OUT) {
+                    (group.count(node.inputs) > 0) {
+                        outputs = group.add(outputs, group.get(node.inputs, 0))
+                    }
                 }
             }
         }

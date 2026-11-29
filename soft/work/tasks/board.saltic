@@ -75,32 +75,34 @@ BoardOwner = Box {
 
     skill column_word(word) {
         @low = str.lower(word)
-        (low == "0") {
-            out 0
-        }
-        (low == "1") {
-            out 1
-        }
-        (low == "2") {
-            out 2
-        }
-        (low == "надо") {
-            out 0
-        }
-        (low == "делаю") {
-            out 1
-        }
-        (low == "готово") {
-            out 2
-        }
-        (low == "todo") {
-            out 0
-        }
-        (low == "doing") {
-            out 1
-        }
-        (low == "done") {
-            out 2
+        pick {
+            (low == "0") {
+                out 0
+            }
+            (low == "1") {
+                out 1
+            }
+            (low == "2") {
+                out 2
+            }
+            (low == "надо") {
+                out 0
+            }
+            (low == "делаю") {
+                out 1
+            }
+            (low == "готово") {
+                out 2
+            }
+            (low == "todo") {
+                out 0
+            }
+            (low == "doing") {
+                out 1
+            }
+            (low == "done") {
+                out 2
+            }
         }
         out -1
     }
@@ -198,17 +200,19 @@ BoardOwner = Box {
 
     skill walk_items(desk, scan) {
         @count = group.count(items_of(desk, desk.opened))
-        (scan == SCAN_UP) {
-            (desk.cursor > 0) {
-                desk.cursor = desk.cursor - 1
+        pick {
+            (scan == SCAN_UP) {
+                (desk.cursor > 0) {
+                    desk.cursor = desk.cursor - 1
+                }
+                out yes
             }
-            out yes
-        }
-        (scan == SCAN_DOWN) {
-            (desk.cursor < count - 1) {
-                desk.cursor = desk.cursor + 1
+            (scan == SCAN_DOWN) {
+                (desk.cursor < count - 1) {
+                    desk.cursor = desk.cursor + 1
+                }
+                out yes
             }
-            out yes
         }
         out no
     }
@@ -267,24 +271,28 @@ BoardOwner = Box {
         @column = group.get(desk.columns, desk.selected - 1)
         @here = tasks_in(desk, column)
         @place = place_of(here, desk.selected)
-        (scan == SCAN_UP) {
-            (place > 0) {
-                desk.selected = group.get(here, place - 1)
+        pick {
+            (scan == SCAN_UP) {
+                (place > 0) {
+                    desk.selected = group.get(here, place - 1)
+                }
+                out yes
             }
-            out yes
-        }
-        (scan == SCAN_DOWN) {
-            (place < group.count(here) - 1) {
-                desk.selected = group.get(here, place + 1)
+            (scan == SCAN_DOWN) {
+                (place < group.count(here) - 1) {
+                    desk.selected = group.get(here, place + 1)
+                }
+                out yes
             }
-            out yes
         }
         @aim = column
-        (scan == SCAN_RIGHT) {
-            aim = column + 1
-        }
-        (scan == SCAN_LEFT) {
-            aim = column - 1
+        pick {
+            (scan == SCAN_RIGHT) {
+                aim = column + 1
+            }
+            (scan == SCAN_LEFT) {
+                aim = column - 1
+            }
         }
         (aim == column) {
             out no

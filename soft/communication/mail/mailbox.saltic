@@ -123,10 +123,8 @@ Mailbox = Box {
         @many = 0
         drum (letters) {
             @letter_2 = group.get(letters, beat)
-            (holds(name, letter_2) == yes) {
-                (letter_2.unread == yes) {
-                    many = many + 1
-                }
+            ((holds(name, letter_2) == yes) ○ (letter_2.unread == yes)) {
+                many = many + 1
             }
         }
         out many

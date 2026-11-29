@@ -234,47 +234,49 @@ Editor = Box {
         @letters = spelled(light)
         @head = str.join(group.slice(letters, 0, column), "")
         @tail = str.join(group.slice(letters, column, group.count(letters)), "")
-        (text == "⌫") {
-            (column > 0) {
-                rewrite(light, str.concat(str.join(group.slice(letters, 0, column - 1), ""), tail))
-                column = column - 1
+        pick {
+            (text == "⌫") {
+                (column > 0) {
+                    rewrite(light, str.concat(str.join(group.slice(letters, 0, column - 1), ""), tail))
+                    column = column - 1
+                    out changed()
+                }
+                (light == 1) {
+                    out none
+                }
+                column = size(light - 1)
+                rewrite(light - 1, str.concat(group.get(lines, light - 2), tail))
+                cut(light)
+                light = light - 1
                 out changed()
             }
-            (light == 1) {
-                out none
-            }
-            column = size(light - 1)
-            rewrite(light - 1, str.concat(group.get(lines, light - 2), tail))
-            cut(light)
-            light = light - 1
-            out changed()
-        }
-        (text == "\n") {
-            @indent = ""
-            @spaces = yes
-            drum (letters) {
-                @letter_2 = group.get(letters, beat)
-                ((letter_2 == " ") == no) {
-                    spaces = no
-                }
-                (spaces == yes) {
-                    (str.bytes(indent) < column) {
+            (text == "\n") {
+                @indent = ""
+                @spaces = yes
+                drum (letters) {
+                    @letter_2 = group.get(letters, beat)
+                    ((letter_2 == " ") == no) {
+                        spaces = no
+                    }
+                    ((spaces == yes) ○ (str.bytes(indent) < column)) {
                         indent = str.concat(indent, " ")
                     }
                 }
+                rewrite(light, head)
+                lines = group.concat(group.add(group.slice(lines, 0, light), str.concat(indent, tail)), group.slice(lines, light, group.count(lines)))
+                light = light + 1
+                column = str.bytes(indent)
+                out changed()
             }
-            rewrite(light, head)
-            lines = group.concat(group.add(group.slice(lines, 0, light), str.concat(indent, tail)), group.slice(lines, light, group.count(lines)))
-            light = light + 1
-            column = str.bytes(indent)
-            out changed()
         }
         @put = text
-        (text == "\t") {
-            put = INDENT
-        }
-        (text == "&") {
-            put = RING
+        pick {
+            (text == "\t") {
+                put = INDENT
+            }
+            (text == "&") {
+                put = RING
+            }
         }
         rewrite(light, "{head}{put}{tail}")
         column = column + str.count(put)
@@ -282,85 +284,87 @@ Editor = Box {
     }
 
     skill press(name) {
-        (name == "left") {
-            pick {
-                (column > 0) {
-                    column = column - 1
+        pick {
+            (name == "left") {
+                pick {
+                    (column > 0) {
+                        column = column - 1
+                    }
+                    (light > 1) {
+                        light = light - 1
+                        column = size(light)
+                    }
                 }
+                out yes
+            }
+            (name == "right") {
+                pick {
+                    (column < size(light)) {
+                        column = column + 1
+                    }
+                    (light < group.count(lines)) {
+                        light = light + 1
+                        column = 0
+                    }
+                }
+                follow()
+                out yes
+            }
+            (name == "up") {
                 (light > 1) {
                     light = light - 1
-                    column = size(light)
                 }
+                follow()
+                out yes
             }
-            out yes
-        }
-        (name == "right") {
-            pick {
-                (column < size(light)) {
-                    column = column + 1
-                }
+            (name == "down") {
                 (light < group.count(lines)) {
                     light = light + 1
-                    column = 0
                 }
-            }
-            follow()
-            out yes
-        }
-        (name == "up") {
-            (light > 1) {
-                light = light - 1
-            }
-            follow()
-            out yes
-        }
-        (name == "down") {
-            (light < group.count(lines)) {
-                light = light + 1
-            }
-            follow()
-            out yes
-        }
-        (name == "home") {
-            column = 0
-            out yes
-        }
-        (name == "end") {
-            column = size(light)
-            out yes
-        }
-        (name == "page_up") {
-            light = light - shown
-            (light < 1) {
-                light = 1
-            }
-            follow()
-            out yes
-        }
-        (name == "page_down") {
-            light = light + shown
-            (light > group.count(lines)) {
-                light = group.count(lines)
-            }
-            follow()
-            out yes
-        }
-        (name == "delete") {
-            (writable == no) {
+                follow()
                 out yes
             }
-            @letters = spelled(light)
-            (column < group.count(letters)) {
-                rewrite(light, str.concat(str.join(group.slice(letters, 0, column), ""), str.join(group.slice(letters, column + 1, group.count(letters)), "")))
-                changed()
+            (name == "home") {
+                column = 0
                 out yes
             }
-            (light < group.count(lines)) {
-                rewrite(light, str.concat(group.get(lines, light - 1), group.get(lines, light)))
-                cut(light + 1)
-                changed()
+            (name == "end") {
+                column = size(light)
+                out yes
             }
-            out yes
+            (name == "page_up") {
+                light = light - shown
+                (light < 1) {
+                    light = 1
+                }
+                follow()
+                out yes
+            }
+            (name == "page_down") {
+                light = light + shown
+                (light > group.count(lines)) {
+                    light = group.count(lines)
+                }
+                follow()
+                out yes
+            }
+            (name == "delete") {
+                (writable == no) {
+                    out yes
+                }
+                @letters = spelled(light)
+                (column < group.count(letters)) {
+                    rewrite(light, str.concat(str.join(group.slice(letters, 0, column), ""), str.join(group.slice(letters, column + 1, group.count(letters)), "")))
+                    changed()
+                    out yes
+                }
+                (light < group.count(lines)) {
+                    rewrite(light, str.concat(group.get(lines, light - 1), group.get(lines, light)))
+                    cut(light + 1)
+                    changed()
+                }
+                out yes
+            }
         }
         out no
     }
@@ -371,8 +375,6 @@ Editor = Box {
         @kind = "tab"
         (path == active) {
             kind = "tab-active"
-        }
-        (path == active) {
             (dirty == yes) {
                 name = "● {name}"
             }

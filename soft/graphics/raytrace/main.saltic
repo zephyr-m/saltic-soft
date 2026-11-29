@@ -159,15 +159,13 @@ Raytrace = Box {
         }
         (ray.dy < 0) {
             @t = (FLOOR - ray.oy) * ONE / ray.dy
-            (t > 8) {
-                (t < best.t) {
-                    best.t = t
-                    best.sphere = -1
-                    best.nx = 0
-                    best.ny = ONE
-                    best.nz = 0
-                    out best
-                }
+            ((t > 8) ○ (t < best.t)) {
+                best.t = t
+                best.sphere = -1
+                best.nx = 0
+                best.ny = ONE
+                best.nz = 0
+                out best
             }
         }
         (best.sphere > -1) {

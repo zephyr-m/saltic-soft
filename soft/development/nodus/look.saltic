@@ -317,14 +317,16 @@ Look = Box {
         @text = node.value
         (str.bytes(node.result) > 0) {
             text = "= {node.result}"
-            (node.title == "число") {
-                text = node.value
-            }
-            (node.title == "текст") {
-                text = node.result
-            }
-            (node.title == "показать") {
-                text = node.result
+            pick {
+                (node.title == "число") {
+                    text = node.value
+                }
+                (node.title == "текст") {
+                    text = node.result
+                }
+                (node.title == "показать") {
+                    text = node.result
+                }
             }
             (node.kind == graph.OUT) {
                 text = node.result
@@ -388,12 +390,8 @@ Look = Box {
         }
         @footer = graph_ops.height(node) * zoom / 100 - header - 4 - graph_ops.rows(node) * row - 6 - border
         @value = ""
-        (words == yes) {
-            (graph_ops.curvy(node) == no) {
-                (graph_ops.screen(node) == no) {
-                    value = shown_look(node)
-                }
-            }
+        ((words == yes) ○ (graph_ops.curvy(node) == no) ○ (graph_ops.screen(node) == no)) {
+            value = shown_look(node)
         }
         @bottom = calls.call("value-line", [["text", calls.quoted(value)], ["tone", calls.quoted("ink")], ["height", "{footer}"]])
         @top = header - border
@@ -515,10 +513,8 @@ Look = Box {
         rings(screen, nodes, view, palette)
         drum (nodes_graph.links) {
             @link = group.get(nodes_graph.links, beat)
-            (link.from < group.count(nodes)) {
-                (link.to < group.count(nodes)) {
-                    joint(screen, group.get(nodes, link.from), group.get(nodes, link.to), link, view, palette)
-                }
+            ((link.from < group.count(nodes)) ○ (link.to < group.count(nodes))) {
+                joint(screen, group.get(nodes, link.from), group.get(nodes, link.to), link, view, palette)
             }
         }
         @tree = atoms.fitted(read.page(page(nodes_graph, view, status, programs)), no, skin)

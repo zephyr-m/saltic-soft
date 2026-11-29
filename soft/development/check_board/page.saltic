@@ -128,10 +128,8 @@ Page = Box {
         @count = str.bytes(digits)
         @result = ""
         drum (count) {
-            ((beat > 0) == yes) {
-                ((count - beat) % 3 == 0) {
-                    result = "{result} "
-                }
+            (((beat > 0) == yes) ○ ((count - beat) % 3 == 0)) {
+                result = "{result} "
             }
             @one = str.slice(digits, beat, beat + 1)
             result = "{result}{one}"
@@ -161,28 +159,32 @@ Page = Box {
     }
 
     skill tone_of(state) {
-        (state == "ok") {
-            out "up"
-        }
-        (state == "fail") {
-            out "down"
-        }
-        (state == "run") {
-            out "accent"
+        pick {
+            (state == "ok") {
+                out "up"
+            }
+            (state == "fail") {
+                out "down"
+            }
+            (state == "run") {
+                out "accent"
+            }
         }
         out "gutter"
     }
 
     skill spinner(state, tick) {
         @turn = tick % 360
-        (state == "run") {
-            out put_page("spinner-run", [["start", "{turn}"]])
-        }
-        (state == "ok") {
-            out put_page("spinner-ok", [])
-        }
-        (state == "fail") {
-            out put_page("spinner-fail", [])
+        pick {
+            (state == "run") {
+                out put_page("spinner-run", [["start", "{turn}"]])
+            }
+            (state == "ok") {
+                out put_page("spinner-ok", [])
+            }
+            (state == "fail") {
+                out put_page("spinner-fail", [])
+            }
         }
         out put_page("spinner-wait", [])
     }
@@ -206,11 +208,13 @@ Page = Box {
         @finished = 0
         drum (count) {
             @one = desk.step_state(branch, beat)
-            (one == "ok") {
-                finished = finished + 1
-            }
-            (one == "fail") {
-                finished = finished + 1
+            pick {
+                (one == "ok") {
+                    finished = finished + 1
+                }
+                (one == "fail") {
+                    finished = finished + 1
+                }
             }
         }
         @sum = "{finished} / {count}"

@@ -50,10 +50,8 @@ Project = Box {
         @made = ""
         @size = str.bytes(text)
         drum (size) {
-            ((beat == 0) == no) {
-                ((size - beat) % 3 == 0) {
-                    made = "{made} "
-                }
+            (((beat == 0) == no) ○ ((size - beat) % 3 == 0)) {
+                made = "{made} "
             }
             @digit = str.get(text, beat)
             made = "{made}{digit}"
@@ -122,18 +120,14 @@ Project = Box {
         @found = []
         drum (names) {
             @name = group.get(names, beat)
-            (str.starts_with(name, PREFIX) == yes) {
-                (str.contains(name, MARK) == yes) {
-                    (str.ends_with(name, ".txt") == no) {
-                        @parts = str.split(name, MARK)
-                        @chip = group.get(str.split(group.get(parts, 1), "-"), 0)
-                        (group.contains(found, chip) == no) {
-                            found = group.add(found, chip)
-                        }
-                        @raw = str.slice(group.get(parts, 0), str.bytes(PREFIX), str.bytes(group.get(parts, 0)))
-                        version = str.join(str.split(raw, "-"), ":")
-                    }
+            ((str.starts_with(name, PREFIX) == yes) ○ (str.contains(name, MARK) == yes) ○ (str.ends_with(name, ".txt") == no)) {
+                @parts = str.split(name, MARK)
+                @chip = group.get(str.split(group.get(parts, 1), "-"), 0)
+                (group.contains(found, chip) == no) {
+                    found = group.add(found, chip)
                 }
+                @raw = str.slice(group.get(parts, 0), str.bytes(PREFIX), str.bytes(group.get(parts, 0)))
+                version = str.join(str.split(raw, "-"), ":")
             }
         }
         compilers = found

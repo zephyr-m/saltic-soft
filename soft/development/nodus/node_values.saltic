@@ -105,11 +105,13 @@ Values = Box {
     }
 
     skill shown(value) {
-        (value.kind == NUMBER) {
-            out number_text(value.number)
-        }
-        (value.kind == TEXT) {
-            out "'{value.text}'"
+        pick {
+            (value.kind == NUMBER) {
+                out number_text(value.number)
+            }
+            (value.kind == TEXT) {
+                out "'{value.text}'"
+            }
         }
         @parts = []
         drum (value.items) {
@@ -131,11 +133,13 @@ Values = Box {
         ((a.kind == b.kind) == no) {
             out no
         }
-        (a.kind == NUMBER) {
-            out (a.number == b.number)
-        }
-        (a.kind == TEXT) {
-            out (a.text == b.text)
+        pick {
+            (a.kind == NUMBER) {
+                out (a.number == b.number)
+            }
+            (a.kind == TEXT) {
+                out (a.text == b.text)
+            }
         }
         out (shown(a) == shown(b))
     }
@@ -169,20 +173,22 @@ Values = Box {
             out none
         }
         @b = group.get(args, 1)
-        (title == "сложить") {
-            out [numeric(a.number + b.number)]
-        }
-        (title == "вычесть") {
-            out [numeric(a.number - b.number)]
-        }
-        (title == "умножить") {
-            out [numeric(a.number * b.number / MILLI)]
-        }
-        (title == "делить") {
-            (b.number == 0) {
-                out none
+        pick {
+            (title == "сложить") {
+                out [numeric(a.number + b.number)]
             }
-            out [numeric(a.number * MILLI / b.number)]
+            (title == "вычесть") {
+                out [numeric(a.number - b.number)]
+            }
+            (title == "умножить") {
+                out [numeric(a.number * b.number / MILLI)]
+            }
+            (title == "делить") {
+                (b.number == 0) {
+                    out none
+                }
+                out [numeric(a.number * MILLI / b.number)]
+            }
         }
         out none
     }
@@ -240,32 +246,36 @@ Values = Box {
 
     skill shapes(title, args) {
         (numbers(args, 1) == no) {
-            (title == "рядом") {
-                (group.count(args) < 2) {
-                    out none
+            pick {
+                (title == "рядом") {
+                    (group.count(args) < 2) {
+                        out none
+                    }
+                    @joined = beside(group.get(args, 0), group.get(args, 1))
+                    (joined) |joined| {
+                        out [joined]
+                    }
                 }
-                @joined = beside(group.get(args, 0), group.get(args, 1))
-                (joined) |joined| {
-                    out [joined]
-                }
-            }
-            (title == "экран") {
-                (group.count(args) > 0) {
-                    out [group.get(args, 0)]
+                (title == "экран") {
+                    (group.count(args) > 0) {
+                        out [group.get(args, 0)]
+                    }
                 }
             }
             out none
         }
         @a = group.get(args, 0)
-        (title == "целое") {
-            out [numeric(a.number / MILLI * MILLI)]
-        }
-        (title == "цифра") {
-            @made = glyph(a.number / MILLI)
-            (made) |made| {
-                out [made]
+        pick {
+            (title == "целое") {
+                out [numeric(a.number / MILLI * MILLI)]
             }
-            out none
+            (title == "цифра") {
+                @made = glyph(a.number / MILLI)
+                (made) |made| {
+                    out [made]
+                }
+                out none
+            }
         }
         (numbers(args, 2) == yes) {
             @b = group.get(args, 1)
@@ -291,10 +301,8 @@ Values = Box {
                     drum (item_2s) {
                         @item_2 = group.get(item_2s, beat)
                         @dot = 0
-                        (item_2.kind == NUMBER) {
-                            ((item_2.number == 0) == no) {
-                                dot = 1
-                            }
+                        ((item_2.kind == NUMBER) ○ ((item_2.number == 0) == no)) {
+                            dot = 1
                         }
                         row = group.add(row, dot)
                     }

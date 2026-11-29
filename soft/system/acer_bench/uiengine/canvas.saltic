@@ -192,30 +192,32 @@ Canvas = Box {
     }
 
     skill variant_look(variant) {
-        (variant == "secondary") {
-            out Look {
-                fill = ZINC_100,
-                ink = ZINC_900
+        pick {
+            (variant == "secondary") {
+                out Look {
+                    fill = ZINC_100,
+                    ink = ZINC_900
+                }
             }
-        }
-        (variant == "outline") {
-            out Look {
-                fill = WHITE,
-                ink = ZINC_900,
-                edge = ZINC_200,
-                framed = yes
+            (variant == "outline") {
+                out Look {
+                    fill = WHITE,
+                    ink = ZINC_900,
+                    edge = ZINC_200,
+                    framed = yes
+                }
             }
-        }
-        (variant == "destructive") {
-            out Look {
-                fill = RED_500,
-                ink = WHITE
+            (variant == "destructive") {
+                out Look {
+                    fill = RED_500,
+                    ink = WHITE
+                }
             }
-        }
-        (variant == "ghost") {
-            out Look {
-                fill = WHITE,
-                ink = ZINC_900
+            (variant == "ghost") {
+                out Look {
+                    fill = WHITE,
+                    ink = ZINC_900
+                }
             }
         }
         out Look {
@@ -255,14 +257,16 @@ Canvas = Box {
     }
 
     skill organic_tint(name) {
-        (name == "sky") {
-            out [SKY_LIGHT, SKY]
-        }
-        (name == "peach") {
-            out [PEACH_LIGHT, PEACH]
-        }
-        (name == "leaf") {
-            out [LEAF, SAGE_LIGHT]
+        pick {
+            (name == "sky") {
+                out [SKY_LIGHT, SKY]
+            }
+            (name == "peach") {
+                out [PEACH_LIGHT, PEACH]
+            }
+            (name == "leaf") {
+                out [LEAF, SAGE_LIGHT]
+            }
         }
         out [SAGE_LIGHT, SAGE]
     }

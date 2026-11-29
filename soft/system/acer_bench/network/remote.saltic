@@ -205,49 +205,53 @@ RemoteOwner = Box {
             answer_mrpc(remote, packet)
             out none
         }
-        (packet.text == "shot") {
-            @taken = shot_ops.capture(remote.card) rescue |err| {
-                reply_text(remote, packet, "снимок не сделан: {err} (участок shot — половина экрана до 1920 × 1080)")
-                out none
-            }
-            remote.shot_bytes = taken
-            reply_text(remote, packet, shot_ops.caption(remote.card, remote.shot_bytes))
-            out none
-        }
-        (packet.text == STREAM) {
-            @taken = shot_ops.capture(remote.card) rescue |err| {
-                reply_text(remote, packet, "снимок не сделан: {err} (участок shot — половина экрана до 1920 × 1080)")
-                out none
-            }
-            remote.shot_bytes = taken
-            reply_text(remote, packet, shot_ops.caption(remote.card, taken))
-            (remote.via == "cable") {
-                drum ((taken + shot.SHOT_CHUNK - 1) / shot.SHOT_CHUNK) {
-                    shot_ops.send_chunk(remote.card, taken, packet, beat)
+        pick {
+            (packet.text == "shot") {
+                @taken = shot_ops.capture(remote.card) rescue |err| {
+                    reply_text(remote, packet, "снимок не сделан: {err} (участок shot — половина экрана до 1920 × 1080)")
+                    out none
                 }
+                remote.shot_bytes = taken
+                reply_text(remote, packet, shot_ops.caption(remote.card, remote.shot_bytes))
+                out none
             }
-            out none
+            (packet.text == STREAM) {
+                @taken = shot_ops.capture(remote.card) rescue |err| {
+                    reply_text(remote, packet, "снимок не сделан: {err} (участок shot — половина экрана до 1920 × 1080)")
+                    out none
+                }
+                remote.shot_bytes = taken
+                reply_text(remote, packet, shot_ops.caption(remote.card, taken))
+                (remote.via == "cable") {
+                    drum ((taken + shot.SHOT_CHUNK - 1) / shot.SHOT_CHUNK) {
+                        shot_ops.send_chunk(remote.card, taken, packet, beat)
+                    }
+                }
+                out none
+            }
         }
         (str.starts_with(packet.text, "key ") == yes) {
             reply_text(remote, packet, key_reply(str.slice(packet.text, 4, str.bytes(packet.text))))
             out none
         }
-        (packet.text == "state") {
-            @told = remote.state
-            (str.bytes(told) == 0) {
-                told = QUIET_STATE
+        pick {
+            (packet.text == "state") {
+                @told = remote.state
+                (str.bytes(told) == 0) {
+                    told = QUIET_STATE
+                }
+                reply_text(remote, packet, told)
+                out none
             }
-            reply_text(remote, packet, told)
-            out none
-        }
-        (packet.text == "quit") {
-            reply_text(remote, packet, "выхожу на главный экран")
-            drum (remote.owned) {
-                @entry = group.get(remote.owned, beat)
-                uefi.free_pages(firmware.guest_base(), group.get(entry, 0), group.get(entry, 1))
+            (packet.text == "quit") {
+                reply_text(remote, packet, "выхожу на главный экран")
+                drum (remote.owned) {
+                    @entry = group.get(remote.owned, beat)
+                    uefi.free_pages(firmware.guest_base(), group.get(entry, 0), group.get(entry, 1))
+                }
+                reply_ops.home("вышла по команде quit")
+                out none
             }
-            reply_ops.home("вышла по команде quit")
-            out none
         }
         out packet
     }
@@ -266,28 +270,30 @@ RemoteOwner = Box {
         (call.ok == no) {
             out send_to(remote, packet, packet.from_port, mrpc_ops.mrpc_failure(call, "invalid_param", call.message, "", 0))
         }
-        (call.cmd == "state") {
-            @told = remote.state
-            (str.bytes(told) == 0) {
-                told = QUIET_STATE
+        pick {
+            (call.cmd == "state") {
+                @told = remote.state
+                (str.bytes(told) == 0) {
+                    told = QUIET_STATE
+                }
+                out send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode(told), 0, REPLY_LIMIT))
             }
-            out send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode(told), 0, REPLY_LIMIT))
-        }
-        (call.cmd == "quit") {
-            send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode("выхожу на главный экран"), 0, REPLY_LIMIT))
-            drum (remote.owned) {
-                @entry = group.get(remote.owned, beat)
-                uefi.free_pages(firmware.guest_base(), group.get(entry, 0), group.get(entry, 1))
+            (call.cmd == "quit") {
+                send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode("выхожу на главный экран"), 0, REPLY_LIMIT))
+                drum (remote.owned) {
+                    @entry = group.get(remote.owned, beat)
+                    uefi.free_pages(firmware.guest_base(), group.get(entry, 0), group.get(entry, 1))
+                }
+                reply_ops.home("вышла по команде quit")
+                out none
             }
-            reply_ops.home("вышла по команде quit")
-            out none
-        }
-        (call.cmd == "key") {
-            @asked = mrpc_ops.line(call, mrpc_ops.find(COMMANDS, "key"))
-            (asked.ok == no) {
-                out send_to(remote, packet, packet.from_port, mrpc_ops.mrpc_failure(call, "missing_param", "нужен параметр key", "key", 0))
+            (call.cmd == "key") {
+                @asked = mrpc_ops.line(call, mrpc_ops.find(COMMANDS, "key"))
+                (asked.ok == no) {
+                    out send_to(remote, packet, packet.from_port, mrpc_ops.mrpc_failure(call, "missing_param", "нужен параметр key", "key", 0))
+                }
+                out send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode(key_reply(str.slice(asked.text, 4, str.bytes(asked.text)))), 0, REPLY_LIMIT))
             }
-            out send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode(key_reply(str.slice(asked.text, 4, str.bytes(asked.text)))), 0, REPLY_LIMIT))
         }
         @registry = group.concat(COMMANDS, remote.commands)
         (call.cmd == "help") {
@@ -310,15 +316,13 @@ RemoteOwner = Box {
         }
         @meter = remote.meter
         meter.rounds = remote.rounds
-        (remote.rounds % PANEL_EVERY == 0) {
-            (remote.panels == yes) {
-                pick {
-                    (remote.drawn == yes) {
-                        sides_ops.tick_sides(remote.card.base, remote.card, meter, painted(remote)) rescue |err| { none }
-                    }
-                    {
-                        system_panel_ops.tick_system_panel(remote.card.base, remote.card, meter) rescue |err| { none }
-                    }
+        ((remote.rounds % PANEL_EVERY == 0) ○ (remote.panels == yes)) {
+            pick {
+                (remote.drawn == yes) {
+                    sides_ops.tick_sides(remote.card.base, remote.card, meter, painted(remote)) rescue |err| { none }
+                }
+                {
+                    system_panel_ops.tick_system_panel(remote.card.base, remote.card, meter) rescue |err| { none }
                 }
             }
         }

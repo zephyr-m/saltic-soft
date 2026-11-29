@@ -34,14 +34,16 @@ Arena = Box {
     }
 
     skill heading() {
-        (model.direction == snake.Direction.UP) {
-            out 0
-        }
-        (model.direction == snake.Direction.RIGHT) {
-            out 1
-        }
-        (model.direction == snake.Direction.DOWN) {
-            out 2
+        pick {
+            (model.direction == snake.Direction.UP) {
+                out 0
+            }
+            (model.direction == snake.Direction.RIGHT) {
+                out 1
+            }
+            (model.direction == snake.Direction.DOWN) {
+                out 2
+            }
         }
         out 3
     }
@@ -50,17 +52,19 @@ Arena = Box {
         @head = group.get(model.body, 0)
         @x = head.x
         @y = head.y
-        (direction == 0) {
-            y = y - 1
-        }
-        (direction == 1) {
-            x = x + 1
-        }
-        (direction == 2) {
-            y = y + 1
-        }
-        (direction == 3) {
-            x = x - 1
+        pick {
+            (direction == 0) {
+                y = y - 1
+            }
+            (direction == 1) {
+                x = x + 1
+            }
+            (direction == 2) {
+                y = y + 1
+            }
+            (direction == 3) {
+                x = x - 1
+            }
         }
         out snake.Cell {
             x = x,

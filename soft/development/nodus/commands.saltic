@@ -291,116 +291,118 @@ Commands = Box {
         @nodes_graph = desk.nodes
         @view = desk.view
         @registry = desk.catalog
-        (call.cmd == "programs") {
-            out program_list(desk)
-        }
-        (call.cmd == "new") {
-            @name = given(call, "name")
-            (name) |name| {
-                @index = catalog_ops.add_catalog(registry, name)
-                catalog_ops.save_catalog(desk.base, registry)
+        pick {
+            (call.cmd == "programs") {
+                out program_list(desk)
+            }
+            (call.cmd == "new") {
+                @name = given(call, "name")
+                (name) |name| {
+                    @index = catalog_ops.add_catalog(registry, name)
+                    catalog_ops.save_catalog(desk.base, registry)
+                    desk.wanted = index
+                    out "#{index}"
+                }
+                out error.NeedName
+            }
+            (call.cmd == "open") {
+                @index = number_commands(call, "id", -1)
+                catalog_ops.entry_at(registry, index)
                 desk.wanted = index
+                out "открываю #{index}"
+            }
+            (call.cmd == "rename") {
+                @entry = catalog_ops.entry_at(registry, number_commands(call, "id", -1))
+                @name = given(call, "name")
+                (name) |name| {
+                    entry.name = name
+                    catalog_ops.save_catalog(desk.base, registry)
+                    out "переименована: {name}"
+                }
+                out error.NeedName
+            }
+            (call.cmd == "use") {
+                out embed(desk, call)
+            }
+            (call.cmd == "nodes") {
+                out listing(nodes_graph)
+            }
+            (call.cmd == "node") {
+                @title = given(call, "title")
+                (title) |named| {
+                    @count = group.count(nodes_graph.nodes)
+                    @node = fill(desk, graph.Node {
+                        x = 40 + count * 30,
+                        y = 40 + count * 30
+                    }, call)
+                    nodes_graph.nodes = group.add(nodes_graph.nodes, node)
+                    out "#{count}"
+                }
+                out error.NeedTitle
+            }
+            (call.cmd == "link") {
+                @from = node_at(nodes_graph, number_commands(call, "from", -1))
+                @to = node_at(nodes_graph, number_commands(call, "to", -1))
+                @exit = number_commands(call, "exit", 0)
+                @entry = number_commands(call, "entry", 0)
+                (exit >= group.count(from.outputs)) {
+                    out error.NoSuchPort
+                }
+                (entry >= group.count(to.inputs)) {
+                    out error.NoSuchPort
+                }
+                @count = group.count(nodes_graph.links)
+                nodes_graph.links = group.add(nodes_graph.links, graph.Link {
+                    from = number_commands(call, "from", 0),
+                    exit = exit,
+                    to = number_commands(call, "to", 0),
+                    entry = entry
+                })
+                out "связь #{count}"
+            }
+            (call.cmd == "set") {
+                @index = number_commands(call, "id", -1)
+                fill(desk, node_at(nodes_graph, index), call)
                 out "#{index}"
             }
-            out error.NeedName
-        }
-        (call.cmd == "open") {
-            @index = number_commands(call, "id", -1)
-            catalog_ops.entry_at(registry, index)
-            desk.wanted = index
-            out "открываю #{index}"
-        }
-        (call.cmd == "rename") {
-            @entry = catalog_ops.entry_at(registry, number_commands(call, "id", -1))
-            @name = given(call, "name")
-            (name) |name| {
-                entry.name = name
-                catalog_ops.save_catalog(desk.base, registry)
-                out "переименована: {name}"
+            (call.cmd == "remove") {
+                @index = number_commands(call, "id", -1)
+                node_at(nodes_graph, index)
+                drop(nodes_graph, index)
+                (view.chosen >= group.count(nodes_graph.nodes)) {
+                    view.chosen = -1
+                }
+                out "убран #{index}"
             }
-            out error.NeedName
-        }
-        (call.cmd == "use") {
-            out embed(desk, call)
-        }
-        (call.cmd == "nodes") {
-            out listing(nodes_graph)
-        }
-        (call.cmd == "node") {
-            @title = given(call, "title")
-            (title) |named| {
-                @count = group.count(nodes_graph.nodes)
-                @node = fill(desk, graph.Node {
-                    x = 40 + count * 30,
-                    y = 40 + count * 30
-                }, call)
-                nodes_graph.nodes = group.add(nodes_graph.nodes, node)
-                out "#{count}"
+            (call.cmd == "unlink") {
+                @index = number_commands(call, "id", -1)
+                (index < 0) {
+                    out error.NoSuchLink
+                }
+                (index >= group.count(nodes_graph.links)) {
+                    out error.NoSuchLink
+                }
+                nodes_graph.links = group.concat(group.slice(nodes_graph.links, 0, index), group.slice(nodes_graph.links, index + 1, group.count(nodes_graph.links)))
+                out "убрана связь #{index}"
             }
-            out error.NeedTitle
-        }
-        (call.cmd == "link") {
-            @from = node_at(nodes_graph, number_commands(call, "from", -1))
-            @to = node_at(nodes_graph, number_commands(call, "to", -1))
-            @exit = number_commands(call, "exit", 0)
-            @entry = number_commands(call, "entry", 0)
-            (exit >= group.count(from.outputs)) {
-                out error.NoSuchPort
-            }
-            (entry >= group.count(to.inputs)) {
-                out error.NoSuchPort
-            }
-            @count = group.count(nodes_graph.links)
-            nodes_graph.links = group.add(nodes_graph.links, graph.Link {
-                from = number_commands(call, "from", 0),
-                exit = exit,
-                to = number_commands(call, "to", 0),
-                entry = entry
-            })
-            out "связь #{count}"
-        }
-        (call.cmd == "set") {
-            @index = number_commands(call, "id", -1)
-            fill(desk, node_at(nodes_graph, index), call)
-            out "#{index}"
-        }
-        (call.cmd == "remove") {
-            @index = number_commands(call, "id", -1)
-            node_at(nodes_graph, index)
-            drop(nodes_graph, index)
-            (view.chosen >= group.count(nodes_graph.nodes)) {
+            (call.cmd == "clear") {
+                nodes_graph.nodes = []
+                nodes_graph.links = []
                 view.chosen = -1
+                out "холст пуст"
             }
-            out "убран #{index}"
-        }
-        (call.cmd == "unlink") {
-            @index = number_commands(call, "id", -1)
-            (index < 0) {
-                out error.NoSuchLink
+            (call.cmd == "view") {
+                view.x = number_commands(call, "x", view.x)
+                view.y = number_commands(call, "y", view.y)
+                view.zoom = number_commands(call, "zoom", view.zoom)
+                (view.zoom < 30) {
+                    view.zoom = 30
+                }
+                (view.zoom > 150) {
+                    view.zoom = 150
+                }
+                out "холст сдвинут"
             }
-            (index >= group.count(nodes_graph.links)) {
-                out error.NoSuchLink
-            }
-            nodes_graph.links = group.concat(group.slice(nodes_graph.links, 0, index), group.slice(nodes_graph.links, index + 1, group.count(nodes_graph.links)))
-            out "убрана связь #{index}"
-        }
-        (call.cmd == "clear") {
-            nodes_graph.nodes = []
-            nodes_graph.links = []
-            view.chosen = -1
-            out "холст пуст"
-        }
-        (call.cmd == "view") {
-            view.x = number_commands(call, "x", view.x)
-            view.y = number_commands(call, "y", view.y)
-            view.zoom = number_commands(call, "zoom", view.zoom)
-            (view.zoom < 30) {
-                view.zoom = 30
-            }
-            (view.zoom > 150) {
-                view.zoom = 150
-            }
-            out "холст сдвинут"
         }
         out error.NoSuchCommand
     }

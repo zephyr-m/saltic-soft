@@ -99,17 +99,19 @@ Jumper = Box {
     }
 
     skill mark_color(screen, mark) {
-        (mark == "Y") {
-            out graphics.color(screen, 250, 204, 21)
-        }
-        (mark == "K") {
-            out graphics.color(screen, 24, 24, 27)
-        }
-        (mark == "g") {
-            out graphics.color(screen, 203, 213, 225)
-        }
-        (mark == "k") {
-            out graphics.color(screen, 39, 39, 42)
+        pick {
+            (mark == "Y") {
+                out graphics.color(screen, 250, 204, 21)
+            }
+            (mark == "K") {
+                out graphics.color(screen, 24, 24, 27)
+            }
+            (mark == "g") {
+                out graphics.color(screen, 203, 213, 225)
+            }
+            (mark == "k") {
+                out graphics.color(screen, 39, 39, 42)
+            }
         }
         out spider_ops.paint_color(screen, mark)
     }
@@ -191,16 +193,18 @@ Jumper = Box {
         (key.ready == no) {
             out none
         }
-        (key.scan == SCAN_ESCAPE) {
-            game.quit = yes
-        }
-        (key.scan == SCAN_LEFT) {
-            game.dir = -1
-            game.running = RUN_FRAMES
-        }
-        (key.scan == SCAN_RIGHT) {
-            game.dir = 1
-            game.running = RUN_FRAMES
+        pick {
+            (key.scan == SCAN_ESCAPE) {
+                game.quit = yes
+            }
+            (key.scan == SCAN_LEFT) {
+                game.dir = -1
+                game.running = RUN_FRAMES
+            }
+            (key.scan == SCAN_RIGHT) {
+                game.dir = 1
+                game.running = RUN_FRAMES
+            }
         }
         @line = ground(screen)
         @standing = (game.y == line - SPIDER_HEIGHT)
