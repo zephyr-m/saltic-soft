@@ -1,5 +1,6 @@
 -- save — сохранение мира «Медленного правителя» между заходами: текстовый файл
--- «ключ=значение» по строке, летопись — строками «летопись=…». Лежит в
+-- «ключ=значение» по строке; летопись, постройки и открытия — по строке на
+-- запись («летопись=…», «постройка=…», «открытие=…»). Лежит в
 -- $HOME/.local/share/ruler/state.txt; нет файла — новый мир (World по умолчанию).
 --
 -- Save { folder } — папка сохранения
@@ -19,6 +20,8 @@ use soft.games.ruler.world
 FILE = "state.txt"
 SUBFOLDER = "/.local/share/ruler"
 CHRONICLE_KEY = "летопись"
+BUILT_KEY = "постройка"
+LEARNED_KEY = "открытие"
 ZERO = 48
 
 Save = Box {
@@ -55,7 +58,15 @@ Save = Box {
     }
 
     skill text_of(home) {
-        @pairs = ["day={home.day}", "last={home.last}", "step={home.step}", "people={home.people}", "grain={home.grain}", "wood={home.wood}", "field={home.field}", "forest={home.forest}", "study={home.study}", "knowledge={home.knowledge}", "fed={home.fed}", "warm={home.warm}", "healthy={home.healthy}", "streak={home.streak}"]
+        @pairs = ["day={home.day}", "last={home.last}", "step={home.step}", "people={home.people}", "grain={home.grain}", "wood={home.wood}", "stone={home.stone}", "tools={home.tools}", "field={home.field}", "forest={home.forest}", "quarry={home.quarry}", "study={home.study}", "knowledge={home.knowledge}", "fed={home.fed}", "warm={home.warm}", "healthy={home.healthy}", "streak={home.streak}", "project={home.project}", "project_left={home.project_left}", "card={home.card}", "seed={home.seed}"]
+        drum (home.built) {
+            @done = group.get(home.built, beat)
+            pairs = group.add(pairs, "{BUILT_KEY}={done}")
+        }
+        drum (home.learned) {
+            @known = group.get(home.learned, beat)
+            pairs = group.add(pairs, "{LEARNED_KEY}={known}")
+        }
         drum (home.chronicle) {
             @line = group.get(home.chronicle, beat)
             pairs = group.add(pairs, "{CHRONICLE_KEY}={line}")
@@ -74,6 +85,33 @@ Save = Box {
                 pick {
                     (key == CHRONICLE_KEY) {
                         home.chronicle = group.add(home.chronicle, raw)
+                    }
+                    (key == BUILT_KEY) {
+                        home.built = group.add(home.built, raw)
+                    }
+                    (key == LEARNED_KEY) {
+                        home.learned = group.add(home.learned, raw)
+                    }
+                    (key == "project") {
+                        home.project = raw
+                    }
+                    (key == "project_left") {
+                        home.project_left = number(raw)
+                    }
+                    (key == "card") {
+                        home.card = number(raw)
+                    }
+                    (key == "seed") {
+                        home.seed = number(raw)
+                    }
+                    (key == "stone") {
+                        home.stone = number(raw)
+                    }
+                    (key == "tools") {
+                        home.tools = number(raw)
+                    }
+                    (key == "quarry") {
+                        home.quarry = number(raw)
                     }
                     (key == "day") {
                         home.day = number(raw)

@@ -1,10 +1,11 @@
 -- ruler — «Медленный правитель» в окне Wayland: при входе мир досчитывает
 -- настоящие сутки с прошлого захода (time.today) и сохраняется; щелчки — − и +
--- у дел, «прожить сутки (проба)»; каждое изменение сразу пишется в сохранение.
+-- у дел, выбор события, «начать» у постройки и открытия, «прожить сутки (проба)»;
+-- каждое изменение сразу пишется в сохранение, итог — строкой в летопись.
 -- Окно закрыли — выход. Механика — world, сохранение — save, экран — page.
 --
--- Ruler { world_ops, keeper, view } — choose(home, id) -> yes, если щелчок что-то
---     поменял (мир сохранён)
+-- Ruler { tab, keeper } — tab — открытая вкладка; choose(home, id) -> yes, если
+--     щелчок что-то поменял (мир — сохранён; вкладка — только перерисовка)
 -- program() — вход
 -- Ruler — хозяин навыков файла
 
@@ -25,10 +26,14 @@ use tarantul.fonts.fonts
 use soft.games.ruler.world
 use soft.games.ruler.save
 use soft.games.ruler.page
+use soft.games.ruler.event
+use soft.games.ruler.building
+use soft.games.ruler.discovery
 
 PAUSE = 50
 
 Ruler = Box {
+    tab = page.HOME_TAB,
     keeper = Save {},
     typeface_ops = typeface.Typefaces {}
 
@@ -37,6 +42,10 @@ Ruler = Box {
     }
 
     skill choose(home, id) {
+        (str.starts_with(id, page.TAB) == yes) {
+            tab = str.slice(id, str.bytes(page.TAB), str.bytes(id))
+            out yes
+        }
         @changed = no
         pick {
             (id == page.LIVE) {
@@ -48,6 +57,23 @@ Ruler = Box {
             }
             (str.starts_with(id, page.PLUS) == yes) {
                 changed = home.assign(str.slice(id, str.bytes(page.PLUS), str.bytes(id)), 1)
+            }
+            ((str.starts_with(id, page.EVENT) == yes) ○ (home.card >= 0)) {
+                @teller = Event {}
+                home.note(teller.resolve(home, str.slice(id, str.bytes(page.EVENT), str.bytes(id))))
+                changed = yes
+            }
+            (str.starts_with(id, page.BUILD) == yes) {
+                @builder = Building {}
+                @said = builder.start(home, str.slice(id, str.bytes(page.BUILD), str.bytes(id)))
+                home.note(said)
+                changed = yes
+            }
+            (str.starts_with(id, page.LEARN) == yes) {
+                @thinker = Discovery {}
+                @said = thinker.learn(home, str.slice(id, str.bytes(page.LEARN), str.bytes(id)))
+                home.note(said)
+                changed = yes
             }
         }
         (changed == yes) {
@@ -84,7 +110,7 @@ program() {
     @joined = bytes.new(12288)
     always {
         (dirty == yes) {
-            @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml(home)), no, palette)
+            @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml(home, ruler.tab)), no, palette)
             runtime = jtml_ops.mount(canvas, tree)
             atoms_ops.ui_draw(canvas, runtime, palette)
             screen_ops.present(link)

@@ -1,0 +1,67 @@
+-- discovery — открытия «Медленного правителя»: маленькое дерево технологий против
+-- дефицитов. Знания копят люди на учёбе; открытие тратит знания и иногда
+-- требует другого открытия или постройки. Пользу по именам применяет мир (world.live).
+--
+-- ROTATION, AXE, PICK, HERBS, SMITH — имена; DISCOVERIES — каталог [имя, знаний,
+--     требует (открытие или постройка, "" — ничего), польза]
+-- Discovery { } — row(name) -> строка каталога; can(home, name) -> "" если можно,
+--     иначе причина; learn(home, name) -> строка летописи или причина отказа
+-- Discovery — хозяин навыков файла
+
+use core.group
+use soft.games.ruler.building
+
+ROTATION = "севооборот"
+AXE = "острый топор"
+PICK = "кирка"
+HERBS = "травы"
+SMITH = "кузнечное дело"
+DISCOVERIES = [
+    [ROTATION, 8, "", "поле даёт на 1 меру больше с человека"],
+    [AXE, 6, "", "лес даёт на 1 дрова больше с человека"],
+    [PICK, 10, AXE, "камень: на 1 больше с человека"],
+    [HERBS, 10, "", "люди здоровее"],
+    [SMITH, 15, building.WORKSHOP, "мастерская делает вдвое больше инструментов"]
+]
+
+Discovery = Box {
+    skill row(name) {
+        drum (DISCOVERIES) {
+            @line = group.get(DISCOVERIES, beat)
+            (group.get(line, 0) == name) {
+                out line
+            }
+        }
+        out []
+    }
+
+    skill can(home, name) {
+        @line = row(name)
+        (group.count(line) == 0) {
+            out "такого открытия нет"
+        }
+        (group.contains(home.learned, name) == yes) {
+            out "уже открыто"
+        }
+        @need = group.get(line, 2)
+        @have = (group.contains(home.learned, need) ○○ group.contains(home.built, need))
+        (((need == "") == no) ○ (have == no)) {
+            out "сначала: {need}"
+        }
+        (home.knowledge < group.get(line, 1)) {
+            out "мало знаний"
+        }
+        out ""
+    }
+
+    skill learn(home, name) {
+        @reason = can(home, name)
+        ((reason == "") == no) {
+            out reason
+        }
+        @line = row(name)
+        home.knowledge = home.knowledge - group.get(line, 1)
+        home.learned = group.add(home.learned, name)
+        out "открыли: {name}"
+    }
+}

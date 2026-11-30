@@ -2,7 +2,9 @@
 -- без поля кончается зерно и падает сытость, семь хороших суток поднимают
 -- семью до двора, первый заход только запоминает день, досчёт суток по
 -- настоящим дням и его потолок, распределение людей не выходит за семью;
--- сохранение: записать и прочитать мир (round_trip), нет файла — новый мир.
+-- сохранение: записать и прочитать мир (round_trip), нет файла — новый мир;
+-- стройка (builds), открытия (learns), мастерская, инструменты и события
+-- (tools_and_cards).
 --
 -- program() — проверки, итог «пройдено N, провалено M»
 -- Checks — хозяин навыков файла
@@ -11,6 +13,9 @@ use core.group
 use craft.mantis
 use soft.games.ruler.world
 use soft.games.ruler.save
+use soft.games.ruler.event
+use soft.games.ruler.building
+use soft.games.ruler.discovery
 
 TODAY = 20787
 
@@ -76,6 +81,67 @@ Checks = Box {
         out none
     }
 
+    skill builds(exam) {
+        @builder = Building {}
+        @home = World {
+            wood = 30,
+            stone = 10
+        }
+        exam.equal("стройка: мало камня на мастерскую", builder.can(home, building.WORKSHOP), "мало камня")
+        exam.equal("стройка: изба заложена", builder.start(home, building.HUT), "заложили: изба")
+        exam.equal("стройка: дерево ушло", home.wood, 15)
+        exam.equal("стройка: вторую не начать", builder.can(home, building.WELL), "сначала достроить: изба")
+        drum (3) {
+            home.live()
+        }
+        exam.confirms("стройка: через 3 суток изба стоит", home.has(building.HUT))
+        exam.equal("стройка: в избе дров нужно вдвое меньше", home.wood_need(), 1)
+        exam.equal("стройка: второй раз — уже есть", builder.can(home, building.HUT), "уже есть")
+        out none
+    }
+
+    skill learns(exam) {
+        @thinker = Discovery {}
+        @home = World {
+            knowledge = 20
+        }
+        exam.equal("открытия: кирка без топора", thinker.can(home, discovery.PICK), "сначала: острый топор")
+        exam.equal("открытия: топор", thinker.learn(home, discovery.AXE), "открыли: острый топор")
+        exam.equal("открытия: знания ушли", home.knowledge, 14)
+        exam.equal("открытия: теперь кирка можно", thinker.can(home, discovery.PICK), "")
+        exam.equal("открытия: кузнечное дело без мастерской", thinker.can(home, discovery.SMITH), "сначала: мастерская")
+        home.live()
+        exam.equal("открытия: с топором лес даёт 2 × 3", home.wood, 10 + 6 - 2)
+        out none
+    }
+
+    skill tools_and_cards(exam) {
+        @home = World {
+            built = [building.WORKSHOP]
+        }
+        home.live()
+        exam.equal("мастерская: сделала инструмент", home.tools, 1)
+        home.live()
+        exam.equal("инструменты: зерно с бонусом 3 × (3 + 1)", home.grain, 20 + 9 - 12 + 12 - 12)
+        @teller = Event {}
+        home.card = 0
+        @before = home.grain
+        exam.equal("событие: купили у торговца", teller.resolve(home, "a"), "решили: Купить")
+        exam.equal("событие: зерно −6", home.grain, before - 6)
+        exam.equal("событие: снято", home.card, -1)
+        @calm = World {}
+        @seen = 0
+        drum (60) {
+            calm.live()
+            (calm.card >= 0) {
+                seen = seen + 1
+                teller.resolve(calm, "b")
+            }
+        }
+        exam.confirms("событие: за 60 суток их от 10 до 30", ((seen >= 10) ○ (seen <= 30)))
+        out none
+    }
+
     skill round_trip(exam) {
         @keeper = Save {
             folder = exam.scratch("ruler-save")
@@ -87,6 +153,10 @@ Checks = Box {
             home.live()
         }
         home.assign("field", -1)
+        home.built = [building.HUT]
+        home.learned = [discovery.AXE, discovery.HERBS]
+        home.project = building.WELL
+        home.project_left = 2
         keeper.store(home)
         @back = keeper.load()
         exam.equal("сохранение: прожито суток", back.day, 3)
@@ -94,6 +164,10 @@ Checks = Box {
         exam.equal("сохранение: зерно", back.grain, home.grain)
         exam.equal("сохранение: на поле", back.field, 2)
         exam.equal("сохранение: летопись целиком", group.count(back.chronicle), group.count(home.chronicle))
+        exam.confirms("сохранение: постройка", back.has(building.HUT))
+        exam.equal("сохранение: открытий два", group.count(back.learned), 2)
+        exam.equal("сохранение: стройка идёт", back.project, building.WELL)
+        exam.equal("сохранение: стройке осталось", back.project_left, 2)
         exam.equal("сохранение: число с минусом", keeper.number("-42"), -42)
         @fresh = Save {
             folder = exam.scratch("ruler-none")
@@ -108,6 +182,9 @@ program() {
     @exam = Mantis {}
     @checks = Checks {}
     checks.round_trip(exam)
+    checks.builds(exam)
+    checks.learns(exam)
+    checks.tools_and_cards(exam)
     checks.fed_day(exam)
     checks.hunger(exam)
     checks.ladder(exam)

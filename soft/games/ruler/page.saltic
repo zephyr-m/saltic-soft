@@ -1,23 +1,44 @@
 -- page — экран «Медленного правителя», вариант А «летопись утра»: шапка (день,
--- ступень, как живут люди), летопись прожитых суток, люди и запасы полосками,
--- «на сегодня» — сколько людей на поле, в лесу, на учёбе (кнопки − и +) и кнопка
--- «прожить сутки» для пробы. Только жители UIEngine; голый box — раскладка.
+-- ступень, как живут люди), карточка события с двумя выборами (если есть),
+-- летопись, люди и запасы полосками, «на сегодня» — сколько людей на поле, в
+-- лесу, в каменоломне, на учёбе (− и +) и кнопка «прожить сутки» для пробы;
+-- «стройка» и «открытия» — что можно начать, а если нельзя — почему.
+-- Только жители UIEngine; голый box — раскладка.
 --
--- Page { calls_ops } — jtml(world) -> текст страницы
--- Внутри: head / chronicle / people / stocks / jobs(world) — блоки;
---     bar(label, percent, shown) — полоска с подписью; job_row(id, label, count) —
---     строка дела с − и +; tone(percent) — цвет по проценту
--- MINUS / PLUS — начала id кнопок («minus:field»…), LIVE — id «прожить сутки»
+-- Две вкладки — «Хозяйство» (событие, летопись — последние SHOWN, дела | люди,
+-- запасы) и «Стройка и открытия»; вкладки — пара кнопок (активная — button-main).
+--
+-- Page { calls_ops } — jtml(world, tab) -> текст страницы (tab — HOME_TAB / WORKS_TAB);
+--     switch(id, text, chosen) — кнопка вкладки; column(parts, width) — колонка
+-- Внутри: head / card / chronicle / people / stocks / jobs / buildings /
+--     discoveries(world) — блоки; bar(label, percent, shown) — полоска;
+--     job_row(id, label, count) — дело с − и +; offer(id, name, about, state) —
+--     строка постройки или открытия: state "" — кнопка «начать», иначе причина;
+--     tone(percent) — цвет по проценту
+-- MINUS / PLUS — начала id кнопок дел, LIVE — «прожить сутки», EVENT — выбор
+--     события («event:a» / «event:b»), BUILD / LEARN — стройка и открытие по имени,
+--     TAB — вкладка («tab:home» / «tab:works»)
 -- Page — хозяин навыков файла
 
 use core.group
 use core.str
 use tarantul.uiengine.jtml.calls
-use soft.games.ruler.world
+use soft.games.ruler.event
+use soft.games.ruler.building
+use soft.games.ruler.discovery
 
 MINUS = "minus:"
 PLUS = "plus:"
 LIVE = "live"
+EVENT = "event:"
+BUILD = "build:"
+LEARN = "learn:"
+TOOLS_FULL = 10
+TAB = "tab:"
+HOME_TAB = "home"
+WORKS_TAB = "works"
+SIDE = 520
+SHOWN = 5
 BAR = 220
 GOOD = 80
 FAIR = 50
@@ -54,8 +75,13 @@ Page = Box {
 
     skill chronicle(home) {
         @rows = []
-        drum (home.chronicle) {
-            @line = group.get(home.chronicle, beat)
+        @recent = home.chronicle
+        @count = group.count(recent)
+        (count > SHOWN) {
+            recent = group.slice(recent, count - SHOWN, count)
+        }
+        drum (recent) {
+            @line = group.get(recent, beat)
             @parts = str.split(line, ": ")
             @when = group.get(parts, 0)
             @what = str.join(group.slice(parts, 1, group.count(parts)), ": ")
@@ -73,10 +99,9 @@ Page = Box {
     }
 
     skill stocks(home) {
-        @need = home.people * world.GRAIN_PER_PERSON
-        @grain_days = home.stock_days(home.grain, need)
-        @wood_days = home.stock_days(home.wood, world.WOOD_PER_DAY)
-        @rows = [bar("зерно", home.grain * 100 / STOCK_FULL, "{home.grain} · на {grain_days} дн."), bar("дрова", home.wood * 100 / STOCK_FULL, "{home.wood} · на {wood_days} дн."), bar("знания", home.knowledge * 100 / STOCK_FULL, "{home.knowledge}")]
+        @grain_days = home.stock_days(home.grain, home.grain_need())
+        @wood_days = home.stock_days(home.wood, home.wood_need())
+        @rows = [bar("зерно", home.grain * 100 / STOCK_FULL, "{home.grain} · на {grain_days} дн."), bar("дерево", home.wood * 100 / STOCK_FULL, "{home.wood} · на {wood_days} дн."), bar("камень", home.stone * 100 / STOCK_FULL, "{home.stone}"), bar("инструменты", home.tools * 100 / TOOLS_FULL, "{home.tools}"), bar("знания", home.knowledge * 100 / STOCK_FULL, "{home.knowledge}")]
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("запасы")], ["note", calls_ops.quoted("амбар")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls_ops.listed(rows)]])
     }
 
@@ -89,17 +114,102 @@ Page = Box {
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"align\": \"center\", \"children\": [{inside}]\}\}"
     }
 
+    skill card(home) {
+        @teller = Event {}
+        @told = teller.text(home.card)
+        @say = calls_ops.jtml_call("words", [["text", calls_ops.quoted(told)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
+        @yes_button = calls_ops.jtml_call("button-main", [["id", calls_ops.quoted("{EVENT}a")], ["text", calls_ops.quoted(teller.option(home.card, "a"))]])
+        @no_button = calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted("{EVENT}b")], ["text", calls_ops.quoted(teller.option(home.card, "b"))]])
+        @choices = calls_ops.jtml_join([yes_button, no_button])
+        @rows = [say, "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"children\": [{choices}]\}\}"]
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("событие")], ["note", calls_ops.quoted("решить сегодня")], ["width", "0"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
+    }
+
+    skill offer(id, name, about, state) {
+        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(name)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
+        @hint = calls_ops.jtml_call("words", [["text", calls_ops.quoted(about)], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
+        @tail = calls_ops.jtml_call("words", [["text", calls_ops.quoted(state)], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
+        (state == "") {
+            tail = calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted(id)], ["text", calls_ops.quoted("начать")]])
+        }
+        @text = calls_ops.jtml_join([title, hint])
+        @inside = calls_ops.jtml_join(["\{\"box\": \{\"gap\": 2, \"grow\": 1, \"children\": [{text}]\}\}", tail])
+        out "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"align\": \"center\", \"children\": [{inside}]\}\}"
+    }
+
+    skill buildings(home) {
+        @builder = Building {}
+        @rows = []
+        drum (building.BUILDINGS) {
+            @line = group.get(building.BUILDINGS, beat)
+            @name = group.get(line, 0)
+            @wood = group.get(line, 1)
+            @stone = group.get(line, 2)
+            @days = group.get(line, 3)
+            @good = group.get(line, 4)
+            @state = builder.can(home, name)
+            (home.project == name) {
+                state = "строится, ещё {home.project_left} дн."
+            }
+            rows = group.add(rows, offer("{BUILD}{name}", name, "{good} · {wood} дерева, {stone} камня, {days} дн.", state))
+        }
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("стройка")], ["note", calls_ops.quoted("одна за раз")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls_ops.listed(rows)]])
+    }
+
+    skill discoveries(home) {
+        @thinker = Discovery {}
+        @rows = []
+        drum (discovery.DISCOVERIES) {
+            @line = group.get(discovery.DISCOVERIES, beat)
+            @name = group.get(line, 0)
+            @cost = group.get(line, 1)
+            @good = group.get(line, 3)
+            rows = group.add(rows, offer("{LEARN}{name}", name, "{good} · {cost} знаний", thinker.can(home, name)))
+        }
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("открытия")], ["note", calls_ops.quoted("знаний: {home.knowledge}")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls_ops.listed(rows)]])
+    }
+
     skill jobs(home) {
         @idle = home.idle()
-        @rows = [job_row("field", "поле", home.field), job_row("forest", "лес", home.forest), job_row("study", "учёба", home.study)]
+        @rows = [job_row("field", "поле", home.field), job_row("forest", "лес", home.forest), job_row("quarry", "каменоломня", home.quarry), job_row("study", "учёба", home.study)]
         rows = group.add(rows, calls_ops.jtml_call("words", [["text", calls_ops.quoted("без дела: {idle}")], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]]))
         rows = group.add(rows, calls_ops.jtml_call("button-main", [["id", calls_ops.quoted(LIVE)], ["text", calls_ops.quoted("Прожить сутки (проба)")]]))
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("на сегодня")], ["note", calls_ops.quoted("кто чем занят")], ["width", "0"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
     }
 
-    skill jtml(home) {
-        @middle = calls_ops.jtml_join([people(home), stocks(home)])
-        @parts = calls_ops.jtml_join([head(home), chronicle(home), "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"children\": [{middle}]\}\}", jobs(home)])
+    skill switch(id, text, chosen) {
+        (id == chosen) {
+            out calls_ops.jtml_call("button-main", [["id", calls_ops.quoted("{TAB}{id}")], ["text", calls_ops.quoted(text)]])
+        }
+        out calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted("{TAB}{id}")], ["text", calls_ops.quoted(text)]])
+    }
+
+    skill column(parts, width) {
+        @inside = calls_ops.jtml_join(parts)
+        (width == 0) {
+            out "\{\"box\": \{\"gap\": 12, \"grow\": 1, \"children\": [{inside}]\}\}"
+        }
+        out "\{\"box\": \{\"gap\": 12, \"width\": {width}, \"children\": [{inside}]\}\}"
+    }
+
+    skill jtml(home, tab) {
+        @tabs = calls_ops.jtml_join([switch(HOME_TAB, "Хозяйство", tab), switch(WORKS_TAB, "Стройка и открытия", tab)])
+        @blocks = [head(home), "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{tabs}]\}\}"]
+        @body = ""
+        pick {
+            (tab == WORKS_TAB) {
+                body = calls_ops.jtml_join([column([buildings(home)], 0), column([discoveries(home)], 0)])
+            }
+            {
+                @left = [chronicle(home), jobs(home)]
+                (home.card >= 0) {
+                    left = group.concat([card(home)], left)
+                }
+                body = calls_ops.jtml_join([column(left, 0), column([people(home), stocks(home)], SIDE)])
+            }
+        }
+        blocks = group.add(blocks, "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"children\": [{body}]\}\}")
+        @parts = calls_ops.jtml_join(blocks)
         out "\{\"box\": \{\"gap\": 12, \"padding\": 16, \"children\": [{parts}]\}\}"
     }
 }

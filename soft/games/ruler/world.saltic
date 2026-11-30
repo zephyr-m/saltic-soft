@@ -1,35 +1,50 @@
 -- world — мир «Медленного правителя»: семья крестьянина, её запасы и сутки.
--- Каждые сутки поле даёт зерно, лес — дрова, учёба — знания; семья ест и
--- греется. «Как живут люди» (life) — среднее сытости, тепла и здоровья; семь
--- суток подряд жизнь не ниже GOOD_LIFE — семье доверяют двор (ступень выше,
--- +2 работника). Мир живёт по настоящим дням: catch_up(today) досчитывает сутки
--- с прошлого захода (не больше CATCH_UP за раз). Летопись — последние
--- CHRONICLE строк о прожитых сутках.
+-- Каждые сутки поле даёт зерно, лес — дерево, каменоломня — камень, учёба —
+-- знания; семья ест и греется; идёт стройка; мастерская делает инструменты.
+-- Инструменты: пока они есть, каждый работник на поле, в лесу и в каменоломне
+-- даёт на TOOL_BONUS больше, а за сутки снашивается один. Польза построек
+-- (building) и открытий (discovery) применяется здесь по их именам. Утром
+-- может случиться событие (event): примерно раз в EVENT_EVERY суток, если
+-- прежнее уже решено. «Как живут люди» (life) — среднее сытости, тепла и
+-- здоровья; семь суток подряд не ниже GOOD_LIFE — семье доверяют двор (+2
+-- работника). catch_up(today) досчитывает настоящие сутки (не больше CATCH_UP).
 --
--- World { day, last, step, people, grain, wood, field, forest, study, knowledge,
---     fed, warm, healthy, streak, chronicle } — day — прожито суток, last — номер
---     дня (time.today) последнего захода, 0 — ещё не заходили; field / forest /
---     study — сколько людей на поле, в лесу, на учёбе; fed / warm / healthy — проценты
---     live() — прожить одни сутки; catch_up(today) -> сколько суток досчитано
---     life() -> как живут люди, 0…100; idle() -> сколько людей без дела
---     assign(job, change) -> yes, если «field» / «forest» / «study» сдвинулся на change
---     stage() -> имя ступени; stock_days(left, per_day) -> на сколько суток хватит
+-- World { day, last, step, people, grain, wood, stone, tools, field, forest, quarry,
+--     study, knowledge, fed, warm, healthy, streak, built, project, project_left,
+--     learned, card, seed, chronicle } — card — номер события в event.EVENTS,
+--     -1 — нет; seed — счётчик случайности событий
+--     live() — сутки; catch_up(today) -> досчитано суток; life() -> 0…100
+--     idle() -> без дела; assign(job, change) -> yes, если «field» / «forest» /
+--     «quarry» / «study» сдвинулся; stage() -> ступень; stock_days(left, per_day)
+--     has(name) -> yes, если постройка есть или открытие сделано; wood_need() /
+--     grain_need() -> расход в сутки; yield(workers, base, name) -> выработка
 -- World — хозяин навыков файла
 
 use core.group
+use soft.games.ruler.event
+use soft.games.ruler.building
+use soft.games.ruler.discovery
 
 PEOPLE = 6
 GRAIN_PER_FIELD = 3
 WOOD_PER_FOREST = 2
+STONE_PER_QUARRY = 1
 GRAIN_PER_PERSON = 2
 WOOD_PER_DAY = 2
+TOOL_BONUS = 1
 GOOD_LIFE = 80
 STEP_DAYS = 7
 STEP_PEOPLE = 2
 CATCH_UP = 30
-CHRONICLE = 6
+CHRONICLE = 8
 WARN_DAYS = 3
+HEALTH_BONUS = 10
+EVENT_EVERY = 3
+RANDOM_MUL = 75
+RANDOM_ADD = 74
+RANDOM_MOD = 65537
 LADDER = ["семья", "двор"]
+JOBS = ["field", "forest", "quarry", "study"]
 
 World = Box {
     day = 0,
@@ -38,14 +53,23 @@ World = Box {
     people = PEOPLE,
     grain = 20,
     wood = 10,
+    stone = 5,
+    tools = 0,
     field = 3,
     forest = 2,
+    quarry = 0,
     study = 1,
     knowledge = 0,
     fed = 100,
     warm = 100,
     healthy = 100,
     streak = 0,
+    built = [],
+    project = "",
+    project_left = 0,
+    learned = [],
+    card = -1,
+    seed = 1,
     chronicle = []
 
     skill smaller(left, right) {
@@ -55,12 +79,16 @@ World = Box {
         out right
     }
 
+    skill has(name) {
+        out (group.contains(built, name) ○○ group.contains(learned, name))
+    }
+
     skill life() {
         out (fed + warm + healthy) / 3
     }
 
     skill idle() {
-        out people - field - forest - study
+        out people - field - forest - quarry - study
     }
 
     skill stage() {
@@ -69,6 +97,28 @@ World = Box {
 
     skill stock_days(left, per_day) {
         out left / per_day
+    }
+
+    skill grain_need() {
+        out people * GRAIN_PER_PERSON
+    }
+
+    skill wood_need() {
+        (has(building.HUT) == yes) {
+            out WOOD_PER_DAY / 2
+        }
+        out WOOD_PER_DAY
+    }
+
+    skill yield(workers, base, name) {
+        @each = base
+        (has(name) == yes) {
+            each = each + 1
+        }
+        (tools > 0) {
+            each = each + TOOL_BONUS
+        }
+        out workers * each
     }
 
     skill note(text) {
@@ -80,22 +130,63 @@ World = Box {
         out none
     }
 
-    skill live() {
-        day = day + 1
-        @grown = field * GRAIN_PER_FIELD
-        @cut = forest * WOOD_PER_FOREST
+    skill work() {
+        @grown = yield(field, GRAIN_PER_FIELD, discovery.ROTATION)
+        @cut = yield(forest, WOOD_PER_FOREST, discovery.AXE)
+        @mined = yield(quarry, STONE_PER_QUARRY, discovery.PICK)
+        (tools > 0) {
+            tools = tools - 1
+        }
         grain = grain + grown
         wood = wood + cut
-        @need = people * GRAIN_PER_PERSON
+        stone = stone + mined
+        knowledge = knowledge + study
+        note("собрали {grown} зерна, {cut} дерева, {mined} камня")
+        (has(building.WORKSHOP) == yes) {
+            @made = 1
+            (has(discovery.SMITH) == yes) {
+                made = 2
+            }
+            ((wood > 0) ○ (stone > 0)) {
+                wood = wood - 1
+                stone = stone - 1
+                tools = tools + made
+                note("мастерская сделала инструментов: {made}")
+            }
+        }
+        out none
+    }
+
+    skill raise() {
+        ((project == "") == no) {
+            project_left = project_left - 1
+            (project_left <= 0) {
+                built = group.add(built, project)
+                note("построили: {project}")
+                project = ""
+                project_left = 0
+            }
+        }
+        out none
+    }
+
+    skill feed() {
+        @need = grain_need()
         @eaten = smaller(grain, need)
         grain = grain - eaten
         fed = eaten * 100 / need
-        @burned = smaller(wood, WOOD_PER_DAY)
+        @burn = wood_need()
+        @burned = smaller(wood, burn)
         wood = wood - burned
-        warm = burned * 100 / WOOD_PER_DAY
-        healthy = (healthy * 2 + (fed + warm) / 2) / 3
-        knowledge = knowledge + study
-        note("собрали {grown} мер зерна, нарубили {cut} дров")
+        warm = burned * 100 / burn
+        @target = (fed + warm) / 2
+        (has(building.WELL) == yes) {
+            target = target + HEALTH_BONUS
+        }
+        (has(discovery.HERBS) == yes) {
+            target = target + HEALTH_BONUS
+        }
+        healthy = smaller((healthy * 2 + target) / 3, 100)
         (fed < 100) {
             note("еды не хватило: сыты на {fed}%")
         }
@@ -106,10 +197,28 @@ World = Box {
         (grain_days < WARN_DAYS) {
             note("зерна осталось на {grain_days} дн.")
         }
-        @wood_days = stock_days(wood, WOOD_PER_DAY)
-        (wood_days < WARN_DAYS) {
-            note("дров осталось на {wood_days} дн.")
+        out none
+    }
+
+    skill morning() {
+        (card >= 0) {
+            out none
         }
+        seed = (seed * RANDOM_MUL + RANDOM_ADD) % RANDOM_MOD
+        (seed % EVENT_EVERY == 0) {
+            card = seed % group.count(event.EVENTS)
+            @teller = Event {}
+            @told = teller.text(card)
+            note("событие: {told}")
+        }
+        out none
+    }
+
+    skill live() {
+        day = day + 1
+        work()
+        raise()
+        feed()
         streak = streak + 1
         (life() < GOOD_LIFE) {
             streak = 0
@@ -119,6 +228,7 @@ World = Box {
             people = people + STEP_PEOPLE
             note("семье доверили двор: +{STEP_PEOPLE} работника")
         }
+        morning()
         out none
     }
 
@@ -151,6 +261,12 @@ World = Box {
                     out no
                 }
                 forest = forest + change
+            }
+            (job == "quarry") {
+                ((change < 0) ○ (quarry == 0)) {
+                    out no
+                }
+                quarry = quarry + change
             }
             (job == "study") {
                 ((change < 0) ○ (study == 0)) {

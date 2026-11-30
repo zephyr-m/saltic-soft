@@ -1,0 +1,68 @@
+-- building — постройки «Медленного правителя»: что можно построить, сколько
+-- стоит дерева и камня, сколько суток строится и что даёт. Строится одна
+-- постройка за раз; цена платится при закладке, сутки отсчитывает мир (world.live),
+-- он же применяет пользу готовых построек по их именам.
+--
+-- HUT, WELL, WORKSHOP — имена; BUILDINGS — каталог [имя, дерево, камень, суток, польза]
+-- Building { } — row(name) -> строка каталога; can(home, name) -> "" если можно
+--     заложить, иначе причина; start(home, name) -> строка летописи или причина отказа
+-- Building — хозяин навыков файла
+
+use core.group
+
+HUT = "изба"
+WELL = "колодец"
+WORKSHOP = "мастерская"
+BUILDINGS = [
+    [HUT, 15, 5, 3, "тёплая изба — дров в сутки нужно вдвое меньше"],
+    [WELL, 5, 10, 2, "чистая вода — люди здоровее"],
+    [WORKSHOP, 20, 15, 4, "делает инструменты из дерева и камня"]
+]
+
+Building = Box {
+    skill row(name) {
+        drum (BUILDINGS) {
+            @line = group.get(BUILDINGS, beat)
+            (group.get(line, 0) == name) {
+                out line
+            }
+        }
+        out []
+    }
+
+    skill can(home, name) {
+        @line = row(name)
+        (group.count(line) == 0) {
+            out "такой постройки нет"
+        }
+        (group.contains(home.built, name) == yes) {
+            out "уже есть"
+        }
+        (home.project == name) {
+            out "уже строится"
+        }
+        ((home.project == "") == no) {
+            out "сначала достроить: {home.project}"
+        }
+        (home.wood < group.get(line, 1)) {
+            out "мало дерева"
+        }
+        (home.stone < group.get(line, 2)) {
+            out "мало камня"
+        }
+        out ""
+    }
+
+    skill start(home, name) {
+        @reason = can(home, name)
+        ((reason == "") == no) {
+            out reason
+        }
+        @line = row(name)
+        home.wood = home.wood - group.get(line, 1)
+        home.stone = home.stone - group.get(line, 2)
+        home.project = name
+        home.project_left = group.get(line, 3)
+        out "заложили: {name}"
+    }
+}

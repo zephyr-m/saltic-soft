@@ -1,0 +1,69 @@
+-- event — утренние события «Медленного правителя»: карточка с двумя выборами,
+-- у каждого — свои последствия для запасов и здоровья. Мир сам выбирает, когда
+-- случится событие (world.live), здесь — каталог и исход выбора.
+--
+-- EVENTS — каталог: [текст, выбор A, сдвиги A, выбор B, сдвиги B]; сдвиги —
+--     [зерно, дерево, камень, инструменты, знания, здоровье]
+-- Event { } — text(index) / option(index, choice) -> подписи; resolve(home, choice)
+--     -> строка летописи: сдвиги выбранного ("a" или "b") ложатся на мир, событие
+--     (поле мира card) снимается; shift(home, deltas) — сдвиги на мир (запасы не ниже нуля)
+-- Event — хозяин навыков файла
+
+use core.group
+
+EVENTS = [
+    ["Пришёл торговец: просит 6 мер зерна за набор инструментов", "Купить", [-6, 0, 0, 2, 0, 0], "Отказать", [0, 0, 0, 0, 0, 0]],
+    ["Волки у леса — лесорубы боятся идти", "Угостить охотников, чтобы отогнали", [-3, 0, 0, 0, 0, 0], "Переждать — дров сегодня не будет", [0, -4, 0, 0, 0, 0]],
+    ["Сосед просит в долг 5 мер зерна, обещает отдать камнем", "Дать в долг", [-5, 0, 8, 0, 0, 0], "Отказать", [0, 0, 0, 0, 0, -5]],
+    ["Мирослава хочет поучиться у старого мастера в соседней деревне", "Отпустить", [-2, 0, 0, 0, 5, 0], "Оставить дома", [0, 0, 0, 0, 0, 0]],
+    ["Ливень подмочил запасы зерна", "Просушить у огня", [0, -3, 0, 0, 0, 0], "Оставить как есть", [-6, 0, 0, 0, 0, 0]],
+    ["Соседи зовут на праздник урожая", "Пойти всей семьёй", [-4, 0, 0, 0, 0, 10], "Остаться работать", [0, 2, 0, 0, 0, -3]]
+]
+
+Event = Box {
+    skill text(index) {
+        @card = group.get(EVENTS, index)
+        out group.get(card, 0)
+    }
+
+    skill option(index, choice) {
+        @card = group.get(EVENTS, index)
+        (choice == "a") {
+            out group.get(card, 1)
+        }
+        out group.get(card, 3)
+    }
+
+    skill floor(value) {
+        (value < 0) {
+            out 0
+        }
+        out value
+    }
+
+    skill shift(home, deltas) {
+        home.grain = floor(home.grain + group.get(deltas, 0))
+        home.wood = floor(home.wood + group.get(deltas, 1))
+        home.stone = floor(home.stone + group.get(deltas, 2))
+        home.tools = floor(home.tools + group.get(deltas, 3))
+        home.knowledge = floor(home.knowledge + group.get(deltas, 4))
+        home.healthy = floor(home.healthy + group.get(deltas, 5))
+        (home.healthy > 100) {
+            home.healthy = 100
+        }
+        out none
+    }
+
+    skill resolve(home, choice) {
+        @index = home.card
+        @card = group.get(EVENTS, index)
+        @deltas = group.get(card, 4)
+        (choice == "a") {
+            deltas = group.get(card, 2)
+        }
+        shift(home, deltas)
+        home.card = -1
+        @said = option(index, choice)
+        out "решили: {said}"
+    }
+}
