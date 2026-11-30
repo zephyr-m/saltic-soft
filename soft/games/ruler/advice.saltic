@@ -1,0 +1,114 @@
+-- advice — старейшина «Медленного правителя»: один главный совет на сейчас и
+-- кнопка, на которую он указывает (её экран подсвечивает). Совет выбирается по
+-- важности: событие → голод → холод → люди без дела → текущая цель → «всё хорошо».
+--
+-- Tip { text, target } — target — id кнопки («plus:field», «build:изба»…), "" — нет
+-- Advice { } — counsel(home) -> Tip; shortage(home, job, want) -> Tip, когда запас
+--     тает: свободный — на нужное дело, иначе снять с учёбы; for_goal(home) -> Tip
+--     по текущей цели
+-- Advice — хозяин навыков файла
+
+use core.group
+use soft.games.ruler.goal
+use soft.games.ruler.building
+use soft.games.ruler.discovery
+
+WARN_DAYS = 3
+
+Tip = Box {
+    text = "",
+    target = ""
+}
+
+Advice = Box {
+    skill shortage(home, job, want) {
+        (home.idle() > 0) {
+            out Tip {
+                text = "{want} Свободные руки есть — поставь их сюда.",
+                target = "plus:{job}"
+            }
+        }
+        (home.study > 0) {
+            out Tip {
+                text = "{want} Свободных нет — сними одного с учёбы, потом поставь сюда.",
+                target = "minus:study"
+            }
+        }
+        out Tip {
+            text = "{want} Переставь кого-нибудь с другого дела.",
+            target = "plus:{job}"
+        }
+    }
+
+    skill for_goal(home) {
+        @thinker = Discovery {}
+        @builder = Building {}
+        pick {
+            (home.goal == 1) {
+                out shortage(home, "quarry", "Камень нужен на постройки.")
+            }
+            (home.goal == 2) {
+                (builder.can(home, building.HUT) == "") {
+                    out Tip {
+                        text = "На избу хватает — заложи её на вкладке «Стройка и открытия».",
+                        target = "build:{building.HUT}"
+                    }
+                }
+                out Tip {
+                    text = "Копи на избу: нужно 15 дерева и 5 камня."
+                }
+            }
+            (home.goal == 3) {
+                drum (discovery.DISCOVERIES) {
+                    @name = group.get(group.get(discovery.DISCOVERIES, beat), 0)
+                    (thinker.can(home, name) == "") {
+                        out Tip {
+                            text = "Знаний хватает на «{name}» — открой на вкладке «Стройка и открытия».",
+                            target = "learn:{name}"
+                        }
+                    }
+                }
+                out shortage(home, "study", "Открытиям нужны знания.")
+            }
+            (home.goal == 4) {
+                (builder.can(home, building.WELL) == "") {
+                    out Tip {
+                        text = "На колодец хватает — заложи его.",
+                        target = "build:{building.WELL}"
+                    }
+                }
+                out Tip {
+                    text = "Копи на колодец: 5 дерева и 10 камня."
+                }
+            }
+        }
+        out Tip {
+            text = "Всё идёт хорошо. Держи людей сытыми и в тепле — и загляни завтра."
+        }
+    }
+
+    skill counsel(home) {
+        (home.card >= 0) {
+            out Tip {
+                text = "Утром случилось событие — реши его."
+            }
+        }
+        @coming = home.tomorrow()
+        @grain_days = home.stock_days(home.grain, home.grain_need())
+        ((group.get(coming, 0) < 0) ○ (grain_days < WARN_DAYS)) {
+            out shortage(home, "field", "Зерна мало, а поле даёт меньше, чем вы едите.")
+        }
+        @wood_days = home.stock_days(home.wood, home.wood_need())
+        ((group.get(coming, 1) < 0) ○ (wood_days < WARN_DAYS)) {
+            out shortage(home, "forest", "Дров мало, а лес даёт меньше, чем сгорает.")
+        }
+        @idle = home.idle()
+        (idle > 0) {
+            out Tip {
+                text = "Без дела людей: {idle}. Найди им занятие.",
+                target = "plus:field"
+            }
+        }
+        out for_goal(home)
+    }
+}

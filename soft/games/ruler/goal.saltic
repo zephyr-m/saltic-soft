@@ -1,0 +1,76 @@
+-- goal — цепочка целей «Медленного правителя»: ведёт от первого утра до двора.
+-- Цели идут по порядку; выполнил текущую — награда ложится на мир, строка в
+-- летопись, открывается следующая. Держатель мира (main) спрашивает attained
+-- после суток и после каждого решения игрока.
+--
+-- GOALS — [текст, награда-строка, сдвиги награды] по порядку; сдвиги — как у
+--     event: [зерно, дерево, камень, инструменты, знания, здоровье]
+-- Goal { } — text(index) -> текст цели или "" за концом; met(home, index) ->
+--     yes, если цель выполнена; attained(home) -> yes, если текущая закрылась (и
+--     награда выдана)
+-- Goal — хозяин навыков файла
+
+use core.group
+use soft.games.ruler.event
+use soft.games.ruler.building
+
+FED_DAYS = 3
+GOALS = [
+    ["прокорми семью 3 дня подряд", "+3 знания", [0, 0, 0, 0, 3, 0]],
+    ["поставь человека в каменоломню", "+3 камня", [0, 0, 3, 0, 0, 0]],
+    ["построй избу", "+5 зерна", [5, 0, 0, 0, 0, 0]],
+    ["сделай первое открытие", "+2 инструмента", [0, 0, 0, 2, 0, 0]],
+    ["построй колодец", "+5 знаний", [0, 0, 0, 0, 5, 0]],
+    ["получи двор — 7 хороших дней подряд", "двор и 2 работника", [0, 0, 0, 0, 0, 0]]
+]
+
+Goal = Box {
+    skill text(index) {
+        (index >= group.count(GOALS)) {
+            out ""
+        }
+        out group.get(group.get(GOALS, index), 0)
+    }
+
+    skill met(home, index) {
+        pick {
+            (index == 0) {
+                out (home.streak >= FED_DAYS)
+            }
+            (index == 1) {
+                out (home.quarry > 0)
+            }
+            (index == 2) {
+                out home.has(building.HUT)
+            }
+            (index == 3) {
+                out (group.count(home.learned) > 0)
+            }
+            (index == 4) {
+                out home.has(building.WELL)
+            }
+            (index == 5) {
+                out (home.step > 0)
+            }
+        }
+        out no
+    }
+
+    skill attained(home) {
+        @index = home.goal
+        (index >= group.count(GOALS)) {
+            out no
+        }
+        (met(home, index) == no) {
+            out no
+        }
+        @line = group.get(GOALS, index)
+        @shifter = Event {}
+        shifter.shift(home, group.get(line, 2))
+        home.goal = index + 1
+        @said = group.get(line, 0)
+        @prize = group.get(line, 1)
+        home.note("цель выполнена: {said} — {prize}")
+        out yes
+    }
+}

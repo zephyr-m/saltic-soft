@@ -8,8 +8,15 @@
 -- Две вкладки — «Хозяйство» (событие, летопись — последние SHOWN, дела | люди,
 -- запасы) и «Стройка и открытия»; вкладки — пара кнопок (активная — button-main).
 --
--- Page { calls_ops } — jtml(world, tab) -> текст страницы (tab — HOME_TAB / WORKS_TAB);
---     switch(id, text, chosen) — кнопка вкладки; column(parts, width) — колонка
+-- Под вкладками — старейшина: совет (advice.Tip) и текущая цель; кнопка, на которую
+-- указывает совет, — жёлтая (button-main), вкладка с ней — «← совет»; под делами —
+-- прогноз «завтра» (world.tomorrow), красный, если что-то убывает.
+--
+-- Page { target, calls_ops } — jtml(world, tab, tip) -> текст страницы (tab —
+--     HOME_TAB / WORKS_TAB, target — id из совета); switch(id, text, chosen) —
+--     кнопка вкладки; column(parts, width) — колонка; button(id, text) — кнопка,
+--     подсвеченная, если на неё указывает совет; elder(world, tip) — старейшина;
+--     forecast(world) — прогноз; signed(value) — «+3» / «−2»
 -- Внутри: head / card / chronicle / people / stocks / jobs / buildings /
 --     discoveries(world) — блоки; bar(label, percent, shown) — полоска;
 --     job_row(id, label, count) — дело с − и +; offer(id, name, about, state) —
@@ -26,6 +33,7 @@ use tarantul.uiengine.jtml.calls
 use soft.games.ruler.event
 use soft.games.ruler.building
 use soft.games.ruler.discovery
+use soft.games.ruler.goal
 
 MINUS = "minus:"
 PLUS = "plus:"
@@ -45,6 +53,7 @@ FAIR = 50
 STOCK_FULL = 60
 
 Page = Box {
+    target = "",
     calls_ops = calls.Calls {}
 
     skill tone(percent) {
@@ -105,11 +114,56 @@ Page = Box {
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("запасы")], ["note", calls_ops.quoted("амбар")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls_ops.listed(rows)]])
     }
 
+    skill button(id, text) {
+        (id == target) {
+            out calls_ops.jtml_call("button-main", [["id", calls_ops.quoted(id)], ["text", calls_ops.quoted(text)]])
+        }
+        out calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted(id)], ["text", calls_ops.quoted(text)]])
+    }
+
+    skill signed(value) {
+        (value > 0) {
+            out "+{value}"
+        }
+        out "{value}"
+    }
+
+    skill forecast(home) {
+        @coming = home.tomorrow()
+        @grain = signed(group.get(coming, 0))
+        @wood = signed(group.get(coming, 1))
+        @stone = signed(group.get(coming, 2))
+        @worst = 0
+        drum (coming) {
+            (group.get(coming, beat) < worst) {
+                worst = group.get(coming, beat)
+            }
+        }
+        @shade = "quiet"
+        (worst < 0) {
+            shade = "down"
+        }
+        out calls_ops.jtml_call("words", [["text", calls_ops.quoted("завтра: зерно {grain}, дерево {wood}, камень {stone}")], ["tone", calls_ops.quoted(shade)], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
+    }
+
+    skill elder(home, tip) {
+        @guide = Goal {}
+        @aim = guide.text(home.goal)
+        @step = home.goal + 1
+        @count = group.count(goal.GOALS)
+        @aim_line = "цель {step} из {count}: {aim}"
+        (aim == "") {
+            aim_line = "все цели пройдены — дальше сам"
+        }
+        @rows = [calls_ops.jtml_call("words", [["text", calls_ops.quoted(tip.text)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]]), calls_ops.jtml_call("words", [["text", calls_ops.quoted(aim_line)], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])]
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("старейшина")], ["note", calls_ops.quoted("совет на сегодня")], ["width", "0"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
+    }
+
     skill job_row(id, label, count) {
         @name = calls_ops.jtml_call("words", [["text", calls_ops.quoted(label)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "1"]])
-        @minus = calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted("{MINUS}{id}")], ["text", calls_ops.quoted("−")]])
+        @minus = button("{MINUS}{id}", "−")
         @value = calls_ops.jtml_call("readout", [["text", calls_ops.quoted("{count}")], ["tone", calls_ops.quoted("ink")], ["size", "22"]])
-        @plus = calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted("{PLUS}{id}")], ["text", calls_ops.quoted("+")]])
+        @plus = button("{PLUS}{id}", "+")
         @inside = calls_ops.jtml_join([name, minus, value, plus])
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"align\": \"center\", \"children\": [{inside}]\}\}"
     }
@@ -130,7 +184,7 @@ Page = Box {
         @hint = calls_ops.jtml_call("words", [["text", calls_ops.quoted(about)], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
         @tail = calls_ops.jtml_call("words", [["text", calls_ops.quoted(state)], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
         (state == "") {
-            tail = calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted(id)], ["text", calls_ops.quoted("начать")]])
+            tail = button(id, "начать")
         }
         @text = calls_ops.jtml_join([title, hint])
         @inside = calls_ops.jtml_join(["\{\"box\": \{\"gap\": 2, \"grow\": 1, \"children\": [{text}]\}\}", tail])
@@ -173,6 +227,7 @@ Page = Box {
         @idle = home.idle()
         @rows = [job_row("field", "поле", home.field), job_row("forest", "лес", home.forest), job_row("quarry", "каменоломня", home.quarry), job_row("study", "учёба", home.study)]
         rows = group.add(rows, calls_ops.jtml_call("words", [["text", calls_ops.quoted("без дела: {idle}")], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]]))
+        rows = group.add(rows, forecast(home))
         rows = group.add(rows, calls_ops.jtml_call("button-main", [["id", calls_ops.quoted(LIVE)], ["text", calls_ops.quoted("Прожить сутки (проба)")]]))
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("на сегодня")], ["note", calls_ops.quoted("кто чем занят")], ["width", "0"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
     }
@@ -181,7 +236,12 @@ Page = Box {
         (id == chosen) {
             out calls_ops.jtml_call("button-main", [["id", calls_ops.quoted("{TAB}{id}")], ["text", calls_ops.quoted(text)]])
         }
-        out calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted("{TAB}{id}")], ["text", calls_ops.quoted(text)]])
+        @far = (str.starts_with(target, BUILD) ○○ str.starts_with(target, LEARN))
+        @label = text
+        (((id == WORKS_TAB) ○ (far == yes)) ○○ ((id == HOME_TAB) ○ (far == no) ○ ((target == "") == no))) {
+            label = "{text}  ← совет"
+        }
+        out calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted("{TAB}{id}")], ["text", calls_ops.quoted(label)]])
     }
 
     skill column(parts, width) {
@@ -192,9 +252,10 @@ Page = Box {
         out "\{\"box\": \{\"gap\": 12, \"width\": {width}, \"children\": [{inside}]\}\}"
     }
 
-    skill jtml(home, tab) {
+    skill jtml(home, tab, tip) {
+        target = tip.target
         @tabs = calls_ops.jtml_join([switch(HOME_TAB, "Хозяйство", tab), switch(WORKS_TAB, "Стройка и открытия", tab)])
-        @blocks = [head(home), "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{tabs}]\}\}"]
+        @blocks = [head(home), "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{tabs}]\}\}", elder(home, tip)]
         @body = ""
         pick {
             (tab == WORKS_TAB) {

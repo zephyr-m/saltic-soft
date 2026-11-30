@@ -58,7 +58,7 @@ Save = Box {
     }
 
     skill text_of(home) {
-        @pairs = ["day={home.day}", "last={home.last}", "step={home.step}", "people={home.people}", "grain={home.grain}", "wood={home.wood}", "stone={home.stone}", "tools={home.tools}", "field={home.field}", "forest={home.forest}", "quarry={home.quarry}", "study={home.study}", "knowledge={home.knowledge}", "fed={home.fed}", "warm={home.warm}", "healthy={home.healthy}", "streak={home.streak}", "project={home.project}", "project_left={home.project_left}", "card={home.card}", "seed={home.seed}"]
+        @pairs = ["day={home.day}", "last={home.last}", "step={home.step}", "people={home.people}", "grain={home.grain}", "wood={home.wood}", "stone={home.stone}", "tools={home.tools}", "field={home.field}", "forest={home.forest}", "quarry={home.quarry}", "study={home.study}", "knowledge={home.knowledge}", "fed={home.fed}", "warm={home.warm}", "healthy={home.healthy}", "streak={home.streak}", "project={home.project}", "project_left={home.project_left}", "card={home.card}", "seed={home.seed}", "goal={home.goal}"]
         drum (home.built) {
             @done = group.get(home.built, beat)
             pairs = group.add(pairs, "{BUILT_KEY}={done}")
@@ -103,6 +103,9 @@ Save = Box {
                     }
                     (key == "seed") {
                         home.seed = number(raw)
+                    }
+                    (key == "goal") {
+                        home.goal = number(raw)
                     }
                     (key == "stone") {
                         home.stone = number(raw)

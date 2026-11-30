@@ -11,8 +11,11 @@
 --
 -- World { day, last, step, people, grain, wood, stone, tools, field, forest, quarry,
 --     study, knowledge, fed, warm, healthy, streak, built, project, project_left,
---     learned, card, seed, chronicle } — card — номер события в event.EVENTS,
---     -1 — нет; seed — счётчик случайности событий
+--     learned, card, seed, goal, chronicle } — card — номер события в event.EVENTS,
+--     -1 — нет; seed — счётчик случайности событий; goal — номер текущей цели
+--     (goal.GOALS); проверяет её держатель мира (main) после суток и решений
+--     tomorrow() -> [зерно, дерево, камень] — сколько прибавится за сутки при
+--     нынешней расстановке (выработка минус расход)
 --     live() — сутки; catch_up(today) -> досчитано суток; life() -> 0…100
 --     idle() -> без дела; assign(job, change) -> yes, если «field» / «forest» /
 --     «quarry» / «study» сдвинулся; stage() -> ступень; stock_days(left, per_day)
@@ -70,6 +73,7 @@ World = Box {
     learned = [],
     card = -1,
     seed = 1,
+    goal = 0,
     chronicle = []
 
     skill smaller(left, right) {
@@ -119,6 +123,17 @@ World = Box {
             each = each + TOOL_BONUS
         }
         out workers * each
+    }
+
+    skill tomorrow() {
+        @grain_net = yield(field, GRAIN_PER_FIELD, discovery.ROTATION) - grain_need()
+        @wood_net = yield(forest, WOOD_PER_FOREST, discovery.AXE) - wood_need()
+        @stone_net = yield(quarry, STONE_PER_QUARRY, discovery.PICK)
+        (has(building.WORKSHOP) == yes) {
+            wood_net = wood_net - 1
+            stone_net = stone_net - 1
+        }
+        out [grain_net, wood_net, stone_net]
     }
 
     skill note(text) {

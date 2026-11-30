@@ -4,8 +4,12 @@
 -- каждое изменение сразу пишется в сохранение, итог — строкой в летопись.
 -- Окно закрыли — выход. Механика — world, сохранение — save, экран — page.
 --
--- Ruler { tab, keeper } — tab — открытая вкладка; choose(home, id) -> yes, если
---     щелчок что-то поменял (мир — сохранён; вкладка — только перерисовка)
+-- Цель (goal) проверяется после досчёта суток и после каждого решения; совет
+-- старейшины (advice) считается перед каждой перерисовкой.
+--
+-- Ruler { tab, keeper, guide, elder } — tab — открытая вкладка; choose(home, id) ->
+--     yes, если щелчок что-то поменял (мир — цель проверена и сохранён; вкладка —
+--     только перерисовка)
 -- program() — вход
 -- Ruler — хозяин навыков файла
 
@@ -29,12 +33,16 @@ use soft.games.ruler.page
 use soft.games.ruler.event
 use soft.games.ruler.building
 use soft.games.ruler.discovery
+use soft.games.ruler.goal
+use soft.games.ruler.advice
 
 PAUSE = 50
 
 Ruler = Box {
     tab = page.HOME_TAB,
     keeper = Save {},
+    guide = Goal {},
+    elder = Advice {},
     typeface_ops = typeface.Typefaces {}
 
     skill face(path) {
@@ -77,6 +85,7 @@ Ruler = Box {
             }
         }
         (changed == yes) {
+            guide.attained(home)
             keeper.store(home)
         }
         out changed
@@ -94,7 +103,10 @@ program() {
     @keeper = ruler.keeper
     @home = keeper.load()
     home.catch_up(time.today())
+    @guide = ruler.guide
+    guide.attained(home)
     keeper.store(home)
+    @elder = ruler.elder
     @host = screen_ops.wayland_open()
     (group.count(host) == 0) {
         out none
@@ -110,7 +122,7 @@ program() {
     @joined = bytes.new(12288)
     always {
         (dirty == yes) {
-            @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml(home, ruler.tab)), no, palette)
+            @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml(home, ruler.tab, elder.counsel(home))), no, palette)
             runtime = jtml_ops.mount(canvas, tree)
             atoms_ops.ui_draw(canvas, runtime, palette)
             screen_ops.present(link)

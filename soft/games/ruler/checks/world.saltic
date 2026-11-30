@@ -4,7 +4,7 @@
 -- настоящим дням и его потолок, распределение людей не выходит за семью;
 -- сохранение: записать и прочитать мир (round_trip), нет файла — новый мир;
 -- стройка (builds), открытия (learns), мастерская, инструменты и события
--- (tools_and_cards).
+-- (tools_and_cards); прогноз «завтра», совет старейшины и цепочка целей (guides).
 --
 -- program() — проверки, итог «пройдено N, провалено M»
 -- Checks — хозяин навыков файла
@@ -16,6 +16,8 @@ use soft.games.ruler.save
 use soft.games.ruler.event
 use soft.games.ruler.building
 use soft.games.ruler.discovery
+use soft.games.ruler.goal
+use soft.games.ruler.advice
 
 TODAY = 20787
 
@@ -142,6 +144,44 @@ Checks = Box {
         out none
     }
 
+    skill guides(exam) {
+        @elder = Advice {}
+        @guide = Goal {}
+        @home = World {}
+        @coming = home.tomorrow()
+        exam.equal("прогноз: зерно 9 − 12", group.get(coming, 0), -3)
+        exam.equal("прогноз: дерево 4 − 2", group.get(coming, 1), 2)
+        @tip = elder.counsel(home)
+        exam.equal("совет: зерно убывает, свободных нет — снять с учёбы", tip.target, "minus:study")
+        home.assign("study", -1)
+        tip = elder.counsel(home)
+        exam.equal("совет: свободный есть — на поле", tip.target, "plus:field")
+        home.assign("field", 1)
+        coming = home.tomorrow()
+        exam.equal("прогноз: на поле 4 — зерно ровно", group.get(coming, 0), 0)
+        exam.denies("цели: сразу не выполнена", guide.attained(home))
+        home.streak = 3
+        exam.confirms("цели: 3 сытых дня", guide.attained(home))
+        exam.equal("цели: награда +3 знания", home.knowledge, 3)
+        exam.equal("цели: следующая — каменоломня", guide.text(home.goal), "поставь человека в каменоломню")
+        home.assign("forest", -1)
+        home.assign("quarry", 1)
+        exam.confirms("цели: каменоломня", guide.attained(home))
+        home.wood = 20
+        home.stone = 6
+        tip = elder.counsel(home)
+        exam.equal("совет: на избу хватает — заложить", tip.target, "build:изба")
+        home.built = [building.HUT]
+        @before = home.grain
+        exam.confirms("цели: изба", guide.attained(home))
+        exam.equal("цели: награда +5 зерна", home.grain, before + 5)
+        home.card = 2
+        tip = elder.counsel(home)
+        exam.equal("совет: сначала событие", tip.text, "Утром случилось событие — реши его.")
+        exam.equal("цели: после всех — пусто", guide.text(6), "")
+        out none
+    }
+
     skill round_trip(exam) {
         @keeper = Save {
             folder = exam.scratch("ruler-save")
@@ -185,6 +225,7 @@ program() {
     checks.builds(exam)
     checks.learns(exam)
     checks.tools_and_cards(exam)
+    checks.guides(exam)
     checks.fed_day(exam)
     checks.hunger(exam)
     checks.ladder(exam)
