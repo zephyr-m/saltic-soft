@@ -2,7 +2,8 @@
 -- Каждые сутки поле даёт зерно, лес — дерево, каменоломня — камень, учёба —
 -- знания; семья ест и греется; идёт стройка; мастерская делает инструменты.
 -- Инструменты: пока они есть, каждый работник на поле, в лесу и в каменоломне
--- даёт на TOOL_BONUS больше, а за сутки снашивается один. Польза построек
+-- даёт на TOOL_BONUS больше, а за сутки снашивается один. Предупреждение о зерне
+-- и дровах — только когда запаса мало И завтра он убывает. Польза построек
 -- (building) и открытий (discovery) применяется здесь по их именам. Утром
 -- может случиться событие (event): примерно раз в EVENT_EVERY суток, если
 -- прежнее уже решено. «Как живут люди» (life) — среднее сытости, тепла и
@@ -11,7 +12,9 @@
 --
 -- World { day, last, step, people, grain, wood, stone, tools, field, forest, quarry,
 --     study, knowledge, fed, warm, healthy, streak, built, project, project_left,
---     learned, card, seed, goal, chronicle } — card — номер события в event.EVENTS,
+--     learned, card, seed, goal, chronicle, fresh } — chronicle — последние CHRONICLE
+--     строк (экран), fresh — новые строки с прошлого сохранения (save дописывает их
+--     в полную летопись и очищает); card — номер события в event.EVENTS,
 --     -1 — нет; seed — счётчик случайности событий; goal — номер текущей цели
 --     (goal.GOALS); проверяет её держатель мира (main) после суток и решений
 --     tomorrow() -> [зерно, дерево, камень] — сколько прибавится за сутки при
@@ -74,7 +77,8 @@ World = Box {
     card = -1,
     seed = 1,
     goal = 0,
-    chronicle = []
+    chronicle = [],
+    fresh = []
 
     skill smaller(left, right) {
         (left < right) {
@@ -137,6 +141,7 @@ World = Box {
     }
 
     skill note(text) {
+        fresh = group.add(fresh, "день {day}: {text}")
         chronicle = group.add(chronicle, "день {day}: {text}")
         @count = group.count(chronicle)
         (count > CHRONICLE) {
@@ -208,9 +213,14 @@ World = Box {
         (warm < 100) {
             note("дров не хватило: мёрзнут")
         }
+        @coming = tomorrow()
         @grain_days = stock_days(grain, need)
-        (grain_days < WARN_DAYS) {
-            note("зерна осталось на {grain_days} дн.")
+        ((group.get(coming, 0) < 0) ○ (grain_days < WARN_DAYS)) {
+            note("зерна осталось на {grain_days} дн., а поле даёт меньше, чем едят")
+        }
+        @wood_days = stock_days(wood, burn)
+        ((group.get(coming, 1) < 0) ○ (wood_days < WARN_DAYS)) {
+            note("дров осталось на {wood_days} дн., а лес даёт меньше, чем сгорает")
         }
         out none
     }

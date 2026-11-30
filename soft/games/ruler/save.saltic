@@ -2,6 +2,9 @@
 -- «ключ=значение» по строке; летопись, постройки и открытия — по строке на
 -- запись («летопись=…», «постройка=…», «открытие=…»). Лежит в
 -- $HOME/.local/share/ruler/state.txt; нет файла — новый мир (World по умолчанию).
+-- Полная летопись с первого дня — рядом, летопись.txt: store дописывает туда новые
+-- строки мира (fresh) и очищает их; файла ещё нет — начинает его с той летописи,
+-- что лежит в сохранении (chronicle), чтобы прошлое не пропало.
 --
 -- Save { folder } — папка сохранения
 -- place() -> папка ($HOME/.local/share/ruler); store(world) — записать мир
@@ -18,6 +21,7 @@ use core.process
 use soft.games.ruler.world
 
 FILE = "state.txt"
+HISTORY = "летопись.txt"
 SUBFOLDER = "/.local/share/ruler"
 CHRONICLE_KEY = "летопись"
 BUILT_KEY = "постройка"
@@ -190,6 +194,20 @@ Save = Box {
     skill store(home) {
         @where = place()
         ensure(where)
+        @started = yes
+        @past = file.read("{where}/{HISTORY}") rescue |err| {
+            started = no
+            ""
+        }
+        @lines = home.fresh
+        (started == no) {
+            lines = home.chronicle
+        }
+        (group.count(lines) > 0) {
+            @added = str.join(lines, "\n")
+            file.write("{where}/{HISTORY}", "{past}{added}\n")
+        }
+        home.fresh = []
         out file.write("{where}/{FILE}", text_of(home))
     }
 

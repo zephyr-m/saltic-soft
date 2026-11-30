@@ -9,6 +9,8 @@
 -- program() — проверки, итог «пройдено N, провалено M»
 -- Checks — хозяин навыков файла
 
+use io.file
+use core.str
 use core.group
 use craft.mantis
 use soft.games.ruler.world
@@ -208,6 +210,26 @@ Checks = Box {
         exam.equal("сохранение: открытий два", group.count(back.learned), 2)
         exam.equal("сохранение: стройка идёт", back.project, building.WELL)
         exam.equal("сохранение: стройке осталось", back.project_left, 2)
+        @where = keeper.place()
+        @history = file.read("{where}/{save.HISTORY}")
+        exam.equal("летопись: файл начат с сохранённой", group.count(str.lines(history)), group.count(home.chronicle))
+        exam.equal("летопись: новые строки отданы", group.count(home.fresh), 0)
+        home.live()
+        @fresh_count = group.count(home.fresh)
+        keeper.store(home)
+        history = file.read("{where}/{save.HISTORY}")
+        exam.equal("летопись: дописано, а не затёрто", group.count(str.lines(history)), group.count(back.chronicle) + fresh_count)
+        @steady = World {
+            field = 4
+        }
+        steady.live()
+        @warned = no
+        drum (steady.chronicle) {
+            (str.contains(group.get(steady.chronicle, beat), "зерна осталось") == yes) {
+                warned = yes
+            }
+        }
+        exam.denies("предупреждение: поле кормит ровно — не пугать", warned)
         exam.equal("сохранение: число с минусом", keeper.number("-42"), -42)
         @fresh = Save {
             folder = exam.scratch("ruler-none")
