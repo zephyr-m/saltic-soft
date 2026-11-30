@@ -17,7 +17,7 @@ use core.bytes
 use tarantul.fonts.ttf
 use tarantul.fonts.raster
 
-TEXT = "Привет, Зэф! Saltic бежит по ESP32 · всё по СОП · "
+TEXT = "НОВИНКА! Попробуй уже сегодня! · "
 FONT = "tarantul/fonts/inter/Inter-Bold.ttf"
 OUTPUT = "soft/hardware/marquee/esp32/strip.saltic"
 SIZE = 28
