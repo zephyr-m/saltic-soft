@@ -2,25 +2,24 @@
 -- коммитов (builds/calendar) и показывает четыре главных числа — коммитов,
 -- дней с коммитами, самая длинная серия, лучший день.
 --
--- Totals { calendar } — jtml() -> ряд итогов; stat(label, value, tone, size,
+-- Totals — jtml_of(dates) -> ряд итогов по календарю dates (хозяин календаря —
+--     Builds, здесь он только читается); stat(label, value, tone, size,
 --     note, grow) — одно число
 
 use tarantul.uiengine.jtml.calls
-use soft.development.polygon.builds.calendar
 
 Totals = Box {
-    calendar = calendar.Calendar {},
     calls_ops = calls.Calls {}
 
     skill stat(label, value, tone, size, note, grow) {
         out calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted(label)], ["value", calls_ops.quoted(value)], ["tone", calls_ops.quoted(tone)], ["size", "{size}"], ["note", calls_ops.quoted(note)], ["grow", "{grow}"]])
     }
 
-    skill jtml() {
-        @total = calendar.total()
-        @active = calendar.active()
-        @longest = calendar.streak()
-        @best = calendar.best()
+    skill jtml_of(dates) {
+        @total = dates.total()
+        @active = dates.active()
+        @longest = dates.streak()
+        @best = dates.best()
         @items = [stat("коммитов за год", "{total}", "accent", 64, "настоящие — из git log этого репозитория", 2), stat("дней с коммитами", "{active}", "up", 34, "из 371 в сетке", 1), stat("самая длинная серия", "{longest}", "mustard", 34, "дней подряд", 1), stat("лучший день", "{best.commits}", "info", 34, best.named(), 1)]
         @inside = calls_ops.jtml_join(items)
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 14, \"children\": [{inside}]\}\}"

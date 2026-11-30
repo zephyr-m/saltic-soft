@@ -5,7 +5,8 @@
 -- коммиты по дням недели (builds/weekdays). Наведение на день — его подсказка.
 --
 -- Builds { commits, calendar, totals, weekdays } — refresh() — история заново
---     заполняет календарь, части смотрят в него; jtml() -> список JTML
+--     заполняет календарь (хозяин календаря — Builds; итоги и дни недели
+--     получают его при отрисовке, не хранят); jtml() -> список JTML
 --     экрана; tip(id, x, y) -> подсказка дня или ""
 
 use tarantul.uiengine.jtml.calls
@@ -24,8 +25,6 @@ Builds = Box {
 
     skill refresh() {
         commits.fill(calendar)
-        totals.calendar = calendar
-        weekdays.calendar = calendar
         out none
     }
 
@@ -44,6 +43,6 @@ Builds = Box {
             many = "коммитов"
         }
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Сборки")], ["note", calls_ops.quoted("Коммиты репозитория Saltic за год")], ["badge", calls_ops.quoted(commit.say(calendar.total()))], ["tone", calls_ops.quoted("accent")]])
-        out calls_ops.listed([head, totals.jtml(), calendar.jtml(), weekdays.jtml()])
+        out calls_ops.listed([head, totals.jtml_of(calendar), calendar.jtml(), weekdays.jtml_of(calendar)])
     }
 }
