@@ -1,0 +1,167 @@
+-- world — мир «Медленного правителя»: семья крестьянина, её запасы и сутки.
+-- Каждые сутки поле даёт зерно, лес — дрова, учёба — знания; семья ест и
+-- греется. «Как живут люди» (life) — среднее сытости, тепла и здоровья; семь
+-- суток подряд жизнь не ниже GOOD_LIFE — семье доверяют двор (ступень выше,
+-- +2 работника). Мир живёт по настоящим дням: catch_up(today) досчитывает сутки
+-- с прошлого захода (не больше CATCH_UP за раз). Летопись — последние
+-- CHRONICLE строк о прожитых сутках.
+--
+-- World { day, last, step, people, grain, wood, field, forest, study, knowledge,
+--     fed, warm, healthy, streak, chronicle } — day — прожито суток, last — номер
+--     дня (time.today) последнего захода, 0 — ещё не заходили; field / forest /
+--     study — сколько людей на поле, в лесу, на учёбе; fed / warm / healthy — проценты
+--     live() — прожить одни сутки; catch_up(today) -> сколько суток досчитано
+--     life() -> как живут люди, 0…100; idle() -> сколько людей без дела
+--     assign(job, change) -> yes, если «field» / «forest» / «study» сдвинулся на change
+--     stage() -> имя ступени; stock_days(left, per_day) -> на сколько суток хватит
+-- World — хозяин навыков файла
+
+use core.group
+
+PEOPLE = 6
+GRAIN_PER_FIELD = 3
+WOOD_PER_FOREST = 2
+GRAIN_PER_PERSON = 2
+WOOD_PER_DAY = 2
+GOOD_LIFE = 80
+STEP_DAYS = 7
+STEP_PEOPLE = 2
+CATCH_UP = 30
+CHRONICLE = 6
+WARN_DAYS = 3
+LADDER = ["семья", "двор"]
+
+World = Box {
+    day = 0,
+    last = 0,
+    step = 0,
+    people = PEOPLE,
+    grain = 20,
+    wood = 10,
+    field = 3,
+    forest = 2,
+    study = 1,
+    knowledge = 0,
+    fed = 100,
+    warm = 100,
+    healthy = 100,
+    streak = 0,
+    chronicle = []
+
+    skill smaller(left, right) {
+        (left < right) {
+            out left
+        }
+        out right
+    }
+
+    skill life() {
+        out (fed + warm + healthy) / 3
+    }
+
+    skill idle() {
+        out people - field - forest - study
+    }
+
+    skill stage() {
+        out group.get(LADDER, step)
+    }
+
+    skill stock_days(left, per_day) {
+        out left / per_day
+    }
+
+    skill note(text) {
+        chronicle = group.add(chronicle, "день {day}: {text}")
+        @count = group.count(chronicle)
+        (count > CHRONICLE) {
+            chronicle = group.slice(chronicle, count - CHRONICLE, count)
+        }
+        out none
+    }
+
+    skill live() {
+        day = day + 1
+        @grown = field * GRAIN_PER_FIELD
+        @cut = forest * WOOD_PER_FOREST
+        grain = grain + grown
+        wood = wood + cut
+        @need = people * GRAIN_PER_PERSON
+        @eaten = smaller(grain, need)
+        grain = grain - eaten
+        fed = eaten * 100 / need
+        @burned = smaller(wood, WOOD_PER_DAY)
+        wood = wood - burned
+        warm = burned * 100 / WOOD_PER_DAY
+        healthy = (healthy * 2 + (fed + warm) / 2) / 3
+        knowledge = knowledge + study
+        note("собрали {grown} мер зерна, нарубили {cut} дров")
+        (fed < 100) {
+            note("еды не хватило: сыты на {fed}%")
+        }
+        (warm < 100) {
+            note("дров не хватило: мёрзнут")
+        }
+        @grain_days = stock_days(grain, need)
+        (grain_days < WARN_DAYS) {
+            note("зерна осталось на {grain_days} дн.")
+        }
+        @wood_days = stock_days(wood, WOOD_PER_DAY)
+        (wood_days < WARN_DAYS) {
+            note("дров осталось на {wood_days} дн.")
+        }
+        streak = streak + 1
+        (life() < GOOD_LIFE) {
+            streak = 0
+        }
+        ((step == 0) ○ (streak >= STEP_DAYS)) {
+            step = 1
+            people = people + STEP_PEOPLE
+            note("семье доверили двор: +{STEP_PEOPLE} работника")
+        }
+        out none
+    }
+
+    skill catch_up(today) {
+        (last == 0) {
+            last = today
+            out 0
+        }
+        @days = smaller(today - last, CATCH_UP)
+        drum (days) {
+            live()
+        }
+        last = today
+        out days
+    }
+
+    skill assign(job, change) {
+        ((change > 0) ○ (idle() == 0)) {
+            out no
+        }
+        pick {
+            (job == "field") {
+                ((change < 0) ○ (field == 0)) {
+                    out no
+                }
+                field = field + change
+            }
+            (job == "forest") {
+                ((change < 0) ○ (forest == 0)) {
+                    out no
+                }
+                forest = forest + change
+            }
+            (job == "study") {
+                ((change < 0) ○ (study == 0)) {
+                    out no
+                }
+                study = study + change
+            }
+            {
+                out no
+            }
+        }
+        out yes
+    }
+}

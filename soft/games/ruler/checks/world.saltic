@@ -1,0 +1,117 @@
+-- world — проверки мира «Медленного правителя» без окна: сутки кормят и греют,
+-- без поля кончается зерно и падает сытость, семь хороших суток поднимают
+-- семью до двора, первый заход только запоминает день, досчёт суток по
+-- настоящим дням и его потолок, распределение людей не выходит за семью;
+-- сохранение: записать и прочитать мир (round_trip), нет файла — новый мир.
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла
+
+use core.group
+use craft.mantis
+use soft.games.ruler.world
+use soft.games.ruler.save
+
+TODAY = 20787
+
+Checks = Box {
+    skill fed_day(exam) {
+        @home =World {}
+        home.live()
+        exam.equal("сутки: все сыты", home.fed, 100)
+        exam.equal("сутки: в тепле", home.warm, 100)
+        exam.equal("сутки: зерно 20 + 9 − 12", home.grain, 17)
+        exam.equal("сутки: знания от одного ученика", home.knowledge, 1)
+        exam.confirms("сутки: в летописи есть запись", (group.count(home.chronicle) > 0))
+        out none
+    }
+
+    skill hunger(exam) {
+        @home =World {
+            field = 0
+        }
+        drum (4) {
+            home.live()
+        }
+        exam.confirms("без поля: сытость упала", (home.fed < 100))
+        exam.equal("без поля: зерно кончилось", home.grain, 0)
+        exam.confirms("без поля: жизнь хуже хорошей", (home.life() < world.GOOD_LIFE))
+        out none
+    }
+
+    skill ladder(exam) {
+        @home =World {}
+        drum (world.STEP_DAYS) {
+            home.live()
+        }
+        exam.equal("лестница: семь хороших суток — двор", home.stage(), "двор")
+        exam.equal("лестница: +2 работника", home.people, 8)
+        exam.equal("лестница: новые люди пока без дела", home.idle(), 2)
+        out none
+    }
+
+    skill days(exam) {
+        @home =World {}
+        exam.equal("досчёт: первый заход — 0 суток", home.catch_up(TODAY), 0)
+        exam.equal("досчёт: день запомнен", home.last, TODAY)
+        exam.equal("досчёт: через три дня — три сутки", home.catch_up(TODAY + 3), 3)
+        exam.equal("досчёт: прожито 3", home.day, 3)
+        exam.equal("досчёт: через сто дней — не больше потолка", home.catch_up(TODAY + 103), world.CATCH_UP)
+        exam.equal("досчёт: в тот же день — 0", home.catch_up(TODAY + 103), 0)
+        out none
+    }
+
+    skill jobs(exam) {
+        @home =World {}
+        exam.denies("люди: всех уже заняли — + нельзя", home.assign("field", 1))
+        exam.confirms("люди: − с поля", home.assign("field", -1))
+        exam.equal("люди: один без дела", home.idle(), 1)
+        exam.confirms("люди: + в лес", home.assign("forest", 1))
+        exam.equal("люди: в лесу трое", home.forest, 3)
+        exam.denies("люди: чужое дело", home.assign("war", -1))
+        @empty = World {
+            study = 0
+        }
+        exam.denies("люди: с пустой учёбы не снять", empty.assign("study", -1))
+        out none
+    }
+
+    skill round_trip(exam) {
+        @keeper = Save {
+            folder = exam.scratch("ruler-save")
+        }
+        @home = World {
+            last = TODAY
+        }
+        drum (3) {
+            home.live()
+        }
+        home.assign("field", -1)
+        keeper.store(home)
+        @back = keeper.load()
+        exam.equal("сохранение: прожито суток", back.day, 3)
+        exam.equal("сохранение: день захода", back.last, TODAY)
+        exam.equal("сохранение: зерно", back.grain, home.grain)
+        exam.equal("сохранение: на поле", back.field, 2)
+        exam.equal("сохранение: летопись целиком", group.count(back.chronicle), group.count(home.chronicle))
+        exam.equal("сохранение: число с минусом", keeper.number("-42"), -42)
+        @fresh = Save {
+            folder = exam.scratch("ruler-none")
+        }
+        @blank = fresh.load()
+        exam.equal("сохранение: нет файла — новый мир", blank.day, 0)
+        out none
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    checks.round_trip(exam)
+    checks.fed_day(exam)
+    checks.hunger(exam)
+    checks.ladder(exam)
+    checks.days(exam)
+    checks.jobs(exam)
+    out exam.done()
+}

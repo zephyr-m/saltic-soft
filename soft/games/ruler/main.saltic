@@ -1,0 +1,114 @@
+-- ruler — «Медленный правитель» в окне Wayland: при входе мир досчитывает
+-- настоящие сутки с прошлого захода (time.today) и сохраняется; щелчки — − и +
+-- у дел, «прожить сутки (проба)»; каждое изменение сразу пишется в сохранение.
+-- Окно закрыли — выход. Механика — world, сохранение — save, экран — page.
+--
+-- Ruler { world_ops, keeper, view } — choose(home, id) -> yes, если щелчок что-то
+--     поменял (мир сохранён)
+-- program() — вход
+-- Ruler — хозяин навыков файла
+
+use io.file
+use core.str
+use core.bytes
+use core.group
+use core.time
+use core.socket
+use tarantul.uiengine.jtml
+use tarantul.uiengine.jtml.read
+use tarantul.wayland.wayland.screen
+use tarantul.uiengine.draw.atoms
+use tarantul.uiengine.draw.typeface
+use tarantul.uiengine.themes
+use tarantul.input.gestures
+use tarantul.fonts.fonts
+use soft.games.ruler.world
+use soft.games.ruler.save
+use soft.games.ruler.page
+
+PAUSE = 50
+
+Ruler = Box {
+    keeper = Save {},
+    typeface_ops = typeface.Typefaces {}
+
+    skill face(path) {
+        out typeface_ops.from_bytes(file.read_bytes(path))
+    }
+
+    skill choose(home, id) {
+        @changed = no
+        pick {
+            (id == page.LIVE) {
+                home.live()
+                changed = yes
+            }
+            (str.starts_with(id, page.MINUS) == yes) {
+                changed = home.assign(str.slice(id, str.bytes(page.MINUS), str.bytes(id)), -1)
+            }
+            (str.starts_with(id, page.PLUS) == yes) {
+                changed = home.assign(str.slice(id, str.bytes(page.PLUS), str.bytes(id)), 1)
+            }
+        }
+        (changed == yes) {
+            keeper.store(home)
+        }
+        out changed
+    }
+}
+
+program() {
+    @themes_ops = themes.Themes {}
+    @read_ops = read.Read {}
+    @jtml_ops = jtml.Jtml {}
+    @atoms_ops = atoms.Atoms {}
+    @screen_ops = screen.Screen {}
+    @ruler = Ruler {}
+    @view = Page {}
+    @keeper = ruler.keeper
+    @home = keeper.load()
+    home.catch_up(time.today())
+    keeper.store(home)
+    @host = screen_ops.wayland_open()
+    (group.count(host) == 0) {
+        out none
+    }
+    @canvas = group.get(host, 0)
+    @link = group.get(host, 1)
+    @palette = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), ruler.face(fonts.REGULAR), ruler.face(fonts.BOLD), ruler.face(fonts.MONO))
+    @reader = gestures.Reader {}
+    @runtime = jtml.Runtime {}
+    @dirty = yes
+    @packet = bytes.new(8192)
+    @hold = bytes.new(4096)
+    @joined = bytes.new(12288)
+    always {
+        (dirty == yes) {
+            @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml(home)), no, palette)
+            runtime = jtml_ops.mount(canvas, tree)
+            atoms_ops.ui_draw(canvas, runtime, palette)
+            screen_ops.present(link)
+            dirty = no
+        }
+        (link.way_closed == yes) {
+            leave
+        }
+        (link.way_failed == yes) {
+            leave
+        }
+        screen_ops.pump(link, packet, hold, joined)
+        @drained = reader.drain(link.way_events)
+        link.way_events = drained.core
+        drum (drained.gestures) {
+            @gesture = group.get(drained.gestures, beat)
+            (gesture.kind == gestures.Kind.CLICK) {
+                @hit = jtml_ops.jtml_hit(runtime, gesture.x, gesture.y)
+                (ruler.choose(home, hit.id) == yes) {
+                    dirty = yes
+                }
+            }
+        }
+        socket.sleep(PAUSE)
+    }
+    out none
+}

@@ -1,0 +1,105 @@
+-- page — экран «Медленного правителя», вариант А «летопись утра»: шапка (день,
+-- ступень, как живут люди), летопись прожитых суток, люди и запасы полосками,
+-- «на сегодня» — сколько людей на поле, в лесу, на учёбе (кнопки − и +) и кнопка
+-- «прожить сутки» для пробы. Только жители UIEngine; голый box — раскладка.
+--
+-- Page { calls_ops } — jtml(world) -> текст страницы
+-- Внутри: head / chronicle / people / stocks / jobs(world) — блоки;
+--     bar(label, percent, shown) — полоска с подписью; job_row(id, label, count) —
+--     строка дела с − и +; tone(percent) — цвет по проценту
+-- MINUS / PLUS — начала id кнопок («minus:field»…), LIVE — id «прожить сутки»
+-- Page — хозяин навыков файла
+
+use core.group
+use core.str
+use tarantul.uiengine.jtml.calls
+use soft.games.ruler.world
+
+MINUS = "minus:"
+PLUS = "plus:"
+LIVE = "live"
+BAR = 220
+GOOD = 80
+FAIR = 50
+STOCK_FULL = 60
+
+Page = Box {
+    calls_ops = calls.Calls {}
+
+    skill tone(percent) {
+        (percent >= GOOD) {
+            out "up"
+        }
+        (percent >= FAIR) {
+            out "mustard"
+        }
+        out "down"
+    }
+
+    skill bar(label, percent, shown) {
+        @width = percent * BAR / 100
+        (width > BAR) {
+            width = BAR
+        }
+        out calls_ops.jtml_call("bar-row", [["label", calls_ops.quoted(label)], ["value", calls_ops.quoted(shown)], ["width", "{width}"], ["tone", calls_ops.quoted(tone(percent))]])
+    }
+
+    skill head(home) {
+        @life = home.life()
+        @title = "Хозяйство · день {home.day}"
+        @note = "как живут люди: {life}%"
+        @stage = home.stage()
+        out calls_ops.jtml_call("page-head", [["title", calls_ops.quoted(title)], ["note", calls_ops.quoted(note)], ["badge", calls_ops.quoted("ступень: {stage}")], ["tone", calls_ops.quoted(tone(life))]])
+    }
+
+    skill chronicle(home) {
+        @rows = []
+        drum (home.chronicle) {
+            @line = group.get(home.chronicle, beat)
+            @parts = str.split(line, ": ")
+            @when = group.get(parts, 0)
+            @what = str.join(group.slice(parts, 1, group.count(parts)), ": ")
+            rows = group.add(rows, calls_ops.jtml_call("event-row", [["time", calls_ops.quoted(when)], ["text", calls_ops.quoted(what)]]))
+        }
+        (group.count(rows) == 0) {
+            rows = [calls_ops.jtml_call("event-row", [["time", calls_ops.quoted("")], ["text", calls_ops.quoted("пока ничего не случилось — первое утро")]])]
+        }
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("за сутки")], ["note", calls_ops.quoted("летопись")], ["width", "0"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
+    }
+
+    skill people(home) {
+        @rows = [bar("сыты", home.fed, "{home.fed}%"), bar("в тепле", home.warm, "{home.warm}%"), bar("здоровы", home.healthy, "{home.healthy}%")]
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("люди: {home.people}")], ["note", calls_ops.quoted("как живут")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls_ops.listed(rows)]])
+    }
+
+    skill stocks(home) {
+        @need = home.people * world.GRAIN_PER_PERSON
+        @grain_days = home.stock_days(home.grain, need)
+        @wood_days = home.stock_days(home.wood, world.WOOD_PER_DAY)
+        @rows = [bar("зерно", home.grain * 100 / STOCK_FULL, "{home.grain} · на {grain_days} дн."), bar("дрова", home.wood * 100 / STOCK_FULL, "{home.wood} · на {wood_days} дн."), bar("знания", home.knowledge * 100 / STOCK_FULL, "{home.knowledge}")]
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("запасы")], ["note", calls_ops.quoted("амбар")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls_ops.listed(rows)]])
+    }
+
+    skill job_row(id, label, count) {
+        @name = calls_ops.jtml_call("words", [["text", calls_ops.quoted(label)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "1"]])
+        @minus = calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted("{MINUS}{id}")], ["text", calls_ops.quoted("−")]])
+        @value = calls_ops.jtml_call("readout", [["text", calls_ops.quoted("{count}")], ["tone", calls_ops.quoted("ink")], ["size", "22"]])
+        @plus = calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted("{PLUS}{id}")], ["text", calls_ops.quoted("+")]])
+        @inside = calls_ops.jtml_join([name, minus, value, plus])
+        out "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"align\": \"center\", \"children\": [{inside}]\}\}"
+    }
+
+    skill jobs(home) {
+        @idle = home.idle()
+        @rows = [job_row("field", "поле", home.field), job_row("forest", "лес", home.forest), job_row("study", "учёба", home.study)]
+        rows = group.add(rows, calls_ops.jtml_call("words", [["text", calls_ops.quoted("без дела: {idle}")], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]]))
+        rows = group.add(rows, calls_ops.jtml_call("button-main", [["id", calls_ops.quoted(LIVE)], ["text", calls_ops.quoted("Прожить сутки (проба)")]]))
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("на сегодня")], ["note", calls_ops.quoted("кто чем занят")], ["width", "0"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
+    }
+
+    skill jtml(home) {
+        @middle = calls_ops.jtml_join([people(home), stocks(home)])
+        @parts = calls_ops.jtml_join([head(home), chronicle(home), "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"children\": [{middle}]\}\}", jobs(home)])
+        out "\{\"box\": \{\"gap\": 12, \"padding\": 16, \"children\": [{parts}]\}\}"
+    }
+}

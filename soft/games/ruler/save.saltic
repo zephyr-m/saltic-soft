@@ -1,0 +1,162 @@
+-- save — сохранение мира «Медленного правителя» между заходами: текстовый файл
+-- «ключ=значение» по строке, летопись — строками «летопись=…». Лежит в
+-- $HOME/.local/share/ruler/state.txt; нет файла — новый мир (World по умолчанию).
+--
+-- Save { folder } — папка сохранения
+-- place() -> папка ($HOME/.local/share/ruler); store(world) — записать мир
+-- ensure(path) — создать недостающие папки пути по уровням (отказ — File)
+-- load() -> World из файла или новый
+-- Внутри: text_of(world) -> текст файла; world_of(text) -> World; number(text) ->
+--     число из десятичных цифр (минус спереди — отрицательное)
+-- Save — хозяин навыков файла
+
+use io.file
+use core.str
+use core.group
+use core.process
+use soft.games.ruler.world
+
+FILE = "state.txt"
+SUBFOLDER = "/.local/share/ruler"
+CHRONICLE_KEY = "летопись"
+ZERO = 48
+
+Save = Box {
+    folder = ""
+
+    skill place() {
+        (str.bytes(folder) > 0) {
+            out folder
+        }
+        @home = "."
+        @settings = process.environment()
+        drum (settings) {
+            @setting = group.get(settings, beat)
+            (str.starts_with(setting, "HOME=") == yes) {
+                home = str.slice(setting, 5, str.bytes(setting))
+            }
+        }
+        folder = "{home}{SUBFOLDER}"
+        out folder
+    }
+
+    skill number(text) {
+        @value = 0
+        @sign = 1
+        @start = 0
+        (str.starts_with(text, "-") == yes) {
+            sign = -1
+            start = 1
+        }
+        drum (str.bytes(text) - start) {
+            value = value * 10 + str.byte(text, start + beat) - ZERO
+        }
+        out value * sign
+    }
+
+    skill text_of(home) {
+        @pairs = ["day={home.day}", "last={home.last}", "step={home.step}", "people={home.people}", "grain={home.grain}", "wood={home.wood}", "field={home.field}", "forest={home.forest}", "study={home.study}", "knowledge={home.knowledge}", "fed={home.fed}", "warm={home.warm}", "healthy={home.healthy}", "streak={home.streak}"]
+        drum (home.chronicle) {
+            @line = group.get(home.chronicle, beat)
+            pairs = group.add(pairs, "{CHRONICLE_KEY}={line}")
+        }
+        out str.join(pairs, "\n")
+    }
+
+    skill world_of(text) {
+        @home = World {}
+        @lines = str.lines(text)
+        drum (lines) {
+            @parts = str.split(group.get(lines, beat), "=")
+            (group.count(parts) >= 2) {
+                @key = group.get(parts, 0)
+                @raw = str.join(group.slice(parts, 1, group.count(parts)), "=")
+                pick {
+                    (key == CHRONICLE_KEY) {
+                        home.chronicle = group.add(home.chronicle, raw)
+                    }
+                    (key == "day") {
+                        home.day = number(raw)
+                    }
+                    (key == "last") {
+                        home.last = number(raw)
+                    }
+                    (key == "step") {
+                        home.step = number(raw)
+                    }
+                    (key == "people") {
+                        home.people = number(raw)
+                    }
+                    (key == "grain") {
+                        home.grain = number(raw)
+                    }
+                    (key == "wood") {
+                        home.wood = number(raw)
+                    }
+                    (key == "field") {
+                        home.field = number(raw)
+                    }
+                    (key == "forest") {
+                        home.forest = number(raw)
+                    }
+                    (key == "study") {
+                        home.study = number(raw)
+                    }
+                    (key == "knowledge") {
+                        home.knowledge = number(raw)
+                    }
+                    (key == "fed") {
+                        home.fed = number(raw)
+                    }
+                    (key == "warm") {
+                        home.warm = number(raw)
+                    }
+                    (key == "healthy") {
+                        home.healthy = number(raw)
+                    }
+                    (key == "streak") {
+                        home.streak = number(raw)
+                    }
+                }
+            }
+        }
+        out home
+    }
+
+    skill ensure(path) {
+        @parts = str.split(path, "/")
+        @made = ""
+        drum (parts) {
+            @part = group.get(parts, beat)
+            (str.bytes(part) > 0) {
+                made = "{made}/{part}"
+                (beat == 0) {
+                    made = part
+                }
+                @seen = yes
+                file.list(made) rescue |err| {
+                    seen = no
+                    []
+                }
+                (seen == no) {
+                    file.make_folder(made)
+                }
+            }
+        }
+        out none
+    }
+
+    skill store(home) {
+        @where = place()
+        ensure(where)
+        out file.write("{where}/{FILE}", text_of(home))
+    }
+
+    skill load() {
+        @where = place()
+        @text = file.read("{where}/{FILE}") rescue |err| {
+            out World {}
+        }
+        out world_of(text)
+    }
+}

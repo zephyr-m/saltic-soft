@@ -35,6 +35,7 @@ PROGRAMS = [
     ["mail", "soft/communication/mail/main.saltic", "Почта", "Почтовый клиент на жителях UIEngine — образец, почта не подключена", "Network;Email;", "mail", ""],
     ["bastion", "soft/games/bastion/main.saltic", "Бастион", "Оборона башнями: мастер строит и улучшает сам, игра идёт без тебя", "Game;", "shield", ""],
     ["gems", "soft/games/gems/main.saltic", "Самоцветы", "Три в ряд: камни, лучи, звёзды и цепочки", "Game;", "premium", ""],
+    ["ruler", "soft/games/ruler/main.saltic", "Медленный правитель", "Семья крестьянина живёт по настоящим дням: заходи раз в день, решай, кто чем занят", "Game;", "weather-snowflake", ""],
     ["catcher", "soft/learning/catcher/main.saltic", "Ловец", "Нейросеть учится ловить мяч у тебя на глазах — DQN с нуля", "Education;", "bot", ""],
     ["serpent", "soft/learning/serpent/main.saltic", "Змея учится", "Нейросеть учится играть в «Змейку» у тебя на глазах — DQN с нуля", "Education;", "bot-sparkle", ""],
     ["exchange", "soft/finance/exchange/linux/main.saltic", "Биржа", "Учебная биржа: стакан, график, заявки и сделки на жителях UIEngine — рынок выдуманный", "Office;Finance;", "apps", ""]
