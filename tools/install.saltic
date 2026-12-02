@@ -2,7 +2,7 @@
 -- компилятор и язык — из дома Saltic (SALTIC_HOME, по умолчанию ../saltic);
 -- собрать, положить бинарник в ~/.local/bin, положить иконку — цветной SVG
 -- Fluent Color из ICONS (Microsoft, MIT, лицензия рядом); у SalticIDE — свой
--- логотип языка `<>` PNG 64×64, записать визитку .desktop в меню приложений и ярлык на рабочий
+-- логотип языка `<>` PNG 64×64 в круге (углы прозрачные), записать визитку .desktop в меню приложений и ярлык на рабочий
 -- стол (стандарт freedesktop: KDE, GNOME). Программа запускается в корне
 -- проекта (Path=), чтобы видеть его файлы. Печатает ход по шагам.
 --
@@ -14,7 +14,9 @@
 --     covered(px, py, line) / painted(px, py, lines) -> yes, если точка у отрезка
 --     (толщина пера PEN); logo() -> буфер точек иконки; visiting(…) -> текст
 --     визитки; must(code, what) — провал шага → InstallFailed; refresh() — меню KDE
---     picture(found, icons, name) -> путь поставленной иконки
+--     picture(found, icons, name) -> имя иконки в теме hicolor (PNG — 64x64/apps,
+--     SVG — scalable/apps): визитка зовёт её по имени, по пути панель задач Plasma
+--     на Wayland значок не берёт
 
 use io
 use io.file
@@ -44,7 +46,7 @@ HEAP = "268435456"
 SIZE = 64
 PEN = 49
 ICONS = "tools/icons/fluent"
-INK = [[47, 38, 33], [233, 128, 95], [63, 166, 184]]
+INK = [[47, 38, 33], [233, 128, 95], [63, 166, 184], [0, 0, 0, 0]]
 CORAL = [[20, 6, 6, 20], [6, 20, 20, 34]]
 TEAL = [[36, 6, 50, 20], [50, 20, 36, 34]]
 Install = Box {
@@ -114,15 +116,16 @@ Install = Box {
 
     skill picture(found, icons, name) {
         (group.get(found, 5) == "logo") {
-            @drawn = "{icons}/saltic-{name}.png"
+            @drawn = "{icons}/64x64/apps/saltic-{name}.png"
+            must(process.run(["mkdir", "-p", "{icons}/64x64/apps"], "", []), "папка иконки")
             @png_ops = png.Png {}
             file.write_bytes(drawn, png_ops.encode(logo(), SIZE, SIZE, INK))
-            out drawn
+            out "saltic-{name}"
         }
         @icon = group.get(found, 5)
-        @placed = "{icons}/saltic-{name}.svg"
+        @placed = "{icons}/scalable/apps/saltic-{name}.svg"
         must(process.run(["install", "-Dm644", "{ICONS}/{icon}.svg", placed], "", []), "иконка {ICONS}/{icon}.svg")
-        out placed
+        out "saltic-{name}"
     }
 
     skill logo() {
@@ -131,6 +134,9 @@ Install = Box {
             @px = (beat % SIZE) * 2 + 1
             @py = (beat / SIZE) * 2 + 1
             @color = 0
+            ((px - SIZE) * (px - SIZE) + (py - SIZE) * (py - SIZE) > SIZE * SIZE) {
+                color = 3
+            }
             (painted(px, py, CORAL) == yes) {
                 color = 1
             }
@@ -186,7 +192,7 @@ program(name) {
     @root = install_tool.folder_of(["pwd"])
     @built = ".cache/build/{name}"
     @binary = "{home}/.local/bin/{name}"
-    @icons = "{home}/.local/share/icons"
+    @icons = "{home}/.local/share/icons/hicolor"
     @menu = "{home}/.local/share/applications"
     @card = "{menu}/saltic-{name}.desktop"
     @desk = install_tool.folder_of(["xdg-user-dir", "DESKTOP"])
