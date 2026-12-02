@@ -90,7 +90,7 @@ Builds = Box {
     }
 
     skill journal() {
-        @lines = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("F5 или «собрать» справа — журнал сборки появится здесь, ошибка — щелчком к строке")]])]
+        @lines = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("LT+RT или «собрать» справа — журнал сборки появится здесь, ошибка — щелчком к строке")]])]
         (group.count(runs) > 0) {
             lines = []
             @last = group.get(runs, 0)

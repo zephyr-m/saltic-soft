@@ -9,7 +9,8 @@
 -- соседняя вкладка, LT / RT — в дереве прыжок фокуса на LEAP строк (у края — с
 -- прокруткой), в остальном — прокрутка того, где фокус; start — меню «Файл»;
 -- Y — поиск файла (набор — поле text инструмента); X — закрыть активную вкладку;
--- select — запустить проект; L3, R3 — без назначения (решение автора); пока открыто меню, поиск, мастер или выбор папки — фокус только по
+-- select — запустить проект; LT+RT вместе — собрать; L3, R3 — без назначения (решение
+-- автора); пока открыто меню, поиск, мастер или выбор папки — фокус только по
 -- их кнопкам. Ответ — где фокус и что
 -- вокруг: {"app", "focus": {id, role, name, state}, "up", "down", "left", "right",
 -- "note"} — кириллица как есть.
@@ -36,7 +37,7 @@ use soft.development.salticide.components.wizard
 use soft.development.salticide.components.folders
 use soft.development.salticide.components.search
 
-PAD = ["up", "down", "left", "right", "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "start", "select", "L3", "R3"]
+PAD = ["up", "down", "left", "right", "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "start", "select", "L3", "R3", "LT+RT"]
 SCROLL = 3
 LEAP = 8
 
@@ -356,6 +357,10 @@ Buttons = Box {
                 @shut = base(view.pane.active)
                 view.act("close")
                 out ["закрыта вкладка {shut}", idle]
+            }
+            (button == "LT+RT") {
+                view.act("build")
+                out ["сборка", idle]
             }
             (button == "select") {
                 view.act("run")
