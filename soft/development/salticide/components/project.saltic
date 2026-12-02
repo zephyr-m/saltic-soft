@@ -6,8 +6,9 @@
 -- soft/development/salticide/linux/disk); нет строк — образец с сайта. id строки — FOLDER или FILE и путь: по нему щелчок
 -- раскрывает папку или открывает файл.
 --
--- Row { kind, name, path, depth, open } — строка дерева: kind — FOLDER или
---     FILE, depth — вложенность, open — папка раскрыта
+-- Row { kind, name, path, depth, open, mark } — строка дерева: kind — FOLDER или
+--     FILE, depth — вложенность, open — папка раскрыта, mark — тон метки
+--     правки (житель dot после имени), «» — без метки
 -- Project { rows, current, first, space } — строки дерева, путь открытого
 --     файла, первая показанная строка дерева, высота панели в точках (0 —
 --     показать все); jtml() -> текст JTML
@@ -41,7 +42,8 @@ Row = Box {
     name = "",
     path = "",
     depth = 0,
-    open = no
+    open = no,
+    mark = ""
 }
 
 Project = Box {
@@ -117,10 +119,15 @@ Project = Box {
 
     skill row(item) {
         @indent = item.depth * INDENT
+        @drawn = leaf("{FILE}{item.path}", item.name, indent, (item.path == current))
         (item.kind == FOLDER) {
-            out bough("{FOLDER}{item.path}", item.name, indent, item.open)
+            drawn = bough("{FOLDER}{item.path}", item.name, indent, item.open)
         }
-        out leaf("{FILE}{item.path}", item.name, indent, (item.path == current))
+        (item.mark == "") {
+            out drawn
+        }
+        @dot = calls_ops.jtml_call("dot", [["tone", calls_ops.quoted(item.mark)]])
+        out "\{\"box\": \{\"flow\": \"row\", \"align\": \"center\", \"gap\": 6, \"children\": [{drawn}, {dot}]\}\}"
     }
 
     skill jtml() {

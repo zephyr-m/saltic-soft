@@ -10,8 +10,11 @@
 -- бы хвост.
 --
 -- Text { lines, whole } — строки файла и прочитан ли он целиком как текст
--- Disk { opened } — пути раскрытых папок
--- rows() -> [project.Row] — дерево сверху вниз
+-- Disk { opened, changed } — пути раскрытых папок; правки git — [путь, тон]
+-- rows() -> [project.Row] — дерево сверху вниз, с метками правок (mark)
+-- changes() -> [[путь, тон]] — из `git status --short` в папке IDE (костыль:
+--     чужой git); новый — comment, удалён — down, иначе — mustard; не git — []
+-- mark_of(path, folder) -> тон метки: у папки — если правка внутри; «» — нет
 -- toggle(path) — раскрыть или свернуть папку
 -- read(path) -> Text
 -- write(path, lines) — записать строки, склеив через «\n»
@@ -24,6 +27,7 @@
 use io.file
 use core.str
 use core.group
+use core.process
 use soft.development.salticide.components.project
 
 TEXTS = [".saltic", ".php", ".phtml", ".twig", ".blade.php", ".ts", ".tsx", ".jsx", ".vue", ".scss", ".less", ".xml", ".yaml", ".sql", ".ini", ".conf", ".env", ".example", ".dist", ".neon", ".rs", ".go", ".c", ".h", ".cpp", ".java", ".kt", ".rb", ".lua", ".csv", ".svg", "Dockerfile", "Makefile", ".editorconfig", ".htaccess", ".md", ".txt", ".json", ".jtml", ".js", ".html", ".css", ".py", ".nix", ".toml", ".yml", ".sh", "justfile", ".gitignore", ".lock", ".log", "LICENSE", "LICENSE.ru", "NOTICE", "VERSION"]
@@ -39,7 +43,8 @@ Text = Box {
 
 
 Disk = Box {
-    opened = []
+    opened = [],
+    changed = []
 
     skill walk(place, depth) {
         @names = file.list(place) rescue |err| {
@@ -76,7 +81,8 @@ Disk = Box {
                 name = group.get(parts, group.count(parts) - 1),
                 path = path,
                 depth = depth,
-                open = open
+                open = open,
+                mark = mark_of(path, yes)
             })
             (open == yes) {
                 made = group.concat(made, walk(path, depth + 1))
@@ -89,7 +95,8 @@ Disk = Box {
                 kind = project.FILE,
                 name = group.get(parts, group.count(parts) - 1),
                 path = file_2,
-                depth = depth
+                depth = depth,
+                mark = mark_of(file_2, no)
             })
         }
         out made
@@ -154,7 +161,53 @@ Disk = Box {
     }
 
     skill rows() {
+        changed = changes()
         out walk(".", 0)
+    }
+
+    skill changes() {
+        @seen = process.capture(["git", "status", "--short", "--untracked-files=all", "."], "", []) rescue |err| {
+            out []
+        }
+        @found = []
+        @lines = str.lines(seen.output)
+        drum (lines) {
+            @line = group.get(lines, beat)
+            (str.bytes(line) > 3) {
+                @code = str.slice(line, 0, 2)
+                @moved = str.split(str.slice(line, 3, str.bytes(line)), " -> ")
+                @tone = "mustard"
+                pick {
+                    (code == "??") {
+                        tone = "comment"
+                    }
+                    (str.contains(code, "A") == yes) {
+                        tone = "comment"
+                    }
+                    (str.contains(code, "D") == yes) {
+                        tone = "down"
+                    }
+                }
+                found = group.add(found, [group.get(moved, group.count(moved) - 1), tone])
+            }
+        }
+        out found
+    }
+
+    skill mark_of(path, folder) {
+        drum (changed) {
+            @entry = group.get(changed, beat)
+            @where = group.get(entry, 0)
+            (folder == yes) {
+                (str.starts_with(where, "{path}/") == yes) {
+                    out "mustard"
+                }
+            }
+            (where == path) {
+                out group.get(entry, 1)
+            }
+        }
+        out ""
     }
 
     skill toggle(path) {
