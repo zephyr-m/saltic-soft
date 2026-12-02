@@ -1,0 +1,106 @@
+-- search — поиск файла SalticIDE на всю рабочую область (кнопка Y геймпада): поле с
+-- набранным (query) и до SHOWN совпадений из всех файлов проекта (files — даёт хозяин
+-- окна с диска, и из свёрнутых папок тоже). Совпадение — набранное есть в пути без
+-- учёта регистра (кириллица тоже); пустое поле — первые файлы. Щелчок или A по
+-- совпадению — открыть его (chosen), B — закрыть.
+--
+-- Search { open, query, files, chosen } — открыт ли, набранное, все файлы проекта,
+--     выбранный путь («» — ещё нет)
+-- FOUND — начало id строки совпадения (дальше путь); CANCEL — id кнопки «закрыть»
+-- reveal(files) — открыть с пустым полем; typed(text) — набор в поле (⌫ — стереть
+--     букву); matches() -> пути совпадений (до SHOWN); routed(id) -> FOUND (выбран
+--     chosen), CANCEL (закрыт) или "" — кнопка не его; jtml() -> JTML
+-- Внутри: row(path) — строка совпадения
+
+use core.str
+use core.group
+use tarantul.uiengine.jtml.calls
+
+FOUND = "found:"
+CANCEL = "search-cancel"
+SHOWN = 12
+
+Search = Box {
+    open = no,
+    query = "",
+    files = [],
+    chosen = "",
+    calls_ops = calls.Calls {}
+
+    skill reveal(all) {
+        open = yes
+        query = ""
+        files = all
+        chosen = ""
+        out none
+    }
+
+    skill typed(text) {
+        (text == "⌫") {
+            @letters = str.letters(query)
+            (group.count(letters) > 0) {
+                query = str.join(group.slice(letters, 0, group.count(letters) - 1), "")
+            }
+            out none
+        }
+        (text == "\n") {
+            out none
+        }
+        query = str.concat(query, text)
+        out none
+    }
+
+    skill matches() {
+        @made = []
+        @wanted = str.lower(query)
+        drum (files) {
+            (group.count(made) < SHOWN) {
+                @path = group.get(files, beat)
+                (str.contains(str.lower(path), wanted) == yes) {
+                    made = group.add(made, path)
+                }
+            }
+        }
+        out made
+    }
+
+    skill routed(id) {
+        (str.starts_with(id, FOUND) == yes) {
+            chosen = str.slice(id, str.bytes(FOUND), str.bytes(id))
+            open = no
+            out FOUND
+        }
+        (id == CANCEL) {
+            open = no
+            out CANCEL
+        }
+        out ""
+    }
+
+    skill row(path) {
+        @icon = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted("file")], ["tone", calls_ops.quoted("accent")], ["size", "16"]])
+        @text = calls_ops.jtml_call("words", [["text", calls_ops.quoted(path)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
+        out "\{\"box\": \{\"id\": \"{FOUND}{path}\", \"flow\": \"row\", \"height\": 28, \"align\": \"center\", \"gap\": 10, \"children\": [{icon}, {text}]\}\}"
+    }
+
+    skill jtml() {
+        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted("Найти файл")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
+        @typed = calls_ops.jtml_call("words", [["text", calls_ops.quoted("{query}▏")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
+        @line = "\{\"box\": \{\"flow\": \"row\", \"height\": 36, \"padding\": [0, 12, 0, 12], \"align\": \"center\", \"gap\": 0, \"children\": [{typed}]\}\}"
+        @field = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("well")], ["edge", calls_ops.quoted("accent")], ["border", "1"], ["grow", "0"], ["children", "[{line}]"]])
+        @rows = []
+        @found = matches()
+        drum (found) {
+            rows = group.add(rows, row(group.get(found, beat)))
+        }
+        (group.count(found) == 0) {
+            rows = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("ничего не нашлось")]])]
+        }
+        @listed = calls_ops.jtml_join(rows)
+        @cancel = calls_ops.jtml_call("pill", [["text", calls_ops.quoted("закрыть")]])
+        @button = "\{\"box\": \{\"id\": \"{CANCEL}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{cancel}]\}\}"
+        @inside = "\{\"box\": \{\"width\": 830, \"padding\": 24, \"gap\": 14, \"children\": [{title}, {field}, \{\"box\": \{\"gap\": 2, \"children\": [{listed}]\}\}, \{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}, {button}]\}\}]\}\}"
+        @card = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("panel")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
+        out "\{\"box\": \{\"grow\": 1, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{card}]\}\}"
+    }
+}

@@ -1,0 +1,210 @@
+-- session — память SalticIDE о проекте между запусками: открытые вкладки
+-- (OPEN/<путь проекта>.txt: активная, потом все) и раскрытые папки дерева
+-- (OPEN/<путь проекта>.tree.txt). Пишется, только когда поменялось; при старте
+-- открывается обратно; пропавшее не воскресает — вкладки в полосу, папки молча
+-- (дерево и так их не покажет).
+--
+-- Session { root, base, kept, grown } — папка проекта, домашняя папка, что о
+--     вкладках и о дереве уже записано
+-- jot(view, files) -> "" или причина, почему не записала (в журнал)
+-- recall(view, files) — открыть вкладки и раскрыть папки прошлого раза
+-- ensure(place) — создать папки до файла place
+-- home() -> $HOME; here() -> папка проекта (pwd); stock() -> папка шрифтов и значков
+--     (ASSETS в окружении, иначе here); move(folder) -> строка для журнала — запустить
+--     IDE в folder (запомнив её в LAST) — HERE и ASSETS новой копии; resume() -> "" или
+--     строка: запуск из меню ушёл в последний проект («проект: …») или почему нет
+-- Внутри: stored(tail) -> файл памяти проекта с окончанием tail; written(place,
+--     text) -> "" или причина; bloom(view, files) — раскрыть папки прошлого раза
+
+use io.file
+use core.str
+use core.group
+use core.process
+
+OPEN = ".local/share/salticide/open"
+SELF = "/proc/self/exe"
+LAST = ".local/share/salticide/last.txt"
+HERE = "SALTICIDE_HERE=1"
+ASSETS = "SALTICIDE_ASSETS="
+
+Session = Box {
+    root = "",
+    base = "",
+    kept = "",
+    grown = ""
+
+    skill home() {
+        @all = process.environment()
+        drum (all) {
+            @line = group.get(all, beat)
+            (str.starts_with(line, "HOME=") == yes) {
+                out str.slice(line, 5, str.bytes(line))
+            }
+        }
+        out ""
+    }
+
+    skill stock() {
+        @all = process.environment()
+        drum (all) {
+            @line = group.get(all, beat)
+            (str.starts_with(line, ASSETS) == yes) {
+                out str.slice(line, str.bytes(ASSETS), str.bytes(line))
+            }
+        }
+        out here()
+    }
+
+    skill here() {
+        @shown = process.capture(["pwd"], "", []) rescue |err| {
+            out "/"
+        }
+        @lines = str.lines(shown.output)
+        (group.count(lines) == 0) {
+            out "/"
+        }
+        out group.get(lines, 0)
+    }
+
+    skill move(folder) {
+        @home_place = home()
+        @place = "{home_place}/{LAST}"
+        ensure(place)
+        @said = "проект: {folder} — перезапуск там"
+        file.write(place, folder) rescue |err| {
+            said = "{said}; не запомнила его: {err}"
+        }
+        @stocked = stock()
+        process.open(SELF, [SELF], folder, no, process.environment_with([HERE, "{ASSETS}{stocked}"]), no) rescue |err| {
+            out "не перезапустилась в {folder}: {err}"
+        }
+        out said
+    }
+
+    skill resume() {
+        @all = process.environment()
+        (group.contains(all, HERE) == yes) {
+            out ""
+        }
+        @home_place = home()
+        @saved = file.read("{home_place}/{LAST}") rescue |err| {
+            out ""
+        }
+        @lines = str.lines(saved)
+        (group.count(lines) == 0) {
+            out ""
+        }
+        @folder = group.get(lines, 0)
+        file.list(folder) rescue |err| {
+            out "последнего проекта {folder} нет: {err}"
+        }
+        out move(folder)
+    }
+
+    skill ensure(place) {
+        @parts = str.split(place, "/")
+        @made = ""
+        drum (group.count(parts) - 1) {
+            @part = group.get(parts, beat)
+            (str.bytes(part) > 0) {
+                made = "{made}/{part}"
+                file.list(made) rescue |err| {
+                    file.make_folder(made)
+                }
+            }
+        }
+        out none
+    }
+
+    skill stored(tail) {
+        @key = str.join(str.split(root, "/"), "_")
+        out "{base}/{OPEN}/{key}{tail}"
+    }
+
+    skill written(place, text) {
+        ensure(place)
+        file.write(place, text) rescue |err| {
+            out "не записала {place}: {err}"
+        }
+        out ""
+    }
+
+    skill jot(view, files) {
+        @paths = [view.pane.active]
+        drum (view.table.docs) {
+            @doc = group.get(view.table.docs, beat)
+            paths = group.add(paths, doc.path)
+        }
+        @tabs = str.join(paths, "\n")
+        @folders = str.join(files.opened, "\n")
+        @said = ""
+        ((tabs == kept) == no) {
+            kept = tabs
+            said = written(stored(".txt"), tabs)
+        }
+        ((folders == grown) == no) {
+            grown = folders
+            @more = written(stored(".tree.txt"), folders)
+            (said == "") {
+                said = more
+            }
+        }
+        out said
+    }
+
+    skill bloom(view, files) {
+        @tree = file.read(stored(".tree.txt")) rescue |err| {
+            out none
+        }
+        @alive = []
+        @folders = str.lines(tree)
+        drum (folders) {
+            @folder = group.get(folders, beat)
+            @there = yes
+            file.list(folder) rescue |err| {
+                there = no
+            }
+            (there == yes) {
+                alive = group.add(alive, folder)
+            }
+        }
+        files.opened = alive
+        grown = str.join(alive, "\n")
+        out view.files(files.rows())
+    }
+
+    skill recall(view, files) {
+        bloom(view, files)
+        @saved = file.read(stored(".txt")) rescue |err| {
+            out none
+        }
+        @lines = str.lines(saved)
+        (group.count(lines) < 2) {
+            out none
+        }
+        @gone = []
+        drum (group.count(lines) - 1) {
+            @path = group.get(lines, beat + 1)
+            file.read(path) rescue |err| {
+                gone = group.add(gone, path)
+            }
+            (group.contains(gone, path) == no) {
+                @text = files.read(path)
+                view.open(path, text.lines, text.whole)
+            }
+        }
+        @active = group.get(lines, 0)
+        ((active == "") ○○ (group.contains(gone, active) == yes)) {
+            active = ""
+        }
+        ((active == "") == no) {
+            view.show(active)
+        }
+        kept = saved
+        (group.count(gone) > 0) {
+            @missing = str.join(gone, ", ")
+            view.told("с прошлого раза нет файлов: {missing}")
+        }
+        out none
+    }
+}

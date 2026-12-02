@@ -1,41 +1,49 @@
 -- page — страница SalticIDE, уровень 5: Box Page ставит компоненты
 -- salticide/components по местам — заголовок (head) сверху, дерево (tree) и
 -- редактор (pane) в ряд или режим «сборка» (builder), а пока открыт мастер
--- нового проекта (maker) — он; полоса режимов (foot) внизу, меню (menus) в
--- шапке и поверх; тема — светлая 1 с сайта. Открытые
--- файлы — docs. Диск — у хозяина окна (salticide/linux/disk): дерево, текст,
--- сохранение (saved). Сборка, запуск и создание проекта — пока макет: говорят
--- в полосе, что подключатся после ОК автора.
+-- нового проекта (maker) или выбор папки проекта (chooser) — он; полоса режимов
+-- (foot) внизу, меню (menus) в шапке и поверх; тему выбирает хозяин окна (Linux —
+-- lab); по краю окна — ободок цвета акцента в 1 точку (у окна нет рамки
+-- композитора, без ободка край сливается с тем, что под ним). Открытые
+-- файлы — стол (table, components/desk). Диск — у хозяина окна (salticide/linux/disk): дерево, текст,
+-- запись после каждой правки (pane.dirty — правка ещё не записана; saved() —
+-- записал). Сборка, запуск и создание проекта — пока макет: говорят в полосе,
+-- что подключатся после ОК автора.
 --
--- Doc { path, lines, first, light, column, dirty, writable } — файл
--- Page { head, tree, pane, foot, menus, builder, maker, docs, warned, wanted }
---     — warned — о чьих правках предупредили; wanted — new / save / quit для
---     хозяина (new — он открывает мастер со своими папками: maker.launch)
--- act(name) — действие меню: new, save, close, quit, build, run; offer(places)
---     — открыть мастер нового проекта с папками хозяина
+-- Page { head, tree, pane, foot, menus, builder, maker, chooser, finder, table, drift,
+--     wanted } — finder — поиск файла (search); wanted: ещё search (дать файлы: hunt), found
+--     (finder.chosen — открыть)
+--     — wanted — для хозяина: new (мастер со своими папками: maker.launch),
+--     open (выбор папки: chooser.unveil), browse (chooser.place сменилась —
+--     дать её папки), reopen (выбрана chooser.chosen — проект оттуда), quit
+-- act(name) — действие меню: new, open, close, quit, build, run; offer(places)
+--     — открыть мастер нового проекта с папками хозяина; unroll(name, left) —
+--     раскрыть меню name у края left (кнопка start геймпада); entries() -> пункты
+--     открытого меню [действие, значок, текст, клавиши]; seek(start, inside) —
+--     открыть выбор папки на start с её папками inside
 -- files(rows) — строки дерева проекта (project.Row)
--- open(path, lines, writable) — открыть файл (уже открыт — переключиться);
---     writable no — только читать (файл не целиком или не текст)
--- close(path) — закрыть файл; правлен и не сохранён — сначала предупредить в
---     полосе, закрыть со второго раза; был активным — активен последний, не
---     осталось ни одного — приветствие
--- show(path) — сделать открытый файл активным: редактор, вкладки, заголовок,
---     место в дереве, место курсора; reach(path, lines, writable, line,
---     column) — открыть и поставить курсор (переход к определению)
+-- open / show / close / dropped — у стола (components/desk: adopt / bring / shut /
+--     toss) с частями страницы; reach(path, lines, writable, line, column) — открыть
+--     и поставить курсор (переход к определению)
 -- typed(text) — набор (в мастере — имя проекта, Enter — дальше); press(name) ->
 --     yes, если клавиша что-то сделала (Esc — меню, мастер; F5 — собрать);
---     saved() — хозяин записал; told(text) — в полосу; unsaved() -> yes/no
--- opened(lines) -> Page — образец lines (code.PATH), только читать
+--     saved() — хозяин записал правку; told(text) — в полосу
+-- sample(lines) — открыть образец lines (code.PATH) только для чтения (UEFI)
 -- jtml() -> текст страницы: слева дерево, в середине код, справа цель сборки
 --     (builder.tools — места и «собрать»), в режиме «сборка» — журнал
 -- fit(height) — экран высотой height: строк кода — сколько влезет между
 --     заголовком, вкладками и полосой (CHROME точек на них), дереву — всё
 --     между заголовком и полосой (FRAME точек на них)
--- wheel(steps, x) — колесо: левее project.WIDTH — дерево, иначе код;
---     click(hit, x, y) -> yes, если щелчок что-то поменял (hit — jtml.hit):
+-- mark(glow, width, height) — сказать светлячку glow зоны кадра: открытое меню —
+--     слой MENU на всё окно, шапка HEAD — тянуть окно, TREE и CODE — прокрутка
+-- wheel(area, steps, rush, now) — колесо над областью area (TREE или CODE): цель
+--     сдвигается (быстрое копит цели), позиция докатывается по пружине (CALM; в
+--     разгоне, rush > 2, — SLOW: дальше и мягче);
+--     drifting(now) -> yes, если что-то ехало — кадр нужен; click(touch) -> yes, если щелчок что-то поменял (touch —
+--     намерение светлячка: житель, точка внутри него, размер):
 --     меню, режим, кнопки сборки, строка кода, полоса прокрутки, вкладка, крестик
--- Внутри: dirty_of(path); edited() — после правки; named(text) — набор в
---     мастере; made() — «создать» мастера; guided(id) -> yes, если щелчок его
+-- Внутри: edited() — после правки. Кнопки и набор мастера — у него (wizard.guide,
+--     wizard.typed), кнопки выбора папки — у него (folders.routed)
 
 use core.str
 use core.group
@@ -49,21 +57,20 @@ use soft.development.salticide.components.status
 use soft.development.salticide.components.menu
 use soft.development.salticide.components.builds
 use soft.development.salticide.components.wizard
+use soft.development.salticide.components.folders
+use soft.development.salticide.components.search
+use soft.development.salticide.components.desk
+use tarantul.luciola.luciola
+use tarantul.luciola.motion
 
 
 CHROME = 147
+TREE = "tree"
+CODE = "code"
+MENU = "menu"
+HEAD = "head"
 FRAME = 90
 
-
-Doc = Box {
-    path = "",
-    lines = [],
-    first = 1,
-    light = 1,
-    column = 0,
-    dirty = no,
-    writable = yes
-}
 
 Page = Box {
     head = title.Title {},
@@ -73,8 +80,10 @@ Page = Box {
     menus = menu.Menu {},
     builder = builds.Builds {},
     maker = wizard.Wizard {},
-    docs = [],
-    warned = "",
+    chooser = folders.Folders {},
+    finder = search.Search {},
+    table = desk.Desk {},
+    drift = motion.Motion {},
     wanted = "",
     syntax_ops = syntax.Syntax {},
     calls_ops = calls.Calls {}
@@ -105,66 +114,20 @@ Page = Box {
         out maker.launch(places)
     }
 
-    skill made() {
-        maker.open = no
-        (maker.draft == "") {
-            out told("у проекта нет имени — не создан")
-        }
-        @place = maker.folder()
-        out told("макет: создам {place}/ ({maker.kind}) после твоего ОК")
+    skill unroll(name, left) {
+        out menus.unfold(name, left)
     }
 
-    skill named(text) {
-        (text == "\n") {
-            (maker.step == 1) {
-                maker.step = 2
-                out none
-            }
-            out made()
-        }
-        (maker.step == 1) {
-            out none
-        }
-        (text == "⌫") {
-            @letters = str.letters(maker.draft)
-            (group.count(letters) == 0) {
-                out none
-            }
-            maker.draft = str.join(group.slice(letters, 0, group.count(letters) - 1), "")
-            out none
-        }
-        maker.draft = str.concat(maker.draft, text)
-        out none
+    skill hunt(all) {
+        out finder.reveal(all)
     }
 
-    skill guided(id) {
-        (str.starts_with(id, wizard.KIND) == yes) {
-            maker.kind = str.slice(id, str.bytes(wizard.KIND), str.bytes(id))
-            out yes
-        }
-        pick {
-            (id == wizard.NEXT) {
-                maker.step = 2
-                out yes
-            }
-            (id == wizard.BACK) {
-                maker.step = 1
-                out yes
-            }
-            (id == wizard.CANCEL) {
-                maker.open = no
-                out yes
-            }
-            (id == wizard.PLACE) {
-                maker.place = (maker.place + 1) % group.count(maker.places)
-                out yes
-            }
-            (id == wizard.CREATE) {
-                made()
-                out yes
-            }
-        }
-        out no
+    skill entries() {
+        out menus.items()
+    }
+
+    skill seek(start, inside) {
+        out chooser.unveil(start, inside)
     }
 
     skill files(rows) {
@@ -173,112 +136,15 @@ Page = Box {
     }
 
     skill open(path, lines, writable) {
-        @known = no
-        drum (docs) {
-            @doc = group.get(docs, beat)
-            (doc.path == path) {
-                known = yes
-            }
-        }
-        (known == no) {
-            @fresh = Doc {
-                path = path,
-                lines = lines,
-                writable = writable
-            }
-            docs = group.add(docs, fresh)
-        }
-        out show(path)
-    }
-
-    skill dirty_of(path) {
-        (path == pane.active) {
-            out pane.dirty
-        }
-        drum (docs) {
-            @doc = group.get(docs, beat)
-            (doc.path == path) {
-                out doc.dirty
-            }
-        }
-        out no
-    }
-
-    skill close(path) {
-        ((dirty_of(path) == yes) ○ ((warned == path) == no)) {
-            warned = path
-            foot.note = "{path} не сохранён: Ctrl+S — сохранить, × ещё раз — закрыть без сохранения"
-            out none
-        }
-        warned = ""
-        foot.note = ""
-        @left = []
-        @paths = []
-        drum (docs) {
-            @doc = group.get(docs, beat)
-            ((doc.path == path) == no) {
-                left = group.add(left, doc)
-                paths = group.add(paths, doc.path)
-            }
-        }
-        docs = left
-        pane.tabs = paths
-        ((pane.active == path) == no) {
-            out none
-        }
-        (group.count(docs) > 0) {
-            out show(group.get(paths, group.count(paths) - 1))
-        }
-        pane.lines = []
-        pane.info = syntax.Info {}
-        pane.active = ""
-        pane.first = 1
-        pane.light = 1
-        pane.column = 0
-        pane.dirty = no
-        tree.current = ""
-        head.path = ""
-        foot.place = "1:1"
-        out tree.scroll(0)
+        out table.adopt(pane, tree, head, foot, path, lines, writable)
     }
 
     skill show(path) {
-        @made = []
-        @paths = []
-        @chosen = Doc {}
-        drum (docs) {
-            @doc = group.get(docs, beat)
-            (doc.path == pane.active) {
-                doc.lines = pane.lines
-                doc.first = pane.first
-                doc.light = pane.light
-                doc.column = pane.column
-                doc.dirty = pane.dirty
-            }
-            (doc.path == path) {
-                chosen = doc
-            }
-            made = group.add(made, doc)
-            paths = group.add(paths, doc.path)
-        }
-        docs = made
-        pane.lines = chosen.lines
-        pane.info = syntax_ops.scan(chosen.lines)
-        pane.first = chosen.first
-        pane.light = chosen.light
-        pane.column = chosen.column
-        pane.dirty = chosen.dirty
-        pane.writable = chosen.writable
-        pane.tabs = paths
-        pane.active = path
-        tree.current = path
-        head.path = path
-        foot.place = pane.place()
-        foot.note = ""
-        (chosen.writable == no) {
-            foot.note = "только чтение: файл не текст или открыт не целиком"
-        }
-        out none
+        out table.bring(pane, tree, head, foot, path)
+    }
+
+    skill close(path) {
+        out table.shut(pane, tree, head, foot, path)
     }
 
     skill reach(path, lines, writable, line, column) {
@@ -290,15 +156,27 @@ Page = Box {
         out none
     }
 
+    skill dropped(id) {
+        out table.toss(pane, tree, head, foot, id)
+    }
+
     skill edited() {
-        warned = ""
         foot.place = pane.place()
         out none
     }
 
     skill typed(text) {
         (maker.open == yes) {
-            out named(text)
+            (maker.typed(text) == yes) {
+                told(maker.created())
+            }
+            out none
+        }
+        (chooser.open == yes) {
+            out none
+        }
+        (finder.open == yes) {
+            out finder.typed(text)
         }
         (foot.mode == status.BUILD) {
             out none
@@ -319,6 +197,14 @@ Page = Box {
                 }
                 (maker.open == yes) {
                     maker.open = no
+                    out yes
+                }
+                (chooser.open == yes) {
+                    chooser.open = no
+                    out yes
+                }
+                (finder.open == yes) {
+                    finder.open = no
                     out yes
                 }
                 out no
@@ -343,7 +229,6 @@ Page = Box {
 
     skill saved() {
         pane.dirty = no
-        foot.note = "сохранено: {pane.active}"
         out none
     }
 
@@ -352,86 +237,126 @@ Page = Box {
         out none
     }
 
-    skill unsaved() {
-        (pane.dirty == yes) {
-            out yes
-        }
-        drum (docs) {
-            @doc = group.get(docs, beat)
-            (doc.dirty == yes) {
-                out yes
-            }
-        }
-        out no
-    }
-
     skill fit(height) {
         pane.shown = (height - CHROME) / editor.ROW
         tree.fit(height - FRAME)
         out pane.scroll(0)
     }
 
-    skill wheel(steps, x) {
+    skill mark(glow, width, height) {
+        glow.clear()
+        ((menus.open == "") == no) {
+            glow.zone(luciola.ZoneKind.LAYER, MENU, 0, 0, width, height)
+        }
+        glow.zone(luciola.ZoneKind.TOW, HEAD, 0, 0, width, menu.TOP)
+        glow.zone(luciola.ZoneKind.SCROLL, TREE, 0, menu.TOP, project.WIDTH, height - menu.TOP)
+        glow.zone(luciola.ZoneKind.SCROLL, CODE, project.WIDTH, menu.TOP, width - project.WIDTH, height - menu.TOP)
+        out none
+    }
+
+    skill wheel(area, steps, rush, now) {
+        @length = motion.CALM
+        (rush > 2) {
+            length = motion.SLOW
+        }
         (foot.mode == status.BUILD) {
             out none
         }
-        (x < project.WIDTH) {
-            out tree.scroll(steps)
+        (area == TREE) {
+            @was = tree.first
+            tree.first = drift.destined(TREE, was)
+            tree.scroll(steps)
+            @goal = tree.first
+            out drift.sail(TREE, was, goal, now, length)
         }
-        out pane.scroll(steps)
+        @before = pane.first
+        pane.first = drift.destined(CODE, before)
+        pane.scroll(steps)
+        @aim = pane.first
+        out drift.sail(CODE, before, aim, now, length)
     }
 
-    skill click(hit, x, y) {
+    skill drifting(now) {
+        @going = drift.moving(now)
+        @grove = tree.first
+        @sheet = pane.first
+        tree.first = drift.riding(TREE, now, tree.first)
+        tree.scroll(0)
+        pane.first = drift.riding(CODE, now, pane.first)
+        pane.scroll(0)
+        out (going == yes) ○○ ((tree.first == grove) == no) ○○ ((pane.first == sheet) == no)
+    }
+
+    skill click(touch) {
         @was = menus.open
         ((was == "") == no) {
-            @chosen = menus.picked(x, y)
+            @chosen = menus.picked(touch.x, touch.y)
             ((chosen == "") == no) {
                 act(chosen)
                 out yes
             }
-            (str.starts_with(hit.id, menu.NAME) == no) {
+            (str.starts_with(touch.id, menu.NAME) == no) {
                 out yes
             }
         }
-        (str.starts_with(hit.id, menu.NAME) == yes) {
-            @name = str.slice(hit.id, str.bytes(menu.NAME), str.bytes(hit.id))
+        (str.starts_with(touch.id, menu.NAME) == yes) {
+            @name = str.slice(touch.id, str.bytes(menu.NAME), str.bytes(touch.id))
             ((name == was) == no) {
-                menus.unfold(name, hit.x)
+                menus.unfold(name, touch.x - touch.inner_x)
             }
             out yes
         }
         (maker.open == yes) {
-            out guided(hit.id)
+            @said = maker.guide(touch.id)
+            (said == wizard.CREATE) {
+                told(maker.created())
+            }
+            out ((said == "") == no)
         }
-        (str.starts_with(hit.id, status.MODE) == yes) {
-            foot.mode = str.slice(hit.id, str.bytes(status.MODE), str.bytes(hit.id))
+        (finder.open == yes) {
+            @picked = finder.routed(touch.id)
+            (picked == search.FOUND) {
+                wanted = "found"
+            }
+            out ((picked == "") == no)
+        }
+        (chooser.open == yes) {
+            @went = chooser.routed(touch.id)
+            ((went == "") ○○ (went == folders.CANCEL)) {
+                out ((went == "") == no)
+            }
+            wanted = went
             out yes
         }
-        (hit.id == builds.BUILD) {
+        (str.starts_with(touch.id, status.MODE) == yes) {
+            foot.mode = str.slice(touch.id, str.bytes(status.MODE), str.bytes(touch.id))
+            out yes
+        }
+        (touch.id == builds.BUILD) {
             act("build")
             out yes
         }
-        (str.starts_with(hit.id, builds.AIM) == yes) {
-            builder.target = str.slice(hit.id, str.bytes(builds.AIM), str.bytes(hit.id))
+        (str.starts_with(touch.id, builds.AIM) == yes) {
+            builder.target = str.slice(touch.id, str.bytes(builds.AIM), str.bytes(touch.id))
             out yes
         }
-        (hit.id == builds.RUN) {
+        (touch.id == builds.RUN) {
             act("run")
             out yes
         }
-        (str.starts_with(hit.id, editor.CLOSE) == yes) {
-            close(str.slice(hit.id, str.bytes(editor.CLOSE), str.bytes(hit.id)))
+        (str.starts_with(touch.id, editor.CLOSE) == yes) {
+            close(str.slice(touch.id, str.bytes(editor.CLOSE), str.bytes(touch.id)))
             out yes
         }
-        (str.starts_with(hit.id, editor.TAB) == yes) {
-            show(str.slice(hit.id, str.bytes(editor.TAB), str.bytes(hit.id)))
+        (str.starts_with(touch.id, editor.TAB) == yes) {
+            show(str.slice(touch.id, str.bytes(editor.TAB), str.bytes(touch.id)))
             out yes
         }
-        (hit.id == editor.TRACK) {
-            pane.jump(y - hit.y, hit.height)
+        (touch.id == editor.TRACK) {
+            pane.jump(touch.inner_y, touch.height)
             out yes
         }
-        (pane.point(hit.id, x - hit.x) == no) {
+        (pane.point(touch.id, touch.inner_x) == no) {
             out no
         }
         foot.place = pane.place()
@@ -449,24 +374,22 @@ Page = Box {
         (maker.open == yes) {
             body = maker.jtml()
         }
+        (chooser.open == yes) {
+            body = chooser.jtml()
+        }
+        (finder.open == yes) {
+            body = finder.jtml()
+        }
         @parts = [head.titled(menus.titles()), line, body, line, foot.jtml()]
         ((menus.open == "") == no) {
             parts = group.add(parts, menus.drop())
         }
         @inside = calls_ops.jtml_join(parts)
-        out "\{\"box\": \{\"fill\": \"ground\", \"gap\": 0, \"children\": [{inside}]\}\}"
+        out "\{\"box\": \{\"fill\": \"ground\", \"edge\": \"accent\", \"border\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
     }
-}
 
-PageOwner = Box {
-    skill opened(lines) {
-        @view = Page {
-            head = title.Title {
-                path = code.PATH
-            }
-        }
-        view.open(code.PATH, lines, no)
-        view.told("образец с сайта — только чтение")
-        out view
+    skill sample(lines) {
+        open(code.PATH, lines, no)
+        out told("образец с сайта — только чтение")
     }
 }

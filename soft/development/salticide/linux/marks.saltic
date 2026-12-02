@@ -1,0 +1,87 @@
+-- marks — пометки SalticIDE поверх нарисованной страницы: рамка фокуса геймпада со
+-- скруглёнными углами (GAMEPAD G-12) и аватарки агентов — круги их цвета на строках
+-- дерева. Рисуется прямо в холст после Attacus: пометки — не жители, им не нужна
+-- раскладка, и цели щелчка у аватарок свои (spots).
+--
+-- ARC — четверть окружности радиуса RADIUS точками [dx, dy] от угла внутрь
+-- Marks { spots } — хозяин: spots — [[имя агента, x, y, сторона]] нарисованных аватарок;
+--     halo(canvas, x, y, width, height, color, thick) — рамка со скруглением;
+--     disc(canvas, cx, cy, radius, color) — круг; avatar(canvas, name, x, y, color) —
+--     аватарка в строке на x, y, запомнить место; clear() — забыть места;
+--     hit(x, y) -> имя агента под точкой или ""
+-- Внутри: bend(canvas, cx, cy, sx, sy, color) — один скруглённый угол
+
+use core.group
+use tarantul.graphics.graphics
+
+RADIUS = 6
+ARC = [[0, 6], [1, 6], [2, 6], [3, 5], [4, 5], [5, 4], [5, 3], [6, 2], [6, 1], [6, 0]]
+SIDE = 14
+STEPS = 12
+COS = [1000, 866, 500, 0, -500, -866, -1000, -866, -500, 0, 500, 866]
+SIN = [0, 500, 866, 1000, 866, 500, 0, -500, -866, -1000, -866, -500]
+
+Marks = Box {
+    spots = [],
+    graphics_ops = graphics.Graphics {}
+
+    skill bend(canvas, cx, cy, sx, sy, color) {
+        @count = group.count(ARC) - 1
+        drum (count) {
+            @a = group.get(ARC, beat)
+            @b = group.get(ARC, beat + 1)
+            graphics_ops.canvas_line(canvas, cx + sx * group.get(a, 0), cy + sy * group.get(a, 1), cx + sx * group.get(b, 0), cy + sy * group.get(b, 1), color, 255)
+        }
+        out none
+    }
+
+    skill halo(canvas, x, y, width, height, color, thick) {
+        drum (thick) {
+            @left = x + beat
+            @top = y + beat
+            @right = x + width - 1 - beat
+            @bottom = y + height - 1 - beat
+            graphics_ops.canvas_line(canvas, left + RADIUS, top, right - RADIUS, top, color, 255)
+            graphics_ops.canvas_line(canvas, left + RADIUS, bottom, right - RADIUS, bottom, color, 255)
+            graphics_ops.canvas_line(canvas, left, top + RADIUS, left, bottom - RADIUS, color, 255)
+            graphics_ops.canvas_line(canvas, right, top + RADIUS, right, bottom - RADIUS, color, 255)
+            bend(canvas, left + RADIUS, top + RADIUS, -1, -1, color)
+            bend(canvas, right - RADIUS, top + RADIUS, 1, -1, color)
+            bend(canvas, left + RADIUS, bottom - RADIUS, -1, 1, color)
+            bend(canvas, right - RADIUS, bottom - RADIUS, 1, 1, color)
+        }
+        out none
+    }
+
+    skill disc(canvas, cx, cy, radius, color) {
+        @points = []
+        drum (STEPS) {
+            points = group.add(points, [cx + group.get(COS, beat) * radius / 1000, cy + group.get(SIN, beat) * radius / 1000])
+        }
+        out graphics_ops.canvas_polygon(canvas, points, color, 255)
+    }
+
+    skill avatar(canvas, name, x, y, color) {
+        disc(canvas, x + SIDE / 2, y + SIDE / 2, SIDE / 2, color)
+        spots = group.add(spots, [name, x, y, SIDE])
+        out none
+    }
+
+    skill clear() {
+        spots = []
+        out none
+    }
+
+    skill hit(x, y) {
+        drum (spots) {
+            @spot = group.get(spots, beat)
+            @left = group.get(spot, 1)
+            @top = group.get(spot, 2)
+            @side = group.get(spot, 3)
+            ((x >= left) ○ (y >= top) ○ (x < left + side) ○ (y < top + side)) {
+                out group.get(spot, 0)
+            }
+        }
+        out ""
+    }
+}

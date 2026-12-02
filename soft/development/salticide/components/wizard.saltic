@@ -8,11 +8,15 @@
 --     вид, набранное имя, папки на выбор и номер выбранной; jtml() -> JTML
 -- KIND — начало id карточки вида; NEXT, BACK, CREATE, CANCEL, PLACE — id кнопок
 -- launch(places) — открыть с первого шага; folder() -> папка нового проекта;
+-- typed(text) -> yes, если набор просит создать (Enter на втором шаге; Enter на
+--     первом — дальше, ⌫ — стереть букву); guide(id) -> id своей кнопки (KIND у
+--     карточки) или "" — не его; created() -> строка для полосы (мастер закрыт)
 --     planned() -> [[файл, что в нём]] по виду
 -- Внутри: card(item) — карточка вида; button(id, text, go) — кнопка;
 --     labeled(text, value) — строка с подписью слева; first(),
 --     second() — тело шага; steps() — строка шагов
 
+use core.str
 use core.group
 use tarantul.uiengine.jtml.calls
 
@@ -41,6 +45,64 @@ Wizard = Box {
         places = choices
         place = 0
         out none
+    }
+
+    skill created() {
+        open = no
+        (draft == "") {
+            out "у проекта нет имени — не создан"
+        }
+        @where = folder()
+        out "макет: создам {where}/ ({kind}) после твоего ОК"
+    }
+
+    skill typed(text) {
+        (text == "\n") {
+            (step == 1) {
+                step = 2
+                out no
+            }
+            out yes
+        }
+        (step == 1) {
+            out no
+        }
+        (text == "⌫") {
+            @letters = str.letters(draft)
+            (group.count(letters) > 0) {
+                draft = str.join(group.slice(letters, 0, group.count(letters) - 1), "")
+            }
+            out no
+        }
+        draft = str.concat(draft, text)
+        out no
+    }
+
+    skill guide(id) {
+        (str.starts_with(id, KIND) == yes) {
+            kind = str.slice(id, str.bytes(KIND), str.bytes(id))
+            out KIND
+        }
+        pick {
+            (id == NEXT) {
+                step = 2
+            }
+            (id == BACK) {
+                step = 1
+            }
+            (id == CANCEL) {
+                open = no
+            }
+            (id == PLACE) {
+                place = (place + 1) % group.count(places)
+            }
+            (id == CREATE) {
+            }
+            {
+                out ""
+            }
+        }
+        out id
     }
 
     skill folder() {

@@ -1,0 +1,122 @@
+-- mailbox — почтовый ящик протокола «геймпад» для SalticIDE (пока у языка нет
+-- своего слушающего сокета): MCP кладёт запрос в BOX/request.json — {"seq": n,
+-- "cmd": "pad" | "press", "id": "…"} — IDE раз в несколько кадров заглядывает,
+-- новый seq обрабатывает и кладёт ответ в BOX/response.json — {"seq": n, …тело
+-- `pad` из saltic/docs/protocols/GAMEPAD.md}. Сначала пишется «.part», потом
+-- переименовывается — читающий не увидит половину.
+--
+-- Letter { seq, cmd, id, text } — запрос (text — набрать в поле ввода); seq 0 — нового нет
+-- Mailbox { place, last } — папка ящика и последний обработанный seq:
+--     unlock(home) -> "" или причина — папка ~/BOX, создать; что уже лежит в ящике —
+--     прочитано (письмо прошлого окна не исполняется); take() -> Letter;
+--     answer(seq, body) -> "" или причина — ответить: body — JSON-объект текстом,
+--     в него дописывается seq
+-- Внутри: plain(item, name) -> строка поля; whole(item, name) -> число поля
+
+use io.file
+use core.str
+use core.group
+use core.process
+use craft.protocols.data.json
+use craft.protocols.data.json.value
+use craft.protocols.data.json.reader
+
+BOX = ".cache/salticide/pad"
+
+Letter = Box {
+    seq = 0,
+    cmd = "",
+    id = "",
+    text = ""
+}
+
+Mailbox = Box {
+    place = "",
+    last = 0,
+    value_ops = Value {},
+    reader_ops = Reader {}
+
+    skill unlock(home) {
+        place = "{home}/{BOX}"
+        process.run(["mkdir", "-p", place], "", []) rescue |err| {
+            out "ящик {place} не создан: {err}"
+        }
+        take()
+        out ""
+    }
+
+    skill plain(item, name) {
+        @found = value_ops.get(item, name)
+        (found.found == no) {
+            out ""
+        }
+        @made = ""
+        drum (found.value.string.units) {
+            @unit = group.get(found.value.string.units, beat)
+            pick {
+                (unit < 128) {
+                    made = str.concat(made, str.from_byte(unit))
+                }
+                (unit < 2048) {
+                    made = str.concat(made, str.concat(str.from_byte(192 + unit / 64), str.from_byte(128 + unit % 64)))
+                }
+                (unit < 65536) {
+                    made = str.concat(made, str.concat(str.from_byte(224 + unit / 4096), str.concat(str.from_byte(128 + unit / 64 % 64), str.from_byte(128 + unit % 64))))
+                }
+                {
+                    made = str.concat(made, str.concat(str.concat(str.from_byte(240 + unit / 262144), str.from_byte(128 + unit / 4096 % 64)), str.concat(str.from_byte(128 + unit / 64 % 64), str.from_byte(128 + unit % 64))))
+                }
+            }
+        }
+        out made
+    }
+
+    skill whole(item, name) {
+        @found = value_ops.get(item, name)
+        (found.found == no) {
+            out 0
+        }
+        @digits = found.value.number
+        @made = 0
+        drum (str.bytes(digits)) {
+            @ch = str.byte(digits, beat)
+            ((ch >= 48) ○ (ch <= 57)) {
+                made = made * 10 + ch - 48
+            }
+        }
+        out made
+    }
+
+    skill take() {
+        @text = file.read("{place}/request.json") rescue |err| {
+            out Letter {}
+        }
+        @read = reader_ops.parse(text)
+        (read.ok == no) {
+            out Letter {}
+        }
+        @seq = whole(read.value, "seq")
+        (seq == last) {
+            out Letter {}
+        }
+        last = seq
+        out Letter {
+            seq = seq,
+            cmd = plain(read.value, "cmd"),
+            id = plain(read.value, "id"),
+            text = plain(read.value, "text")
+        }
+    }
+
+    skill answer(seq, body) {
+        @inside = str.slice(body, 1, str.bytes(body))
+        @text = "\{\"seq\": {seq}, {inside}"
+        file.write("{place}/response.json.part", text) rescue |err| {
+            out "ответ {seq} не записан: {err}"
+        }
+        process.run(["mv", "-f", "{place}/response.json.part", "{place}/response.json"], "", []) rescue |err| {
+            out "ответ {seq} не положен в ящик: {err}"
+        }
+        out ""
+    }
+}

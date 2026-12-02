@@ -1,0 +1,428 @@
+-- buttons — SalticIDE под протокол «геймпад» (saltic/docs/protocols/GAMEPAD.md): ИИ (и
+-- человек с геймпадом) стоит фокусом на одной кнопке экрана и жмёт кнопки геймпада.
+-- Кнопки экрана — жители с id (runtime.targets), у которых есть роль и имя (labeled);
+-- пока открыто меню — только его пункты и имена (меню модально). Строки кода и
+-- полоса прокрутки — не кнопки (тексту нужен textbox).
+-- Кнопки геймпада: up / down / left / right — фокус по направлению (luciola focus),
+-- A — нажать кнопку в фокусе, B — назад (закрыть меню, мастер, выбор папки; на верхнем
+-- уровне — выход, протокол §4), LB / RB —
+-- соседняя вкладка, LT / RT — в дереве прыжок фокуса на LEAP строк (у края — с
+-- прокруткой), в остальном — прокрутка того, где фокус; start — меню «Файл»;
+-- Y — поиск файла (набор — поле text инструмента); X — закрыть активную вкладку;
+-- select — запустить проект; L3, R3 — без назначения (решение автора); пока открыто меню, поиск, мастер или выбор папки — фокус только по
+-- их кнопкам. Ответ — где фокус и что
+-- вокруг: {"app", "focus": {id, role, name, state}, "up", "down", "left", "right",
+-- "note"} — кириллица как есть.
+--
+-- PAD — кнопки геймпада по порядку протокола
+-- Buttons {} — хозяин: usable(view, targets) -> цели-кнопки шага; labeled(view, id) ->
+--     [роль, имя, состояние] или [] — не кнопка; pushed(view, aim, targets, button,
+--     now) -> [что сказать, намерение] (намерение id "" — нажимать нечего);
+--     described(view, aim, targets, app, note) -> JSON ответа
+-- Внутри: tail(id, head) -> id без начала head; base(path) -> последняя часть пути;
+--     quoted(text) -> строка JSON (экранирует только «"», «\\» и управляющие)
+
+use core.str
+use core.group
+use tarantul.luciola.focus
+use tarantul.luciola.luciola
+use soft.development.salticide.page
+use soft.development.salticide.components.menu
+use soft.development.salticide.components.status
+use soft.development.salticide.components.builds
+use soft.development.salticide.components.editor
+use soft.development.salticide.components.project
+use soft.development.salticide.components.wizard
+use soft.development.salticide.components.folders
+use soft.development.salticide.components.search
+
+PAD = ["up", "down", "left", "right", "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "start", "select", "L3", "R3"]
+SCROLL = 3
+LEAP = 8
+
+Buttons = Box {
+    skill tail(id, head) {
+        out str.slice(id, str.bytes(head), str.bytes(id))
+    }
+
+    skill base(path) {
+        @parts = str.split(path, "/")
+        out group.get(parts, group.count(parts) - 1)
+    }
+
+    skill labeled(view, id) {
+        pick {
+            (id == "close") {
+                out ["button", "закрыть окно", ""]
+            }
+            (id == "minimize") {
+                out ["button", "свернуть окно", ""]
+            }
+            (id == builds.BUILD) {
+                out ["button", "собрать", ""]
+            }
+            (id == builds.RUN) {
+                out ["button", "запустить", ""]
+            }
+            (id == wizard.NEXT) {
+                out ["button", "мастер: дальше", ""]
+            }
+            (id == wizard.BACK) {
+                out ["button", "мастер: назад", ""]
+            }
+            (id == wizard.CREATE) {
+                out ["button", "мастер: создать", ""]
+            }
+            (id == wizard.CANCEL) {
+                out ["button", "мастер: отмена", ""]
+            }
+            (id == wizard.PLACE) {
+                out ["button", "мастер: следующая папка", ""]
+            }
+            (id == folders.UP) {
+                out ["button", "выбор папки: выше", ""]
+            }
+            (id == folders.HERE) {
+                out ["button", "выбор папки: открыть эту", ""]
+            }
+            (id == folders.CANCEL) {
+                out ["button", "выбор папки: отмена", ""]
+            }
+        }
+        (str.starts_with(id, menu.ITEM) == yes) {
+            @action = tail(id, menu.ITEM)
+            @rows = view.entries()
+            drum (rows) {
+                @row = group.get(rows, beat)
+                (group.get(row, 0) == action) {
+                    @text = group.get(row, 2)
+                    out ["button", "пункт меню: {text}", ""]
+                }
+            }
+            out []
+        }
+        (str.starts_with(id, menu.NAME) == yes) {
+            @title = tail(id, menu.NAME)
+            @open = ""
+            (view.menus.open == title) {
+                open = "expanded"
+            }
+            out ["button", "меню «{title}»", open]
+        }
+        (str.starts_with(id, status.MODE) == yes) {
+            @mode = tail(id, status.MODE)
+            @chosen = ""
+            (view.foot.mode == mode) {
+                chosen = "selected"
+            }
+            out ["tab", "режим «{mode}»", chosen]
+        }
+        (str.starts_with(id, builds.AIM) == yes) {
+            @aim = tail(id, builds.AIM)
+            @picked = ""
+            (view.builder.target == aim) {
+                picked = "selected"
+            }
+            out ["switch", "цель сборки «{aim}»", picked]
+        }
+        (str.starts_with(id, editor.TAB) == yes) {
+            @path = tail(id, editor.TAB)
+            @front = ""
+            (view.pane.active == path) {
+                front = "selected"
+            }
+            @name = base(path)
+            out ["tab", "вкладка {name}", front]
+        }
+        (str.starts_with(id, editor.CLOSE) == yes) {
+            @shut = base(tail(id, editor.CLOSE))
+            out ["button", "закрыть вкладку {shut}", ""]
+        }
+        (str.starts_with(id, wizard.KIND) == yes) {
+            @kind = tail(id, wizard.KIND)
+            @picked = ""
+            (view.maker.kind == kind) {
+                picked = "selected"
+            }
+            out ["switch", "мастер: вид «{kind}»", picked]
+        }
+        (str.starts_with(id, project.FOLDER) == yes) {
+            @folder = tail(id, project.FOLDER)
+            @open = ""
+            drum (view.tree.rows) {
+                @row = group.get(view.tree.rows, beat)
+                ((row.path == folder) ○ (row.open == yes)) {
+                    open = "expanded"
+                }
+            }
+            out ["listitem", "папка {folder}", open]
+        }
+        (str.starts_with(id, project.FILE) == yes) {
+            @file = tail(id, project.FILE)
+            out ["listitem", "файл {file}", ""]
+        }
+        (str.starts_with(id, search.FOUND) == yes) {
+            @hit = tail(id, search.FOUND)
+            out ["listitem", "найдено: {hit}", ""]
+        }
+        (id == search.CANCEL) {
+            out ["button", "поиск: закрыть", ""]
+        }
+        (str.starts_with(id, folders.GO) == yes) {
+            @place = base(tail(id, folders.GO))
+            out ["listitem", "выбор папки: зайти в {place}", ""]
+        }
+        out []
+    }
+
+    skill usable(view, targets) {
+        @made = []
+        drum (targets) {
+            @target = group.get(targets, beat)
+            @said = labeled(view, target.id)
+            @inner = target.id
+            @own = yes
+            ((view.menus.open == "") == no) {
+                own = (str.starts_with(inner, menu.ITEM) == yes) ○○ (str.starts_with(inner, menu.NAME) == yes)
+            }
+            (view.finder.open == yes) {
+                own = (str.starts_with(inner, search.FOUND) == yes) ○○ (inner == search.CANCEL)
+            }
+            (view.chooser.open == yes) {
+                own = (str.starts_with(inner, folders.GO) == yes) ○○ (inner == folders.UP) ○○ (inner == folders.HERE) ○○ (inner == folders.CANCEL)
+            }
+            (view.maker.open == yes) {
+                own = (str.starts_with(inner, wizard.KIND) == yes) ○○ (str.starts_with(inner, "wizard-") == yes)
+            }
+            ((group.count(said) == 3) ○ (own == yes)) {
+                made = group.add(made, target)
+            }
+        }
+        out made
+    }
+
+    skill quoted(text) {
+        @made = ""
+        drum (str.bytes(text)) {
+            @ch = str.byte(text, beat)
+            pick {
+                (ch == 34) {
+                    made = str.concat(made, "\\\"")
+                }
+                (ch == 92) {
+                    made = str.concat(made, "\\\\")
+                }
+                (ch < 32) {
+                    made = str.concat(made, " ")
+                }
+                {
+                    made = str.concat(made, str.from_byte(ch))
+                }
+            }
+        }
+        out "\"{made}\""
+    }
+
+    skill leap(aim, targets, here, button, view, now) {
+        @rows = []
+        drum (targets) {
+            @target = group.get(targets, beat)
+            ((str.starts_with(target.id, project.FOLDER) == yes) ○○ (str.starts_with(target.id, project.FILE) == yes)) {
+                rows = group.add(rows, target)
+            }
+        }
+        @at = 0
+        drum (rows) {
+            @row = group.get(rows, beat)
+            (row.id == here.id) {
+                at = beat
+            }
+        }
+        @goal = at + LEAP
+        (button == "LT") {
+            goal = at - LEAP
+        }
+        @edge = no
+        (goal < 0) {
+            goal = 0
+            edge = yes
+        }
+        (goal >= group.count(rows)) {
+            goal = group.count(rows) - 1
+            edge = yes
+        }
+        @landed = group.get(rows, goal)
+        aim.id = landed.id
+        (edge == yes) {
+            @steps = SCROLL
+            (button == "LT") {
+                steps = 0 - SCROLL
+            }
+            view.wheel(page.TREE, steps, 1, now)
+            out "прыжок до края видимого дерева, дерево прокручено"
+        }
+        out "прыжок на {LEAP} строк"
+    }
+
+    skill pushed(view, aim, targets, button, now) {
+        @idle = luciola.Intent {}
+        ((button == focus.UP) ○○ (button == focus.DOWN) ○○ (button == focus.LEFT) ○○ (button == focus.RIGHT)) {
+            (aim.nudge(targets, button) == no) {
+                out ["в эту сторону кнопок нет — фокус стоит", idle]
+            }
+            out ["", idle]
+        }
+        @here = aim.held(targets)
+        pick {
+            (button == "A") {
+                (here.id == "") {
+                    out ["фокуса нет — нажимать нечего", idle]
+                }
+                (str.starts_with(here.id, menu.ITEM) == yes) {
+                    view.menus.open = ""
+                    view.act(tail(here.id, menu.ITEM))
+                    aim.id = ""
+                    out ["нажата {here.id}", idle]
+                }
+                @touch = luciola.Intent {
+                    id = here.id,
+                    x = here.x + here.width / 2,
+                    y = here.y + here.height / 2,
+                    inner_x = here.width / 2,
+                    inner_y = here.height / 2,
+                    width = here.width,
+                    height = here.height
+                }
+                ((view.menus.open == "") == no) {
+                    touch.zone = page.MENU
+                }
+                (str.starts_with(here.id, project.FILE) == yes) {
+                    @opened = base(tail(here.id, project.FILE))
+                    out ["открыт {opened} — его вкладка среди вкладок, она активна", touch]
+                }
+                out ["нажата {here.id}", touch]
+            }
+            (button == "B") {
+                (view.press("escape") == yes) {
+                    out ["назад", idle]
+                }
+                out ["нажата close", luciola.Intent {
+                    id = "close"
+                }]
+            }
+            ((button == "LB") ○○ (button == "RB")) {
+                @tabs = view.pane.tabs
+                @count = group.count(tabs)
+                (count == 0) {
+                    out ["вкладок нет", idle]
+                }
+                @at = 0
+                drum (tabs) {
+                    (group.get(tabs, beat) == view.pane.active) {
+                        at = beat
+                    }
+                }
+                @move = 1
+                (button == "LB") {
+                    move = count - 1
+                }
+                @path = group.get(tabs, (at + move) % count)
+                view.show(path)
+                @name = base(path)
+                out ["вкладка {name}", idle]
+            }
+            ((button == "LT") ○○ (button == "RT")) {
+                @steps = SCROLL
+                (button == "LT") {
+                    steps = 0 - SCROLL
+                }
+                @area = page.CODE
+                ((here.id == "") == no) {
+                    (here.x < project.WIDTH) {
+                        area = page.TREE
+                    }
+                }
+                @rowed = (str.starts_with(here.id, project.FOLDER) == yes) ○○ (str.starts_with(here.id, project.FILE) == yes)
+                (rowed == yes) {
+                    out [leap(aim, targets, here, button, view, now), idle]
+                }
+                view.wheel(area, steps, 1, now)
+                out ["прокрутка «{area}»", idle]
+            }
+            (button == "X") {
+                (view.pane.active == "") {
+                    out ["вкладок нет — закрывать нечего", idle]
+                }
+                @shut = base(view.pane.active)
+                view.act("close")
+                out ["закрыта вкладка {shut}", idle]
+            }
+            (button == "select") {
+                view.act("run")
+                out ["запуск проекта", idle]
+            }
+            (button == "Y") {
+                out ["открыт поиск файла: набирай имя (поле text), A — открыть найденное", idle]
+            }
+            (button == "start") {
+                @first = group.get(menu.NAMES, 0)
+                @left = 0
+                drum (targets) {
+                    @target = group.get(targets, beat)
+                    (target.id == "{menu.NAME}{first}") {
+                        left = target.x
+                    }
+                }
+                view.unroll(first, left)
+                aim.id = "{menu.ITEM}new"
+                out ["открыто меню «{first}»", idle]
+            }
+        }
+        (group.contains(PAD, button) == yes) {
+            out ["кнопка {button} пока без назначения (решение автора)", idle]
+        }
+        out ["нет такой кнопки геймпада: {button}", idle]
+    }
+
+    skill described(view, aim, targets, app, note) {
+        @here = aim.held(targets)
+        @where = app
+        (view.chooser.open == yes) {
+            where = "{app}; выбор папки стоит в {view.chooser.place}"
+        }
+        @title = quoted(where)
+        @fields = ["\"app\": {title}"]
+        (here.id == "") {
+            fields = group.add(fields, "\"focus\": null")
+        }
+        ((here.id == "") == no) {
+            @said = labeled(view, here.id)
+            @id = quoted(here.id)
+            @role = quoted(group.get(said, 0))
+            @name = quoted(group.get(said, 1))
+            @state = ""
+            ((group.get(said, 2) == "") == no) {
+                @mark = quoted(group.get(said, 2))
+                state = ", \"state\": {mark}"
+            }
+            fields = group.add(fields, "\"focus\": \{\"id\": {id}, \"role\": {role}, \"name\": {name}{state}\}")
+        }
+        @ways = [focus.UP, focus.DOWN, focus.LEFT, focus.RIGHT]
+        drum (ways) {
+            @way = group.get(ways, beat)
+            @near = aim.beside(targets, way)
+            @shown = "—"
+            ((near.id == "") == no) {
+                @named = labeled(view, near.id)
+                shown = group.get(named, 1)
+            }
+            @key = quoted(way)
+            @seen = quoted(shown)
+            fields = group.add(fields, "{key}: {seen}")
+        }
+        @told = quoted(note)
+        fields = group.add(fields, "\"note\": {told}")
+        @joined = str.join(fields, ", ")
+        out "\{{joined}\}"
+    }
+}

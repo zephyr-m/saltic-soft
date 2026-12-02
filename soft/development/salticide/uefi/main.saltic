@@ -62,8 +62,8 @@ Uefi = Box {
     }
 
     skill show_uefi(base, whole, back, palette) {
-        @page_ops = page.PageOwner {}
-        @view = page_ops.opened(code.ACTOR)
+        @view = page.Page {}
+        view.sample(code.ACTOR)
         view.fit(whole.height)
         @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
         atoms_ops.ui_draw(back, jtml_ops.mount(back, tree), palette)

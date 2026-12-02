@@ -15,6 +15,7 @@
 -- toggle(path) — раскрыть или свернуть папку
 -- read(path) -> Text
 -- write(path, lines) — записать строки, склеив через «\n»
+-- everything(place) -> все файлы под place ("." — весь проект; скрытые не видны) — для поиска
 -- project_places() -> папки для нового проекта: корень «.», папки корня и их папки
 --     (скрытые не видны); folders_in(place) -> папки внутри place по алфавиту
 -- Внутри: walk(folder, depth) -> строки поддерева; is_folder(path) -> yes, если
@@ -25,7 +26,7 @@ use core.str
 use core.group
 use soft.development.salticide.components.project
 
-TEXTS = [".saltic", ".md", ".txt", ".json", ".jtml", ".js", ".html", ".css", ".py", ".nix", ".toml", ".yml", ".sh", "justfile", ".gitignore", ".lock", ".log", "LICENSE", "LICENSE.ru", "NOTICE", "VERSION"]
+TEXTS = [".saltic", ".php", ".phtml", ".twig", ".blade.php", ".ts", ".tsx", ".jsx", ".vue", ".scss", ".less", ".xml", ".yaml", ".sql", ".ini", ".conf", ".env", ".example", ".dist", ".neon", ".rs", ".go", ".c", ".h", ".cpp", ".java", ".kt", ".rb", ".lua", ".csv", ".svg", "Dockerfile", "Makefile", ".editorconfig", ".htaccess", ".md", ".txt", ".json", ".jtml", ".js", ".html", ".css", ".py", ".nix", ".toml", ".yml", ".sh", "justfile", ".gitignore", ".lock", ".log", "LICENSE", "LICENSE.ru", "NOTICE", "VERSION"]
 LIMIT = 4000
 HIDDEN = 46
 
@@ -90,6 +91,32 @@ Disk = Box {
                 path = file_2,
                 depth = depth
             })
+        }
+        out made
+    }
+
+    skill everything(place) {
+        @names = file.list(place) rescue |err| {
+            out []
+        }
+        @made = []
+        @ordered = sorted(names)
+        drum (ordered) {
+            @name = group.get(ordered, beat)
+            ((str.byte(name, 0) == HIDDEN) == no) {
+                @path = name
+                ((place == ".") == no) {
+                    path = "{place}/{name}"
+                }
+                pick {
+                    (is_folder(path) == yes) {
+                        made = group.concat(made, everything(path))
+                    }
+                    {
+                        made = group.add(made, path)
+                    }
+                }
+            }
         }
         out made
     }

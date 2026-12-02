@@ -1,0 +1,113 @@
+-- folders — выбор папки проекта SalticIDE на всю рабочую область: где стоим
+-- (place), папки внутри (entries — даёт хозяин окна с диска), щелчок по папке —
+-- внутрь, «↑ выше» — к родителю, «открыть эту» — проект отсюда (chosen),
+-- «отмена» — закрыть. Скрытые папки хозяин не даёт.
+--
+-- Folders { open, place, entries, chosen } — открыт ли, текущая папка (полный
+--     путь), папки внутри неё (полные пути), выбранная («» — ещё не выбрана)
+-- GO — начало id строки папки (дальше путь); UP, HERE, CANCEL — id кнопок
+-- routed(id) -> что сказать хозяину: BROWSE (place сменилась — дай её папки), REOPEN
+--     (выбрана chosen), CANCEL (закрыт) или "" — кнопка не его
+-- unveil(place, entries) — открыть на месте place; parent() -> папка выше
+--     («/» — выше некуда); jtml() -> JTML
+-- Внутри: row(path) — строка папки; button(id, text, go) — кнопка
+
+use core.str
+use core.group
+use tarantul.uiengine.jtml.calls
+
+GO = "folder-go:"
+UP = "folders-up"
+HERE = "folders-here"
+CANCEL = "folders-cancel"
+SHOWN = 14
+BROWSE = "browse"
+REOPEN = "reopen"
+
+Folders = Box {
+    open = no,
+    place = "/",
+    entries = [],
+    chosen = "",
+    calls_ops = calls.Calls {}
+
+    skill unveil(where, inside) {
+        open = yes
+        place = where
+        entries = inside
+        chosen = ""
+        out none
+    }
+
+    skill routed(id) {
+        (str.starts_with(id, GO) == yes) {
+            place = str.slice(id, str.bytes(GO), str.bytes(id))
+            out BROWSE
+        }
+        pick {
+            (id == UP) {
+                place = parent()
+                out BROWSE
+            }
+            (id == HERE) {
+                open = no
+                chosen = place
+                out REOPEN
+            }
+            (id == CANCEL) {
+                open = no
+                out CANCEL
+            }
+        }
+        out ""
+    }
+
+    skill parent() {
+        @parts = group.without(str.split(place, "/"), "")
+        (group.count(parts) <= 1) {
+            out "/"
+        }
+        @upper = str.join(group.slice(parts, 0, group.count(parts) - 1), "/")
+        out "/{upper}"
+    }
+
+    skill row(path) {
+        @parts = str.split(path, "/")
+        @name = group.get(parts, group.count(parts) - 1)
+        @icon = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted("folder")], ["tone", calls_ops.quoted("accent")], ["size", "16"]])
+        @text = calls_ops.jtml_call("words", [["text", calls_ops.quoted(name)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
+        out "\{\"box\": \{\"id\": \"{GO}{path}\", \"flow\": \"row\", \"height\": 30, \"align\": \"center\", \"gap\": 10, \"children\": [{icon}, {text}]\}\}"
+    }
+
+    skill button(id, text, go) {
+        @kind_name = "pill"
+        (go == yes) {
+            kind_name = "pill-go"
+        }
+        @look = calls_ops.jtml_call(kind_name, [["text", calls_ops.quoted(text)]])
+        out "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{look}]\}\}"
+    }
+
+    skill jtml() {
+        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted("Открыть папку проекта")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
+        @where = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(place)], ["tone", calls_ops.quoted("ink")], ["size", "13"]])
+        @rows = []
+        drum (entries) {
+            (beat < SHOWN) {
+                rows = group.add(rows, row(group.get(entries, beat)))
+            }
+        }
+        @hidden = group.count(entries) - SHOWN
+        (hidden > 0) {
+            rows = group.add(rows, calls_ops.jtml_call("hint", [["text", calls_ops.quoted("и ещё {hidden} — зайди глубже или выше")]]))
+        }
+        (group.count(entries) == 0) {
+            rows = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("папок внутри нет")]])]
+        }
+        @listed = calls_ops.jtml_join(rows)
+        @buttons = calls_ops.jtml_join([button(UP, "↑ выше", no), "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", button(CANCEL, "отмена", no), button(HERE, "открыть эту", yes)])
+        @inside = "\{\"box\": \{\"width\": 830, \"padding\": 24, \"gap\": 14, \"children\": [{title}, {where}, \{\"box\": \{\"gap\": 2, \"children\": [{listed}]\}\}, \{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{buttons}]\}\}]\}\}"
+        @card = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("panel")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
+        out "\{\"box\": \{\"grow\": 1, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{card}]\}\}"
+    }
+}

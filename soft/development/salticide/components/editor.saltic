@@ -1,6 +1,6 @@
 -- editor — редактор SalticIDE: вкладки и shown строк открытого файла с
 -- подсветкой по смыслу (salticide/syntax), начиная с first; курсор — строка
--- light и столбец column (в буквах, с нуля), в строке курсора — черта; вид —
+-- light и столбец column (в буквах, с нуля), курсор — стекло поверх буквы (code-glass); вид —
 -- житель editor, строки — code-line из code-token (id строки — LINE и номер,
 -- по нему щелчок ставит курсор). Правка: набор, Enter (с отступом строки),
 -- Backspace, Delete, Tab (INDENT), стрелки, Home, End, страницы; writable no —
@@ -15,7 +15,8 @@
 --     приветствие (WELCOME); jtml() -> текст JTML
 -- TAB — начало id вкладки (дальше путь): щелчок переключает файл; CLOSE —
 --     начало id крестика на вкладке: щелчок закрывает файл
--- ROW — высота строки кода в точках; GUTTER — точек от края строки до кода
+-- ROW — высота строки кода в точках; GUTTER — точек от края строки до кода (обязан
+--     совпадать с жителем code-line: полоса номера 50 + отступ 12)
 --     (номер и отступ жителя code-line)
 -- scroll(steps) — прокрутка на STEP строк за шаг колеса, в пределах файла
 -- point(id, x) -> yes, если id — строка кода: курсор на неё, x — точек от
@@ -25,21 +26,22 @@
 -- typed(text) — набран знак: ⌫ — стереть назад, «\n» — новая строка, «\t» —
 --     INDENT, «&» — звено RING «○» (два раза — «○○»), иначе вставить; press(name) -> yes, если клавиша — движение
 --     или Delete; place() -> «строка:столбец» с единицы
--- Внутри: row, token, caret — вид строки, куска и черты курсора; spelled /
+-- Внутри: row, token, caret — вид строки, куска и стекла курсора; spelled /
 --     size — буквы строки и их число; rewrite / cut — строку заново, убрать;
---     changed — разбор и dirty после правки; follow — курсор на виду; tab,
---     last, bar, greeting — вкладка, нижняя первая строка, полоса, привет
+--     changed — разбор и dirty после правки; follow — курсор на виду; tab, last, bar,
+--     greeting — вкладка (значок как в дереве), нижняя первая строка, полоса, привет
 
 use core.str
 use core.group
 use craft.text.parse
 use tarantul.uiengine.jtml.calls
 use soft.development.salticide.syntax
+use soft.development.salticide.components.project
 
 SHOWN = 35
 STEP = 3
 ROW = 20
-GUTTER = 58
+GUTTER = 62
 LEAST = 24
 INDENT = "    "
 RING = "○"
@@ -47,7 +49,7 @@ TRACK = "scroll-track"
 LINE = "line-"
 TAB = "tab:"
 CLOSE = "close:"
-WELCOME = ["Открой файл в дереве слева — он появится во вкладке.", "Колесо над деревом листает файлы, над кодом — код.", "Ctrl+S сохраняет, крестик на вкладке закрывает файл."]
+WELCOME = ["Открой файл в дереве слева — он появится во вкладке.", "Колесо над деревом листает файлы, над кодом — код.", "Правки пишутся на диск сразу, крестик на вкладке закрывает файл; меню «Файл» — другая папка."]
 
 Editor = Box {
     lines = [],
@@ -63,7 +65,8 @@ Editor = Box {
     writable = yes,
     parse_ops = parse.Parse {},
     syntax_ops = syntax.Syntax {},
-    calls_ops = calls.Calls {}
+    calls_ops = calls.Calls {},
+    looks_ops = project.Project {}
 
     skill token(text, tone) {
         @fade = ""
@@ -73,9 +76,8 @@ Editor = Box {
         out calls_ops.jtml_call("code-token", [["text", calls_ops.quoted(text)], ["tone", calls_ops.quoted(tone)], ["fade", calls_ops.quoted(fade)]])
     }
 
-    skill caret() {
-        @high = ROW - 4
-        out calls_ops.jtml_call("bar", [["width", "2"], ["height", "{high}"], ["tone", calls_ops.quoted("ink")], ["radius", "0"]])
+    skill caret(letter, tone) {
+        out calls_ops.jtml_call("code-glass", [["text", calls_ops.quoted(letter)], ["tone", calls_ops.quoted(tone)]])
     }
 
     skill row(number) {
@@ -89,16 +91,17 @@ Editor = Box {
         drum (pieces) {
             @piece = group.get(pieces, beat)
             @count = str.count(piece.value)
-            @inside = (placed == no) ○ (column <= spent + count)
+            @inside = (placed == no) ○ (column < spent + count)
             pick {
                 (inside == yes) {
                     @letters = str.letters(piece.value)
                     @head = str.join(group.slice(letters, 0, column - spent), "")
-                    @tail = str.join(group.slice(letters, column - spent, count), "")
+                    @under = str.join(group.slice(letters, column - spent, column - spent + 1), "")
+                    @tail = str.join(group.slice(letters, column - spent + 1, count), "")
                     (str.bytes(head) > 0) {
                         tokens = group.add(tokens, token(head, piece.tone))
                     }
-                    tokens = group.add(tokens, caret())
+                    tokens = group.add(tokens, caret(under, piece.tone))
                     (str.bytes(tail) > 0) {
                         tokens = group.add(tokens, token(tail, piece.tone))
                     }
@@ -111,7 +114,7 @@ Editor = Box {
             spent = spent + count
         }
         (placed == no) {
-            tokens = group.add(tokens, caret())
+            tokens = group.add(tokens, caret(" ", "ink"))
         }
         @tone = ""
         (number == light) {
@@ -374,13 +377,20 @@ Editor = Box {
         @parts = str.split(path, "/")
         @name = group.get(parts, group.count(parts) - 1)
         @kind = "tab"
+        @other = "lab-tab-file"
         (path == active) {
             kind = "tab-active"
+            other = "lab-tab-file-active"
             (dirty == yes) {
                 name = "● {name}"
             }
         }
-        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{TAB}{path}")], ["text", calls_ops.quoted(name)], ["close", calls_ops.quoted("{CLOSE}{path}")]])
+        @base = [["id", calls_ops.quoted("{TAB}{path}")], ["text", calls_ops.quoted(name)], ["close", calls_ops.quoted("{CLOSE}{path}")]]
+        (str.ends_with(path, project.NATIVE) == yes) {
+            out calls_ops.jtml_call(kind, base)
+        }
+        @seen = looks_ops.look(path)
+        out calls_ops.jtml_call(other, group.concat(base, [["icon", calls_ops.quoted(group.get(seen, 1))], ["tint", calls_ops.quoted(group.get(seen, 2))]]))
     }
 
     skill greeting() {

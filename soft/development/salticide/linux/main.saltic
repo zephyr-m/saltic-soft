@@ -1,35 +1,28 @@
--- salticide — SalticIDE с сайта в окне Wayland. Страница та же, что на Acer:
--- soft/development/salticide/page (компоненты и жители библиотеки), рисунок
--- atoms.draw шрифтами TTF из os/fonts и значками icons в адаптер
--- os.target.linux.screen, окно WIDE × HIGH; строк кода — сколько влезет (page.fit).
--- Ввод — жестами (input/gestures, из ядра событий окна way_events): клик по
--- «×» (цель close) — выход, по «–» (minimize) — свернуть окно, по строке кода
--- — курсор туда (строка и столбец), по полосе прокрутки — код туда же
--- (page.click); колесо — прокрутка дерева файлов или кода, где стоит мышь
--- (page.wheel); Ctrl+щелчок по имени — к его определению (lens/jump, тот же,
--- что у VS Code); набор и клавиши — правка (page.typed, page.press); Ctrl+S —
--- сохранить активный файл (disk.write); Esc — выход (сначала закрывает меню и
--- поле имени); меню в шапке, Ctrl+N — новый проект, Ctrl+W — закрыть вкладку,
--- F5 / Ctrl+F5 — собрать / запустить (пока макет, page.act). Выход (Esc или «×»), когда
--- есть несохранённое, — сначала предупреждение в полосе, выход со второго раза.
--- Файлы — с диска (salticide/linux/disk): дерево от папки запуска; папка —
--- раскрыть, файл — во вкладку, крестик — закрыть. Поменялось — экран заново.
--- Журнал — JOURNAL: жесты и перерисовки с кучей и побегами, дописывается
--- сразу (dd), чтобы при падении было видно, что нажимали перед ним.
--- Окно — субъект Linux: холст, шрифты, страница, диск и runtime — его поля,
--- в хранилище, а корневой регион пуст: иначе при занятых больше 512 КБ
--- регионах карантин хранилища ничего не освобождает (MEMORY-MODEL) и каждая
--- пересборка экрана оставалась бы в побегах навсегда.
+-- salticide — SalticIDE в окне Wayland: страница page (жители библиотеки), тема lab,
+-- окно WIDE × HIGH. Ввод — намерения светлячка (luciola; зоны кадра — page.mark):
+-- «×» — выход, «–» — свернуть, щелчок по
+-- коду — курсор, колесо — дерево или код, Ctrl+щелчок — к определению (lens/jump),
+-- набор — правка, и каждая правка сразу пишется на диск; Esc — выход (сначала меню,
+-- мастер, выбор папки); F5 — сборка (макет); новый проект, открыть папку, закрыть
+-- вкладку, запуск — меню и геймпад (X, select), Ctrl-сочетаний нет. Тяга с пустого места шапки — окно тащит
+-- композитор. Проект — папка запуска: другая папка —
+-- запустить себя (/proc/self/exe) там и выйти; она пишется в LAST, следующий
+-- запуск из меню идёт туда (HERE в окружении — уже перешли). Вкладки и раскрытые
+-- папки проекта помнит session (memo). Журнал —
+-- ~/JOURNAL, сразу (dd); ошибка старта — туда же. Шрифты и значки — от memo.stock():
+-- папки первого запуска, новой копии — через ASSETS; поля окна — в хранилище (MEMORY-MODEL).
 --
--- Linux { canvas, link, palette, view, files, runtime, reader, packet, hold,
---     joined, asked } — asked — о несохранённом при выходе уже предупредили;
---     start() — окно, шрифты, ширина буквы кода, первый кадр; NoWindow; step()
---     -> no, когда пора выходить: один оборот — ввод, жесты, пересборка
---     экрана; leaving() -> можно ли выйти; save() — Ctrl+S; go() — Ctrl+щелчок
+-- Linux { canvas, link, palette, view, files, runtime, glow, packet, hold,
+--     joined, memo } — glow — светлячок, memo — память проекта (session); start() —
+--     окно, шрифты, ширина буквы кода, вкладки и дерево прошлого раза, первый кадр;
+--     NoWindow; step() -> no, когда пора выходить: один оборот — ввод, жесты,
+--     пересборка экрана; save() — записать правку активного файла; go() —
+--     Ctrl+щелчок; resumed() -> yes, если запуск ушёл в последний проект (memo.resume)
 -- CODE_SIZE — кегль кода (как у жителя code-token): по нему ширина буквы
 -- program() — вход; у Linux: face(path) -> Typeface из файла; drawn() -> runtime
---     нарисованной страницы (свои canvas, view, palette); pressed(hit, x, y)
---     -> yes, если щелчок что-то поменял (дерево — здесь, остальное — page);
+--     нарисованной страницы (свои canvas, view, palette); pressed(touch)
+--     -> yes, если щелчок что-то поменял (в слое меню — ему; дерево — здесь,
+--     остальное — page);
 --     note(text) — строка в журнал со временем
 
 use core.bytes
@@ -39,12 +32,19 @@ use io.file
 use tarantul.icons.icons
 use tarantul.fonts.ttf
 use core.str
+use core.time
 use core.mem
 use core.process
 use io.clock
 use tarantul.uiengine.jtml.read
 use soft.development.salticide.components.project
 use soft.development.salticide.linux.disk
+use soft.development.salticide.linux.session
+use soft.development.salticide.linux.buttons
+use soft.development.salticide.linux.mailbox
+use soft.development.salticide.linux.marks
+use soft.development.salticide.linux.agents
+use tarantul.luciola.focus
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.jtml
 use tarantul.wayland.wayland.screen
@@ -52,7 +52,8 @@ use tarantul.graphics.graphics
 use tarantul.uiengine.draw.atoms
 use soft.development.salticide.page
 use soft.development.salticide.components.editor
-use tarantul.input.gestures
+use soft.development.salticide.components.menu
+use tarantul.luciola.luciola
 use workbench.agent.lens.jump
 use tarantul.uiengine.themes
 use tarantul.fonts.fonts
@@ -62,6 +63,10 @@ JOURNAL = ".cache/salticide.log"
 WIDE = 1600
 HIGH = 1000
 CODE_SIZE = 14
+CLOSING = "closing"
+CHANGED = "changed"
+CHECK = 6
+RING = 2
 
 
 
@@ -74,11 +79,16 @@ Linux = Box {
     view = page.Page {},
     files = disk.Disk {},
     runtime = jtml.Runtime {},
-    reader = gestures.Reader {},
+    glow = luciola.Luciola {},
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    asked = no,
+    memo = session.Session {},
+    aim = focus.Focus {},
+    mail = mailbox.Mailbox {},
+    ops = buttons.Buttons {},
+    turns = 0,
+    assets = "",
     screen_ops = screen.Screen {},
     ttf_ops = ttf.Ttf {},
     icons_ops = icons.IconSet {},
@@ -86,7 +96,10 @@ Linux = Box {
     typeface_ops = typeface.Typefaces {},
     jtml_ops = jtml.Jtml {},
     read_ops = read.Read {},
-    themes_ops = themes.Themes {}
+    themes_ops = themes.Themes {},
+    pen = marks.Marks {},
+    crowd = agents.Agents {},
+    following = ""
 
     skill start() {
         @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
@@ -95,44 +108,46 @@ Linux = Box {
         }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
-        @sheet = file.read_bytes(icons.SHEET)
-        palette = atoms_ops.with_icons(atoms_ops.with_faces(themes_ops.theme_named("site", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO)), icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+        assets = memo.stock()
+        @sheet = file.read_bytes("{assets}/{icons.SHEET}")
+        palette = atoms_ops.with_icons(atoms_ops.with_faces(themes_ops.theme_named("lab", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO)), icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
         view.pane.advance = typeface_ops.face_measure(palette.mono, "0", CODE_SIZE, 0)
         view.fit(canvas.height)
         view.files(files.rows())
+        memo.root = memo.here()
+        memo.base = memo.home()
+        memo.recall(view, files)
+        @opened = mail.unlock(memo.home())
+        ((opened == "") == no) {
+            note(opened)
+        }
+        crowd.box = mail.place
+        crowd.height = canvas.height
+        crowd.advance = view.pane.advance
+        crowd.muster(canvas, palette, yes)
         runtime = drawn()
         screen_ops.present(link)
         out note("старт: окно {WIDE}×{HIGH}")
     }
 
-    skill leaving() {
-        (view.unsaved() == no) {
-            out yes
-        }
-        (asked == yes) {
-            out yes
-        }
-        asked = yes
-        view.told("есть несохранённые файлы: Ctrl+S — сохранить, выход ещё раз — без сохранения")
-        runtime = drawn()
-        screen_ops.present(link)
-        out no
-    }
-
     skill save() {
         @path = view.pane.active
-        (path == "") {
+        ((path == "") ○○ (view.pane.dirty == no) ○○ (view.pane.writable == no)) {
             out none
         }
-        (view.pane.writable == no) {
-            out view.told("только чтение: {path} не сохранить")
-        }
         files.write(path, view.pane.lines) rescue |err| {
-            note("не сохранён {path}: {err}")
-            out view.told("не сохранён {path}: {err}")
+            note("не записан {path}: {err}")
+            out view.told("не записан {path}: {err}")
         }
-        note("сохранён {path}")
         out view.saved()
+    }
+
+    skill resumed() {
+        @said = memo.resume()
+        ((said == "") == no) {
+            note(said)
+        }
+        out (str.starts_with(said, "проект:") == yes)
     }
 
     skill go() {
@@ -161,77 +176,77 @@ Linux = Box {
             out no
         }
         (link.way_closed == yes) {
-            link.way_closed = no
-            (leaving() == yes) {
-                out no
-            }
+            out no
         }
         screen_ops.pump(link, packet, hold, joined)
-        @drained = reader.drain(link.way_events)
-        link.way_events = drained.core
+        view.mark(glow, canvas.width, canvas.height)
+        @felt = glow.sense(link.way_events, runtime)
+        link.way_events = felt.core
         @changed = no
         @closing = no
-        drum (drained.gestures) {
-            @gesture = group.get(drained.gestures, beat)
+        drum (felt.intents) {
+            @touch = group.get(felt.intents, beat)
             pick {
-                (gesture.kind == gestures.Kind.CLICK) {
-                    @hit = jtml_ops.jtml_hit(runtime, gesture.x, gesture.y)
-                    note("клик {gesture.x},{gesture.y} → «{hit.id}»")
-                    pick {
-                        (hit.id == "close") {
-                            closing = yes
-                        }
-                        (hit.id == "minimize") {
-                            screen_ops.minimize(link)
-                        }
+                (touch.act == luciola.Act.TOW) {
+                    note("тяну окно за шапку от {touch.x},{touch.y}")
+                    screen_ops.drag(link)
+                }
+                (touch.act == luciola.Act.PRESS) {
+                    @poked = poke(touch)
+                    (poked == CLOSING) {
+                        closing = yes
                     }
-                    (pressed(hit, gesture.x, gesture.y) == yes) {
-                        changed = yes
-                    }
-                    ((gesture.ctrl == yes) ○ (str.starts_with(hit.id, editor.LINE) == yes)) {
-                        go()
+                    (poked == CHANGED) {
                         changed = yes
                     }
                 }
-                (gesture.kind == gestures.Kind.TYPE) {
-                    view.typed(gesture.text)
+                (touch.act == luciola.Act.MIDDLE) {
+                    (view.dropped(touch.id) == yes) {
+                        changed = yes
+                    }
+                }
+                (touch.act == luciola.Act.TYPE) {
+                    view.typed(touch.text)
+                    save()
                     changed = yes
                 }
-                (gesture.kind == gestures.Kind.PRESS) {
-                    note("клавиша {gesture.text}, ctrl {gesture.ctrl}")
+                (touch.act == luciola.Act.KEY) {
+                    note("клавиша {touch.text}, ctrl {touch.ctrl}")
                     pick {
-                        (gesture.ctrl == yes) {
-                            pick {
-                                (gesture.text == "s") {
-                                    save()
-                                    changed = yes
-                                }
-                                (gesture.text == "n") {
-                                    view.wanted = "new"
-                                    changed = yes
-                                }
-                                (gesture.text == "w") {
-                                    view.act("close")
-                                    changed = yes
-                                }
-                                (gesture.text == "f5") {
-                                    view.act("run")
-                                    changed = yes
-                                }
-                            }
-                        }
-                        (view.press(gesture.text) == yes) {
+                        (view.press(touch.text) == yes) {
+                            save()
                             changed = yes
                         }
-                        (gesture.text == "escape") {
+                        (touch.text == "escape") {
                             closing = yes
                         }
                     }
                 }
-                (gesture.kind == gestures.Kind.WHEEL) {
-                    note("колесо {gesture.amount}")
-                    view.wheel(gesture.amount, gesture.x)
+                (touch.act == luciola.Act.SCROLL) {
+                    note("колесо {touch.amount} над «{touch.zone}»")
+                    view.wheel(touch.zone, touch.amount, touch.rush, time.now())
                     changed = yes
+                }
+            }
+        }
+        turns = turns + 1
+        @letter = mailbox.Letter {}
+        @heard = ""
+        (turns % CHECK == 0) {
+            crowd.muster(canvas, palette, no)
+            @served = crowd.serve(canvas, palette, ops, memo.root, time.now())
+            drum (served) {
+                note(group.get(served, beat))
+            }
+            (group.count(served) > 0) {
+                changed = yes
+            }
+            letter = mail.take()
+            ((letter.seq == 0) == no) {
+                heard = handled(letter)
+                changed = yes
+                (heard == "нажата close") {
+                    closing = yes
                 }
             }
         }
@@ -239,67 +254,238 @@ Linux = Box {
             changed = yes
         }
         pick {
-            (view.wanted == "save") {
-                save()
-            }
             (view.wanted == "quit") {
                 closing = yes
             }
             (view.wanted == "new") {
                 view.offer(files.project_places())
             }
+            (view.wanted == "open") {
+                @start = memo.here()
+                view.seek(start, files.folders_in(start))
+            }
+            (view.wanted == "browse") {
+                view.chooser.entries = files.folders_in(view.chooser.place)
+            }
+            (view.wanted == "search") {
+                view.hunt(files.everything("."))
+                aim.id = ""
+            }
+            (view.wanted == "found") {
+                @found = view.finder.chosen
+                @text = files.read(found)
+                view.open(found, text.lines, text.whole)
+                aim.id = "{editor.TAB}{found}"
+            }
+            (view.wanted == "reopen") {
+                @moved = memo.move(view.chooser.chosen)
+                note(moved)
+                closing = yes
+            }
         }
         view.wanted = ""
-        ((closing == yes) ○ (leaving() == yes)) {
+        (view.drifting(time.now()) == yes) {
+            changed = yes
+        }
+        (closing == yes) {
+            ((letter.seq == 0) == no) {
+                mail.answer(letter.seq, "\{\"app\": \"SalticIDE\", \"focus\": null, \"note\": \"окно закрывается\"\}")
+            }
             out no
         }
         (changed == yes) {
             runtime = drawn()
             screen_ops.present(link)
             note("перерисовка")
+            @said = memo.jot(view, files)
+            ((said == "") == no) {
+                note(said)
+            }
+        }
+        ((letter.seq == 0) == no) {
+            ((view.foot.note == "") == no) {
+                heard = "{heard}; в полосе: {view.foot.note}"
+            }
+            @usable = ops.usable(view, runtime.targets)
+            aim.land(usable)
+            @sent = mail.answer(letter.seq, ops.described(view, aim, usable, "SalticIDE — проект {memo.root}", heard))
+            ((sent == "") == no) {
+                note(sent)
+            }
         }
         socket.sleep(16)
         out yes
     }
 
     skill face(path) {
-        out typeface_ops.from_bytes(file.read_bytes(path))
+        out typeface_ops.from_bytes(file.read_bytes("{assets}/{path}"))
     }
 
     skill drawn() {
-        @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
+        @shown = view
+        @guide = aim
+        @tone = palette.accent
+        @lead = crowd.find(following)
+        ((lead.name == "") == no) {
+            shown = lead.view
+            guide = lead.aim
+            tone = crowd.colored(canvas, lead)
+        }
+        @tree = atoms_ops.fitted(read_ops.sheet_page(shown.jtml()), no, palette)
         @mounted = jtml_ops.mount(canvas, tree)
         atoms_ops.ui_draw(canvas, mounted, palette)
+        @usable = ops.usable(shown, mounted.targets)
+        guide.land(usable)
+        @here = guide.held(usable)
+        ((here.id == "") == no) {
+            pen.halo(canvas, here.x, here.y, here.width, here.height, tone, RING)
+        }
+        pen.clear()
+        @taken = []
+        drum (crowd.crowd) {
+            @agent = group.get(crowd.crowd, beat)
+            @row = rowed(mounted.targets, crowd.spot(agent))
+            ((row.id == "") == no) {
+                @seated = 0
+                drum (taken) {
+                    (group.get(taken, beat) == row.id) {
+                        seated = seated + 1
+                    }
+                }
+                taken = group.add(taken, row.id)
+                pen.avatar(canvas, agent.name, row.x + row.width - 20 - seated * 16, row.y + (row.height - 14) / 2, crowd.colored(canvas, agent))
+            }
+        }
         out mounted
+    }
+
+    skill rowed(targets, path) {
+        @best = jtml.TargetSlot {}
+        (path == "") {
+            out best
+        }
+        @longest = 0
+        drum (targets) {
+            @target = group.get(targets, beat)
+            @row = ""
+            (str.starts_with(target.id, project.FILE) == yes) {
+                row = str.slice(target.id, str.bytes(project.FILE), str.bytes(target.id))
+            }
+            (str.starts_with(target.id, project.FOLDER) == yes) {
+                row = str.slice(target.id, str.bytes(project.FOLDER), str.bytes(target.id))
+            }
+            ((str.bytes(row) > longest) ○ ((row == path) ○○ (str.starts_with(path, "{row}/") == yes))) {
+                longest = str.bytes(row)
+                best = target
+            }
+        }
+        out best
     }
 
     skill note(text) {
         @moment = clock.stamp()
         @used = mem.heap(0) / 1024
         @escapes = mem.heap(1) / 1024
-        @writer = process.talk(["dd", "of={JOURNAL}", "oflag=append", "conv=notrunc", "status=none"], "", [])
+        @where = memo.home()
+        @writer = process.talk(["dd", "of={where}/{JOURNAL}", "oflag=append", "conv=notrunc", "status=none"], "", [])
         writer.send("{moment}  {text} · куча {used} КБ, побеги {escapes} КБ\n")
         out writer.code()
     }
 
-    skill pressed(hit, x, y) {
-        (str.starts_with(hit.id, project.FOLDER) == yes) {
-            files.toggle(str.slice(hit.id, str.bytes(project.FOLDER), str.bytes(hit.id)))
+    skill poke(touch) {
+        note("клик {touch.x},{touch.y} → «{touch.id}» {touch.zone}")
+        ((following == "") == no) {
+            following = ""
+            view.told("перестала следить — твой вид")
+            out CHANGED
+        }
+        @who = pen.hit(touch.x, touch.y)
+        ((who == "") == no) {
+            following = who
+            view.told("слежу за агентом {who}: вижу его вид; щелчок — отцепиться")
+            out CHANGED
+        }
+        pick {
+            (touch.id == "close") {
+                out CLOSING
+            }
+            (touch.id == "minimize") {
+                screen_ops.minimize(link)
+            }
+        }
+        @done = ""
+        (pressed(touch) == yes) {
+            done = CHANGED
+        }
+        ((touch.ctrl == yes) ○ (str.starts_with(touch.id, editor.LINE) == yes)) {
+            go()
+            done = CHANGED
+        }
+        out done
+    }
+
+    skill handled(letter) {
+        note("ящик: {letter.cmd} «{letter.id}» (seq {letter.seq})")
+        ((letter.cmd == "button") == no) {
+            out "unknown_cmd: {letter.cmd} — есть только button"
+        }
+        (letter.id == "Y") {
+            view.hunt(files.everything("."))
+            aim.id = ""
+        }
+        @usable = ops.usable(view, runtime.targets)
+        aim.land(usable)
+        @verdict = ops.pushed(view, aim, usable, letter.id, time.now())
+        @touch = group.get(verdict, 1)
+        ((touch.id == "") == no) {
+            poke(touch)
+        }
+        @front = view.pane.active
+        (str.starts_with(touch.id, project.FILE) == yes) {
+            aim.id = "{editor.TAB}{front}"
+        }
+        ((str.starts_with(touch.id, editor.CLOSE) == yes) ○ ((front == "") == no)) {
+            aim.id = "{editor.TAB}{front}"
+        }
+        ((letter.text == "") == no) {
+            (view.finder.open == yes) {
+                view.typed(letter.text)
+                out "напечатано «{letter.text}» в поиск"
+            }
+            (view.maker.open == yes) {
+                view.typed(letter.text)
+                out "напечатано «{letter.text}» в имя проекта (оно — на втором шаге мастера)"
+            }
+            out "печатать некуда: поле ввода не открыто (поиск — кнопка Y)"
+        }
+        out group.get(verdict, 0)
+    }
+
+    skill pressed(touch) {
+        (touch.zone == page.MENU) {
+            out view.click(touch)
+        }
+        (str.starts_with(touch.id, project.FOLDER) == yes) {
+            files.toggle(str.slice(touch.id, str.bytes(project.FOLDER), str.bytes(touch.id)))
             view.files(files.rows())
             out yes
         }
-        (str.starts_with(hit.id, project.FILE) == yes) {
-            @path = str.slice(hit.id, str.bytes(project.FILE), str.bytes(hit.id))
+        (str.starts_with(touch.id, project.FILE) == yes) {
+            @path = str.slice(touch.id, str.bytes(project.FILE), str.bytes(touch.id))
             @text = files.read(path)
             view.open(path, text.lines, text.whole)
             out yes
         }
-        out view.click(hit, x, y)
+        out view.click(touch)
     }
 }
 program() {
     @window = Linux {}
+    (window.resumed() == yes) {
+        out none
+    }
     window.start() rescue |err| {
+        window.note("не стартовала: {err} — {err.where}")
         out none
     }
     always {

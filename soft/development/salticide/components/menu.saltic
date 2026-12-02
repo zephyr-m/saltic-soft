@@ -4,7 +4,8 @@
 -- а не по цели jtml: под списком — строки кода со своими целями.
 --
 -- Menu { open, left } — раскрытое меню ("" — нет) и край его списка в точках
--- NAME — начало id имени меню (дальше имя)
+-- NAME — начало id имени меню (дальше имя); ITEM — начало id пункта (дальше действие):
+--     цель для фокуса геймпада; мышь в слое меню по-прежнему ищет пункт по месту
 -- titles() -> JTML имён для шапки; drop() -> JTML списка ("" — закрыто)
 -- unfold(name, x) — раскрыть name под x или закрыть, если оно уже раскрыто
 -- picked(x, y) -> действие пункта под точкой ("" — мимо); меню закрывается
@@ -14,9 +15,10 @@ use core.group
 use tarantul.uiengine.jtml.calls
 
 NAME = "menu:"
+ITEM = "act:"
 NAMES = ["Файл", "Сборка"]
-FILE_ITEMS = [["new", "folder-plus", "Новый проект", "Ctrl+N"], ["save", "save", "Сохранить", "Ctrl+S"], ["close", "x", "Закрыть вкладку", "Ctrl+W"], ["quit", "log-out", "Выход", "Esc"]]
-BUILD_ITEMS = [["build", "hammer", "Собрать", "F5"], ["run", "play", "Запустить", "Ctrl+F5"]]
+FILE_ITEMS = [["new", "folder-plus", "Новый проект", ""], ["open", "folder-open", "Открыть папку…", ""], ["close", "x", "Закрыть вкладку", "X"], ["quit", "log-out", "Выход", "Esc"]]
+BUILD_ITEMS = [["build", "hammer", "Собрать", "F5"], ["run", "play", "Запустить", "select"]]
 TOP = 42
 PAD = 6
 ROW = 36
@@ -90,7 +92,8 @@ Menu = Box {
         @item_2s = items()
         drum (item_2s) {
             @item_2 = group.get(item_2s, beat)
-            rows = group.add(rows, calls_ops.jtml_call("menu-row", [["id", calls_ops.quoted("")], ["icon", calls_ops.quoted(group.get(item_2, 1))], ["text", calls_ops.quoted(group.get(item_2, 2))], ["count", calls_ops.quoted(group.get(item_2, 3))]]))
+            @action = group.get(item_2, 0)
+            rows = group.add(rows, calls_ops.jtml_call("menu-row", [["id", calls_ops.quoted("{ITEM}{action}")], ["icon", calls_ops.quoted(group.get(item_2, 1))], ["text", calls_ops.quoted(group.get(item_2, 2))], ["count", calls_ops.quoted(group.get(item_2, 3))]]))
         }
         @inside = calls_ops.jtml_join(rows)
         @list = "\{\"box\": \{\"padding\": {PAD}, \"gap\": 0, \"children\": [{inside}]\}\}"

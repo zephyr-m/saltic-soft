@@ -1,5 +1,7 @@
 -- project — левая панель SalticIDE: файлы проекта; вид — житель
--- project-panel, строки — folder-row, file-row, file-row-current. Файлы —
+-- project-panel, строки — lab-folder-row (треугольник ▷ / ◢ и жёлтая папка) и
+-- lab-file-row / lab-file-row-current (значок по типу файла из LOOKS), у .saltic —
+-- lab-saltic-row. Файлы —
 -- строки rows, их даёт хозяин окна (Linux — с диска,
 -- soft/development/salticide/linux/disk); нет строк — образец с сайта. id строки — FOLDER или FILE и путь: по нему щелчок
 -- раскрывает папку или открывает файл.
@@ -12,20 +14,27 @@
 -- WIDTH — ширина панели: колесо левее — прокрутка дерева
 -- fit(height) — панель высотой height (страница без заголовка и режимов)
 -- scroll(steps) — прокрутка дерева на STEP строк за шаг колеса
--- Внутри: file(name, chosen) — строка образца; row(item) — строка дерева;
---     room() -> сколько строк дерева влезает в панель
+-- NATIVE — окончание файлов Saltic: у них родной значок (lab-saltic-row: <> в кружке,
+--     как житель coin во вкладках); LOOKS — [окончание, значок, тон] остальных; PLAIN — прочие
+-- Внутри: leaf(id, name, indent, chosen) / bough(id, name, indent, open) —
+--     строка файла / папки; look(name) -> запись LOOKS; row(item) — строка
+--     дерева; room() -> сколько строк дерева влезает в панель
 
+use core.str
 use core.group
 use tarantul.uiengine.jtml.calls
 
 INDENT = 12
 WIDTH = 230
 STEP = 3
-ROW = 29
+ROW = 25
 FRAME = 45
 LEAST = 5
 FOLDER = "dir:"
 FILE = "file:"
+NATIVE = ".saltic"
+LOOKS = [[".php", "file-code", "value"], [".sql", "file-code", "string"], [".yml", "file-cog", "quiet"], [".yaml", "file-cog", "quiet"], [".env", "file-cog", "quiet"], [".xml", "file-code", "name"], [".md", "file-text", "quiet"], [".txt", "file-text", "quiet"], [".json", "file-json", "name"], [".jtml", "file-json", "name"], [".html", "file-code", "up"], [".js", "file-code", "up"], [".css", "file-code", "up"], [".sh", "file-terminal", "quiet"], ["justfile", "file-terminal", "quiet"]]
+PLAIN = ["", "file", "quiet"]
 
 Row = Box {
     kind = "file:",
@@ -70,32 +79,52 @@ Project = Box {
         out none
     }
 
-    skill file(name, chosen) {
-        @kind = "file-row"
-        (chosen == yes) {
-            kind = "file-row-current"
+    skill look(name) {
+        drum (LOOKS) {
+            @entry = group.get(LOOKS, beat)
+            (str.ends_with(name, group.get(entry, 0)) == yes) {
+                out entry
+            }
         }
-        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted("")], ["name", calls_ops.quoted(name)], ["indent", "{INDENT}"]])
+        out PLAIN
+    }
+
+    skill leaf(id, name, indent, chosen) {
+        (str.ends_with(name, NATIVE) == yes) {
+            @own = "lab-saltic-row"
+            (chosen == yes) {
+                own = "lab-saltic-row-current"
+            }
+            out calls_ops.jtml_call(own, [["id", calls_ops.quoted(id)], ["name", calls_ops.quoted(name)], ["indent", "{indent}"]])
+        }
+        @kind = "lab-file-row"
+        (chosen == yes) {
+            kind = "lab-file-row-current"
+        }
+        @seen = look(name)
+        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted(id)], ["name", calls_ops.quoted(name)], ["indent", "{indent}"], ["icon", calls_ops.quoted(group.get(seen, 1))], ["tint", calls_ops.quoted(group.get(seen, 2))]])
+    }
+
+    skill bough(id, name, indent, open) {
+        @arrow = "play"
+        @icon = "folder"
+        (open == yes) {
+            arrow = "triangle-right"
+            icon = "folder-open"
+        }
+        out calls_ops.jtml_call("lab-folder-row", [["id", calls_ops.quoted(id)], ["name", calls_ops.quoted(name)], ["indent", "{indent}"], ["arrow", calls_ops.quoted(arrow)], ["icon", calls_ops.quoted(icon)]])
     }
 
     skill row(item) {
         @indent = item.depth * INDENT
         (item.kind == FOLDER) {
-            @icon = "chevron-right"
-            (item.open == yes) {
-                icon = "chevron-down"
-            }
-            out calls_ops.jtml_call("folder-row", [["id", calls_ops.quoted("{FOLDER}{item.path}")], ["name", calls_ops.quoted(item.name)], ["indent", "{indent}"], ["icon", calls_ops.quoted(icon)]])
+            out bough("{FOLDER}{item.path}", item.name, indent, item.open)
         }
-        @kind = "file-row"
-        (item.path == current) {
-            kind = "file-row-current"
-        }
-        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{FILE}{item.path}")], ["name", calls_ops.quoted(item.name)], ["indent", "{indent}"]])
+        out leaf("{FILE}{item.path}", item.name, indent, (item.path == current))
     }
 
     skill jtml() {
-        @files = [calls_ops.jtml_call("folder-row", [["id", calls_ops.quoted("")], ["name", calls_ops.quoted("soul/seed")], ["indent", "0"], ["icon", calls_ops.quoted("chevron-down")]]), file("time.saltic", no), calls_ops.jtml_call("folder-row", [["id", calls_ops.quoted("")], ["name", calls_ops.quoted("workbench")], ["indent", "0"], ["icon", calls_ops.quoted("chevron-down")]]), file("actor.saltic", yes), file("stamp.saltic", no)]
+        @files = [bough("", "soul/seed", 0, yes), leaf("", "time.saltic", INDENT, no), bough("", "workbench", 0, yes), leaf("", "actor.saltic", INDENT, yes), leaf("", "stamp.saltic", INDENT, no)]
         (group.count(rows) > 0) {
             files = []
             @count = room()
