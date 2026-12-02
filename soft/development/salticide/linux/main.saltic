@@ -53,6 +53,7 @@ use tarantul.uiengine.draw.atoms
 use soft.development.salticide.page
 use soft.development.salticide.components.editor
 use soft.development.salticide.components.menu
+use soft.development.salticide.components.status
 use tarantul.luciola.luciola
 use workbench.agent.lens.jump
 use tarantul.uiengine.themes
@@ -62,7 +63,7 @@ TITLE = "SalticIDE"
 JOURNAL = ".cache/salticide.log"
 WIDE = 1600
 HIGH = 1000
-CODE_SIZE = 14
+CODE_SIZE = 15
 CLOSING = "closing"
 CHANGED = "changed"
 CHECK = 6
@@ -139,6 +140,7 @@ Linux = Box {
             note("не записан {path}: {err}")
             out view.told("не записан {path}: {err}")
         }
+        view.pane.striped = ""
         out view.saved()
     }
 
@@ -223,8 +225,15 @@ Linux = Box {
                     }
                 }
                 (touch.act == luciola.Act.SCROLL) {
-                    note("колесо {touch.amount} над «{touch.zone}»")
-                    view.wheel(touch.zone, touch.amount, touch.rush, time.now())
+                    note("колесо {touch.amount} над «{touch.zone}», вбок {touch.across}")
+                    pick {
+                        (touch.across == yes) {
+                            view.sideways(runtime, touch.x, touch.y, touch.amount)
+                        }
+                        {
+                            view.wheel(touch.zone, touch.amount, touch.rush, time.now())
+                        }
+                    }
                     changed = yes
                 }
             }
@@ -277,6 +286,25 @@ Linux = Box {
                 view.open(found, text.lines, text.whole)
                 aim.id = "{editor.TAB}{found}"
             }
+            (view.wanted == "review") {
+                files.changed = files.changes()
+                view.review.files = files.changed
+                ((view.review.chosen == "") ○ (group.count(files.changed) > 0)) {
+                    view.review.chosen = group.get(group.get(files.changed, 0), 0)
+                }
+                view.review.pairs = files.pairs(view.review.chosen)
+                view.files(files.rows())
+            }
+            (view.wanted == "reach") {
+                @line = view.review.aimed
+                (line == 0) {
+                    line = 1
+                }
+                @text = files.read(view.review.chosen)
+                view.reach(view.review.chosen, text.lines, text.whole, line, 0)
+                view.foot.mode = status.CODE
+                aim.id = "{editor.TAB}{view.review.chosen}"
+            }
             (view.wanted == "reopen") {
                 @moved = memo.move(view.chooser.chosen)
                 note(moved)
@@ -318,10 +346,16 @@ Linux = Box {
     }
 
     skill face(path) {
-        out typeface_ops.from_bytes(file.read_bytes("{assets}/{path}"))
+        @made = typeface_ops.from_bytes(file.read_bytes("{assets}/{path}"))
+        made.lcd = yes
+        out made
     }
 
     skill drawn() {
+        ((view.pane.striped == view.pane.active) == no) {
+            view.pane.striped = view.pane.active
+            view.pane.stripes = files.stripes(view.pane.active, group.count(view.pane.lines))
+        }
         @shown = view
         @guide = aim
         @tone = palette.accent

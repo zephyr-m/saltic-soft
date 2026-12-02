@@ -3,19 +3,19 @@
 -- дерева. Рисуется прямо в холст после Attacus: пометки — не жители, им не нужна
 -- раскладка, и цели щелчка у аватарок свои (spots).
 --
--- ARC — четверть окружности радиуса RADIUS точками [dx, dy] от угла внутрь
 -- Marks { spots } — хозяин: spots — [[имя агента, x, y, сторона]] нарисованных аватарок;
---     halo(canvas, x, y, width, height, color, thick) — рамка со скруглением;
+--     halo(canvas, x, y, width, height, color, thick) — рамка со скруглением RADIUS
+--     внутри: Attacus shapes.shape_ring (углы — точной площадью; 03.12.2026 вместо
+--     линий со сдвигом и дуг из точек — между ними были дыры);
 --     disc(canvas, cx, cy, radius, color) — круг; avatar(canvas, name, x, y, color) —
 --     аватарка в строке на x, y, запомнить место; clear() — забыть места;
 --     hit(x, y) -> имя агента под точкой или ""
--- Внутри: bend(canvas, cx, cy, sx, sy, color) — один скруглённый угол
 
 use core.group
 use tarantul.graphics.graphics
+use tarantul.uiengine.draw.shapes
 
 RADIUS = 6
-ARC = [[0, 6], [1, 6], [2, 6], [3, 5], [4, 5], [5, 4], [5, 3], [6, 2], [6, 1], [6, 0]]
 SIDE = 14
 STEPS = 12
 COS = [1000, 866, 500, 0, -500, -866, -1000, -866, -500, 0, 500, 866]
@@ -23,34 +23,11 @@ SIN = [0, 500, 866, 1000, 866, 500, 0, -500, -866, -1000, -866, -500]
 
 Marks = Box {
     spots = [],
-    graphics_ops = graphics.Graphics {}
-
-    skill bend(canvas, cx, cy, sx, sy, color) {
-        @count = group.count(ARC) - 1
-        drum (count) {
-            @a = group.get(ARC, beat)
-            @b = group.get(ARC, beat + 1)
-            graphics_ops.canvas_line(canvas, cx + sx * group.get(a, 0), cy + sy * group.get(a, 1), cx + sx * group.get(b, 0), cy + sy * group.get(b, 1), color, 255)
-        }
-        out none
-    }
+    graphics_ops = graphics.Graphics {},
+    shapes_ops = shapes.Shapes {}
 
     skill halo(canvas, x, y, width, height, color, thick) {
-        drum (thick) {
-            @left = x + beat
-            @top = y + beat
-            @right = x + width - 1 - beat
-            @bottom = y + height - 1 - beat
-            graphics_ops.canvas_line(canvas, left + RADIUS, top, right - RADIUS, top, color, 255)
-            graphics_ops.canvas_line(canvas, left + RADIUS, bottom, right - RADIUS, bottom, color, 255)
-            graphics_ops.canvas_line(canvas, left, top + RADIUS, left, bottom - RADIUS, color, 255)
-            graphics_ops.canvas_line(canvas, right, top + RADIUS, right, bottom - RADIUS, color, 255)
-            bend(canvas, left + RADIUS, top + RADIUS, -1, -1, color)
-            bend(canvas, right - RADIUS, top + RADIUS, 1, -1, color)
-            bend(canvas, left + RADIUS, bottom - RADIUS, -1, 1, color)
-            bend(canvas, right - RADIUS, bottom - RADIUS, 1, 1, color)
-        }
-        out none
+        out shapes_ops.shape_ring(canvas, x, y, width, height, RADIUS + thick, thick, color)
     }
 
     skill disc(canvas, cx, cy, radius, color) {

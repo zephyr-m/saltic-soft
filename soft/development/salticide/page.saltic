@@ -39,6 +39,8 @@
 -- wheel(area, steps, rush, now) — колесо над областью area (TREE или CODE): цель
 --     сдвигается (быстрое копит цели), позиция докатывается по пружине (CALM; в
 --     разгоне, rush > 2, — SLOW: дальше и мягче);
+--     sideways(runtime, x, y, steps) -> yes, если колесо вбок сдвинуло окно
+--     прокрутки под точкой (Attacus scroll, у «правок» — review.slide);
 --     drifting(now) -> yes, если что-то ехало — кадр нужен; click(touch) -> yes, если щелчок что-то поменял (touch —
 --     намерение светлячка: житель, точка внутри него, размер):
 --     меню, режим, кнопки сборки, строка кода, полоса прокрутки, вкладка, крестик
@@ -47,6 +49,7 @@
 
 use core.str
 use core.group
+use craft.text.parse
 use tarantul.uiengine.jtml.calls
 use soft.development.salticide.code
 use soft.development.salticide.syntax
@@ -60,6 +63,7 @@ use soft.development.salticide.components.wizard
 use soft.development.salticide.components.folders
 use soft.development.salticide.components.search
 use soft.development.salticide.components.desk
+use soft.development.salticide.components.changes
 use tarantul.luciola.luciola
 use tarantul.luciola.motion
 
@@ -83,9 +87,11 @@ Page = Box {
     chooser = folders.Folders {},
     finder = search.Search {},
     table = desk.Desk {},
+    review = changes.Changes {},
     drift = motion.Motion {},
     wanted = "",
     syntax_ops = syntax.Syntax {},
+    parse_ops = parse.Parse {},
     calls_ops = calls.Calls {}
 
     skill act(name) {
@@ -178,7 +184,7 @@ Page = Box {
         (finder.open == yes) {
             out finder.typed(text)
         }
-        (foot.mode == status.BUILD) {
+        ((foot.mode == status.CODE) == no) {
             out none
         }
         (pane.active == "") {
@@ -214,7 +220,7 @@ Page = Box {
                 out yes
             }
         }
-        (foot.mode == status.BUILD) {
+        ((foot.mode == status.CODE) == no) {
             out no
         }
         (pane.active == "") {
@@ -239,6 +245,7 @@ Page = Box {
 
     skill fit(height) {
         pane.shown = (height - CHROME) / editor.ROW
+        review.shown = pane.shown
         tree.fit(height - FRAME)
         out pane.scroll(0)
     }
@@ -262,6 +269,9 @@ Page = Box {
         (foot.mode == status.BUILD) {
             out none
         }
+        ((foot.mode == status.CHANGES) ○ (area == CODE)) {
+            out review.scroll(steps)
+        }
         (area == TREE) {
             @was = tree.first
             tree.first = drift.destined(TREE, was)
@@ -274,6 +284,10 @@ Page = Box {
         pane.scroll(steps)
         @aim = pane.first
         out drift.sail(CODE, before, aim, now, length)
+    }
+
+    skill sideways(runtime, x, y, steps) {
+        out review.slide(runtime, x, y, steps)
     }
 
     skill drifting(now) {
@@ -330,6 +344,20 @@ Page = Box {
         }
         (str.starts_with(touch.id, status.MODE) == yes) {
             foot.mode = str.slice(touch.id, str.bytes(status.MODE), str.bytes(touch.id))
+            (foot.mode == status.CHANGES) {
+                wanted = "review"
+            }
+            out yes
+        }
+        (str.starts_with(touch.id, changes.PICK) == yes) {
+            review.chosen = str.slice(touch.id, str.bytes(changes.PICK), str.bytes(touch.id))
+            review.first = 0
+            wanted = "review"
+            out yes
+        }
+        (str.starts_with(touch.id, changes.LINE) == yes) {
+            review.aimed = parse_ops.parse_size(str.slice(touch.id, str.bytes(changes.LINE), str.bytes(touch.id)))
+            wanted = "reach"
             out yes
         }
         (touch.id == builds.BUILD) {
@@ -370,6 +398,9 @@ Page = Box {
         @body = "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{middle}]\}\}"
         (foot.mode == status.BUILD) {
             body = builder.jtml()
+        }
+        (foot.mode == status.CHANGES) {
+            body = review.jtml()
         }
         (maker.open == yes) {
             body = maker.jtml()

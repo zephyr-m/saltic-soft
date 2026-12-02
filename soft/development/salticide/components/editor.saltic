@@ -7,7 +7,9 @@
 -- только читать.
 --
 -- Editor { lines, info, first, light, column, advance, shown, tabs, active,
---     dirty, writable } — строки файла, разбор, первая показанная строка,
+--     dirty, writable, stripes, striped } — stripes — полоски правок
+--     [[с, по, тон]] у номеров (житель code-line, stripe), striped — для
+--     какого файла они посчитаны (хозяин окна пересчитывает); строки файла, разбор, первая показанная строка,
 --     курсор, ширина буквы кода в точках (её знает хозяин окна — шрифт у
 --     него), сколько строк влезает (SHOWN, пока страница не скажет иначе:
 --     page.fit), пути открытых файлов и путь активного, правлен ли с
@@ -63,6 +65,8 @@ Editor = Box {
     active = "",
     dirty = no,
     writable = yes,
+    stripes = [],
+    striped = "",
     parse_ops = parse.Parse {},
     syntax_ops = syntax.Syntax {},
     calls_ops = calls.Calls {},
@@ -120,7 +124,17 @@ Editor = Box {
         (number == light) {
             tone = "select"
         }
-        out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted("{LINE}{number}")], ["number", calls_ops.quoted("{number}")], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)]])
+        out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted("{LINE}{number}")], ["number", calls_ops.quoted("{number}")], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe_at(number))]])
+    }
+
+    skill stripe_at(number) {
+        drum (stripes) {
+            @stripe = group.get(stripes, beat)
+            ((number >= group.get(stripe, 0)) ○ (number <= group.get(stripe, 1))) {
+                out group.get(stripe, 2)
+            }
+        }
+        out ""
     }
 
     skill last() {

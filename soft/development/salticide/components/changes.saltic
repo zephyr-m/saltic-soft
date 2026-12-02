@@ -1,0 +1,159 @@
+-- changes — режим «правки» SalticIDE (вкладка полосы CHANGES): слева список
+-- изменённых файлов проекта с точкой тона правки (как в дереве), справа файл
+-- chosen двумя колонками «было → стало» — пары строк Pair (их даёт хозяин окна
+-- из git: salticide/linux/disk.pairs). Строка — житель code-line: удалённое на
+-- фоне down_soft с полоской down, добавленное — up_soft с полоской comment,
+-- пустая сторона — raise; между кусками — строка «⋯». Щелчок по файлу —
+-- выбрать его (PICK), по строке — открыть файл в редакторе на ней (LINE).
+--
+-- Pair { before, after, was, now, gone, came } — текст слева и справа, номера
+--     строк (0 — стороны нет), удалена ли левая и добавлена ли правая; номера
+--     0 с обеих сторон — разрыв между кусками
+-- Changes { files, chosen, pairs, first, shown, aimed } — [[путь, тон]], выбранный
+--     путь, пары строк, первая показанная пара, сколько пар влезает, строка
+--     нового файла, на которую щёлкнули (её открывает хозяин окна)
+-- PICK — начало id строки файла (дальше путь); LINE — начало id строки кода
+--     (дальше номер в новом файле)
+-- slides — сдвиги окон прокрутки (Attacus, jtml/scrolls): колонки — одно окно
+--     SIDEWAYS (двигаются вместе), список — NAMES; колесо крутит хозяин окна
+-- scroll(steps) — прокрутка на STEP пар за шаг колеса; slide(runtime, x, y, steps)
+--     -> yes, если колесо вбок сдвинуло окно под точкой; jtml() -> JTML
+-- Внутри: entry(item) — строка файла; cell_of(id, number, text, tone, stripe) —
+--     строка одной колонки; column(title, rows) — колонка с подписью
+
+use core.str
+use core.group
+use tarantul.uiengine.jtml.calls
+use tarantul.uiengine.jtml.scrolls
+use soft.development.salticide.syntax
+use soft.development.salticide.components.project
+
+PICK = "change:"
+LINE = "change-line:"
+STEP = 3
+SHOWN = 30
+WIDTH = 260
+SIDEWAYS = "change-sideways"
+NAMES = "change-names"
+
+Pair = Box {
+    before = "",
+    after = "",
+    was = 0,
+    now = 0,
+    gone = no,
+    came = no
+}
+
+Changes = Box {
+    files = [],
+    chosen = "",
+    pairs = [],
+    first = 0,
+    shown = SHOWN,
+    aimed = 0,
+    slides = scrolls.Scrolls {},
+    calls_ops = calls.Calls {},
+    syntax_ops = syntax.Syntax {},
+    looks_ops = project.Project {}
+
+    skill scroll(steps) {
+        first = first + steps * STEP
+        (first > group.count(pairs) - shown) {
+            first = group.count(pairs) - shown
+        }
+        (first < 0) {
+            first = 0
+        }
+        out none
+    }
+
+    skill slide(runtime, x, y, steps) {
+        out slides.rolled(runtime, x, y, yes, steps)
+    }
+
+    skill entry(item) {
+        @path = group.get(item, 0)
+        @row = looks_ops.leaf("{PICK}{path}", path, 0, (path == chosen))
+        @dot = calls_ops.jtml_call("dot", [["tone", calls_ops.quoted(group.get(item, 1))]])
+        out "\{\"box\": \{\"flow\": \"row\", \"align\": \"center\", \"gap\": 6, \"children\": [{row}, {dot}]\}\}"
+    }
+
+    skill cell_of(id, number, text, tone, stripe) {
+        @tokens = []
+        @shown_number = ""
+        (number > 0) {
+            shown_number = "{number}"
+            @pieces = syntax_ops.line_syntax(text, number, syntax.Info {})
+            drum (pieces) {
+                @piece = group.get(pieces, beat)
+                tokens = group.add(tokens, calls_ops.jtml_call("code-token", [["text", calls_ops.quoted(piece.value)], ["tone", calls_ops.quoted(piece.tone)], ["fade", calls_ops.quoted("")]]))
+            }
+        }
+        out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted(id)], ["number", calls_ops.quoted(shown_number)], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe)]])
+    }
+
+    skill column(title, rows) {
+        @head = calls_ops.jtml_call("caption", [["text", calls_ops.quoted(title)]])
+        @listed = calls_ops.jtml_join(rows)
+        @shift = slides.x_of(SIDEWAYS)
+        out "\{\"box\": \{\"grow\": 1, \"gap\": 0, \"children\": [{head}, \{\"box\": \{\"id\": \"{SIDEWAYS}\", \"scroll\": \"x\", \"offset_x\": {shift}, \"grow\": 1, \"gap\": 0, \"children\": [{listed}]\}\}]\}\}"
+    }
+
+    skill jtml() {
+        @names = [calls_ops.jtml_call("caption", [["text", calls_ops.quoted("правки")]])]
+        drum (files) {
+            names = group.add(names, entry(group.get(files, beat)))
+        }
+        (group.count(files) == 0) {
+            names = group.add(names, calls_ops.jtml_call("hint", [["text", calls_ops.quoted("правок нет — или папка не в git")]]))
+        }
+        @listed = calls_ops.jtml_join(names)
+        @names_shift = slides.x_of(NAMES)
+        @list = calls_ops.jtml_call("plate", [["tone", calls_ops.quoted("panel")], ["children", "[\{\"box\": \{\"id\": \"{NAMES}\", \"scroll\": \"x\", \"offset_x\": {names_shift}, \"width\": {WIDTH}, \"padding\": [12, 10, 12, 10], \"gap\": 3, \"children\": [{listed}]\}\}]"]])
+        @left = []
+        @right = []
+        @count = shown
+        (group.count(pairs) - first < count) {
+            count = group.count(pairs) - first
+        }
+        drum (count) {
+            @pair = group.get(pairs, first + beat)
+            @id = "{LINE}{pair.now}"
+            pick {
+                ((pair.was == 0) ○ (pair.now == 0)) {
+                    left = group.add(left, cell_of(id, 0, "", "raise", ""))
+                    right = group.add(right, cell_of(id, 0, "", "raise", ""))
+                }
+                {
+                    @left_tone = ""
+                    @left_stripe = ""
+                    (pair.gone == yes) {
+                        left_tone = "down_soft"
+                        left_stripe = "down"
+                    }
+                    (pair.was == 0) {
+                        left_tone = "raise"
+                    }
+                    @right_tone = ""
+                    @right_stripe = ""
+                    (pair.came == yes) {
+                        right_tone = "up_soft"
+                        right_stripe = "comment"
+                    }
+                    (pair.now == 0) {
+                        right_tone = "raise"
+                    }
+                    left = group.add(left, cell_of(id, pair.was, pair.before, left_tone, left_stripe))
+                    right = group.add(right, cell_of(id, pair.now, pair.after, right_tone, right_stripe))
+                }
+            }
+        }
+        (group.count(pairs) == 0) {
+            left = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("выбери файл слева")]])]
+        }
+        @upright = calls_ops.jtml_call("bar", [["width", "1"], ["tone", calls_ops.quoted("line")]])
+        @inside = calls_ops.jtml_join([list, upright, column("было", left), upright, column("стало", right)])
+        out "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
+    }
+}

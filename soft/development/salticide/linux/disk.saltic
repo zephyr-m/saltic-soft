@@ -15,6 +15,15 @@
 -- changes() -> [[путь, тон]] — из `git status --short` в папке IDE (костыль:
 --     чужой git); новый — comment, удалён — down, иначе — mustard; не git — []
 -- mark_of(path, folder) -> тон метки: у папки — если правка внутри; «» — нет
+-- stripes(path, count) -> [[с, по, тон]] — полоски строк файла из `git diff -U0
+--     HEAD` (костыль: чужой git): добавлено — comment, изменено — up, удалено —
+--     down на строке после удалённых; новый файл — все count строк comment
+-- pairs(path) -> [changes.Pair] — файл «было → стало» из `git diff -U3 HEAD`:
+--     удалённые и добавленные подряд встают парами, остаток — с пустой
+--     стороной; между кусками — разрыв (оба номера 0); новый файл — весь справа
+-- Внутри: hunk(line) -> полоска из «@@ -a,b +c,d @@»;
+--     head_of(word) -> первая строка куска из «-a,b» / «+c,d»; paired(gone, came) —
+--     накопленные [номер, текст] удалённые и добавленные парами
 -- toggle(path) — раскрыть или свернуть папку
 -- read(path) -> Text
 -- write(path, lines) — записать строки, склеив через «\n»
@@ -28,7 +37,9 @@ use io.file
 use core.str
 use core.group
 use core.process
+use craft.text.parse
 use soft.development.salticide.components.project
+use soft.development.salticide.components.changes
 
 TEXTS = [".saltic", ".php", ".phtml", ".twig", ".blade.php", ".ts", ".tsx", ".jsx", ".vue", ".scss", ".less", ".xml", ".yaml", ".sql", ".ini", ".conf", ".env", ".example", ".dist", ".neon", ".rs", ".go", ".c", ".h", ".cpp", ".java", ".kt", ".rb", ".lua", ".csv", ".svg", "Dockerfile", "Makefile", ".editorconfig", ".htaccess", ".md", ".txt", ".json", ".jtml", ".js", ".html", ".css", ".py", ".nix", ".toml", ".yml", ".sh", "justfile", ".gitignore", ".lock", ".log", "LICENSE", "LICENSE.ru", "NOTICE", "VERSION"]
 LIMIT = 4000
@@ -44,7 +55,8 @@ Text = Box {
 
 Disk = Box {
     opened = [],
-    changed = []
+    changed = [],
+    parse_ops = parse.Parse {}
 
     skill walk(place, depth) {
         @names = file.list(place) rescue |err| {
@@ -192,6 +204,137 @@ Disk = Box {
             }
         }
         out found
+    }
+
+    skill stripes(path, count) {
+        (path == "") {
+            out []
+        }
+        (mark_of(path, no) == "comment") {
+            out [[1, count, "comment"]]
+        }
+        @seen = process.capture(["git", "diff", "-U0", "HEAD", "--", path], "", []) rescue |err| {
+            out []
+        }
+        @found = []
+        @lines = str.lines(seen.output)
+        drum (lines) {
+            @line = group.get(lines, beat)
+            (str.starts_with(line, "@@ ") == yes) {
+                found = group.add(found, hunk(line))
+            }
+        }
+        out found
+    }
+
+    skill pairs(path) {
+        (mark_of(path, no) == "comment") {
+            @made = []
+            @text = read(path)
+            drum (text.lines) {
+                made = group.add(made, changes.Pair { after = group.get(text.lines, beat), now = beat + 1, came = yes })
+            }
+            out made
+        }
+        @seen = process.capture(["git", "diff", "-U3", "HEAD", "--", path], "", []) rescue |err| {
+            out []
+        }
+        @made = []
+        @gone = []
+        @came = []
+        @was = 0
+        @now = 0
+        @inside = no
+        @lines = str.lines(seen.output)
+        drum (lines) {
+            @line = group.get(lines, beat)
+            @body = str.slice(line, 1, str.bytes(line))
+            pick {
+                (str.starts_with(line, "@@ ") == yes) {
+                    made = group.concat(made, paired(gone, came))
+                    gone = []
+                    came = []
+                    (inside == yes) {
+                        made = group.add(made, changes.Pair {})
+                    }
+                    @words = str.split(line, " ")
+                    was = head_of(group.get(words, 1))
+                    now = head_of(group.get(words, 2))
+                    inside = yes
+                }
+                (inside == no) {
+                }
+                (str.starts_with(line, "-") == yes) {
+                    gone = group.add(gone, [was, body])
+                    was = was + 1
+                }
+                (str.starts_with(line, "+") == yes) {
+                    came = group.add(came, [now, body])
+                    now = now + 1
+                }
+                (str.starts_with(line, " ") == yes) {
+                    made = group.concat(made, paired(gone, came))
+                    gone = []
+                    came = []
+                    made = group.add(made, changes.Pair { before = body, after = body, was = was, now = now })
+                    was = was + 1
+                    now = now + 1
+                }
+            }
+        }
+        out group.concat(made, paired(gone, came))
+    }
+
+    skill paired(gone, came) {
+        @made = []
+        @count = group.count(gone)
+        (group.count(came) > count) {
+            count = group.count(came)
+        }
+        drum (count) {
+            @pair = changes.Pair {}
+            (beat < group.count(gone)) {
+                @left = group.get(gone, beat)
+                pair.was = group.get(left, 0)
+                pair.before = group.get(left, 1)
+                pair.gone = yes
+            }
+            (beat < group.count(came)) {
+                @right = group.get(came, beat)
+                pair.now = group.get(right, 0)
+                pair.after = group.get(right, 1)
+                pair.came = yes
+            }
+            made = group.add(made, pair)
+        }
+        out made
+    }
+
+    skill head_of(word) {
+        @parts = str.split(str.slice(word, 1, str.bytes(word)), ",")
+        out parse_ops.parse_size(group.get(parts, 0))
+    }
+
+    skill hunk(line) {
+        @words = str.split(line, " ")
+        @before = str.split(group.get(words, 1), ",")
+        @after = str.split(group.get(words, 2), ",")
+        @was = 1
+        (group.count(before) > 1) {
+            was = parse_ops.parse_size(group.get(before, 1))
+        }
+        @start = head_of(group.get(words, 2))
+        @size = 1
+        (group.count(after) > 1) {
+            size = parse_ops.parse_size(group.get(after, 1))
+        }
+        (size == 0) {
+            out [start + 1, start + 1, "down"]
+        }
+        (was == 0) {
+            out [start, start + size - 1, "comment"]
+        }
+        out [start, start + size - 1, "up"]
     }
 
     skill mark_of(path, folder) {

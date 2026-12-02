@@ -6,8 +6,8 @@
 -- последней сборки («✓», «✗3»; "" — ещё не собирали).
 --
 -- Status { place, note, mode, mark } — место курсора, сообщение ("" — нет),
---     режим (CODE или BUILD), отметка сборки; jtml() -> текст JTML
--- MODE — начало id режима (дальше CODE или BUILD)
+--     режим (CODE, CHANGES — правки git, или BUILD), отметка сборки; jtml() -> текст JTML
+-- MODE — начало id режима (дальше CODE, CHANGES или BUILD)
 -- Внутри: mode_tab(name, icon, text) — вкладка режима, выбранная — житель mode-active
 
 use core.group
@@ -15,6 +15,7 @@ use tarantul.uiengine.jtml.calls
 
 MODE = "mode:"
 CODE = "code"
+CHANGES = "changes"
 BUILD = "build"
 
 Status = Box {
@@ -38,8 +39,8 @@ Status = Box {
         ((mark == "") == no) {
             label = "сборка {mark}"
         }
-        @tabs = calls_ops.jtml_join([mode_tab(CODE, "code", "код"), mode_tab(BUILD, "hammer", label)])
-        @items = [calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("raise")], ["edge", calls_ops.quoted("line")], ["border", "0"], ["grow", "0"], ["children", "[\{\"box\": \{\"flow\": \"row\", \"padding\": 3, \"gap\": 2, \"children\": [{tabs}]\}\}]"]])]
+        @tabs = calls_ops.jtml_join([mode_tab(CODE, "code", "код"), mode_tab(CHANGES, "git-compare", "правки"), mode_tab(BUILD, "hammer", label)])
+        @items = [calls_ops.jtml_call("tray", [["fill", calls_ops.quoted("raise")], ["edge", calls_ops.quoted("line")], ["border", "0"], ["grow", "0"], ["children", "[\{\"box\": \{\"flow\": \"row\", \"gap\": 2, \"children\": [{tabs}]\}\}]"]])]
         ((note == "") == no) {
             items = group.add(items, calls_ops.jtml_call("status", [["icon", calls_ops.quoted("info")], ["text", calls_ops.quoted(note)], ["tone", calls_ops.quoted("ink")], ["mono", calls_ops.quoted("no")]]))
         }
