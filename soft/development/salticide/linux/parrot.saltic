@@ -15,7 +15,9 @@
 --     текст глоссария при прошлом чтении, есть ли модель, уже заявленные имена
 -- ready(home) — папка, ключевые слова в словарь, есть ли модель; reload() -> yes, если
 --     глоссарий поменялся; want(names) — заявить имена без перевода, пульс, разбудить
---     переводчика; словарь glossary редактор берёт себе (editor.words) и подставляет
+--     переводчика; taught(table) — ключевые слова и пары глоссария в чужой словарь
+--     (редактору — editor.words: словарь у одного хозяина, поэтому копия, а не общий);
+--     pairs — пары глоссария группой (у dict нет обхода)
 -- work(home) — фоновый переводчик (зовёт program, когда PSITTACUS в окружении)
 -- Внутри: path(name) -> файл в папке; lines_of(name) -> строки файла ([] — нет);
 --     worker_alive() -> yes, если переводчик отметился недавно; num_of(text) -> число
@@ -50,7 +52,8 @@ Parrot = Box {
     glossary = dict.new(),
     said = "",
     present = no,
-    asked = dict.new()
+    asked = dict.new(),
+    pairs = []
 
     skill path(name) {
         out "{folder}/{name}"
@@ -84,14 +87,28 @@ Parrot = Box {
             out no
         }
         said = text
+        pairs = []
         @lines = str.lines(text)
         drum (lines) {
             @parts = str.split(group.get(lines, beat), "\t")
             (group.count(parts) == 2) {
                 dict.set(glossary, group.get(parts, 0), group.get(parts, 1))
+                pairs = group.add(pairs, parts)
             }
         }
         out yes
+    }
+
+    skill taught(table) {
+        drum (KEYWORDS) {
+            @pair = group.get(KEYWORDS, beat)
+            dict.set(table, group.get(pair, 0), group.get(pair, 1))
+        }
+        drum (pairs) {
+            @pair = group.get(pairs, beat)
+            dict.set(table, group.get(pair, 0), group.get(pair, 1))
+        }
+        out none
     }
 
     skill worker_alive() {

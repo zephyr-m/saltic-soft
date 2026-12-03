@@ -328,7 +328,7 @@ Linux = Box {
                         view.pane.russian = (view.pane.russian == no)
                         view.head.russian = view.pane.russian
                         voice.reload()
-                        view.pane.words = voice.glossary
+                        voice.taught(view.pane.words)
                         view.pane.named = ""
                     }
                 }
@@ -411,7 +411,11 @@ Linux = Box {
             voice.want(view.pane_names())
         }
         voice.want([])
-        out voice.reload()
+        (voice.reload() == yes) {
+            voice.taught(view.pane.words)
+            out yes
+        }
+        out no
     }
 
     skill refreshed() {
