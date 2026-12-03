@@ -27,9 +27,8 @@
 --     REFRESH мс правки git (точки дерева, полоски открытого файла) поменялись —
 --     так видно правки агента без щелчков; в «правках» колонки перечитываются
 --     всегда; flat_text(items) — группа групп строкой, для сравнения;
---     spoken_view() -> yes, если глоссарий русского вида пополнился (voice — linux/parrot:
---     заявка имён открытого файла, пульс фоновому переводчику); program() с PSITTACUS=1
---     в окружении — не окно, а фоновый переводчик (parrot.work)
+--     spoken_view() -> yes, если глоссарий русского вида поменялся (voice — linux/parrot:
+--     незнакомые имена открытого файла — в очередь перевода)
 
 use core.bytes
 use core.group
@@ -322,7 +321,7 @@ Linux = Box {
                 }
                 pick {
                     (voice.present == no) {
-                        view.told("русский вид: нет модели в ~/.local/share/salticide/psittacus")
+                        view.told("русский вид: нет глоссария ~/.local/share/salticide/psittacus/glossary.txt")
                     }
                     {
                         view.pane.russian = (view.pane.russian == no)
@@ -408,9 +407,8 @@ Linux = Box {
         }
         ((view.pane.named == view.pane.active) == no) {
             view.pane.named = view.pane.active
-            voice.want(view.pane_names())
+            voice.want(view.pane_names(), view.pane.words)
         }
-        voice.want([])
         (voice.reload() == yes) {
             voice.taught(view.pane.words)
             out yes
@@ -606,15 +604,6 @@ Linux = Box {
     }
 }
 program() {
-    @lines = process.environment()
-    drum (lines) {
-        (group.get(lines, beat) == parrot.CALL) {
-            @memo = session.Session {}
-            @worker = parrot.Parrot {}
-            worker.work(memo.home())
-            out none
-        }
-    }
     @window = Linux {}
     (window.resumed() == yes) {
         out none
