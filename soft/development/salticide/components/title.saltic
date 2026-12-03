@@ -2,20 +2,30 @@
 -- путь открытого файла, кнопки «тема» и «весь экран», огоньки окна (minimize,
 -- close). Тот же вид, что у жителя title-bar, плюс имена меню.
 --
--- Title { path } — путь файла; titled(menus) -> текст JTML, menus — имена
---     меню (menu.titles)
+-- Title { path, russian } — путь файла, русский ли вид кода; titled(menus) -> текст
+--     JTML, menus — имена меню (menu.titles); слева от «тема» — кнопка «язык: EN /
+--     RU» (id LANGUAGE, щелчок — page: русский вид кода)
 
 use core.group
 use tarantul.uiengine.jtml.calls
 
+LANGUAGE = "language"
+
 Title = Box {
     path = "",
+    russian = no,
     calls_ops = calls.Calls {}
 
     skill titled(menus) {
         @items = [calls_ops.jtml_call("coin", []), menus, "\{\"box\": \{\"width\": 8, \"gap\": 0\}\}"]
         items = group.add(items, calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(path)], ["tone", calls_ops.quoted("quiet")], ["size", "13"]]))
         items = group.add(items, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}")
+        @language = "EN"
+        (russian == yes) {
+            language = "RU"
+        }
+        @pill = calls_ops.jtml_call("pill", [["text", calls_ops.quoted("язык: {language}")]])
+        items = group.add(items, "\{\"box\": \{\"id\": \"{LANGUAGE}\", \"gap\": 0, \"children\": [{pill}]\}\}")
         items = group.add(items, calls_ops.jtml_call("pill", [["text", calls_ops.quoted("тема")]]))
         items = group.add(items, calls_ops.jtml_call("pill", [["text", calls_ops.quoted("весь экран")]]))
         items = group.add(items, "\{\"box\": \{\"width\": 10, \"gap\": 0\}\}")

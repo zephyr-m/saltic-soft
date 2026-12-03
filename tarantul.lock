@@ -1,5 +1,5 @@
 {
-  "catalog": {"from": "git@github.com:zephyr-m/saltic-registry.git", "commit": "2a5d28b0ade814eb73b827c0dcf0a144d0ecefcf"},
+  "catalog": {"from": "git@github.com:zephyr-m/saltic-registry.git", "commit": "85e61f3e0f0f9b7aaf24b02bfb3db8021a7c04cc"},
   "packages": {
     "i2c_esp32": {"version": "4", "source": "registry/adapters/esp32/i2c", "fingerprint": "crc32 0d4e2872", "required_by": "project"},
     "ssd1306": {"version": "6", "source": "registry/adapters/esp32/ssd1306", "fingerprint": "crc32 4ed2112c", "required_by": "project"},
@@ -25,6 +25,7 @@
     "clib": {"version": "4", "source": "registry/adapters/android/clib", "fingerprint": "crc32 9b7d2f24", "required_by": "project"},
     "wayland": {"version": "15", "source": "registry/adapters/linux/wayland", "fingerprint": "crc32 00d9c4ad", "required_by": "project"},
     "luciola": {"version": "14", "source": "registry/libraries/luciola", "fingerprint": "crc32 d121a8ca", "required_by": "project"},
+    "translate": {"version": "7", "source": "registry/libraries/translate", "fingerprint": "crc32 712ba136", "required_by": "project"},
     "vector": {"version": "7", "source": "registry/libraries/vector", "fingerprint": "crc32 e5ac3cda", "required_by": "project"},
     "rotation": {"version": "7", "source": "registry/libraries/rotation", "fingerprint": "crc32 43c21961", "required_by": "project"},
     "random": {"version": "6", "source": "registry/libraries/random", "fingerprint": "crc32 8f930adf", "required_by": "project"},

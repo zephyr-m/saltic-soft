@@ -1,0 +1,197 @@
+-- parrot — русский вид кода SalticIDE (решение автора 03.12.2026): имена из
+-- исходников Saltic переводит Psittacus (registry translate) — один раз на имя, в
+-- глоссарий; показ только подставляет слова из него. Перевод медленный (~1 с на
+-- имя), поэтому его делает фоновый переводчик — та же IDE, запущенная с PSITTACUS
+-- в окружении (без окна): берёт заявку, переводит имя за именем, дописывает
+-- глоссарий; окно раз в REFRESH перечитывает его — код становится русским на глазах.
+-- Папка FOLDER в $HOME: модель Firefox Translations tiny en→ru (MODEL, VOCAB, LEX —
+-- кладёт автор; нет — русского вида нет), глоссарий GLOSSARY строками «имя\tперевод»
+-- (кривое можно поправить руками — навсегда), заявка WANTED (имя на строку),
+-- пульс окна PULSE (время в мс): нет пульса дольше QUIET — переводчик выходит.
+-- Имя из нескольких слов через «_» переводится фразой, пробелы перевода — снова «_».
+-- Ключевые слова — таблицей KEYWORDS (черновик: слова выбирает автор).
+--
+-- Parrot { folder, glossary, said, present, asked } — папка, словарь имя → перевод,
+--     текст глоссария при прошлом чтении, есть ли модель, уже заявленные имена
+-- ready(home) — папка, ключевые слова в словарь, есть ли модель; reload() -> yes, если
+--     глоссарий поменялся; want(names) — заявить имена без перевода, пульс, разбудить
+--     переводчика; словарь glossary редактор берёт себе (editor.words) и подставляет
+-- work(home) — фоновый переводчик (зовёт program, когда PSITTACUS в окружении)
+-- Внутри: path(name) -> файл в папке; lines_of(name) -> строки файла ([] — нет);
+--     worker_alive() -> yes, если переводчик отметился недавно; num_of(text) -> число
+--     из цифр; phrase(name) /
+--     named_back(text) — имя во фразу и перевод обратно в имя
+
+use io.file
+use core.str
+use core.time
+use core.dict
+use core.group
+use core.socket
+use core.process
+use tarantul.translate.translate
+
+FOLDER = ".local/share/salticide/psittacus"
+MODEL = "model.enru.intgemm.alphas.bin"
+VOCAB = "vocab.enru.spm"
+LEX = "lex.50.50.enru.s2t.bin"
+GLOSSARY = "glossary.txt"
+WANTED = "wanted.txt"
+PULSE = "pulse.txt"
+BEAT = "worker.txt"
+QUIET = 15000
+REST = 300
+SELF = "/proc/self/exe"
+CALL = "PSITTACUS=1"
+KEYWORDS = [["skill", "навык"], ["out", "выход"], ["drum", "барабан"], ["pick", "выбор"], ["always", "всегда"], ["leave", "выйти"], ["use", "взять"], ["program", "программа"], ["native", "родное"], ["beat", "такт"], ["yes", "да"], ["no", "нет"], ["none", "ничто"], ["rescue", "спасти"], ["error", "ошибка"], ["Box", "Коробка"], ["enum", "перечень"]]
+
+Parrot = Box {
+    folder = "",
+    glossary = dict.new(),
+    said = "",
+    present = no,
+    asked = dict.new()
+
+    skill path(name) {
+        out "{folder}/{name}"
+    }
+
+    skill lines_of(name) {
+        @text = file.read(path(name)) rescue |err| {
+            out []
+        }
+        out str.lines(text)
+    }
+
+    skill ready(home) {
+        folder = "{home}/{FOLDER}"
+        drum (KEYWORDS) {
+            @pair = group.get(KEYWORDS, beat)
+            dict.set(glossary, group.get(pair, 0), group.get(pair, 1))
+        }
+        present = yes
+        file.read_bytes(path(VOCAB)) rescue |err| {
+            present = no
+        }
+        out none
+    }
+
+    skill reload() {
+        @text = file.read(path(GLOSSARY)) rescue |err| {
+            out no
+        }
+        (text == said) {
+            out no
+        }
+        said = text
+        @lines = str.lines(text)
+        drum (lines) {
+            @parts = str.split(group.get(lines, beat), "\t")
+            (group.count(parts) == 2) {
+                dict.set(glossary, group.get(parts, 0), group.get(parts, 1))
+            }
+        }
+        out yes
+    }
+
+    skill worker_alive() {
+        @lines = lines_of(BEAT)
+        (group.count(lines) == 0) {
+            out no
+        }
+        @gap = time.now() - num_of(group.get(lines, 0))
+        out (gap >= 0) ○ (gap < QUIET)
+    }
+
+    skill num_of(text) {
+        @value = 0
+        drum (str.bytes(text)) {
+            @code = str.byte(text, beat)
+            ((code >= 48) ○ (code <= 57)) {
+                value = value * 10 + code - 48
+            }
+        }
+        out value
+    }
+
+    skill want(names) {
+        @fresh = []
+        drum (names) {
+            @name = group.get(names, beat)
+            ((dict.has(glossary, name) == no) ○ (dict.has(asked, name) == no)) {
+                dict.set(asked, name, yes)
+                fresh = group.add(fresh, name)
+            }
+        }
+        @now = time.now()
+        file.write(path(PULSE), "{now}") rescue |err| {
+            out none
+        }
+        (group.count(fresh) > 0) {
+            @old = lines_of(WANTED)
+            file.write(path(WANTED), str.join(group.concat(old, fresh), "\n")) rescue |err| {
+                out none
+            }
+        }
+        (worker_alive() == no) {
+            process.open(SELF, [SELF], "", no, process.environment_with([CALL]), no) rescue |err| {
+                out none
+            }
+        }
+        out none
+    }
+
+    skill phrase(name) {
+        out str.join(str.split(name, "_"), " ")
+    }
+
+    skill named_back(text) {
+        @plain = text
+        (str.ends_with(plain, ".") == yes) {
+            plain = str.slice(plain, 0, str.bytes(plain) - 1)
+        }
+        out str.join(str.split(plain, " "), "_")
+    }
+
+    skill work(home) {
+        ready(home)
+        @parrot = translate.Translate {}
+        parrot.prepare(path(MODEL), path(VOCAB))
+        parrot.narrow(path(LEX))
+        reload()
+        always {
+            @now = time.now()
+            file.write(path(BEAT), "{now}") rescue |err| {
+                leave
+            }
+            @pulse = lines_of(PULSE)
+            (group.count(pulse) == 0) {
+                leave
+            }
+            @gap = now - num_of(group.get(pulse, 0))
+            ((gap < 0) ○○ (gap > QUIET)) {
+                leave
+            }
+            @wanted = lines_of(WANTED)
+            @done = no
+            drum (wanted) {
+                @name = group.get(wanted, beat)
+                ((done == no) ○ (dict.has(glossary, name) == no) ○ ((name == "") == no)) {
+                    @heard = named_back(parrot.translate(phrase(name)))
+                    dict.set(glossary, name, heard)
+                    @old = file.read(path(GLOSSARY)) rescue |err| {
+                        ""
+                    }
+                    file.write(path(GLOSSARY), "{old}{name}\t{heard}\n") rescue |err| {
+                        leave
+                    }
+                    done = yes
+                }
+            }
+            (done == no) {
+                socket.sleep(REST)
+            }
+        }
+        out none
+    }
+}

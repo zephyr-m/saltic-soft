@@ -26,7 +26,10 @@
 --     note(text) — строка в журнал со временем; refreshed() -> yes, если за
 --     REFRESH мс правки git (точки дерева, полоски открытого файла) поменялись —
 --     так видно правки агента без щелчков; в «правках» колонки перечитываются
---     всегда; flat_text(items) — группа групп строкой, для сравнения
+--     всегда; flat_text(items) — группа групп строкой, для сравнения;
+--     spoken_view() -> yes, если глоссарий русского вида пополнился (voice — linux/parrot:
+--     заявка имён открытого файла, пульс фоновому переводчику); program() с PSITTACUS=1
+--     в окружении — не окно, а фоновый переводчик (parrot.work)
 
 use core.bytes
 use core.group
@@ -47,6 +50,7 @@ use soft.development.salticide.linux.buttons
 use soft.development.salticide.linux.mailbox
 use soft.development.salticide.linux.marks
 use soft.development.salticide.linux.agents
+use soft.development.salticide.linux.parrot
 use tarantul.luciola.focus
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.jtml
@@ -89,6 +93,7 @@ Linux = Box {
     hold = bytes.new(4096),
     joined = bytes.new(12288),
     memo = session.Session {},
+    voice = parrot.Parrot {},
     aim = focus.Focus {},
     mail = mailbox.Mailbox {},
     ops = buttons.Buttons {},
@@ -311,6 +316,23 @@ Linux = Box {
                 view.review.pairs = files.pairs(view.review.chosen)
                 view.files(files.rows())
             }
+            (view.wanted == "language") {
+                (voice.folder == "") {
+                    voice.ready(memo.home())
+                }
+                pick {
+                    (voice.present == no) {
+                        view.told("русский вид: нет модели в ~/.local/share/salticide/psittacus")
+                    }
+                    {
+                        view.pane.russian = (view.pane.russian == no)
+                        view.head.russian = view.pane.russian
+                        voice.reload()
+                        view.pane.words = voice.glossary
+                        view.pane.named = ""
+                    }
+                }
+            }
             (view.wanted == "reach") {
                 @line = view.review.aimed
                 (line == 0) {
@@ -380,7 +402,20 @@ Linux = Box {
         out made
     }
 
+    skill spoken_view() {
+        (view.pane.russian == no) {
+            out no
+        }
+        ((view.pane.named == view.pane.active) == no) {
+            view.pane.named = view.pane.active
+            voice.want(view.pane_names())
+        }
+        voice.want([])
+        out voice.reload()
+    }
+
     skill refreshed() {
+        @heard = spoken_view()
         @was = flat_text(files.changed)
         @rows = files.rows()
         @stripes = files.stripes(view.pane.active, group.count(view.pane.lines))
@@ -395,7 +430,7 @@ Linux = Box {
             view.review.pairs = files.pairs(view.review.chosen)
             out yes
         }
-        out moved
+        out (moved == yes) ○○ (heard == yes)
     }
 
     skill face(path) {
@@ -567,6 +602,15 @@ Linux = Box {
     }
 }
 program() {
+    @lines = process.environment()
+    drum (lines) {
+        (group.get(lines, beat) == parrot.CALL) {
+            @memo = session.Session {}
+            @worker = parrot.Parrot {}
+            worker.work(memo.home())
+            out none
+        }
+    }
     @window = Linux {}
     (window.resumed() == yes) {
         out none

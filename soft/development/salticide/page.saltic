@@ -11,7 +11,8 @@
 -- что подключатся после ОК автора.
 --
 -- Page { head, tree, pane, foot, menus, builder, maker, chooser, finder, table, drift,
---     wanted } — finder — поиск файла (search); wanted: ещё search (дать файлы: hunt), found
+--     wanted } — finder — поиск файла (search); wanted: ещё language (кнопка «язык»:
+--     русский вид кода — хозяин окна), search (дать файлы: hunt), found
 --     (finder.chosen — открыть)
 --     — wanted — для хозяина: new (мастер со своими папками: maker.launch),
 --     open (выбор папки: chooser.unveil), browse (chooser.place сменилась —
@@ -43,7 +44,8 @@
 --     прокрутки под точкой (Attacus scroll, у «правок» — review.slide; across — вбок);
 --     pulled(runtime, x, y, dx) -> yes, если тяга сдвинула ручку панели «правок»
 --     (Attacus grips); pressed_down() — нажатие: новая тяга; widths() / widen(sizes)
---     — ширины панелей «правок» для памяти проекта (session);
+--     — ширины панелей «правок» для памяти проекта (session); pane_names() -> имена
+--     открытого файла (для русского вида; вызов через два поля язык пока не находит);
 --     drifting(now) -> yes, если что-то ехало — кадр нужен; click(touch) -> yes, если щелчок что-то поменял (touch —
 --     намерение светлячка: житель, точка внутри него, размер):
 --     меню, режим, кнопки сборки, строка кода, полоса прокрутки, вкладка, крестик
@@ -187,7 +189,7 @@ Page = Box {
         (finder.open == yes) {
             out finder.typed(text)
         }
-        ((foot.mode == status.CODE) == no) {
+        (((foot.mode == status.CODE) == no) ○○ (pane.russian == yes)) {
             out none
         }
         (pane.active == "") {
@@ -223,7 +225,7 @@ Page = Box {
                 out yes
             }
         }
-        ((foot.mode == status.CODE) == no) {
+        (((foot.mode == status.CODE) == no) ○○ (pane.russian == yes)) {
             out no
         }
         (pane.active == "") {
@@ -304,6 +306,10 @@ Page = Box {
         out review.release()
     }
 
+    skill pane_names() {
+        out pane.names()
+    }
+
     skill widths() {
         out review.handles.sizes
     }
@@ -363,6 +369,10 @@ Page = Box {
                 out ((went == "") == no)
             }
             wanted = went
+            out yes
+        }
+        (touch.id == title.LANGUAGE) {
+            wanted = "language"
             out yes
         }
         (str.starts_with(touch.id, status.MODE) == yes) {

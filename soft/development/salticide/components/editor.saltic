@@ -9,7 +9,12 @@
 -- Editor { lines, info, first, light, column, advance, shown, tabs, active,
 --     dirty, writable, stripes, striped } — stripes — полоски правок
 --     [[с, по, тон]] у номеров (житель code-line, stripe), striped — для
---     какого файла они посчитаны (хозяин окна пересчитывает); строки файла, разбор, первая показанная строка,
+--     какого файла они посчитаны (хозяин окна пересчитывает); russian, words,
+--     named — русский вид (03.12.2026): имена кода показываются словами из words
+--     (имя → перевод, хозяин окна наполняет: linux/parrot), курсора нет — только
+--     смотреть; named — для какого файла имена уже заявлены; spoken(text, tone) ->
+--     кусок для показа; names() -> имена файла без повторов (без комментариев и
+--     строк); named_word(text, tone) -> имя без «@» или ""; строки файла, разбор, первая показанная строка,
 --     курсор, ширина буквы кода в точках (её знает хозяин окна — шрифт у
 --     него), сколько строк влезает (SHOWN, пока страница не скажет иначе:
 --     page.fit), пути открытых файлов и путь активного, правлен ли с
@@ -35,6 +40,7 @@
 
 use core.str
 use core.group
+use core.dict
 use craft.text.parse
 use tarantul.uiengine.jtml.calls
 use soft.development.salticide.syntax
@@ -67,6 +73,9 @@ Editor = Box {
     writable = yes,
     stripes = [],
     striped = "",
+    russian = no,
+    words = dict.new(),
+    named = "",
     parse_ops = parse.Parse {},
     syntax_ops = syntax.Syntax {},
     calls_ops = calls.Calls {},
@@ -88,7 +97,7 @@ Editor = Box {
         @tokens = []
         @spent = 0
         @placed = yes
-        (number == light) {
+        ((number == light) ○ (russian == no)) {
             placed = no
         }
         @pieces = syntax_ops.line_syntax(group.get(lines, number - 1), number, info)
@@ -112,7 +121,7 @@ Editor = Box {
                     placed = yes
                 }
                 {
-                    tokens = group.add(tokens, token(piece.value, piece.tone))
+                    tokens = group.add(tokens, token(spoken(piece.value, piece.tone), piece.tone))
                 }
             }
             spent = spent + count
@@ -125,6 +134,56 @@ Editor = Box {
             tone = "select"
         }
         out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted("{LINE}{number}")], ["number", calls_ops.quoted("{number}")], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe_at(number))]])
+    }
+
+    skill named_word(text, tone) {
+        ((tone == "comment") ○○ (tone == "string")) {
+            out ""
+        }
+        @plain = text
+        (str.starts_with(plain, "@") == yes) {
+            plain = str.slice(plain, 1, str.bytes(plain))
+        }
+        (str.bytes(plain) == 0) {
+            out ""
+        }
+        @opening = str.byte(plain, 0)
+        (((opening >= 97) ○ (opening <= 122)) ○○ ((opening >= 65) ○ (opening <= 90)) ○○ (opening == 95)) {
+            out plain
+        }
+        out ""
+    }
+
+    skill spoken(text, tone) {
+        (russian == no) {
+            out text
+        }
+        @plain = named_word(text, tone)
+        ((plain == "") ○○ (dict.has(words, plain) == no)) {
+            out text
+        }
+        @heard = dict.get(words, plain)
+        (str.starts_with(text, "@") == yes) {
+            out "@{heard}"
+        }
+        out heard
+    }
+
+    skill names() {
+        @seen = dict.new()
+        @found = []
+        drum (lines) {
+            @pieces = syntax_ops.line_syntax(group.get(lines, beat), beat + 1, info)
+            drum (pieces) {
+                @piece = group.get(pieces, beat)
+                @plain = named_word(piece.value, piece.tone)
+                (((plain == "") == no) ○ (dict.has(seen, plain) == no)) {
+                    dict.set(seen, plain, yes)
+                    found = group.add(found, plain)
+                }
+            }
+        }
+        out found
     }
 
     skill stripe_at(number) {
