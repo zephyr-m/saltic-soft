@@ -4,17 +4,20 @@
 -- скелета; у этажа — код до « · »: «П2», «3»). Номер клетки —
 -- (этаж × секторов + сектор) × ритмов + ритм. Нет каталога — полка пустая.
 --
--- Shelf { counts, names, total, lost } — counts — кирпичей в каждой клетке;
---     names — словарь «номер клетки → имена через запятую»; total — кирпичей
---     в клетках; lost — без паспорта, без клетки или с клеткой не из скелета
+-- Shelf { counts, roots, names, total, planted, lost } — counts — пакетов в каждой клетке;
+--     roots — семени языка в каждой клетке (паспорта-указатели registry/seed: кода
+--     в реестре нет, кирпич живёт в языке); names — словарь «номер клетки → имена
+--     через запятую», у семени — «· язык»; total — пакетов, planted — семени в клетках; lost — без
+--     паспорта, без клетки или с клеткой не из скелета
 --     loaded() — прочитать каталог
---     count_at(index) -> кирпичей в клетке; names_at(index) -> имена или ""
---     listed(root, list) — список каталога «имя путь» строками
---     placed(name, path) — кирпич из паспорта в свою клетку
+--     count_at(index) -> пакетов в клетке; seed_at(index) -> семени в клетке;
+--     names_at(index) -> имена или ""
+--     listed(root, list, seed) — список каталога «имя путь» строками; seed — yes у семени
+--     placed(name, path, seed) — кирпич из паспорта в свою клетку
 --     found_in(dimension, item, key) -> номер значения поля key в скелете или −1
 --     words_of(row) -> слова строки
 --     home() -> домашняя папка из HOME
--- CATALOG — копия реестра от дома; LISTS — списки каталога
+-- CATALOG — копия реестра от дома; LISTS — списки каталога [путь, семя ли]
 
 use core.str
 use core.dict
@@ -28,12 +31,14 @@ use craft.protocols.data.json.reader
 use soft.development.tesseract.skeleton
 
 CATALOG = ".cache/tarantul/saltic-registry"
-LISTS = ["registry/libraries/libraries.txt", "registry/adapters/adapters.txt"]
+LISTS = [["registry/libraries/libraries.txt", no], ["registry/adapters/adapters.txt", no], ["registry/seed/seed.txt", yes]]
 
 Shelf = Box {
     counts = [],
+    roots = [],
     names = dict.new(),
     total = 0,
+    planted = 0,
     lost = 0,
     shape = skeleton.Skeleton {},
     reader_ops = reader.Reader {},
@@ -54,18 +59,25 @@ Shelf = Box {
     skill loaded() {
         @size = shape.dimension_size(0) * shape.dimension_size(1) * shape.dimension_size(2)
         counts = []
+        roots = []
         drum (size) {
             counts = group.add(counts, 0)
+            roots = group.add(roots, 0)
         }
         @house = home()
         @root = "{house}/{CATALOG}"
         drum (LISTS) {
-            listed(root, group.get(LISTS, beat))
+            @list = group.get(LISTS, beat)
+            listed(root, group.get(list, 0), group.get(list, 1))
         }
     }
 
     skill count_at(index) {
         out group.get(counts, index)
+    }
+
+    skill seed_at(index) {
+        out group.get(roots, index)
     }
 
     skill names_at(index) {
@@ -88,7 +100,7 @@ Shelf = Box {
         out kept
     }
 
-    skill listed(root, list) {
+    skill listed(root, list, seed) {
         @catalog = file.read("{root}/{list}") rescue |err| {
             out none
         }
@@ -98,7 +110,7 @@ Shelf = Box {
             @parts = words_of(row)
             ((group.count(parts) == 2) ○ (str.starts_with(row, "#") == no)) {
                 @path = group.get(parts, 1)
-                placed(group.get(parts, 0), "{root}/{path}.passport.json")
+                placed(group.get(parts, 0), "{root}/{path}.passport.json", seed)
             }
         }
     }
@@ -121,7 +133,7 @@ Shelf = Box {
         out 0 - 1
     }
 
-    skill placed(name, path) {
+    skill placed(name, path, seed) {
         @source = file.read(path) rescue |err| {
             lost = lost + 1
             out none
@@ -149,12 +161,20 @@ Shelf = Box {
             out none
         }
         @index = (floor * shape.dimension_size(1) + sector) * shape.dimension_size(2) + rhythm
-        counts = group.replaced(counts, index, group.get(counts, index) + 1)
+        @shown = name
+        (seed == yes) {
+            roots = group.replaced(roots, index, group.get(roots, index) + 1)
+            shown = "{name} · язык"
+            planted = planted + 1
+        }
+        (seed == no) {
+            counts = group.replaced(counts, index, group.get(counts, index) + 1)
+            total = total + 1
+        }
         @before = names_at(index)
         (str.is_empty(before) == no) {
             before = "{before}, "
         }
-        dict.set(names, "{index}", "{before}{name}")
-        total = total + 1
+        dict.set(names, "{index}", "{before}{shown}")
     }
 }

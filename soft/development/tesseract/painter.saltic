@@ -188,6 +188,7 @@ Painter = Box {
         @hz = axis_step(2) * CELL / 100
         @ink = rgb(139, 148, 164)
         @live = rgb(71, 222, 124)
+        @root = rgb(196, 206, 224)
         @wide = shape.dimension_size(shape.on_axis(0))
         @high = shape.dimension_size(shape.on_axis(1))
         @deep = shape.dimension_size(shape.on_axis(2))
@@ -209,7 +210,12 @@ Painter = Box {
                         alpha = 12
                     }
                     @corners = box_seen(x, y, z, hx, hy, hz)
-                    @many = bricks.count_at(cell_of(ix, iy, beat))
+                    @spot = cell_of(ix, iy, beat)
+                    @many = bricks.count_at(spot) + bricks.seed_at(spot)
+                    @light = live
+                    (bricks.count_at(spot) == 0) {
+                        light = root
+                    }
                     (many > 0) {
                         @fill = 30 + many * 30
                         (fill > 170) {
@@ -219,8 +225,8 @@ Painter = Box {
                         (edge > 255) {
                             edge = 255
                         }
-                        graphics_ops.canvas_polygon(canvas, [group.get(corners, 4), group.get(corners, 5), group.get(corners, 6), group.get(corners, 7)], live, fill)
-                        box_lines(corners, live, edge)
+                        graphics_ops.canvas_polygon(canvas, [group.get(corners, 4), group.get(corners, 5), group.get(corners, 6), group.get(corners, 7)], light, fill)
+                        box_lines(corners, light, edge)
                     }
                     (many == 0) {
                         box_lines(corners, ink, alpha)
@@ -372,7 +378,8 @@ Painter = Box {
         text_at(words, 32, 28, "Tesseract", 26, ink)
         @placed = bricks.total
         @lost = bricks.lost
-        text_at(digits, 32, 66, "клеток {cells} · кирпичей {placed} · без клетки {lost}", 12, quiet)
+        @planted = bricks.planted
+        text_at(digits, 32, 66, "клеток {cells} · пакетов {placed} · языка {planted} · без клетки {lost}", 12, quiet)
         text_at(digits, 32, 90, "тянуть — повернуть · средняя — сдвинуть · колесо — ближе", 12, quiet)
         text_at(digits, 32, 112, "1 — оси по кругу · 2 — X и Z местами · Esc — выход", 12, quiet)
         text_at(digits, 32, 134, "3 спереди · 4 сбоку · 5 сверху · 6 — плоско / объём", 12, quiet)
@@ -399,7 +406,7 @@ Painter = Box {
         }
         @left = canvas.width - 16 - CARD_WIDE
         @cell = cell_of(hover_x, hover_y, hover_z)
-        @many = bricks.count_at(cell)
+        @many = bricks.count_at(cell) + bricks.seed_at(cell)
         @names = []
         (many > 0) {
             names = str.split(bricks.names_at(cell), ", ")
@@ -567,6 +574,7 @@ Painter = Box {
         }
         @ink = graphics_ops.gfx_mix(ground, rgb(139, 148, 164), 35)
         @live = rgb(71, 222, 124)
+        @root = rgb(196, 206, 224)
         @wide = shape.dimension_size(shape.on_axis(0))
         @high = shape.dimension_size(shape.on_axis(1))
         @deep = shape.dimension_size(shape.on_axis(2))
@@ -578,7 +586,11 @@ Painter = Box {
                 drum (deep) {
                     @middle = eye.seen(axis_spread(0, ix), axis_spread(1, iy), axis_spread(2, beat))
                     @tone = ink
-                    (bricks.count_at(cell_of(ix, iy, beat)) > 0) {
+                    @spot = cell_of(ix, iy, beat)
+                    (bricks.seed_at(spot) > 0) {
+                        tone = root
+                    }
+                    (bricks.count_at(spot) > 0) {
                         tone = live
                     }
                     delta.dot(group.get(middle, 0), group.get(middle, 1), tone)
