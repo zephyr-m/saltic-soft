@@ -12,7 +12,7 @@ TRADES = 6
 Trades = Box {
     price = market.START,
     tick = 0,
-    market_ops = market.MarketOwner {},
+    market_ops = market.Market {},
     calls_ops = calls.Calls {}
 
     skill jtml() {

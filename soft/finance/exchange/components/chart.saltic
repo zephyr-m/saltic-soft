@@ -17,7 +17,7 @@ CENTS_PER_PIXEL = 1000
 Chart = Box {
     price = market.START,
     tick = 0,
-    market_ops = market.MarketOwner {},
+    market_ops = market.Market {},
     calls_ops = calls.Calls {}
 
     skill candle(height, size, space, tone) {

@@ -105,7 +105,9 @@ CheckBoard = Box {
     themes_ops = themes.Themes {}
 
     skill face(path) {
-        out typeface_ops.from_bytes(file.read_bytes(path))
+        @made = typeface_ops.from_bytes(file.read_bytes(path))
+        made.lcd = yes
+        out made
     }
 
     skill open() {

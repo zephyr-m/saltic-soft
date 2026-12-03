@@ -49,7 +49,6 @@ SOUNDS = [
 
 
 Sound = Box {
-    sound_ops = SoundOwner {},
     on = yes,
     ready = no,
     last_ping = 0
@@ -71,13 +70,13 @@ Sound = Box {
             @sound_2 = group.get(SOUNDS, beat)
             @name = group.get(sound_2, 0)
             (missing(name) == yes) {
-                file.write_bytes(path(name), sound_ops.render(group.get(sound_2, 2), group.get(sound_2, 1)))
+                file.write_bytes(path(name), render(group.get(sound_2, 2), group.get(sound_2, 1)))
             }
         }
         drum (PENTA) {
             @note = group.get(PENTA, beat)
             (missing("ping-{beat}") == yes) {
-                file.write_bytes(path("ping-{beat}"), sound_ops.render([[TRIANGLE, note, 0, 0, 220, 105], [SINE, note * 2, 0, 0, 120, 36]], 260))
+                file.write_bytes(path("ping-{beat}"), render([[TRIANGLE, note, 0, 0, 220, 105], [SINE, note * 2, 0, 0, 120, 36]], 260))
             }
         }
         ready = yes
@@ -121,9 +120,7 @@ Sound = Box {
         on = (on == no)
         out none
     }
-}
 
-SoundOwner = Box {
     skill put_sound(buffer, at, value, width) {
         @left = value
         drum (width) {

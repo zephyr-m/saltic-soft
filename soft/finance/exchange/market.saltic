@@ -14,18 +14,15 @@
 START = 6741250
 
 Market = Box {
-    market_ops = MarketOwner {},
     price = START,
     tick = 0
 
     skill step() {
         tick = tick + 1
-        price = price + market_ops.noise(tick + 7) - 500
+        price = price + noise(tick + 7) - 500
         out none
     }
-}
 
-MarketOwner = Box {
     skill within(value, least, most) {
         (value < least) {
             out least

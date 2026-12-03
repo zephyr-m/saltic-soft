@@ -5,11 +5,11 @@
 -- с выпадающим списком (themes.NAMES): щелчок по ней открывает список, по
 -- имени — биржа сразу перекрашивается в эту тему.
 --
--- Themes { open, chosen, left } — список открыт, выбранная тема, x кнопки;
---     around(screenful) -> JTML страницы со слоем кнопки и списка; choose(id) ->
---     yes, если щелчок по кнопке или по теме что-то поменял
+-- Linux { open, chosen, left } — хозяин окна (закон 22): кнопка темы — список
+--     открыт, выбранная тема, x кнопки; around(screenful) -> JTML страницы со слоем
+--     кнопки и списка; choose(id) -> yes, если щелчок по кнопке или по теме что-то
+--     поменял; face_linux(path) -> Typeface из файла (субпиксельный, lcd)
 -- program() — вход
--- Внутри: face_linux(path) -> Typeface из файла
 
 use io.file
 use core.str
@@ -35,11 +35,18 @@ BUTTON = "theme"
 ITEM = "theme:"
 WIDE = 230
 
-Themes = Box {
+Linux = Box {
     open = no,
     chosen = "soft",
     left = 0,
-    calls_ops = calls.Calls {}
+    calls_ops = calls.Calls {},
+    typeface_ops = typeface.Typefaces {}
+
+    skill face_linux(path) {
+        @made = typeface_ops.from_bytes(file.read_bytes(path))
+        made.lcd = yes
+        out made
+    }
 
     skill around(screenful) {
         @label = "тема: {chosen}"
@@ -79,13 +86,6 @@ Themes = Box {
         out no
     }
 }
-Linux = Box {
-    typeface_ops = typeface.Typefaces {}
-
-    skill face_linux(path) {
-        out typeface_ops.from_bytes(file.read_bytes(path))
-    }
-}
 
 program() {
     @themes_ops = themes.Themes {}
@@ -93,17 +93,16 @@ program() {
     @jtml_ops = jtml.Jtml {}
     @atoms_ops = atoms.Atoms {}
     @screen_ops = screen.Screen {}
-    @linux_tool = Linux {}
     @host = screen_ops.wayland_open()
     (group.count(host) == 0) {
         out none
     }
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
-    @palette = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
-    @picker = Themes {
+    @picker = Linux {
         left = canvas.width - WIDE - 150
     }
+    @palette = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), picker.face_linux(fonts.REGULAR), picker.face_linux(fonts.BOLD), picker.face_linux(fonts.MONO))
     @reader = gestures.Reader {}
     @runtime = jtml.Runtime {}
     @dirty = yes
@@ -142,7 +141,7 @@ program() {
                 @hit = jtml_ops.jtml_hit(runtime, gesture.x, gesture.y)
                 (picker.choose(hit.id) == yes) {
                     ((picker.chosen == was) == no) {
-                        palette = atoms_ops.with_faces(themes_ops.theme_named(picker.chosen, canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
+                        palette = atoms_ops.with_faces(themes_ops.theme_named(picker.chosen, canvas), picker.face_linux(fonts.REGULAR), picker.face_linux(fonts.BOLD), picker.face_linux(fonts.MONO))
                     }
                     dirty = yes
                 }
