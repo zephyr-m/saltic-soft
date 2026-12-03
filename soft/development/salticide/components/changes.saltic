@@ -84,9 +84,9 @@ Changes = Box {
 
     skill entry(item, label, indent) {
         @path = group.get(item, 0)
-        @row = looks_ops.leaf("{PICK}{path}", label, indent, (path == chosen))
+        @row = looks_ops.leaf("{PICK}{path}", label, 0, (path == chosen))
         @dot = calls_ops.jtml_call("dot", [["tone", calls_ops.quoted(group.get(item, 1))]])
-        out "\{\"box\": \{\"flow\": \"row\", \"align\": \"center\", \"gap\": 6, \"children\": [{row}, {dot}]\}\}"
+        out "\{\"box\": \{\"flow\": \"row\", \"align\": \"center\", \"gap\": 4, \"children\": [\{\"box\": \{\"width\": {indent}, \"gap\": 0\}\}, {dot}, {row}]\}\}"
     }
 
     skill owner_of(path) {
