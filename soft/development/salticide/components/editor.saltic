@@ -13,8 +13,10 @@
 --     named — русский вид (03.12.2026): имена кода показываются словами из words
 --     (имя → перевод, хозяин окна наполняет: linux/parrot), курсора нет — только
 --     смотреть; named — для какого файла имена уже заявлены; spoken(text, tone) ->
---     кусок для показа; names() -> имена файла без повторов (без комментариев и
---     строк); named_word(text, tone) -> имя без «@» или ""; строки файла, разбор, первая показанная строка,
+--     кусок для показа; names() -> имена файла без повторов (без комментариев,
+--     строк, строк use и имён модулей — modules: последнее слово каждого use;
+--     пути не переводятся, в строке use — только само «use»); named_word(text,
+--     tone) -> имя без «@» или ""; строки файла, разбор, первая показанная строка,
 --     курсор, ширина буквы кода в точках (её знает хозяин окна — шрифт у
 --     него), сколько строк влезает (SHOWN, пока страница не скажет иначе:
 --     page.fit), пути открытых файлов и путь активного, правлен ли с
@@ -76,6 +78,7 @@ Editor = Box {
     russian = no,
     words = dict.new(),
     named = "",
+    modules = dict.new(),
     parse_ops = parse.Parse {},
     syntax_ops = syntax.Syntax {},
     calls_ops = calls.Calls {},
@@ -96,6 +99,7 @@ Editor = Box {
     skill row(number) {
         @tokens = []
         @spent = 0
+        @using = str.starts_with(group.get(lines, number - 1), "use ")
         @placed = yes
         ((number == light) ○ (russian == no)) {
             placed = no
@@ -121,7 +125,11 @@ Editor = Box {
                     placed = yes
                 }
                 {
-                    tokens = group.add(tokens, token(spoken(piece.value, piece.tone), piece.tone))
+                    @said = spoken(piece.value, piece.tone)
+                    ((using == yes) ○ ((piece.value == "use") == no)) {
+                        said = piece.value
+                    }
+                    tokens = group.add(tokens, token(said, piece.tone))
                 }
             }
             spent = spent + count
@@ -159,7 +167,7 @@ Editor = Box {
             out text
         }
         @plain = named_word(text, tone)
-        ((plain == "") ○○ (dict.has(words, plain) == no)) {
+        ((plain == "") ○○ (dict.has(words, plain) == no) ○○ (dict.has(modules, plain) == yes)) {
             out text
         }
         @heard = dict.get(words, plain)
@@ -170,16 +178,27 @@ Editor = Box {
     }
 
     skill names() {
+        modules = dict.new()
+        drum (lines) {
+            @line = group.get(lines, beat)
+            (str.starts_with(line, "use ") == yes) {
+                @steps = str.split(str.slice(line, 4, str.bytes(line)), ".")
+                dict.set(modules, group.get(steps, group.count(steps) - 1), yes)
+            }
+        }
         @seen = dict.new()
         @found = []
         drum (lines) {
-            @pieces = syntax_ops.line_syntax(group.get(lines, beat), beat + 1, info)
-            drum (pieces) {
-                @piece = group.get(pieces, beat)
-                @plain = named_word(piece.value, piece.tone)
-                (((plain == "") == no) ○ (dict.has(seen, plain) == no)) {
-                    dict.set(seen, plain, yes)
-                    found = group.add(found, plain)
+            @line = group.get(lines, beat)
+            (str.starts_with(line, "use ") == no) {
+                @pieces = syntax_ops.line_syntax(line, beat + 1, info)
+                drum (pieces) {
+                    @piece = group.get(pieces, beat)
+                    @plain = named_word(piece.value, piece.tone)
+                    (((plain == "") == no) ○ (dict.has(seen, plain) == no) ○ (dict.has(modules, plain) == no)) {
+                        dict.set(seen, plain, yes)
+                        found = group.add(found, plain)
+                    }
                 }
             }
         }

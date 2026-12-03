@@ -172,6 +172,10 @@ Parrot = Box {
 
     skill work(home) {
         ready(home)
+        @started = time.now()
+        file.write(path(BEAT), "{started}") rescue |err| {
+            out none
+        }
         @parrot = translate.Translate {}
         parrot.prepare(path(MODEL), path(VOCAB))
         parrot.narrow(path(LEX))
