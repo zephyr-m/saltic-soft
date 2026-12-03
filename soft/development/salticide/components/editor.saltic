@@ -15,6 +15,12 @@
 --     смотреть; named — для какого файла имена уже заявлены; spoken(text, tone) ->
 --     кусок для показа; names() -> имена файла без повторов (без комментариев,
 --     строк, строк use и имён модулей — modules: последнее слово каждого use;
+--     glossed — подстрочник (03.12.2026): код английский как есть, над каждым именем
+--     из глоссария мелко перевод (житель code-line-glossed, строка GLOSSED_ROW;
+--     подпись — свободным местом at на столбце имени × advance, колонки не
+--     сдвигаются); gloss_of(text, tone, using) -> подпись или ""; room — высота
+--     области кода в точках (даёт страница), row_height() -> ROW или GLOSSED_ROW,
+--     relaid() — сколько строк влезает заново;
 --     пути не переводятся, в строке use — только само «use»); named_word(text,
 --     tone) -> имя без «@» или ""; строки файла, разбор, первая показанная строка,
 --     курсор, ширина буквы кода в точках (её знает хозяин окна — шрифт у
@@ -51,6 +57,7 @@ use soft.development.salticide.components.project
 SHOWN = 35
 STEP = 3
 ROW = 20
+GLOSSED_ROW = 32
 GUTTER = 62
 LEAST = 24
 INDENT = "    "
@@ -76,6 +83,8 @@ Editor = Box {
     stripes = [],
     striped = "",
     russian = no,
+    glossed = no,
+    room = 0,
     words = dict.new(),
     named = "",
     modules = dict.new(),
@@ -98,6 +107,7 @@ Editor = Box {
 
     skill row(number) {
         @tokens = []
+        @glosses = []
         @spent = 0
         @using = str.starts_with(group.get(lines, number - 1), "use ")
         @placed = yes
@@ -132,6 +142,18 @@ Editor = Box {
                     tokens = group.add(tokens, token(said, piece.tone))
                 }
             }
+            (glossed == yes) {
+                @heard = gloss_of(piece.value, piece.tone, using)
+                ((heard == "") == no) {
+                    @start = spent
+                    (str.starts_with(piece.value, "@") == yes) {
+                        start = spent + 1
+                    }
+                    @x = start * advance
+                    @word = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(heard)], ["tone", calls_ops.quoted("quiet")], ["size", "10"]])
+                    glosses = group.add(glosses, "\{\"box\": \{\"at\": [{x}, 0], \"gap\": 0, \"children\": [{word}]\}\}")
+                }
+            }
             spent = spent + count
         }
         (placed == no) {
@@ -140,6 +162,9 @@ Editor = Box {
         @tone = ""
         (number == light) {
             tone = "select"
+        }
+        (glossed == yes) {
+            out calls_ops.jtml_call("code-line-glossed", [["id", calls_ops.quoted("{LINE}{number}")], ["number", calls_ops.quoted("{number}")], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe_at(number))], ["glosses", calls_ops.listed(glosses)]])
         }
         out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted("{LINE}{number}")], ["number", calls_ops.quoted("{number}")], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe_at(number))]])
     }
@@ -175,6 +200,35 @@ Editor = Box {
             out "@{heard}"
         }
         out heard
+    }
+
+    skill gloss_of(text, tone, using) {
+        ((using == yes) ○ ((text == "use") == no)) {
+            out ""
+        }
+        @plain = named_word(text, tone)
+        ((plain == "") ○○ (dict.has(words, plain) == no) ○○ (dict.has(modules, plain) == yes)) {
+            out ""
+        }
+        @heard = dict.get(words, plain)
+        (heard == plain) {
+            out ""
+        }
+        out heard
+    }
+
+    skill row_height() {
+        (glossed == yes) {
+            out GLOSSED_ROW
+        }
+        out ROW
+    }
+
+    skill relaid() {
+        (room > 0) {
+            shown = room / row_height()
+        }
+        out scroll(0)
     }
 
     skill names() {

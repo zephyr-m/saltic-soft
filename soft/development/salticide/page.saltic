@@ -46,6 +46,8 @@
 --     (Attacus grips); pressed_down() — нажатие: новая тяга; widths() / widen(sizes)
 --     — ширины панелей «правок» для памяти проекта (session); pane_names() -> имена
 --     открытого файла (для русского вида; вызов через два поля язык пока не находит);
+--     language() — кнопка «язык» по кругу: EN → RU (только смотреть) → EN+RU
+--     (подстрочник, править можно) → EN; строк на экране — заново;
 --     drifting(now) -> yes, если что-то ехало — кадр нужен; click(touch) -> yes, если щелчок что-то поменял (touch —
 --     намерение светлячка: житель, точка внутри него, размер):
 --     меню, режим, кнопки сборки, строка кода, полоса прокрутки, вкладка, крестик
@@ -249,7 +251,8 @@ Page = Box {
     }
 
     skill fit(height) {
-        pane.shown = (height - CHROME) / editor.ROW
+        pane.room = height - CHROME
+        pane.shown = pane.room / editor.ROW
         review.shown = pane.shown
         tree.fit(height - FRAME)
         out pane.scroll(0)
@@ -308,6 +311,24 @@ Page = Box {
 
     skill pane_names() {
         out pane.names()
+    }
+
+    skill language() {
+        pick {
+            ((pane.russian == no) ○ (pane.glossed == no)) {
+                pane.russian = yes
+            }
+            (pane.russian == yes) {
+                pane.russian = no
+                pane.glossed = yes
+            }
+            {
+                pane.glossed = no
+            }
+        }
+        head.russian = pane.russian
+        head.glossed = pane.glossed
+        out pane.relaid()
     }
 
     skill widths() {

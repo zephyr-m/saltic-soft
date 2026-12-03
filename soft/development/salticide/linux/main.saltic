@@ -324,8 +324,7 @@ Linux = Box {
                         view.told("русский вид: нет глоссария ~/.local/share/salticide/psittacus/glossary.txt")
                     }
                     {
-                        view.pane.russian = (view.pane.russian == no)
-                        view.head.russian = view.pane.russian
+                        view.language()
                         voice.reload()
                         voice.taught(view.pane.words)
                         view.pane.named = ""
@@ -402,7 +401,7 @@ Linux = Box {
     }
 
     skill spoken_view() {
-        (view.pane.russian == no) {
+        ((view.pane.russian == no) ○ (view.pane.glossed == no)) {
             out no
         }
         ((view.pane.named == view.pane.active) == no) {
