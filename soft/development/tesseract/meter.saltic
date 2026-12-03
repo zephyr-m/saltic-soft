@@ -34,7 +34,7 @@ Meter = Box {
     second = 0,
     frames = 0,
     rate = 0,
-    table_ops = table.TableOwner {},
+    table_ops = table.Table {},
     graphics_ops = graphics.Graphics {},
     typeface_ops = typeface.Typefaces {}
 

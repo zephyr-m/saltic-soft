@@ -7,7 +7,7 @@
 --     cleared() — строк ноль
 --     added(row) — строка [число, …] в конец; TableFull — места нет
 --     at(index, column) -> число; put(index, column, value) — записать
--- table_of(name, columns, capacity) -> Table; TableFailed — память не дали
+--     table_of(name, wide, rows) -> новая Table: wide чисел в строке, rows строк; TableFailed — память не дали
 -- BIAS — сдвиг хранения
 
 use core.mem
@@ -47,11 +47,9 @@ Table = Box {
     skill put(index, column, value) {
         mem.store32(address.from(memory), usize.from((index * columns + column) * 4), u32.from(value + BIAS))
     }
-}
 
-TableOwner = Box {
-    skill table_of(name, columns, capacity) {
-        @bytes = columns * capacity * 4
+    skill table_of(name, wide, rows) {
+        @bytes = wide * rows * 4
         @fd = socket.memory(name)
         (fd < 0) {
             out error.TableFailed
@@ -59,14 +57,14 @@ TableOwner = Box {
         (socket.resize(fd, bytes) < 0) {
             out error.TableFailed
         }
-        @memory = socket.map(fd, bytes)
-        (memory < 0) {
+        @place = socket.map(fd, bytes)
+        (place < 0) {
             out error.TableFailed
         }
         out Table {
-            memory = memory,
-            columns = columns,
-            capacity = capacity,
+            memory = place,
+            columns = wide,
+            capacity = rows,
             count = 0
         }
     }

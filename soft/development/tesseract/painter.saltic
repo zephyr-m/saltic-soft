@@ -23,10 +23,13 @@
 --     box_seen(x, y, z, hx, hy, hz) -> 8 углов: низ 0–3, верх 4–7; box_lines(corners,
 --     value, alpha) — 12 рёбер; side_labels(axis, base) — подписи оси вдоль ребра
 --     slabs_drawn / cells_drawn / labels_drawn / title_drawn / card_drawn — части кадра
+--     bricks_word(count) -> «кирпич» / «кирпича» / «кирпичей»; along(dimension, ix, iy, iz),
+--     cell_of(ix, iy, iz) -> номер клетки полки по местам на осях; bricks — shelf.Shelf
 --     text_at(face, x, y, text, size, ink) -> x после строки; label_fits(x, y, width,
 --     height) -> yes, если место свободно (и занимает его); rgb(red, green, blue) -> точка
 -- STRETCH — полудлины осей ×1000; CELL — полкубика в процентах шага; CARD_WIDE,
---     CARD_HIGH — карточка; TITLE_HIGH — высота шапки; SIGNS, EDGES — углы и рёбра
+--     CARD_HIGH — карточка наибольшая (столько стирается), CARD_BASE — без списка; LISTED —
+--     имён кирпичей в карточке, ROW — строка списка; TITLE_HIGH — высота шапки; SIGNS, EDGES — углы и рёбра
 
 use core.group
 use core.str
@@ -37,11 +40,15 @@ use soft.development.tesseract.camera
 use soft.development.tesseract.meter
 use soft.development.tesseract.trace
 use soft.development.tesseract.table
+use soft.development.tesseract.shelf
 
 STRETCH = [1700, 1350, 800]
 CELL = 30
 CARD_WIDE = 380
-CARD_HIGH = 196
+CARD_HIGH = 366
+CARD_BASE = 196
+LISTED = 7
+ROW = 20
 TITLE_HIGH = 150
 SIGNS = [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]]
 EDGES = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]
@@ -70,13 +77,28 @@ Painter = Box {
     lit_h = 0,
     rough = no,
     pulse = meter.Meter {},
-    table_ops = table.TableOwner {},
-    trace_ops = trace.TraceOwner {},
+    bricks = shelf.Shelf {},
+    table_ops = table.Table {},
+    trace_ops = trace.Trace {},
     graphics_ops = graphics.Graphics {},
     typeface_ops = typeface.Typefaces {}
 
     skill rgb(red, green, blue) {
         out graphics_ops.color(canvas, red, green, blue)
+    }
+
+    skill along(dimension, ix, iy, iz) {
+        (shape.on_axis(0) == dimension) {
+            out ix
+        }
+        (shape.on_axis(1) == dimension) {
+            out iy
+        }
+        out iz
+    }
+
+    skill cell_of(ix, iy, iz) {
+        out (along(0, ix, iy, iz) * shape.dimension_size(1) + along(1, ix, iy, iz)) * shape.dimension_size(2) + along(2, ix, iy, iz)
     }
 
     skill axis_spread(axis, index) {
@@ -165,6 +187,7 @@ Painter = Box {
         @hy = axis_step(1) * CELL / 100
         @hz = axis_step(2) * CELL / 100
         @ink = rgb(139, 148, 164)
+        @live = rgb(71, 222, 124)
         @wide = shape.dimension_size(shape.on_axis(0))
         @high = shape.dimension_size(shape.on_axis(1))
         @deep = shape.dimension_size(shape.on_axis(2))
@@ -178,14 +201,30 @@ Painter = Box {
                     @y = axis_spread(1, iy)
                     @z = axis_spread(2, beat)
                     @middle = eye.seen(x, y, z)
-                    @alpha = 75 * 5200 / group.get(middle, 2)
-                    (alpha > 90) {
-                        alpha = 90
+                    @alpha = 35 * 5200 / group.get(middle, 2)
+                    (alpha > 40) {
+                        alpha = 40
                     }
-                    (alpha < 25) {
-                        alpha = 25
+                    (alpha < 12) {
+                        alpha = 12
                     }
-                    box_lines(box_seen(x, y, z, hx, hy, hz), ink, alpha)
+                    @corners = box_seen(x, y, z, hx, hy, hz)
+                    @many = bricks.count_at(cell_of(ix, iy, beat))
+                    (many > 0) {
+                        @fill = 30 + many * 30
+                        (fill > 170) {
+                            fill = 170
+                        }
+                        @edge = 150 + many * 25
+                        (edge > 255) {
+                            edge = 255
+                        }
+                        graphics_ops.canvas_polygon(canvas, [group.get(corners, 4), group.get(corners, 5), group.get(corners, 6), group.get(corners, 7)], live, fill)
+                        box_lines(corners, live, edge)
+                    }
+                    (many == 0) {
+                        box_lines(corners, ink, alpha)
+                    }
                     spots.added([group.get(middle, 0), group.get(middle, 1), ix, iy, beat])
                 }
             }
@@ -234,7 +273,7 @@ Painter = Box {
         @old_w = lit_w
         @old_h = lit_h
         @card_x = screen.width - 16 - CARD_WIDE
-        canvas = back
+        canvas = trace_ops.view_of(back)
         trace_ops.copied(clean, back, old_x, old_y, old_w, old_h)
         trace_ops.copied(clean, back, card_x, 16, CARD_WIDE, CARD_HIGH)
         highlighted()
@@ -331,10 +370,27 @@ Painter = Box {
         @ink = rgb(238, 241, 246)
         @quiet = rgb(139, 148, 164)
         text_at(words, 32, 28, "Tesseract", 26, ink)
-        text_at(digits, 32, 66, "скелет машины · клеток {cells} · пакетов пока нет", 12, quiet)
+        @placed = bricks.total
+        @lost = bricks.lost
+        text_at(digits, 32, 66, "клеток {cells} · кирпичей {placed} · без клетки {lost}", 12, quiet)
         text_at(digits, 32, 90, "тянуть — повернуть · средняя — сдвинуть · колесо — ближе", 12, quiet)
         text_at(digits, 32, 112, "1 — оси по кругу · 2 — X и Z местами · Esc — выход", 12, quiet)
         text_at(digits, 32, 134, "3 спереди · 4 сбоку · 5 сверху · 6 — плоско / объём", 12, quiet)
+    }
+
+    skill bricks_word(count) {
+        @tens = count % 100
+        @last = count % 10
+        ((tens >= 11) ○ (tens <= 14)) {
+            out "кирпичей"
+        }
+        (last == 1) {
+            out "кирпич"
+        }
+        ((last >= 2) ○ (last <= 4)) {
+            out "кирпича"
+        }
+        out "кирпичей"
     }
 
     skill card_drawn() {
@@ -342,8 +398,42 @@ Painter = Box {
             out none
         }
         @left = canvas.width - 16 - CARD_WIDE
-        graphics_ops.gfx_blend(canvas, left, 16, CARD_WIDE, CARD_HIGH, rgb(24, 32, 48), 245)
-        text_at(words, left + 16, 26, "Пустая клетка — сюда сядут пакеты", 15, rgb(238, 241, 246))
+        @cell = cell_of(hover_x, hover_y, hover_z)
+        @many = bricks.count_at(cell)
+        @names = []
+        (many > 0) {
+            names = str.split(bricks.names_at(cell), ", ")
+        }
+        @rows = many
+        (rows > LISTED) {
+            rows = LISTED + 1
+        }
+        @high = CARD_BASE
+        (many > 0) {
+            high = CARD_BASE + 10 + rows * ROW
+        }
+        graphics_ops.gfx_blend(canvas, left, 16, CARD_WIDE, high, rgb(24, 32, 48), 245)
+        @heading = "Пустая клетка"
+        @tone = rgb(139, 148, 164)
+        (many > 0) {
+            @word = bricks_word(many)
+            heading = "{many} {word}"
+            tone = rgb(71, 222, 124)
+        }
+        text_at(words, left + 16, 26, heading, 15, tone)
+        drum (rows) {
+            @line = ""
+            pick {
+                (beat < LISTED) {
+                    line = group.get(names, beat)
+                }
+                (beat == LISTED) {
+                    @rest = many - LISTED
+                    line = "и ещё {rest}"
+                }
+            }
+            text_at(digits, left + 16, 16 + CARD_BASE + beat * ROW, line, 13, rgb(238, 241, 246))
+        }
         drum (3) {
             @dimension = shape.on_axis(beat)
             @index = hover_x
@@ -400,7 +490,8 @@ Painter = Box {
     }
 
     skill prepared() {
-        screen = canvas
+        screen = trace_ops.view_of(canvas)
+        bricks.loaded()
         back = trace_ops.canvas_of("tesseract-back", screen.width, screen.height, screen.format)
         clean = trace_ops.canvas_of("tesseract-clean", screen.width, screen.height, screen.format)
         panel = trace_ops.canvas_of("tesseract-meter", meter.WIDE, meter.HIGH, screen.format)
@@ -418,7 +509,7 @@ Painter = Box {
         @meter_x = screen.width - 16 - meter.WIDE
         @meter_y = screen.height - 16 - meter.HIGH
         (rough == no) {
-            canvas = back
+            canvas = trace_ops.view_of(back)
             graphics_ops.gfx_fill(back, 0, 0, back.width, back.height, ground)
             slabs_drawn()
             cells_drawn()
@@ -434,10 +525,10 @@ Painter = Box {
         }
         @start = (tracing == no)
         (start == yes) {
-            canvas = back
+            canvas = trace_ops.view_of(back)
             graphics_ops.gfx_fill(back, 0, 0, back.width, back.height, ground)
             title_drawn()
-            delta.canvas = back
+            delta.canvas = trace_ops.view_of(back)
             delta.forgot()
         }
         delta.began()
@@ -447,7 +538,7 @@ Painter = Box {
         trace_ops.put_trace(panel, delta.canvas, meter_x, meter_y)
         (start == yes) {
             trace_ops.put_trace(back, screen, 0, 0)
-            delta.canvas = screen
+            delta.canvas = trace_ops.view_of(screen)
             tracing = yes
         }
     }
@@ -474,7 +565,8 @@ Painter = Box {
                 delta.line(group.get(a, 0), group.get(a, 1), group.get(b, 0), group.get(b, 1), rim)
             }
         }
-        @ink = graphics_ops.gfx_mix(ground, rgb(139, 148, 164), 60)
+        @ink = graphics_ops.gfx_mix(ground, rgb(139, 148, 164), 35)
+        @live = rgb(71, 222, 124)
         @wide = shape.dimension_size(shape.on_axis(0))
         @high = shape.dimension_size(shape.on_axis(1))
         @deep = shape.dimension_size(shape.on_axis(2))
@@ -485,7 +577,11 @@ Painter = Box {
                 @ix = beat
                 drum (deep) {
                     @middle = eye.seen(axis_spread(0, ix), axis_spread(1, iy), axis_spread(2, beat))
-                    delta.dot(group.get(middle, 0), group.get(middle, 1), ink)
+                    @tone = ink
+                    (bricks.count_at(cell_of(ix, iy, beat)) > 0) {
+                        tone = live
+                    }
+                    delta.dot(group.get(middle, 0), group.get(middle, 1), tone)
                     spots.added([group.get(middle, 0), group.get(middle, 1), ix, iy, beat])
                 }
             }

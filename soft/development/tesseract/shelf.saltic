@@ -1,0 +1,160 @@
+-- shelf — полка реестра для Tesseract: читает каталог tarantul
+-- (~/.cache/tarantul/saltic-registry — копия реестра целиком), паспорт каждого
+-- кирпича и его клетку «tesseract.cell» (этаж, сектор, ритм — по подписям
+-- скелета; у этажа — код до « · »: «П2», «3»). Номер клетки —
+-- (этаж × секторов + сектор) × ритмов + ритм. Нет каталога — полка пустая.
+--
+-- Shelf { counts, names, total, lost } — counts — кирпичей в каждой клетке;
+--     names — словарь «номер клетки → имена через запятую»; total — кирпичей
+--     в клетках; lost — без паспорта, без клетки или с клеткой не из скелета
+--     loaded() — прочитать каталог
+--     count_at(index) -> кирпичей в клетке; names_at(index) -> имена или ""
+--     listed(root, list) — список каталога «имя путь» строками
+--     placed(name, path) — кирпич из паспорта в свою клетку
+--     found_in(dimension, item, key) -> номер значения поля key в скелете или −1
+--     words_of(row) -> слова строки
+--     home() -> домашняя папка из HOME
+-- CATALOG — копия реестра от дома; LISTS — списки каталога
+
+use core.str
+use core.dict
+use core.group
+use core.process
+use io.file
+use craft.protocols.data.json
+use craft.protocols.data.json.text
+use craft.protocols.data.json.value
+use craft.protocols.data.json.reader
+use soft.development.tesseract.skeleton
+
+CATALOG = ".cache/tarantul/saltic-registry"
+LISTS = ["registry/libraries/libraries.txt", "registry/adapters/adapters.txt"]
+
+Shelf = Box {
+    counts = [],
+    names = dict.new(),
+    total = 0,
+    lost = 0,
+    shape = skeleton.Skeleton {},
+    reader_ops = reader.Reader {},
+    value_ops = value.Value {},
+    text_ops = text.Text {}
+
+    skill home() {
+        @all = process.environment()
+        drum (all) {
+            @line = group.get(all, beat)
+            (str.starts_with(line, "HOME=") == yes) {
+                out str.slice(line, 5, str.bytes(line))
+            }
+        }
+        out ""
+    }
+
+    skill loaded() {
+        @size = shape.dimension_size(0) * shape.dimension_size(1) * shape.dimension_size(2)
+        counts = []
+        drum (size) {
+            counts = group.add(counts, 0)
+        }
+        @house = home()
+        @root = "{house}/{CATALOG}"
+        drum (LISTS) {
+            listed(root, group.get(LISTS, beat))
+        }
+    }
+
+    skill count_at(index) {
+        out group.get(counts, index)
+    }
+
+    skill names_at(index) {
+        @key = "{index}"
+        (dict.has(names, key) == no) {
+            out ""
+        }
+        out dict.get(names, key)
+    }
+
+    skill words_of(row) {
+        @all = str.split(row, " ")
+        @kept = []
+        drum (all) {
+            @part = group.get(all, beat)
+            (str.is_empty(part) == no) {
+                kept = group.add(kept, part)
+            }
+        }
+        out kept
+    }
+
+    skill listed(root, list) {
+        @catalog = file.read("{root}/{list}") rescue |err| {
+            out none
+        }
+        @rows = str.lines(catalog)
+        drum (rows) {
+            @row = group.get(rows, beat)
+            @parts = words_of(row)
+            ((group.count(parts) == 2) ○ (str.starts_with(row, "#") == no)) {
+                @path = group.get(parts, 1)
+                placed(group.get(parts, 0), "{root}/{path}.passport.json")
+            }
+        }
+    }
+
+    skill found_in(dimension, item, key) {
+        @found = value_ops.get(item, key)
+        (found.found == no) {
+            out 0 - 1
+        }
+        (value_ops.is_kind(found.value, json.JsonKind.STRING) == no) {
+            out 0 - 1
+        }
+        drum (shape.dimension_size(dimension)) {
+            @label = shape.value_label(dimension, beat)
+            @code = group.get(str.split(label, " · "), 0)
+            (text_ops.equal_string(found.value.string, code) == yes) {
+                out beat
+            }
+        }
+        out 0 - 1
+    }
+
+    skill placed(name, path) {
+        @source = file.read(path) rescue |err| {
+            lost = lost + 1
+            out none
+        }
+        @parsed = reader_ops.parse(source)
+        (parsed.ok == no) {
+            lost = lost + 1
+            out none
+        }
+        @cube = value_ops.get(parsed.value, "tesseract")
+        (cube.found == no) {
+            lost = lost + 1
+            out none
+        }
+        @cell = value_ops.get(cube.value, "cell")
+        (cell.found == no) {
+            lost = lost + 1
+            out none
+        }
+        @floor = found_in(0, cell.value, "floor")
+        @sector = found_in(1, cell.value, "sector")
+        @rhythm = found_in(2, cell.value, "rhythm")
+        (((floor < 0) ○○ (sector < 0)) ○○ (rhythm < 0)) {
+            lost = lost + 1
+            out none
+        }
+        @index = (floor * shape.dimension_size(1) + sector) * shape.dimension_size(2) + rhythm
+        counts = group.replaced(counts, index, group.get(counts, index) + 1)
+        @before = names_at(index)
+        (str.is_empty(before) == no) {
+            before = "{before}, "
+        }
+        dict.set(names, "{index}", "{before}{name}")
+        total = total + 1
+    }
+}

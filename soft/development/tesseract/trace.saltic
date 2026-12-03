@@ -17,10 +17,12 @@
 --     kept(x, y, width, height) — место «навсегда»
 --     walk(x0, y0, x1, y1, value, lit) / cross(x, y, value, lit) / touch(x, y,
 --     value, lit) — отрезок, крестик, точка: lit — зажечь, иначе погасить
--- canvas_of(name, width, height, format) -> graphics.Screen в своей памяти (memfd);
+--     view_of(screen) -> новый graphics.Screen на ту же память: у холста один хозяин,
+--     а смотреть на одну память могут несколько полей (accel — [], у Wayland он пуст)
+--     canvas_of(name, width, height, format) -> graphics.Screen в своей памяти (memfd);
 --     CanvasFailed — память не дали
--- put_trace(from, to, x, y) — холст from целиком на холст to в (x, y), за краем — ничего
--- copied(from, to, x, y, width, height) — кусок с from на то же место to
+--     put_trace(from, to, x, y) — холст from целиком на холст to в (x, y), за краем — ничего
+--     copied(from, to, x, y, width, height) — кусок с from на то же место to
 --     (холсты одного размера), за краем — ничего
 -- FOREVER — отметка «навсегда»; FIRST — отметка первого кадра; CROSS — точки
 --     крестика; LINE, DOT — виды штриха; STROKES — штрихов в банке
@@ -49,7 +51,7 @@ Trace = Box {
     banks = [],
     now = 0,
     places = [],
-    table_ops = table.TableOwner {},
+    table_ops = table.Table {},
     graphics_ops = graphics.Graphics {}
 
     skill banked(name) {
@@ -187,9 +189,20 @@ Trace = Box {
             }
         }
     }
-}
 
-TraceOwner = Box {
+    skill view_of(screen) {
+        out graphics.Screen {
+            width = screen.width,
+            height = screen.height,
+            stride = screen.stride,
+            format = screen.format,
+            frame = screen.frame,
+            memory = screen.memory,
+            accel = [],
+            vsync = screen.vsync
+        }
+    }
+
     skill canvas_of(name, width, height, format) {
         @bytes = width * height * graphics.PIXEL_BYTES
         @fd = socket.memory(name)
