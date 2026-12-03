@@ -1,11 +1,12 @@
 -- session — память SalticIDE о проекте между запусками: открытые вкладки
 -- (OPEN/<путь проекта>.txt: активная, потом все) и раскрытые папки дерева
--- (OPEN/<путь проекта>.tree.txt). Пишется, только когда поменялось; при старте
+-- (OPEN/<путь проекта>.tree.txt), ширины панелей «правок» (OPEN/<путь
+-- проекта>.grips.txt: «ручка ширина» строками, 03.12.2026). Пишется, только когда поменялось; при старте
 -- открывается обратно; пропавшее не воскресает — вкладки в полосу, папки молча
 -- (дерево и так их не покажет).
 --
--- Session { root, base, kept, grown } — папка проекта, домашняя папка, что о
---     вкладках и о дереве уже записано
+-- Session { root, base, kept, grown, sized } — папка проекта, домашняя папка, что о
+--     вкладках, о дереве и о ширинах панелей уже записано
 -- jot(view, files) -> "" или причина, почему не записала (в журнал)
 -- recall(view, files) — открыть вкладки и раскрыть папки прошлого раза
 -- ensure(place) — создать папки до файла place
@@ -20,6 +21,7 @@ use io.file
 use core.str
 use core.group
 use core.process
+use craft.text.parse
 
 OPEN = ".local/share/salticide/open"
 SELF = "/proc/self/exe"
@@ -31,7 +33,9 @@ Session = Box {
     root = "",
     base = "",
     kept = "",
-    grown = ""
+    grown = "",
+    sized = "",
+    parse_ops = parse.Parse {}
 
     skill home() {
         @all = process.environment()
@@ -137,7 +141,20 @@ Session = Box {
         }
         @tabs = str.join(paths, "\n")
         @folders = str.join(files.opened, "\n")
+        @measures = []
+        @sizes = view.widths()
+        drum (sizes) {
+            @entry = group.get(sizes, beat)
+            @name = group.get(entry, 0)
+            @value = group.get(entry, 1)
+            measures = group.add(measures, "{name} {value}")
+        }
+        @widths = str.join(measures, "\n")
         @said = ""
+        ((widths == sized) == no) {
+            sized = widths
+            said = written(stored(".grips.txt"), widths)
+        }
         ((tabs == kept) == no) {
             kept = tabs
             said = written(stored(".txt"), tabs)
@@ -175,6 +192,19 @@ Session = Box {
 
     skill recall(view, files) {
         bloom(view, files)
+        @measured = file.read(stored(".grips.txt")) rescue |err| {
+            ""
+        }
+        @sizes = []
+        @rows = str.lines(measured)
+        drum (rows) {
+            @parts = str.split(group.get(rows, beat), " ")
+            (group.count(parts) == 2) {
+                sizes = group.add(sizes, [group.get(parts, 0), parse_ops.parse_size(group.get(parts, 1)), 0, 100000])
+            }
+        }
+        view.widen(sizes)
+        sized = measured
         @saved = file.read(stored(".txt")) rescue |err| {
             out none
         }

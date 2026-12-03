@@ -18,6 +18,10 @@
 --     репо с отступом; репо без правок не показан; одно репо — плоский список
 -- PICK — начало id строки файла (дальше путь); REPO — строки-папки репо (дальше
 --     репо); LINE — начало id строки кода (дальше номер в новом файле)
+-- handles — двигаемые панели (Attacus, jtml/grips, 03.12.2026; release() — новая тяга): ручка LIST_GRIP — ширина
+--     списка, SPLIT_GRIP — ширина «было» («стало» — остаток), не уже LEAST; room —
+--     ширина окна (даёт хозяин); pull(runtime, x, y, dx) -> yes, если тяга сдвинула
+--     ручку
 -- slides — сдвиги окон прокрутки (Attacus, jtml/scrolls): колонки — одно окно
 --     SIDEWAYS (двигаются вместе), список — NAMES; колесо крутит хозяин окна
 -- scroll(steps) — прокрутка на STEP пар за шаг колеса; slide(runtime, x, y, across,
@@ -32,6 +36,7 @@ use core.str
 use core.group
 use tarantul.uiengine.jtml.calls
 use tarantul.uiengine.jtml.scrolls
+use tarantul.uiengine.jtml.grips
 use soft.development.salticide.syntax
 use soft.development.salticide.components.project
 
@@ -43,6 +48,9 @@ SHOWN = 30
 WIDTH = 260
 SIDEWAYS = "change-sideways"
 NAMES = "change-names"
+LIST_GRIP = "change-grip-list"
+SPLIT_GRIP = "change-grip-split"
+LEAST = 140
 
 Pair = Box {
     before = "",
@@ -63,6 +71,8 @@ Changes = Box {
     repos = [],
     folded = [],
     slides = scrolls.Scrolls {},
+    handles = grips.Grips {},
+    room = 1600,
     calls_ops = calls.Calls {},
     syntax_ops = syntax.Syntax {},
     looks_ops = project.Project {}
@@ -158,11 +168,23 @@ Changes = Box {
         out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted(id)], ["number", calls_ops.quoted(shown_number)], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe)]])
     }
 
-    skill column(title, rows) {
+    skill column(title, rows, wide) {
         @head = calls_ops.jtml_call("caption", [["text", calls_ops.quoted(title)]])
         @listed = calls_ops.jtml_join(rows)
         @shift = slides.x_of(SIDEWAYS)
-        out "\{\"box\": \{\"grow\": 1, \"gap\": 0, \"children\": [{head}, \{\"box\": \{\"id\": \"{SIDEWAYS}\", \"scroll\": \"x\", \"offset_x\": {shift}, \"grow\": 1, \"gap\": 0, \"children\": [{listed}]\}\}]\}\}"
+        @sized = "\"grow\": 1"
+        (wide > 0) {
+            sized = "\"width\": {wide}"
+        }
+        out "\{\"box\": \{{sized}, \"gap\": 0, \"children\": [{head}, \{\"box\": \{\"id\": \"{SIDEWAYS}\", \"scroll\": \"x\", \"offset_x\": {shift}, \"grow\": 1, \"gap\": 0, \"children\": [{listed}]\}\}]\}\}"
+    }
+
+    skill pull(runtime, x, y, dx) {
+        out handles.pulled(runtime, x, y, dx)
+    }
+
+    skill release() {
+        out handles.let_go()
     }
 
     skill jtml() {
@@ -182,9 +204,12 @@ Changes = Box {
             names = group.add(names, calls_ops.jtml_call("hint", [["text", calls_ops.quoted("правок нет — или папка не в git")]]))
         }
         @listed = calls_ops.jtml_join(names)
+        @list_wide = handles.size_of(LIST_GRIP, WIDTH, LEAST, room / 2)
+        @half = (room - list_wide - 20) / 2
+        @before_wide = handles.size_of(SPLIT_GRIP, half, LEAST, room - list_wide - LEAST)
         @names_shift = slides.x_of(NAMES)
         @names_down = slides.y_of(NAMES)
-        @list = calls_ops.jtml_call("plate", [["tone", calls_ops.quoted("panel")], ["children", "[\{\"box\": \{\"id\": \"{NAMES}\", \"scroll\": \"xy\", \"offset_x\": {names_shift}, \"offset_y\": {names_down}, \"grow\": 1, \"width\": {WIDTH}, \"padding\": [12, 10, 12, 10], \"gap\": 3, \"children\": [{listed}]\}\}]"]])
+        @list = calls_ops.jtml_call("plate", [["tone", calls_ops.quoted("panel")], ["children", "[\{\"box\": \{\"id\": \"{NAMES}\", \"scroll\": \"xy\", \"offset_x\": {names_shift}, \"offset_y\": {names_down}, \"grow\": 1, \"width\": {list_wide}, \"padding\": [12, 10, 12, 10], \"gap\": 3, \"children\": [{listed}]\}\}]"]])
         @left = []
         @right = []
         @count = shown
@@ -226,8 +251,9 @@ Changes = Box {
         (group.count(pairs) == 0) {
             left = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("выбери файл слева")]])]
         }
-        @upright = calls_ops.jtml_call("bar", [["width", "1"], ["tone", calls_ops.quoted("line")]])
-        @inside = calls_ops.jtml_join([list, upright, column("было", left), upright, column("стало", right)])
+        @list_grip = calls_ops.jtml_call("grip", [["id", calls_ops.quoted(LIST_GRIP)]])
+        @split_grip = calls_ops.jtml_call("grip", [["id", calls_ops.quoted(SPLIT_GRIP)]])
+        @inside = calls_ops.jtml_join([list, list_grip, column("было", left, before_wide), split_grip, column("стало", right, 0)])
         out "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
     }
 }

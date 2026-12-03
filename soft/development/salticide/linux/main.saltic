@@ -119,6 +119,7 @@ Linux = Box {
         palette = atoms_ops.with_icons(atoms_ops.with_faces(themes_ops.theme_named("lab", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO)), icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
         view.pane.advance = typeface_ops.face_measure(palette.mono, "0", CODE_SIZE, 0)
         view.fit(canvas.height)
+        view.review.room = canvas.width
         view.files(files.rows())
         memo.root = memo.here()
         memo.base = memo.home()
@@ -198,7 +199,13 @@ Linux = Box {
                     note("тяну окно за шапку от {touch.x},{touch.y}")
                     screen_ops.drag(link)
                 }
+                (touch.act == luciola.Act.DRAG) {
+                    (view.pulled(runtime, touch.x, touch.y, touch.dx) == yes) {
+                        changed = yes
+                    }
+                }
                 (touch.act == luciola.Act.PRESS) {
+                    view.pressed_down()
                     @poked = poke(touch)
                     (poked == CLOSING) {
                         closing = yes
