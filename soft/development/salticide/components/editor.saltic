@@ -18,7 +18,9 @@
 --     glossed — подстрочник (03.12.2026): код английский как есть, над каждым именем
 --     из глоссария мелко перевод (житель code-line-glossed, строка GLOSSED_ROW;
 --     подпись — свободным местом at на столбце имени × advance, колонки не
---     сдвигаются); gloss_of(text, tone, using) -> подпись или ""; room — высота
+--     сдвигаются; не влезает до следующей подписи — обрезана «…» по GLOSS_LETTER
+--     точек на букву моно 10 px с зазором GLOSS_GAP, меньше двух букв — не
+--     пишется); gloss_of(text, tone, using) -> подпись или ""; room — высота
 --     области кода в точках (даёт страница), row_height() -> ROW или GLOSSED_ROW,
 --     relaid() — сколько строк влезает заново;
 --     пути не переводятся, в строке use — только само «use»); named_word(text,
@@ -57,7 +59,9 @@ use soft.development.salticide.components.project
 SHOWN = 35
 STEP = 3
 ROW = 20
-GLOSSED_ROW = 32
+GLOSSED_ROW = 28
+GLOSS_LETTER = 6
+GLOSS_GAP = 4
 GUTTER = 62
 LEAST = 24
 INDENT = "    "
@@ -108,6 +112,7 @@ Editor = Box {
     skill row(number) {
         @tokens = []
         @glosses = []
+        @marks = []
         @spent = 0
         @using = str.starts_with(group.get(lines, number - 1), "use ")
         @placed = yes
@@ -149,15 +154,33 @@ Editor = Box {
                     (str.starts_with(piece.value, "@") == yes) {
                         start = spent + 1
                     }
-                    @x = start * advance
-                    @word = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(heard)], ["tone", calls_ops.quoted("quiet")], ["size", "10"]])
-                    glosses = group.add(glosses, "\{\"box\": \{\"at\": [{x}, 0], \"gap\": 0, \"children\": [{word}]\}\}")
+                    marks = group.add(marks, [start * advance, heard])
                 }
             }
             spent = spent + count
         }
         (placed == no) {
             tokens = group.add(tokens, caret(" ", "ink"))
+        }
+        drum (marks) {
+            @mark = group.get(marks, beat)
+            @x = group.get(mark, 0)
+            @heard = group.get(mark, 1)
+            (beat + 1 < group.count(marks)) {
+                @room_letters = (group.get(group.get(marks, beat + 1), 0) - x - GLOSS_GAP) / GLOSS_LETTER
+                @letters = str.letters(heard)
+                (group.count(letters) > room_letters) {
+                    heard = ""
+                    (room_letters >= 2) {
+                        @kept = str.join(group.slice(letters, 0, room_letters - 1), "")
+                        heard = "{kept}…"
+                    }
+                }
+            }
+            ((heard == "") == no) {
+                @word = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(heard)], ["tone", calls_ops.quoted("quiet")], ["size", "10"]])
+                glosses = group.add(glosses, "\{\"box\": \{\"at\": [{x}, 0], \"gap\": 0, \"children\": [{word}]\}\}")
+            }
         }
         @tone = ""
         (number == light) {
