@@ -9,18 +9,23 @@
 -- Pair { before, after, was, now, gone, came } — текст слева и справа, номера
 --     строк (0 — стороны нет), удалена ли левая и добавлена ли правая; номера
 --     0 с обеих сторон — разрыв между кусками
--- Changes { files, chosen, pairs, first, shown, aimed } — [[путь, тон]], выбранный
---     путь, пары строк, первая показанная пара, сколько пар влезает, строка
---     нового файла, на которую щёлкнули (её открывает хозяин окна)
--- PICK — начало id строки файла (дальше путь); LINE — начало id строки кода
---     (дальше номер в новом файле)
+-- Changes { files, chosen, pairs, first, shown, aimed, repos, folded } — [[путь,
+--     тон]], выбранный путь, пары строк, первая показанная пара, сколько пар
+--     влезает, строка нового файла, на которую щёлкнули (её открывает хозяин
+--     окна), репозитории проекта (даёт хозяин окна, disk.repos) и свёрнутые из них
+-- Репо больше одного (03.12.2026) — файлы по репо: над каждым строка-папка «имя ·
+--     сколько» (REPO, щелчок — fold_repo: свернуть / развернуть), под ней пути внутри
+--     репо с отступом; репо без правок не показан; одно репо — плоский список
+-- PICK — начало id строки файла (дальше путь); REPO — строки-папки репо (дальше
+--     репо); LINE — начало id строки кода (дальше номер в новом файле)
 -- slides — сдвиги окон прокрутки (Attacus, jtml/scrolls): колонки — одно окно
 --     SIDEWAYS (двигаются вместе), список — NAMES; колесо крутит хозяин окна
 -- scroll(steps) — прокрутка на STEP пар за шаг колеса; slide(runtime, x, y, across,
 --     steps) -> yes, если колесо сдвинуло окно под точкой (across — вбок); список —
 --     окно по обеим осям: файлов больше, чем влезает, — листается, а не вылезает
 --     под полосу режимов (03.12.2026); jtml() -> JTML
--- Внутри: entry(item) — строка файла; cell_of(id, number, text, tone, stripe) —
+-- Внутри: entry(item, label, indent) — строка файла; owner_of(path) -> репо файла;
+--     by_repo() -> строки списка по репо; cell_of(id, number, text, tone, stripe) —
 --     строка одной колонки; column(title, rows) — колонка с подписью
 
 use core.str
@@ -31,6 +36,7 @@ use soft.development.salticide.syntax
 use soft.development.salticide.components.project
 
 PICK = "change:"
+REPO = "change-repo:"
 LINE = "change-line:"
 STEP = 3
 SHOWN = 30
@@ -54,6 +60,8 @@ Changes = Box {
     first = 0,
     shown = SHOWN,
     aimed = 0,
+    repos = [],
+    folded = [],
     slides = scrolls.Scrolls {},
     calls_ops = calls.Calls {},
     syntax_ops = syntax.Syntax {},
@@ -74,11 +82,66 @@ Changes = Box {
         out slides.rolled(runtime, x, y, across, steps)
     }
 
-    skill entry(item) {
+    skill entry(item, label, indent) {
         @path = group.get(item, 0)
-        @row = looks_ops.leaf("{PICK}{path}", path, 0, (path == chosen))
+        @row = looks_ops.leaf("{PICK}{path}", label, indent, (path == chosen))
         @dot = calls_ops.jtml_call("dot", [["tone", calls_ops.quoted(group.get(item, 1))]])
         out "\{\"box\": \{\"flow\": \"row\", \"align\": \"center\", \"gap\": 6, \"children\": [{row}, {dot}]\}\}"
+    }
+
+    skill owner_of(path) {
+        @best = "."
+        drum (repos) {
+            @root = group.get(repos, beat)
+            (((root == ".") == no) ○ (str.starts_with(path, "{root}/") == yes) ○ (str.bytes(root) > str.bytes(best))) {
+                best = root
+            }
+        }
+        out best
+    }
+
+    skill by_repo() {
+        @rows = []
+        drum (repos) {
+            @root = group.get(repos, beat)
+            @mine = []
+            drum (files) {
+                @item = group.get(files, beat)
+                (owner_of(group.get(item, 0)) == root) {
+                    mine = group.add(mine, item)
+                }
+            }
+            (group.count(mine) > 0) {
+                @open = (group.contains(folded, root) == no)
+                @title = root
+                (root == ".") {
+                    title = "корень"
+                }
+                @many = group.count(mine)
+                rows = group.add(rows, looks_ops.bough("{REPO}{root}", "{title} · {many}", 0, open))
+                (open == yes) {
+                    drum (mine) {
+                        @item = group.get(mine, beat)
+                        @path = group.get(item, 0)
+                        @inner = path
+                        ((root == ".") == no) {
+                            inner = str.slice(path, str.bytes(root) + 1, str.bytes(path))
+                        }
+                        rows = group.add(rows, entry(item, inner, project.INDENT))
+                    }
+                }
+            }
+        }
+        out rows
+    }
+
+    skill fold_repo(root) {
+        (group.contains(folded, root) == yes) {
+            folded = group.without(folded, root)
+            out none
+        }
+        folded = group.add(folded, root)
+        out none
     }
 
     skill cell_of(id, number, text, tone, stripe) {
@@ -104,8 +167,16 @@ Changes = Box {
 
     skill jtml() {
         @names = [calls_ops.jtml_call("caption", [["text", calls_ops.quoted("правки")]])]
-        drum (files) {
-            names = group.add(names, entry(group.get(files, beat)))
+        pick {
+            (group.count(repos) > 1) {
+                names = group.concat(names, by_repo())
+            }
+            {
+                drum (files) {
+                    @item = group.get(files, beat)
+                    names = group.add(names, entry(item, group.get(item, 0), 0))
+                }
+            }
         }
         (group.count(files) == 0) {
             names = group.add(names, calls_ops.jtml_call("hint", [["text", calls_ops.quoted("правок нет — или папка не в git")]]))

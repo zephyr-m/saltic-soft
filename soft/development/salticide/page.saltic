@@ -349,6 +349,10 @@ Page = Box {
             }
             out yes
         }
+        (str.starts_with(touch.id, changes.REPO) == yes) {
+            review.fold_repo(str.slice(touch.id, str.bytes(changes.REPO), str.bytes(touch.id)))
+            out yes
+        }
         (str.starts_with(touch.id, changes.PICK) == yes) {
             review.chosen = str.slice(touch.id, str.bytes(changes.PICK), str.bytes(touch.id))
             review.first = 0

@@ -297,6 +297,7 @@ Linux = Box {
             (view.wanted == "review") {
                 files.changed = files.changes()
                 view.review.files = files.changed
+                view.review.repos = files.repos()
                 ((view.review.chosen == "") ○ (group.count(files.changed) > 0)) {
                     view.review.chosen = group.get(group.get(files.changed, 0), 0)
                 }
