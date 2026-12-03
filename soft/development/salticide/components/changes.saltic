@@ -16,8 +16,10 @@
 --     (дальше номер в новом файле)
 -- slides — сдвиги окон прокрутки (Attacus, jtml/scrolls): колонки — одно окно
 --     SIDEWAYS (двигаются вместе), список — NAMES; колесо крутит хозяин окна
--- scroll(steps) — прокрутка на STEP пар за шаг колеса; slide(runtime, x, y, steps)
---     -> yes, если колесо вбок сдвинуло окно под точкой; jtml() -> JTML
+-- scroll(steps) — прокрутка на STEP пар за шаг колеса; slide(runtime, x, y, across,
+--     steps) -> yes, если колесо сдвинуло окно под точкой (across — вбок); список —
+--     окно по обеим осям: файлов больше, чем влезает, — листается, а не вылезает
+--     под полосу режимов (03.12.2026); jtml() -> JTML
 -- Внутри: entry(item) — строка файла; cell_of(id, number, text, tone, stripe) —
 --     строка одной колонки; column(title, rows) — колонка с подписью
 
@@ -68,8 +70,8 @@ Changes = Box {
         out none
     }
 
-    skill slide(runtime, x, y, steps) {
-        out slides.rolled(runtime, x, y, yes, steps)
+    skill slide(runtime, x, y, across, steps) {
+        out slides.rolled(runtime, x, y, across, steps)
     }
 
     skill entry(item) {
@@ -110,7 +112,8 @@ Changes = Box {
         }
         @listed = calls_ops.jtml_join(names)
         @names_shift = slides.x_of(NAMES)
-        @list = calls_ops.jtml_call("plate", [["tone", calls_ops.quoted("panel")], ["children", "[\{\"box\": \{\"id\": \"{NAMES}\", \"scroll\": \"x\", \"offset_x\": {names_shift}, \"width\": {WIDTH}, \"padding\": [12, 10, 12, 10], \"gap\": 3, \"children\": [{listed}]\}\}]"]])
+        @names_down = slides.y_of(NAMES)
+        @list = calls_ops.jtml_call("plate", [["tone", calls_ops.quoted("panel")], ["children", "[\{\"box\": \{\"id\": \"{NAMES}\", \"scroll\": \"xy\", \"offset_x\": {names_shift}, \"offset_y\": {names_down}, \"grow\": 1, \"width\": {WIDTH}, \"padding\": [12, 10, 12, 10], \"gap\": 3, \"children\": [{listed}]\}\}]"]])
         @left = []
         @right = []
         @count = shown

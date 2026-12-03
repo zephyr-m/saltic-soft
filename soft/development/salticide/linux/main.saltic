@@ -233,7 +233,10 @@ Linux = Box {
                     note("колесо {touch.amount} над «{touch.zone}», вбок {touch.across}")
                     pick {
                         (touch.across == yes) {
-                            view.sideways(runtime, touch.x, touch.y, touch.amount)
+                            view.sideways(runtime, touch.x, touch.y, yes, touch.amount)
+                        }
+                        ((view.foot.mode == status.CHANGES) ○ (touch.zone == page.TREE)) {
+                            view.sideways(runtime, touch.x, touch.y, no, touch.amount)
                         }
                         {
                             view.wheel(touch.zone, touch.amount, touch.rush, time.now())

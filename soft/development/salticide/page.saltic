@@ -39,8 +39,8 @@
 -- wheel(area, steps, rush, now) — колесо над областью area (TREE или CODE): цель
 --     сдвигается (быстрое копит цели), позиция докатывается по пружине (CALM; в
 --     разгоне, rush > 2, — SLOW: дальше и мягче);
---     sideways(runtime, x, y, steps) -> yes, если колесо вбок сдвинуло окно
---     прокрутки под точкой (Attacus scroll, у «правок» — review.slide);
+--     sideways(runtime, x, y, across, steps) -> yes, если колесо сдвинуло окно
+--     прокрутки под точкой (Attacus scroll, у «правок» — review.slide; across — вбок);
 --     drifting(now) -> yes, если что-то ехало — кадр нужен; click(touch) -> yes, если щелчок что-то поменял (touch —
 --     намерение светлячка: житель, точка внутри него, размер):
 --     меню, режим, кнопки сборки, строка кода, полоса прокрутки, вкладка, крестик
@@ -286,8 +286,8 @@ Page = Box {
         out drift.sail(CODE, before, aim, now, length)
     }
 
-    skill sideways(runtime, x, y, steps) {
-        out review.slide(runtime, x, y, steps)
+    skill sideways(runtime, x, y, across, steps) {
+        out review.slide(runtime, x, y, across, steps)
     }
 
     skill drifting(now) {
