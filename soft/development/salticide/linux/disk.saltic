@@ -10,10 +10,15 @@
 -- бы хвост.
 --
 -- Text { lines, whole } — строки файла и прочитан ли он целиком как текст
--- Disk { opened, changed } — пути раскрытых папок; правки git — [путь, тон]
+-- Disk { opened, changed, roots, scanned } — пути раскрытых папок; правки git —
+--     [путь, тон]; репозитории проекта и найдены ли они
 -- rows() -> [project.Row] — дерево сверху вниз, с метками правок (mark)
--- changes() -> [[путь, тон]] — из `git status --short` в папке IDE (костыль:
---     чужой git); новый — comment, удалён — down, иначе — mustard; не git — []
+-- repos() -> репозитории (один раз за запуск): корень и папки на 1–2 уровня вглубь
+--     с .git (03.12.2026: папка из нескольких репо); нет ни одного — «.» (git
+--     найдёт репо выше); root_of(path) -> [репо, путь внутри него]
+-- changes() -> [[путь, тон]] — из `git status --short` в каждом репо (changes_in,
+--     пути — от корня проекта; костыль: чужой git); новый — comment, удалён —
+--     down, иначе — mustard; не git — []
 -- mark_of(path, folder) -> тон метки: у папки — если правка внутри; «» — нет
 -- stripes(path, count) -> [[с, по, тон]] — полоски строк файла из `git diff -U0
 --     HEAD` (костыль: чужой git): добавлено — comment, изменено — up, удалено —
@@ -56,6 +61,8 @@ Text = Box {
 Disk = Box {
     opened = [],
     changed = [],
+    roots = [],
+    scanned = no,
     parse_ops = parse.Parse {}
 
     skill walk(place, depth) {
@@ -177,8 +184,67 @@ Disk = Box {
         out walk(".", 0)
     }
 
+    skill holds_git(place) {
+        @names = file.list(place) rescue |err| {
+            out no
+        }
+        out group.contains(names, ".git")
+    }
+
+    skill repos() {
+        (scanned == yes) {
+            out roots
+        }
+        scanned = yes
+        @found = []
+        (holds_git(".") == yes) {
+            found = ["."]
+        }
+        @firsts = folders_in(".")
+        drum (firsts) {
+            @first = group.get(firsts, beat)
+            (holds_git(first) == yes) {
+                found = group.add(found, first)
+            }
+            @seconds = folders_in(first)
+            drum (seconds) {
+                @second = group.get(seconds, beat)
+                (holds_git(second) == yes) {
+                    found = group.add(found, second)
+                }
+            }
+        }
+        (group.count(found) == 0) {
+            found = ["."]
+        }
+        roots = found
+        out roots
+    }
+
+    skill root_of(path) {
+        @best = "."
+        drum (repos()) {
+            @root = group.get(roots, beat)
+            (((root == ".") == no) ○ (str.starts_with(path, "{root}/") == yes) ○ (str.bytes(root) > str.bytes(best))) {
+                best = root
+            }
+        }
+        (best == ".") {
+            out [best, path]
+        }
+        out [best, str.slice(path, str.bytes(best) + 1, str.bytes(path))]
+    }
+
     skill changes() {
-        @seen = process.capture(["git", "status", "--short", "--untracked-files=all", "."], "", []) rescue |err| {
+        @found = []
+        drum (repos()) {
+            found = group.concat(found, changes_in(group.get(roots, beat)))
+        }
+        out found
+    }
+
+    skill changes_in(root) {
+        @seen = process.capture(["git", "status", "--short", "--untracked-files=all", "."], root, []) rescue |err| {
             out []
         }
         @found = []
@@ -200,7 +266,13 @@ Disk = Box {
                         tone = "down"
                     }
                 }
-                found = group.add(found, [group.get(moved, group.count(moved) - 1), tone])
+                @inner = group.get(moved, group.count(moved) - 1)
+                (root == ".") {
+                    found = group.add(found, [inner, tone])
+                }
+                ((root == ".") == no) {
+                    found = group.add(found, ["{root}/{inner}", tone])
+                }
             }
         }
         out found
@@ -213,7 +285,8 @@ Disk = Box {
         (mark_of(path, no) == "comment") {
             out [[1, count, "comment"]]
         }
-        @seen = process.capture(["git", "diff", "-U0", "HEAD", "--", path], "", []) rescue |err| {
+        @place = root_of(path)
+        @seen = process.capture(["git", "diff", "-U0", "HEAD", "--", group.get(place, 1)], group.get(place, 0), []) rescue |err| {
             out []
         }
         @found = []
@@ -236,7 +309,8 @@ Disk = Box {
             }
             out made
         }
-        @seen = process.capture(["git", "diff", "-U3", "HEAD", "--", path], "", []) rescue |err| {
+        @place = root_of(path)
+        @seen = process.capture(["git", "diff", "-U3", "HEAD", "--", group.get(place, 1)], group.get(place, 0), []) rescue |err| {
             out []
         }
         @made = []

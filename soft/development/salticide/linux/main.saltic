@@ -23,7 +23,10 @@
 --     нарисованной страницы (свои canvas, view, palette); pressed(touch)
 --     -> yes, если щелчок что-то поменял (в слое меню — ему; дерево — здесь,
 --     остальное — page);
---     note(text) — строка в журнал со временем
+--     note(text) — строка в журнал со временем; refreshed() -> yes, если за
+--     REFRESH мс правки git (точки дерева, полоски открытого файла) поменялись —
+--     так видно правки агента без щелчков; в «правках» колонки перечитываются
+--     всегда; flat_text(items) — группа групп строкой, для сравнения
 
 use core.bytes
 use core.group
@@ -68,6 +71,7 @@ CLOSING = "closing"
 CHANGED = "changed"
 CHECK = 6
 RING = 2
+REFRESH = 2000
 
 
 
@@ -89,6 +93,7 @@ Linux = Box {
     mail = mailbox.Mailbox {},
     ops = buttons.Buttons {},
     turns = 0,
+    fresh = 0,
     assets = "",
     screen_ops = screen.Screen {},
     ttf_ops = ttf.Ttf {},
@@ -315,6 +320,12 @@ Linux = Box {
         (view.drifting(time.now()) == yes) {
             changed = yes
         }
+        ((time.now() - fresh > REFRESH) ○○ (time.now() < fresh)) {
+            fresh = time.now()
+            (refreshed() == yes) {
+                changed = yes
+            }
+        }
         (closing == yes) {
             ((letter.seq == 0) == no) {
                 mail.answer(letter.seq, "\{\"app\": \"SalticIDE\", \"focus\": null, \"note\": \"окно закрывается\"\}")
@@ -343,6 +354,37 @@ Linux = Box {
         }
         socket.sleep(16)
         out yes
+    }
+
+    skill flat_text(items) {
+        @made = ""
+        drum (items) {
+            @entry = group.get(items, beat)
+            drum (entry) {
+                @value = group.get(entry, beat)
+                made = "{made}{value}|"
+            }
+            made = "{made}\n"
+        }
+        out made
+    }
+
+    skill refreshed() {
+        @was = flat_text(files.changed)
+        @rows = files.rows()
+        @stripes = files.stripes(view.pane.active, group.count(view.pane.lines))
+        @moved = ((was == flat_text(files.changed)) ○ (flat_text(view.pane.stripes) == flat_text(stripes))) == no
+        (moved == yes) {
+            view.files(rows)
+            view.pane.stripes = stripes
+            view.pane.striped = view.pane.active
+        }
+        (view.foot.mode == status.CHANGES) {
+            view.review.files = files.changed
+            view.review.pairs = files.pairs(view.review.chosen)
+            out yes
+        }
+        out moved
     }
 
     skill face(path) {
