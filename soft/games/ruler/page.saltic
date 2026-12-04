@@ -47,7 +47,6 @@ HOME_TAB = "home"
 WORKS_TAB = "works"
 SIDE = 520
 SHOWN = 5
-BAR = 220
 GOOD = 80
 FAIR = 50
 STOCK_FULL = 60
@@ -67,11 +66,7 @@ Page = Box {
     }
 
     skill bar(label, percent, shown) {
-        @width = percent * BAR / 100
-        (width > BAR) {
-            width = BAR
-        }
-        out calls_ops.jtml_call("bar-row", [["label", calls_ops.quoted(label)], ["value", calls_ops.quoted(shown)], ["width", "{width}"], ["tone", calls_ops.quoted(tone(percent))]])
+        out calls_ops.jtml_call("bar-row", [["label", calls_ops.quoted(label)], ["value", calls_ops.quoted(shown)], ["share", "{percent}"], ["whole", "100"], ["chart", calls_ops.quoted("")], ["tone", calls_ops.quoted(tone(percent))]])
     }
 
     skill head(home) {

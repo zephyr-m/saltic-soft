@@ -10,9 +10,9 @@
 --     причина сбоя или ""
 --     refresh() — пересчитать; jtml() -> список JTML экрана; home() -> дом языка
 --     shelf(flow, gap, items) — ряд или столбик; grouped(number) -> «105 952»
---     — большое число с разрядами; widest(items) -> наибольшее число
+--     — большое число с разрядами
 -- Внутри: shelf_of(names) — процессоры и версия полки; floors() — пирамида;
---     code() — код по частям; widest(items) -> наибольшее число
+--     code() — код по частям; длину полосок считает атлас (share-bar, uiengine 39)
 
 use core.str
 use core.group
@@ -26,7 +26,6 @@ AREAS = ["soul", "workbench", "tests", "formats"]
 ATOMS = 4
 PREFIX = "saltic-"
 MARK = "-compiler-"
-TRACK = 300
 FLOORS = [[4, "этаж 4 · экраны", "info"], [3, "этаж 3 · блоки", "accent"], [2, "этаж 2 · кирпичи", "up"], [1, "атомы", "mustard"]]
 
 
@@ -58,17 +57,6 @@ Project = Box {
             made = "{made}{digit}"
         }
         out made
-    }
-
-    skill widest(items) {
-        @most = 1
-        drum (items) {
-            @value = group.get(items, beat)
-            (value > most) {
-                most = value
-            }
-        }
-        out most
     }
 
     skill home() {
@@ -146,25 +134,21 @@ Project = Box {
             @level = group.get(library.LEVELS, beat)
             counts = group.replaced(counts, level, group.get(counts, level) + 1)
         }
-        @most = widest(counts)
         @rows = []
         drum (FLOORS) {
             @floor_2 = group.get(FLOORS, beat)
             @many = count_of(counts, floor_2)
-            @width = many * TRACK / most + 8
-            rows = group.add(rows, calls_ops.jtml_call("floor-bar", [["label", calls_ops.quoted(group.get(floor_2, 1))], ["count", calls_ops.quoted("{many}")], ["width", "{width}"], ["tone", calls_ops.quoted(group.get(floor_2, 2))]]))
+            rows = group.add(rows, calls_ops.jtml_call("floor-bar", [["label", calls_ops.quoted(group.get(floor_2, 1))], ["count", calls_ops.quoted("{many}")], ["share", "{many}"], ["chart", calls_ops.quoted("floors")], ["tone", calls_ops.quoted(group.get(floor_2, 2))]]))
         }
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("пирамида жителей UIEngine")], ["note", calls_ops.quoted("из собранной библиотеки")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 6, rows)])]])
     }
 
     skill code() {
-        @most = widest(areas)
         @rows = []
         @names = group.concat(AREAS, ["другое"])
         drum (names) {
             @many = group.get(areas, beat)
-            @width = many * TRACK / most + 4
-            rows = group.add(rows, calls_ops.jtml_call("bar-row", [["label", calls_ops.quoted(group.get(names, beat))], ["value", calls_ops.quoted("{many}")], ["width", "{width}"], ["tone", calls_ops.quoted("accent_mid")]]))
+            rows = group.add(rows, calls_ops.jtml_call("bar-row", [["label", calls_ops.quoted(group.get(names, beat))], ["value", calls_ops.quoted("{many}")], ["share", "{many}"], ["whole", "0"], ["chart", calls_ops.quoted("code")], ["tone", calls_ops.quoted("accent_mid")]]))
         }
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("строки Saltic по частям")], ["note", calls_ops.quoted("git ls-files")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 4, rows)])]])
     }
