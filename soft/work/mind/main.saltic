@@ -1,0 +1,288 @@
+-- mind — Infinity Mind на Saltic (пробник, решение автора 04.12.2026): холст
+-- кусков в окне Wayland, тема soft (язык вида: сетка точек и свет за мышью).
+-- Холст рисует программа (soft/work/mind/board), внутри кусков — жители
+-- UIEngine. Тянуть левой за кусок — двигать его, левой по пустому или
+-- средней — двигать холст, колесо — холст вверх-вниз (вбок — влево-вправо),
+-- Ctrl + колесо — масштаб к указателю (ступени board.ZOOMS, дерево —
+-- uiengine draw/zoom), щелчок по кружку — сделано / не сделано. Закрыть окно
+-- — выход. Каждая клавиша и шаг колеса — призрак внизу окна (mind/ghosts):
+-- видно, что программа услышала. Правки текста, сохранения и других форм
+-- куска пока нет.
+--
+-- Mind { canvas, link, palette, runtime, board, reader, grabbed } — окно;
+--     grabbed — кусок под тягой, PAN — тянем холст, FREE — тяги нет
+--     open() — окно и первый кадр; NoWindow; step() -> no, когда окно закрыто
+-- Внутри: face(path) -> шрифт; dress() — палитра; build() — кадр;
+--     under(x, y) -> id самой маленькой цели под точкой или ""; follow() -> yes,
+--     если свет за мышью сдвинулся; towed(gesture) — тяга
+-- TITLE, WIDE, HIGH — окно; WHEEL_STEP — точек холста на шаг колеса
+
+use core.bytes
+use core.group
+use core.socket
+use io.file
+use tarantul.icons.icons
+use tarantul.fonts.ttf
+use tarantul.fonts.fonts
+use tarantul.input.gestures
+use tarantul.wayland.wayland.screen
+use tarantul.graphics.graphics
+use tarantul.uiengine.jtml
+use tarantul.uiengine.jtml.read
+use tarantul.uiengine.draw.atoms
+use tarantul.uiengine.draw.typeface
+use tarantul.uiengine.draw.zoom
+use tarantul.uiengine.themes
+use soft.work.mind.board
+use soft.work.mind.ghosts
+use soft.work.mind.menu
+use core.str
+
+TITLE = "Infinity Mind"
+WIDE = 1400
+HIGH = 900
+WHEEL_STEP = 48
+FREE = -1
+PAN = -2
+
+Mind = Box {
+    canvas = graphics.Screen {},
+    link = screen.Link {},
+    palette = atoms.Palette {},
+    runtime = jtml.Runtime {},
+    field = board.Board {},
+    trail = ghosts.Ghosts {},
+    popup = menu.Menu {},
+    reader = gestures.Reader {},
+    grabbed = -1,
+    packet = bytes.new(8192),
+    hold = bytes.new(4096),
+    joined = bytes.new(12288),
+    screen_ops = screen.Screen {},
+    ttf_ops = ttf.Ttf {},
+    icons_ops = icons.IconSet {},
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    read_ops = read.Read {},
+    zoom_ops = zoom.Zoom {},
+    themes_ops = themes.Themes {}
+
+    skill face(path) {
+        out typeface_ops.from_bytes(file.read_bytes(path))
+    }
+
+    skill open() {
+        @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
+        (group.count(host) == 0) {
+            out error.NoWindow
+        }
+        canvas = group.get(host, 0)
+        link = group.get(host, 1)
+        field.seeded()
+        dress()
+        build()
+        out screen_ops.present(link)
+    }
+
+    skill dress() {
+        @sheet = file.read_bytes(icons.SHEET)
+        @faced = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO))
+        palette = atoms_ops.with_icons(faced, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+    }
+
+    skill build() {
+        @page = read_ops.sheet_page(field.source(canvas.width, canvas.height))
+        @zoomed = zoom_ops.zoomed(page, field.percent())
+        @tray = trail.tray(canvas.width, canvas.height)
+        (str.bytes(tray) > 0) {
+            zoomed.children = group.add(zoomed.children, read_ops.sheet_page(tray))
+        }
+        (popup.shown == yes) {
+            zoomed.children = group.add(zoomed.children, read_ops.sheet_page(popup.card(field.titles())))
+        }
+        @tree = atoms_ops.fitted(zoomed, no, palette)
+        runtime = jtml_ops.mount(canvas, tree)
+        out atoms_ops.ui_draw(canvas, runtime, palette)
+    }
+
+    skill under(x, y) {
+        @best = ""
+        @least = 0 - 1
+        drum (runtime.targets) {
+            @target = group.get(runtime.targets, beat)
+            @inside = (((x >= target.x) ○ (y >= target.y)) ○ ((x < target.x + target.width) ○ (y < target.y + target.height)))
+            (inside == yes) {
+                @area = target.width * target.height
+                ((least < 0) ○○ (area < least)) {
+                    least = area
+                    best = target.id
+                }
+            }
+        }
+        out best
+    }
+
+    skill follow() {
+        @glow_x = 0 - 1
+        @glow_y = 0 - 1
+        (link.way_inside == yes) {
+            glow_x = link.way_pointer_x
+            glow_y = link.way_pointer_y
+        }
+        @moved = ((glow_x == palette.glow_x) == no) ○○ ((glow_y == palette.glow_y) == no)
+        palette.glow_x = glow_x
+        palette.glow_y = glow_y
+        out moved
+    }
+
+    skill towed(gesture) {
+        (gesture.text == "middle") {
+            field.panned(gesture.dx, gesture.dy)
+            out none
+        }
+        (grabbed == FREE) {
+            grabbed = PAN
+            @index = field.owner(under(gesture.x - gesture.dx, gesture.y - gesture.dy))
+            (index >= 0) {
+                grabbed = index
+            }
+        }
+        (grabbed == PAN) {
+            field.panned(gesture.dx, gesture.dy)
+            out none
+        }
+        field.moved(grabbed, gesture.dx, gesture.dy)
+    }
+
+    skill clicked(id) {
+        (popup.shown == no) {
+            out field.ticked(id)
+        }
+        popup.closed()
+        (id == menu.NEW) {
+            field.added(popup.x, popup.y)
+        }
+        (str.starts_with(id, menu.JUMP) == yes) {
+            @number = str.slice(id, str.bytes(menu.JUMP), str.bytes(id))
+            field.jumped(field.owner("piece-{number}"), canvas.width, canvas.height)
+        }
+        out yes
+    }
+
+    skill wheel_label(gesture) {
+        pick {
+            ((gesture.across == yes) ○ (gesture.amount > 0)) {
+                out "Колесо →"
+            }
+            (gesture.across == yes) {
+                out "Колесо ←"
+            }
+            (gesture.amount > 0) {
+                out "Колесо ↓"
+            }
+        }
+        out "Колесо ↑"
+    }
+
+    skill step() {
+        (link.way_closed == yes) {
+            out no
+        }
+        (link.way_failed == yes) {
+            out no
+        }
+        screen_ops.pump(link, packet, hold, joined)
+        @drained = reader.drain(link.way_events)
+        link.way_events = drained.core
+        @changed = no
+        drum (drained.gestures) {
+            @gesture = group.get(drained.gestures, beat)
+            pick {
+                (gesture.kind == gestures.Kind.DRAG) {
+                    popup.closed()
+                    towed(gesture)
+                    changed = yes
+                }
+                (gesture.kind == gestures.Kind.WHEEL) {
+                    @shift = 0 - gesture.amount * WHEEL_STEP
+                    @closer = 1
+                    (gesture.amount > 0) {
+                        closer = 0 - 1
+                    }
+                    trail.flashed(wheel_label(gesture))
+                    pick {
+                        (gesture.ctrl == yes) {
+                            field.magnified(closer, gesture.x, gesture.y)
+                        }
+                        ((gesture.ctrl == no) ○ (gesture.across == yes)) {
+                            field.panned(shift, 0)
+                        }
+                        ((gesture.ctrl == no) ○ (gesture.across == no)) {
+                            field.panned(0, shift)
+                        }
+                    }
+                    changed = yes
+                }
+                (gesture.kind == gestures.Kind.HOLD) {
+                    pick {
+                        (gesture.amount == 1) {
+                            trail.pressed(gesture.text)
+                        }
+                        (gesture.amount == 0) {
+                            trail.released(gesture.text)
+                        }
+                    }
+                    changed = yes
+                }
+                (gesture.kind == gestures.Kind.RIGHT) {
+                    popup.opened(gesture.x, gesture.y, canvas.width, canvas.height, group.count(field.pieces))
+                    changed = yes
+                }
+                (gesture.kind == gestures.Kind.CLICK) {
+                    (clicked(under(gesture.x, gesture.y)) == yes) {
+                        changed = yes
+                    }
+                }
+            }
+        }
+        (reader.left_held == no) {
+            grabbed = FREE
+        }
+        (trail.faded() == yes) {
+            changed = yes
+        }
+        @moved = follow()
+        ((popup.shown == yes) ○ (moved == yes)) {
+            (popup.hovered(under(palette.glow_x, palette.glow_y)) == yes) {
+                changed = yes
+            }
+        }
+        pick {
+            (changed == yes) {
+                build()
+            }
+            (changed == no) {
+                (moved == yes) {
+                    atoms_ops.ui_draw(canvas, runtime, palette)
+                }
+            }
+        }
+        ((changed == yes) ○○ (moved == yes)) {
+            screen_ops.present(link)
+        }
+        socket.sleep(16)
+        out yes
+    }
+}
+
+program() {
+    @window = Mind {}
+    window.open()
+    always {
+        (window.step() == no) {
+            leave
+        }
+    }
+    out none
+}

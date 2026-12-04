@@ -1,0 +1,121 @@
+-- ghosts — призраки клавиш Infinity Mind (решение автора 04.12.2026): каждая
+-- нажатая клавиша и шаг колеса — плашка внизу по центру окна, по порядку
+-- нажатий. Пока клавиша зажата — горит ярко; отпущена — тает FADE кадров
+-- (тон@доля uiengine: смешан с фоном), потом исчезает. Видно, что программа
+-- услышала, а что нет. Не масштабируются — слой поверх холста.
+--
+-- Ghost { label, held, left } — подпись, зажата ли, кадров до исчезновения
+-- Ghosts { shown } — плашки по порядку
+--     pressed(label) — клавиша зажата; released(label) — отпущена;
+--     flashed(label) — разовое (колесо): сразу тает
+--     faded() -> yes, если что-то таяло (кадр надо перерисовать)
+--     tray(wide, high) -> текст JTML слоя призраков или "" — призраков нет
+-- Внутри: found(label) -> номер плашки или −1; put(label, held) — зажать или добавить
+-- FADE — кадров таяния (~0,75 с); MOST — плашек разом; LIFT — от низа окна
+
+use core.group
+use tarantul.uiengine.jtml.calls
+
+FADE = 45
+MOST = 8
+LIFT = 64
+
+Ghost = Box {
+    label = "",
+    held = no,
+    left = 0
+}
+
+Ghosts = Box {
+    shown = [],
+    calls_ops = calls.Calls {}
+
+    skill found(label) {
+        drum (shown) {
+            @ghost = group.get(shown, beat)
+            (ghost.label == label) {
+                out beat
+            }
+        }
+        out 0 - 1
+    }
+
+    skill put(label, held) {
+        @ghost = Ghost {
+            label = label,
+            held = held,
+            left = FADE
+        }
+        @index = found(label)
+        (index >= 0) {
+            shown = group.replaced(shown, index, ghost)
+            out none
+        }
+        (group.count(shown) >= MOST) {
+            shown = group.slice(shown, 1, group.count(shown))
+        }
+        shown = group.add(shown, ghost)
+    }
+
+    skill pressed(label) {
+        put(label, yes)
+    }
+
+    skill flashed(label) {
+        put(label, no)
+    }
+
+    skill released(label) {
+        @index = found(label)
+        (index >= 0) {
+            @ghost = group.get(shown, index)
+            shown = group.replaced(shown, index, Ghost {
+                label = ghost.label,
+                held = no,
+                left = FADE
+            })
+        }
+    }
+
+    skill faded() {
+        @kept = []
+        @fading = no
+        drum (shown) {
+            @ghost = group.get(shown, beat)
+            pick {
+                (ghost.held == yes) {
+                    kept = group.add(kept, ghost)
+                }
+                (ghost.held == no) {
+                    fading = yes
+                    (ghost.left > 1) {
+                        kept = group.add(kept, Ghost {
+                            label = ghost.label,
+                            held = no,
+                            left = ghost.left - 1
+                        })
+                    }
+                }
+            }
+        }
+        shown = kept
+        out fading
+    }
+
+    skill tray(wide, high) {
+        (group.count(shown) == 0) {
+            out ""
+        }
+        @keys = []
+        drum (shown) {
+            @ghost = group.get(shown, beat)
+            @share = 255
+            (ghost.held == no) {
+                share = 255 * ghost.left / FADE
+            }
+            keys = group.add(keys, calls_ops.jtml_call("key-ghost", [["text", calls_ops.quoted(ghost.label)], ["ink", calls_ops.quoted("ink@{share}")], ["plate", calls_ops.quoted("raise@{share}")], ["rim", calls_ops.quoted("line@{share}")]]))
+        }
+        @y = high - LIFT
+        out calls_ops.jtml_call("key-ghosts", [["at", "[0, {y}]"], ["width", "{wide}"], ["keys", calls_ops.listed(keys)]])
+    }
+}

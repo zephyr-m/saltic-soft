@@ -7,7 +7,7 @@
 -- проекта (Path=), чтобы видеть его файлы. Печатает ход по шагам.
 --
 -- PROGRAMS — [имя, исходник, название, описание, категории, значок (имя SVG
---     в ICONS или "logo"), аргументы запуска из меню ("" — без них)]
+--     в ICONS, "logo" или свой PNG «имя.png» из tools/icons — в 256x256: KDE видит эту папку), аргументы запуска из меню ("" — без них)]
 -- program(name) — поставить программу name; нет такой — список доступных
 -- Внутри: entry(name) -> запись PROGRAMS или []; variable(key) -> значение
 --     переменной окружения; folder_of(command) -> вывод команды без «\n»;
@@ -40,6 +40,7 @@ PROGRAMS = [
     ["ruler", "soft/games/ruler/main.saltic", "Медленный правитель", "Семья крестьянина живёт по настоящим дням: заходи раз в день, решай, кто чем занят", "Game;", "weather-snowflake", ""],
     ["catcher", "soft/learning/catcher/main.saltic", "Ловец", "Нейросеть учится ловить мяч у тебя на глазах — DQN с нуля", "Education;", "bot", ""],
     ["serpent", "soft/learning/serpent/main.saltic", "Змея учится", "Нейросеть учится играть в «Змейку» у тебя на глазах — DQN с нуля", "Education;", "bot-sparkle", ""],
+    ["mind", "soft/work/mind/main.saltic", "Infinity Mind", "Бесконечный холст задач: куски-списки, тяга, масштаб Ctrl + колесо", "Office;", "mind.png", ""],
     ["exchange", "soft/finance/exchange/linux/main.saltic", "Биржа", "Учебная биржа: стакан, график, заявки и сделки на жителях UIEngine — рынок выдуманный", "Office;Finance;", "apps", ""]
 ]
 HEAP = "268435456"
@@ -123,6 +124,11 @@ Install = Box {
             out "saltic-{name}"
         }
         @icon = group.get(found, 5)
+        (str.ends_with(icon, ".png") == yes) {
+            @copied = "{icons}/256x256/apps/saltic-{name}.png"
+            must(process.run(["install", "-Dm644", "tools/icons/{icon}", copied], "", []), "иконка tools/icons/{icon}")
+            out "saltic-{name}"
+        }
         @placed = "{icons}/scalable/apps/saltic-{name}.svg"
         must(process.run(["install", "-Dm644", "{ICONS}/{icon}.svg", placed], "", []), "иконка {ICONS}/{icon}.svg")
         out "saltic-{name}"

@@ -63,8 +63,9 @@ Project = Box {
     skill widest(items) {
         @most = 1
         drum (items) {
-            (beat > most) {
-                most = beat
+            @value = group.get(items, beat)
+            (value > most) {
+                most = value
             }
         }
         out most

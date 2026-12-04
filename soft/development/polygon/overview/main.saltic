@@ -118,8 +118,9 @@ Overview = Box {
         @bars = []
         @peak = 0
         drum (spark) {
-            (beat > peak) {
-                peak = beat
+            @value = group.get(spark, beat)
+            (value > peak) {
+                peak = value
             }
         }
         drum (spark) {
