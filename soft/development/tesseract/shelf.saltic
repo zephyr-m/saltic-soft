@@ -1,5 +1,5 @@
--- shelf — полка реестра для Tesseract: читает каталог tarantul
--- (~/.cache/tarantul/saltic-registry — копия реестра целиком), паспорт каждого
+-- shelf — полка реестра для Tesseract: читает живой реестр рядом с софтом
+-- (REGISTRY, как Полигон; кэш tarantul стоит на старом коммите), паспорт каждого
 -- кирпича и его клетку «tesseract.cell» (этаж, сектор, ритм — по подписям
 -- скелета; у этажа — код до « · »: «П2», «3»). Номер клетки —
 -- (этаж × секторов + сектор) × ритмов + ритм. Нет каталога — полка пустая.
@@ -16,13 +16,11 @@
 --     placed(name, path, seed) — кирпич из паспорта в свою клетку
 --     found_in(dimension, item, key) -> номер значения поля key в скелете или −1
 --     words_of(row) -> слова строки
---     home() -> домашняя папка из HOME
--- CATALOG — копия реестра от дома; LISTS — списки каталога [путь, семя ли]
+-- REGISTRY — путь реестра от корня софта; LISTS — списки каталога [путь, семя ли]
 
 use core.str
 use core.dict
 use core.group
-use core.process
 use io.file
 use craft.protocols.data.json
 use craft.protocols.data.json.text
@@ -30,7 +28,7 @@ use craft.protocols.data.json.value
 use craft.protocols.data.json.reader
 use soft.development.tesseract.skeleton
 
-CATALOG = ".cache/tarantul/saltic-registry"
+REGISTRY = "../saltic-registry"
 LISTS = [["registry/libraries/libraries.txt", no], ["registry/adapters/adapters.txt", no], ["registry/seed/seed.txt", yes]]
 
 Shelf = Box {
@@ -45,13 +43,6 @@ Shelf = Box {
     value_ops = value.Value {},
     text_ops = text.Text {}
 
-    skill home() {
-        @found = process.variable("HOME") rescue |err| {
-            ""
-        }
-        out found
-    }
-
     skill loaded() {
         @size = shape.dimension_size(0) * shape.dimension_size(1) * shape.dimension_size(2)
         counts = []
@@ -60,8 +51,7 @@ Shelf = Box {
             counts = group.add(counts, 0)
             roots = group.add(roots, 0)
         }
-        @house = home()
-        @root = "{house}/{CATALOG}"
+        @root = REGISTRY
         drum (LISTS) {
             @list = group.get(LISTS, beat)
             listed(root, group.get(list, 0), group.get(list, 1))
