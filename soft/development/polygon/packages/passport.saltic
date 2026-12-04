@@ -2,9 +2,9 @@
 -- <путь>.passport.json (JSON «поле → текст»); нет файла или он не JSON — так и
 -- записано в title. Вынесен из catalog (закон 22: у модуля один хозяин).
 --
--- Passport { title, version, state, made_for, depends, does } — поля
+-- Passport { title, version, state, made_for, depends, does, floor, filled } — поля
 --     паспорта (title, own_version, state, architectures, depends_on,
---     purpose или primitives); read(path) — прочитать паспорт пакета по пути
+--     purpose или primitives, этаж tesseract.cell.floor, filled_by); read(path) — прочитать паспорт пакета по пути
 --     без расширения; taken(document, key) -> поле JSON текстом или ""
 -- SUFFIX — хвост имени файла паспорта
 
@@ -23,6 +23,8 @@ Passport = Box {
     made_for = "",
     depends = "",
     does = "",
+    floor = "",
+    filled = "",
     reader_ops = Reader {},
     value_ops = Value {},
     mrpc_ops = Mrpc {}
@@ -54,6 +56,15 @@ Passport = Box {
         does = taken(document, "purpose")
         (does == "") {
             does = taken(document, "primitives")
+        }
+        filled = taken(document, "filled_by")
+        floor = ""
+        @cube = value_ops.get(document, "tesseract")
+        (cube.found == yes) {
+            @cell = value_ops.get(cube.value, "cell")
+            (cell.found == yes) {
+                floor = taken(cell.value, "floor")
+            }
         }
         out none
     }

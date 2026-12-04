@@ -1,28 +1,35 @@
--- project — экран «saltic» Полигона, субъект Project: сам язык в числах из
--- его дома (SALTIC_HOME, по умолчанию ../saltic — соседний репозиторий). Код — файлы .saltic из git ls-files (свои и новые, без
--- игнорируемых), строки — str.line_count каждого, по верхним папкам (AREAS —
--- в порядке показа, прочее — «другое»); пирамида жителей UIEngine — прямо из
--- собранной библиотеки (library.LEVELS, атомов — ATOMS); полка — компиляторы
--- в bootstrap/ (имя saltic-<версия>-compiler-<цель>); тем — themes.NAMES.
+-- project — экран «saltic» Полигона, субъект Project: весь Saltic в числах —
+-- три репозитория (REPOS, решение автора 04.12.2026: «он же разбился на 3»):
+-- язык из его дома (SALTIC_HOME, по умолчанию ../saltic), реестр рядом, софт —
+-- этот. Код — файлы .saltic из git ls-files (свои и новые, без игнорируемых),
+-- строки — str.line_count каждого, у языка ещё по верхним папкам (AREAS — в
+-- порядке показа, прочее — «другое»); коммиты — git rev-list, всего и за
+-- неделю; пирамида жителей UIEngine — прямо из собранной библиотеки
+-- (library.LEVELS, атомов — ATOMS); полка — компиляторы в bootstrap/ (имя
+-- saltic-<версия>-compiler-<цель>).
 --
--- Project { files, lines, areas, compilers, version, trouble } — файлов и строк
---     Saltic, строк по AREAS, процессоры компиляторов на полке, версия полки,
---     причина сбоя или ""
+-- Project { files, lines, commits, week, repos, areas, compilers, version,
+--     trouble } — файлов, строк и коммитов трёх репозиториев, коммитов за неделю,
+--     по репозиторию [имя, файлов, строк, коммитов, за неделю, части], строк
+--     языка по AREAS, процессоры на полке, версия полки, причина сбоя или ""
 --     refresh() — пересчитать; jtml() -> список JTML экрана; home() -> дом языка
 --     shelf(flow, gap, items) — ряд или столбик; grouped(number) -> «105 952»
 --     — большое число с разрядами
--- Внутри: shelf_of(names) — процессоры и версия полки; floors() — пирамида;
---     code() — код по частям; длину полосок считает атлас (share-bar, uiengine 39)
+-- Внутри: counted(name, root) — репозиторий за один проход; tally(words, root)
+--     -> число из git; shelf_of(names) — процессоры и версия полки; spread() —
+--     строки по репозиториям; pace() — коммиты за неделю; floors() — пирамида;
+--     code() — язык по частям; длину полосок считает атлас (share-bar, uiengine 39)
 
 use core.str
 use core.group
 use core.process
 use io.file
+use craft.text.parse
 use tarantul.uiengine.library
-use tarantul.uiengine.themes
 use tarantul.uiengine.jtml.calls
 
 AREAS = ["soul", "workbench", "tests", "formats"]
+REPOS = [["язык", ""], ["реестр", "../saltic-registry"], ["софт", "."]]
 ATOMS = 4
 PREFIX = "saltic-"
 MARK = "-compiler-"
@@ -34,11 +41,15 @@ FLOORS = [[4, "этаж 4 · экраны", "info"], [3, "этаж 3 · блок
 Project = Box {
     files = 0,
     lines = 0,
+    commits = 0,
+    week = 0,
+    repos = [],
     areas = [],
     compilers = [],
     version = "",
     trouble = "",
-    calls_ops = calls.Calls {}
+    calls_ops = calls.Calls {},
+    digits = parse.Parse {}
 
     skill shelf(flow, gap, items) {
         @inside = calls_ops.jtml_join(items)
@@ -70,26 +81,32 @@ Project = Box {
         out "../saltic"
     }
 
-    skill refresh() {
-        @root = home()
+    skill tally(words, root) {
+        @done = process.capture(group.concat(["git"], words), root, []) rescue |err| {
+            out 0
+        }
+        out digits.parse_size(group.get(group.concat(str.lines(done.output), ["0"]), 0))
+    }
+
+    skill counted(name, root) {
         @listed = process.capture(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.saltic"], root, []) rescue |err| {
-            trouble = "git не запустился — {err}"
-            out none
+            trouble = "git не запустился в {root} — {err}"
+            out [name, 0, 0, 0, 0, []]
         }
-        @counted = []
+        @parts = []
         drum (group.count(AREAS) + 1) {
-            counted = group.add(counted, 0)
+            parts = group.add(parts, 0)
         }
-        files = 0
-        lines = 0
+        @seen = 0
+        @many = 0
         @paths = str.lines(listed.output)
         drum (paths) {
             @path = group.get(paths, beat)
             @text = file.read("{root}/{path}") rescue |err| { "" }
             ((text == "") == no) {
-                @many = str.line_count(text)
-                files = files + 1
-                lines = lines + many
+                @size = str.line_count(text)
+                seen = seen + 1
+                many = many + size
                 @top = group.get(str.split(path, "/"), 0)
                 @slot = group.count(AREAS)
                 drum (AREAS) {
@@ -97,12 +114,36 @@ Project = Box {
                         slot = beat
                     }
                 }
-                counted = group.replaced(counted, slot, group.get(counted, slot) + many)
+                parts = group.replaced(parts, slot, group.get(parts, slot) + size)
             }
         }
-        areas = counted
-        shelf_of(file.list("{root}/bootstrap"))
+        out [name, seen, many, tally(["rev-list", "--count", "HEAD"], root), tally(["rev-list", "--count", "--since=7.days", "HEAD"], root), parts]
+    }
+
+    skill refresh() {
         trouble = ""
+        @root = home()
+        @found = []
+        files = 0
+        lines = 0
+        commits = 0
+        week = 0
+        drum (REPOS) {
+            @repo = group.get(REPOS, beat)
+            @place = group.get(repo, 1)
+            (place == "") {
+                place = root
+            }
+            @made = counted(group.get(repo, 0), place)
+            found = group.add(found, made)
+            files = files + group.get(made, 1)
+            lines = lines + group.get(made, 2)
+            commits = commits + group.get(made, 3)
+            week = week + group.get(made, 4)
+        }
+        repos = found
+        areas = group.get(group.get(found, 0), 5)
+        shelf_of(file.list("{root}/bootstrap"))
         out none
     }
 
@@ -143,6 +184,28 @@ Project = Box {
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("пирамида жителей UIEngine")], ["note", calls_ops.quoted("из собранной библиотеки")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 6, rows)])]])
     }
 
+    skill spread() {
+        @rows = []
+        drum (repos) {
+            @repo = group.get(repos, beat)
+            @many = group.get(repo, 2)
+            @spaced = grouped(many)
+            rows = group.add(rows, calls_ops.jtml_call("bar-row", [["label", calls_ops.quoted(group.get(repo, 0))], ["value", calls_ops.quoted(spaced)], ["share", "{many}"], ["whole", "0"], ["chart", calls_ops.quoted("repos")], ["tone", calls_ops.quoted("accent_mid")]]))
+        }
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("строки по репозиториям")], ["note", calls_ops.quoted("saltic · saltic-registry · saltic-soft")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 4, rows)])]])
+    }
+
+    skill pace() {
+        @rows = []
+        drum (repos) {
+            @repo = group.get(repos, beat)
+            @recent = group.get(repo, 4)
+            @all = group.get(repo, 3)
+            rows = group.add(rows, calls_ops.jtml_call("bar-row", [["label", calls_ops.quoted(group.get(repo, 0))], ["value", calls_ops.quoted("{recent} из {all}")], ["share", "{recent}"], ["whole", "0"], ["chart", calls_ops.quoted("pace")], ["tone", calls_ops.quoted("up")]]))
+        }
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("коммиты за неделю")], ["note", calls_ops.quoted("git rev-list --since=7.days")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 4, rows)])]])
+    }
+
     skill code() {
         @rows = []
         @names = group.concat(AREAS, ["другое"])
@@ -150,7 +213,7 @@ Project = Box {
             @many = group.get(areas, beat)
             rows = group.add(rows, calls_ops.jtml_call("bar-row", [["label", calls_ops.quoted(group.get(names, beat))], ["value", calls_ops.quoted("{many}")], ["share", "{many}"], ["whole", "0"], ["chart", calls_ops.quoted("code")], ["tone", calls_ops.quoted("accent_mid")]]))
         }
-        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("строки Saltic по частям")], ["note", calls_ops.quoted("git ls-files")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 4, rows)])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("язык по частям")], ["note", calls_ops.quoted("git ls-files")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 4, rows)])]])
     }
 
     skill jtml() {
@@ -159,11 +222,10 @@ Project = Box {
             out calls_ops.listed([failed])
         }
         @residents = group.count(library.NAMES)
-        @kinds = group.count(themes.NAMES)
         @targets = group.count(compilers)
         @spaced = grouped(lines)
-        @stats = shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("строк Saltic")], ["value", calls_ops.quoted(spaced)], ["tone", calls_ops.quoted("accent")], ["size", "64"], ["note", calls_ops.quoted("в {files} файлах .saltic этого репозитория")], ["grow", "2"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("жителей UIEngine")], ["value", calls_ops.quoted("{residents}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("строго по этажам")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("тем")], ["value", calls_ops.quoted("{kinds}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("выбор — одним словом")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("процессоров на полке")], ["value", calls_ops.quoted("{targets}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted(str.join(compilers, ", "))], ["grow", "1"]])])
-        @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Saltic")], ["note", calls_ops.quoted("сам язык — числа из этого репозитория")], ["badge", calls_ops.quoted("полка {version}")], ["tone", calls_ops.quoted("mustard")]])
-        out calls_ops.listed([head, stats, shelf("row", 14, [code(), floors()])])
+        @stats = shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("строк Saltic")], ["value", calls_ops.quoted(spaced)], ["tone", calls_ops.quoted("accent")], ["size", "64"], ["note", calls_ops.quoted("в {files} файлах .saltic трёх репозиториев")], ["grow", "2"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("жителей UIEngine")], ["value", calls_ops.quoted("{residents}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("строго по этажам")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("коммитов")], ["value", calls_ops.quoted("{commits}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("за неделю {week}")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("процессоров на полке")], ["value", calls_ops.quoted("{targets}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted(str.join(compilers, ", "))], ["grow", "1"]])])
+        @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Saltic")], ["note", calls_ops.quoted("весь Saltic — язык, реестр и софт")], ["badge", calls_ops.quoted("полка {version}")], ["tone", calls_ops.quoted("mustard")]])
+        out calls_ops.listed([head, stats, shelf("row", 14, [spread(), pace()]), shelf("row", 14, [code(), floors()])])
     }
 }

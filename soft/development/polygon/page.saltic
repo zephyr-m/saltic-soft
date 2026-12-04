@@ -4,7 +4,9 @@
 -- субъект в своём файле: «Обзор» — overview (образец, так и подписан),
 -- «Сборки» — builds (настоящий git log), «Устройства» — schema (живой опрос
 -- железа), «Пакеты» — packages (реестр tarantul с поиском), проект «saltic» —
--- project (язык в числах); витрина «Круги» — circles (пятый атом, образцы);
+-- project (язык в числах), «registry» — depot (реестр: этажи, проверки, тревоги,
+-- свежие пакеты), «soft» — programs (программы, меню, телефон, отставшие пакеты);
+-- витрина «Круги» — circles (пятый атом, образцы);
 -- у прочих — честное «раздел пока пуст». Метка вверху — по разделу.
 -- Ниже в меню — темы UIEngine (themes.NAMES): щелчок перекрашивает экран.
 --
@@ -14,6 +16,8 @@
 --     нарисован сейчас (окно сверяет), экраны «Обзор», «Сборки», «Устройства»,
 --     «Пакеты», «saltic», витрина «Круги»
 -- type(text) -> yes, если набранное что-то поменяло (поиск «Пакетов»)
+-- rolled(runtime, x, y, across, steps) -> yes, если колесо сдвинуло содержимое
+--     (коробка deck-content дека со scroll y; сдвиг — в slides, при смене раздела — 0)
 -- choose(id) -> yes, если щелчок что-то поменял: пункт меню (MENU и имя
 --     раздела), тема (PAINT и имя темы) или карточка схемы — её экрану
 -- tip(id, x, y) -> JTML подсказки над наведённым (у «Сборок») или ""
@@ -27,20 +31,24 @@
 use core.str
 use core.group
 use tarantul.uiengine.jtml.calls
+use tarantul.uiengine.jtml.scrolls
 use tarantul.uiengine.themes
 use soft.development.polygon.overview
 use soft.development.polygon.builds
 use soft.development.polygon.schema
 use soft.development.polygon.packages
 use soft.development.polygon.project
+use soft.development.polygon.depot
+use soft.development.polygon.programs
 use soft.development.polygon.circles
 
 MENU = "menu-"
 PAINT = "theme-"
+DECK = "deck-content"
 SECTIONS = [["overview", "layout-grid", "Обзор", ""], ["builds", "code", "Сборки", ""], ["devices", "monitor", "Устройства", "4"], ["packages", "package", "Пакеты", ""]]
 SHOWCASE = [["circles", "circle-dashed", "Круги", ""]]
-PROJECTS = [["esp32-console", "circle", "esp32-console", ""], ["saltic", "circle", "saltic", ""]]
-LIVE = ["builds", "devices", "packages", "saltic"]
+PROJECTS = [["esp32-console", "circle", "esp32-console", ""], ["saltic", "circle", "saltic", ""], ["registry", "circle", "registry", ""], ["soft", "circle", "soft", ""]]
+LIVE = ["builds", "devices", "packages", "saltic", "registry", "soft"]
 
 
 Page = Box {
@@ -52,7 +60,10 @@ Page = Box {
     hardware = schema.Schema {},
     registry = packages.Packages {},
     language = project.Project {},
+    stock = depot.Depot {},
+    workshop = programs.Programs {},
     rings = circles.Circles {},
+    slides = scrolls.Scrolls {},
     calls_ops = calls.Calls {}
 
     skill menu_row(id, icon, text, count, current) {
@@ -84,12 +95,19 @@ Page = Box {
             out no
         }
         section = str.slice(id, str.bytes(MENU), str.bytes(id))
+        slides.placed(DECK, 0, 0)
         out yes
+    }
+
+    skill rolled(runtime, x, y, across, steps) {
+        out slides.rolled(runtime, x, y, across, steps)
     }
 
     skill refresh() {
         calendar.refresh()
         registry.refresh()
+        stock.refresh()
+        workshop.reread(stock.packages)
         out language.refresh()
     }
 
@@ -190,10 +208,17 @@ Page = Box {
             (section == "saltic") {
                 content = language.jtml()
             }
+            (section == "registry") {
+                content = stock.jtml()
+            }
+            (section == "soft") {
+                content = workshop.jtml()
+            }
             (section == "circles") {
                 content = rings.jtml()
             }
         }
-        out calls_ops.jtml_call("polygon-deck", [["side", side()], ["top", top], ["content", content]])
+        @shift = slides.y_of(DECK)
+        out calls_ops.jtml_call("polygon-deck", [["side", side()], ["top", top], ["content", content], ["shift", "{shift}"]])
     }
 }
