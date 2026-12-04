@@ -9,20 +9,21 @@
 --     по пакету [время коммита, дата, ⇡ ли, состояние проверки], проверок,
 --     сломанных, коммитов без пуша, пакетов, менявшихся за неделю, причина сбоя
 --     refresh() — перечитать; jtml() -> список JTML экрана
--- Внутри: ran(words) -> вывод git в реестре или ""; specs(path) -> пути пакета для
---     git; checked(path, listed) -> состояние проверки пакета; author(filled) ->
+-- Внутри: specs(path) -> пути пакета для git (сам git — git.Git, git_ops.output
+--     в REGISTRY; ряды и столбики — layout.Layout, layout_ops.shelf);
+--     checked(path, listed) -> состояние проверки пакета; author(filled) ->
 --     кто заполнил паспорт; floors() — пакеты по этажам; alerts() — тревоги;
---     fresh() — свежие пакеты таблицей; shelf(flow, gap, items) — ряд или
---     столбик; count(role) -> пакетов роли
+--     fresh() — свежие пакеты таблицей; count(role) -> пакетов роли
 -- REGISTRY — путь реестра от корня софта; FRESH — строк в таблице; ORDER —
 --     порядок этажей; RUNNABLE, OLD_TESTING — признаки проверки
 
 use core.str
 use core.group
-use core.process
 use io.file
 use craft.text.parse
 use tarantul.uiengine.jtml.calls
+use soft.development.polygon.layout
+use soft.development.polygon.git
 use soft.development.polygon.packages.catalog
 use soft.development.polygon.packages.package
 
@@ -41,14 +42,9 @@ Depot = Box {
     week = 0,
     trouble = "",
     calls_ops = calls.Calls {},
+    layout_ops = layout.Layout {},
+    git_ops = git.Git {},
     digits = parse.Parse {}
-
-    skill ran(words) {
-        @done = process.capture(group.concat(["git"], words), REGISTRY, []) rescue |err| {
-            out ""
-        }
-        out done.output
-    }
 
     skill specs(path) {
         out ["--", "{path}.saltic", "{path}/", "{path}.passport.json"]
@@ -101,7 +97,7 @@ Depot = Box {
             }
         }
         packages = found
-        @tests = group.without(str.lines(ran(["ls-files", "registry/*/checks/*.saltic"])), "")
+        @tests = group.without(str.lines(git_ops.output(["ls-files", "registry/*/checks/*.saltic"], REGISTRY)), "")
         checks = 0
         broken = 0
         drum (tests) {
@@ -114,19 +110,19 @@ Depot = Box {
                 }
             }
         }
-        @recent = group.without(str.lines(ran(["log", "--since=7.days", "--name-only", "--format="])), "")
+        @recent = group.without(str.lines(git_ops.output(["log", "--since=7.days", "--name-only", "--format="], REGISTRY)), "")
         @marks = []
         week = 0
         drum (packages) {
             @one = group.get(packages, beat)
-            @log = group.without(str.split(group.get(group.concat(str.lines(ran(group.concat(["log", "-1", "--format=%ct %cd", "--date=format:%d.%m"], specs(one.path)))), [""]), 0), " "), "")
+            @log = group.without(str.split(group.get(group.concat(str.lines(git_ops.output(group.concat(["log", "-1", "--format=%ct %cd", "--date=format:%d.%m"], specs(one.path)), REGISTRY)), [""]), 0), " "), "")
             @stamp = 0
             @day = "—"
             (group.count(log) == 2) {
                 stamp = digits.parse_size(group.get(log, 0))
                 day = group.get(log, 1)
             }
-            @unsent = ran(group.concat(["log", "-1", "--format=%h", "origin/main..HEAD"], specs(one.path)))
+            @unsent = git_ops.output(group.concat(["log", "-1", "--format=%h", "origin/main..HEAD"], specs(one.path)), REGISTRY)
             marks = group.add(marks, [stamp, day, (str.bytes(unsent) > 0), checked(one.path, tests)])
             @touched = no
             drum (recent) {
@@ -139,14 +135,9 @@ Depot = Box {
             }
         }
         stamps = marks
-        @counted = group.get(group.concat(str.lines(ran(["rev-list", "--count", "origin/main..HEAD"])), ["0"]), 0)
+        @counted = group.get(group.concat(str.lines(git_ops.output(["rev-list", "--count", "origin/main..HEAD"], REGISTRY)), ["0"]), 0)
         ahead = digits.parse_size(counted)
         out none
-    }
-
-    skill shelf(flow, gap, items) {
-        @inside = calls_ops.jtml_join(items)
-        out "\{\"box\": \{\"flow\": \"{flow}\", \"gap\": {gap}, \"children\": [{inside}]\}\}"
     }
 
     skill count(role) {
@@ -195,7 +186,7 @@ Depot = Box {
                 rows = group.add(rows, calls_ops.jtml_call("floor-bar", [["label", calls_ops.quoted(name)], ["count", calls_ops.quoted("{many}")], ["share", "{many}"], ["chart", calls_ops.quoted("depot-floors")], ["tone", calls_ops.quoted("accent")]]))
             }
         }
-        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("пакеты по этажам")], ["note", calls_ops.quoted("из паспортов")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 4, rows)])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("пакеты по этажам")], ["note", calls_ops.quoted("из паспортов")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 4, rows)])]])
     }
 
     skill alerts() {
@@ -219,7 +210,7 @@ Depot = Box {
         (group.count(rows) == 0) {
             rows = [calls_ops.jtml_call("event-row", [["time", calls_ops.quoted("✓")], ["text", calls_ops.quoted("тревог нет")]])]
         }
-        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("тревоги")], ["note", calls_ops.quoted("git и проверки")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 4, rows)])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("тревоги")], ["note", calls_ops.quoted("git и проверки")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 4, rows)])]])
     }
 
     skill fresh() {
@@ -259,7 +250,7 @@ Depot = Box {
                 rows = group.add(rows, calls_ops.jtml_call("build-row", [["name", calls_ops.quoted(one.name)], ["target", calls_ops.quoted("v{card.version} · этаж {floor}")], ["state", calls_ops.quoted(state)], ["tone", calls_ops.quoted(tone)], ["author", calls_ops.quoted(author(one.passport.filled))], ["time", calls_ops.quoted(time)]]))
             }
         }
-        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("свежие пакеты")], ["note", calls_ops.quoted("имя · версия, этаж · проверка · кто · коммит (⇡ — не запушен)")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 0, rows)])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("свежие пакеты")], ["note", calls_ops.quoted("имя · версия, этаж · проверка · кто · коммит (⇡ — не запушен)")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 0, rows)])]])
     }
 
     skill jtml() {
@@ -277,7 +268,7 @@ Depot = Box {
             tone = "mustard"
         }
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Реестр")], ["note", calls_ops.quoted("пакеты Saltic — числа из saltic-registry")], ["badge", calls_ops.quoted(badge)], ["tone", calls_ops.quoted(tone)]])
-        @stats = shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("пакетов")], ["value", calls_ops.quoted("{libraries}")], ["tone", calls_ops.quoted("accent")], ["size", "34"], ["note", calls_ops.quoted("библиотек")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("проверок")], ["value", calls_ops.quoted("{checks}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("✓ {healthy} · ⚠ {broken}")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("адаптеров")], ["value", calls_ops.quoted("{adapters}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted("мосты к железу и ОС")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("за неделю")], ["value", calls_ops.quoted("{week}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("пакетов менялось")], ["grow", "1"]])])
-        out calls_ops.listed([head, stats, shelf("row", 14, [floors(), alerts()]), fresh()])
+        @stats = layout_ops.shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("пакетов")], ["value", calls_ops.quoted("{libraries}")], ["tone", calls_ops.quoted("accent")], ["size", "34"], ["note", calls_ops.quoted("библиотек")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("проверок")], ["value", calls_ops.quoted("{checks}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("✓ {healthy} · ⚠ {broken}")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("адаптеров")], ["value", calls_ops.quoted("{adapters}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted("мосты к железу и ОС")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("за неделю")], ["value", calls_ops.quoted("{week}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("пакетов менялось")], ["grow", "1"]])])
+        out calls_ops.listed([head, stats, layout_ops.shelf("row", 14, [floors(), alerts()]), fresh()])
     }
 }

@@ -1,0 +1,29 @@
+-- git — помощники Полигона, хозяин Git: запустить git в папке и взять вывод
+-- (решение автора 04.12.2026: два двойника — ran в depot и tally в project —
+-- сведены сюда).
+--
+-- Git {}
+--     output(words, folder) -> вывод git words в папке folder или "", если git
+--     не запустился
+--     tallied(words, folder) -> число из первой строки вывода или 0
+
+use core.str
+use core.group
+use core.process
+use craft.text.parse
+
+Git = Box {
+    digits = parse.Parse {}
+
+    skill output(words, folder) {
+        @done = process.capture(group.concat(["git"], words), folder, []) rescue |err| {
+            out ""
+        }
+        out done.output
+    }
+
+    skill tallied(words, folder) {
+        @text = output(words, folder)
+        out digits.parse_size(group.get(group.concat(str.lines(text), ["0"]), 0))
+    }
+}

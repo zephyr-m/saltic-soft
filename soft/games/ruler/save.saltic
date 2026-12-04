@@ -35,13 +35,8 @@ Save = Box {
         (str.bytes(folder) > 0) {
             out folder
         }
-        @home = "."
-        @settings = process.environment()
-        drum (settings) {
-            @setting = group.get(settings, beat)
-            (str.starts_with(setting, "HOME=") == yes) {
-                home = str.slice(setting, 5, str.bytes(setting))
-            }
+        @home = process.variable("HOME") rescue |err| {
+            "."
         }
         folder = "{home}{SUBFOLDER}"
         out folder

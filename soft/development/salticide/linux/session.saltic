@@ -38,25 +38,17 @@ Session = Box {
     parse_ops = parse.Parse {}
 
     skill home() {
-        @all = process.environment()
-        drum (all) {
-            @line = group.get(all, beat)
-            (str.starts_with(line, "HOME=") == yes) {
-                out str.slice(line, 5, str.bytes(line))
-            }
+        @found = process.variable("HOME") rescue |err| {
+            ""
         }
-        out ""
+        out found
     }
 
     skill stock() {
-        @all = process.environment()
-        drum (all) {
-            @line = group.get(all, beat)
-            (str.starts_with(line, ASSETS) == yes) {
-                out str.slice(line, str.bytes(ASSETS), str.bytes(line))
-            }
+        @found = process.variable("SALTICIDE_ASSETS") rescue |err| {
+            out here()
         }
-        out here()
+        out found
     }
 
     skill here() {

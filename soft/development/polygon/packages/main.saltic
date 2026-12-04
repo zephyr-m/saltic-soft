@@ -11,12 +11,13 @@
 --     поменялась; choose(id) -> yes, если щелчок что-то раскрыл или свернул;
 --     jtml() -> список JTML экрана
 --     fold(role) / unfold(name) — свернуть или развернуть группу, раскрыть
---     или закрыть паспорт пакета; column(items) — столбик без зазора
+--     или закрыть паспорт пакета; столбик — layout.Layout (layout_ops.shelf)
 -- Внутри: rows() — строки дерева; found() — сколько подходит
 
 use core.str
 use core.group
 use tarantul.uiengine.jtml.calls
+use soft.development.polygon.layout
 use soft.development.polygon.packages.catalog
 
 GROUP = "group-"
@@ -32,15 +33,11 @@ Packages = Box {
     query = "",
     opened = [],
     folded = [],
-    calls_ops = calls.Calls {}
+    calls_ops = calls.Calls {},
+    layout_ops = layout.Layout {}
 
     skill refresh() {
         out catalog.refresh()
-    }
-
-    skill column(items) {
-        @inside = calls_ops.jtml_join(items)
-        out "\{\"box\": \{\"gap\": 0, \"children\": [{inside}]\}\}"
     }
 
     skill fold(role) {
@@ -169,7 +166,7 @@ Packages = Box {
             rim = "accent_rim"
         }
         @search = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted(shown)], ["hint", calls_ops.quoted(hint)], ["tone", calls_ops.quoted(rim)]])
-        @tree = calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("реестр")], ["note", calls_ops.quoted("щёлкни по пакету — его паспорт")], ["radius", "16"], ["children", calls_ops.listed([column(rows())])]])
+        @tree = calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("реестр")], ["note", calls_ops.quoted("щёлкни по пакету — его паспорт")], ["radius", "16"], ["children", calls_ops.listed([layout_ops.shelf("column", 0, rows())])]])
         ((catalog.trouble == "") == no) {
             tree = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Реестр не прочитался")], ["note", calls_ops.quoted(catalog.trouble)], ["badge", calls_ops.quoted("ошибка")], ["tone", calls_ops.quoted("down")]])
         }

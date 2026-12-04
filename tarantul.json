@@ -24,7 +24,7 @@
     "ink": "5",
     "qemu_virt": "5",
     "clib": "4",
-    "wayland": "16",
+    "wayland": "17",
     "luciola": "14",
     "vector": "7",
     "rotation": "7",

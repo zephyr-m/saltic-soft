@@ -1,0 +1,18 @@
+-- layout — раскладка экранов Полигона, хозяин Layout: кусочки JTML в ряд или
+-- столбик (решение автора 04.12.2026: «shelf» жил в шести экранах — теперь он
+-- один). Все экраны берут его отсюда.
+--
+-- Layout { calls_ops } — вызовы JTML
+--     shelf(flow, gap, items) -> JTML-коробка: items в ряд ("row") или
+--     столбик ("column") с зазором gap
+
+use tarantul.uiengine.jtml.calls
+
+Layout = Box {
+    calls_ops = calls.Calls {}
+
+    skill shelf(flow, gap, items) {
+        @inside = calls_ops.jtml_join(items)
+        out "\{\"box\": \{\"flow\": \"{flow}\", \"gap\": {gap}, \"children\": [{inside}]\}\}"
+    }
+}

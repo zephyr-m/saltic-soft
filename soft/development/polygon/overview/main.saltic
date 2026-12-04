@@ -6,11 +6,12 @@
 --
 -- Overview { checks, total, left, passed, failed, failed_note, shelf_version,
 --     spark, machines, runs } — числа, столбики суток, образцы
---     jtml() -> список JTML экрана; shelf(flow, gap, items) — ряд или
---     столбик; numbers() — главные числа; table() — последние сборки
+--     jtml() -> список JTML экрана; numbers() — главные числа; table() —
+--     последние сборки; ряды и столбики — layout.Layout (layout_ops.shelf)
 
 use core.group
 use tarantul.uiengine.jtml.calls
+use soft.development.polygon.layout
 use soft.development.polygon.overview.machine
 use soft.development.polygon.overview.run
 
@@ -107,12 +108,8 @@ Overview = Box {
         author = "Fable",
         time = "—"
     }],
-    calls_ops = calls.Calls {}
-
-    skill shelf(flow, gap, items) {
-        @inside = calls_ops.jtml_join(items)
-        out "\{\"box\": \{\"flow\": \"{flow}\", \"gap\": {gap}, \"children\": [{inside}]\}\}"
-    }
+    calls_ops = calls.Calls {},
+    layout_ops = layout.Layout {}
 
     skill numbers() {
         @bars = []
@@ -132,7 +129,7 @@ Overview = Box {
             bars = group.add(bars, calls_ops.jtml_call("bar", [["width", "22"], ["height", "{entry}"], ["tone", calls_ops.quoted(tone)], ["radius", "3"]]))
         }
         @day = calls_ops.jtml_call("spark", [["bars", calls_ops.listed(bars)]])
-        out shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("проверок прошло")], ["value", calls_ops.quoted(checks)], ["tone", calls_ops.quoted("accent")], ["size", "64"], ["note", calls_ops.quoted("из {total} · осталось {left}")], ["grow", "2"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("прошло")], ["value", calls_ops.quoted(passed)], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("за сутки")], ["grow", "1"], ["extra", day]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("провал")], ["value", calls_ops.quoted(failed)], ["tone", calls_ops.quoted("down")], ["size", "34"], ["note", calls_ops.quoted(failed_note)], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("полка")], ["value", calls_ops.quoted("300")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted(shelf_version)], ["grow", "1"]])])
+        out layout_ops.shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("проверок прошло")], ["value", calls_ops.quoted(checks)], ["tone", calls_ops.quoted("accent")], ["size", "64"], ["note", calls_ops.quoted("из {total} · осталось {left}")], ["grow", "2"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("прошло")], ["value", calls_ops.quoted(passed)], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("за сутки")], ["grow", "1"], ["extra", day]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("провал")], ["value", calls_ops.quoted(failed)], ["tone", calls_ops.quoted("down")], ["size", "34"], ["note", calls_ops.quoted(failed_note)], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("полка")], ["value", calls_ops.quoted("300")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted(shelf_version)], ["grow", "1"]])])
     }
 
     skill table() {
@@ -141,7 +138,7 @@ Overview = Box {
             @run_2 = group.get(runs, beat)
             rows = group.add(rows, run_2.jtml())
         }
-        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("последние сборки")], ["note", calls_ops.quoted("образец")], ["radius", "16"], ["children", calls_ops.listed([shelf("column", 0, rows)])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("последние сборки")], ["note", calls_ops.quoted("образец")], ["radius", "16"], ["children", calls_ops.listed([layout_ops.shelf("column", 0, rows)])]])
     }
 
     skill jtml() {
@@ -151,6 +148,6 @@ Overview = Box {
             cards = group.add(cards, machine_2.jtml())
         }
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Обзор")], ["note", calls_ops.quoted("Сборки и железо за сегодня")], ["badge", calls_ops.quoted("идёт global-check")], ["tone", calls_ops.quoted("accent")]])
-        out calls_ops.listed([head, numbers(), calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("устройства")]]), shelf("row", 14, cards), table()])
+        out calls_ops.listed([head, numbers(), calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("устройства")]]), layout_ops.shelf("row", 14, cards), table()])
     }
 }

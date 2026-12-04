@@ -96,16 +96,10 @@ Market = Box {
     }
 
     skill bin() {
-        @head = "HOME="
-        @settings = process.environment()
-        drum (settings) {
-            @setting = group.get(settings, beat)
-            (str.starts_with(setting, head) == yes) {
-                @home = str.slice(setting, str.bytes(head), str.bytes(setting))
-                out "{home}/.local/bin"
-            }
+        @home = process.variable("HOME") rescue |err| {
+            out error.NoHome
         }
-        out error.NoHome
+        out "{home}/.local/bin"
     }
 
     skill installed_names() {

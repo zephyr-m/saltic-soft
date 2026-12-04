@@ -12,7 +12,8 @@
 --     из depot); jtml() -> список JTML экрана
 -- Внутри: menu_of(text) -> строки PROGRAMS установщика; behind_of(text,
 --     packages) -> отставшие; built(row) -> [дата сборки, ⚠ ли]; home() -> HOME;
---     shelf(flow, gap, items); kinds_panel(), packages_panel(), table()
+--     kinds_panel(), packages_panel(), table(); ряды и столбики —
+--     layout.Layout (layout_ops.shelf)
 -- INSTALLER, MANIFEST — файлы софта; BIN — куда ставит установщик
 
 use core.str
@@ -21,6 +22,7 @@ use core.process
 use io.file
 use craft.text.parse
 use tarantul.uiengine.jtml.calls
+use soft.development.polygon.layout
 
 INSTALLER = "tools/install.saltic"
 MANIFEST = "tarantul.json"
@@ -34,17 +36,14 @@ Programs = Box {
     behind = [],
     trouble = "",
     calls_ops = calls.Calls {},
+    layout_ops = layout.Layout {},
     digits = parse.Parse {}
 
     skill home() {
-        @settings = process.environment()
-        drum (settings) {
-            @setting = group.get(settings, beat)
-            (str.starts_with(setting, "HOME=") == yes) {
-                out str.slice(setting, 5, str.bytes(setting))
-            }
+        @found = process.variable("HOME") rescue |err| {
+            ""
         }
-        out ""
+        out found
     }
 
     skill menu_of(text) {
@@ -146,11 +145,6 @@ Programs = Box {
         out [group.get(str.lines(day.output), 0), (str.bytes(newer.output) > 0)]
     }
 
-    skill shelf(flow, gap, items) {
-        @inside = calls_ops.jtml_join(items)
-        out "\{\"box\": \{\"flow\": \"{flow}\", \"gap\": {gap}, \"children\": [{inside}]\}\}"
-    }
-
     skill kinds_panel() {
         @rows = []
         drum (kinds) {
@@ -158,7 +152,7 @@ Programs = Box {
             @many = group.get(kind, 1)
             rows = group.add(rows, calls_ops.jtml_call("bar-row", [["label", calls_ops.quoted(group.get(kind, 0))], ["value", calls_ops.quoted("{many}")], ["share", "{many}"], ["whole", "0"], ["chart", calls_ops.quoted("soft-kinds")], ["tone", calls_ops.quoted("accent_mid")]]))
         }
-        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("по категориям")], ["note", calls_ops.quoted("папки soft/")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 4, rows)])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("по категориям")], ["note", calls_ops.quoted("папки soft/")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 4, rows)])]])
     }
 
     skill packages_panel() {
@@ -173,7 +167,7 @@ Programs = Box {
         (group.count(rows) == 0) {
             rows = [calls_ops.jtml_call("event-row", [["time", calls_ops.quoted("✓")], ["text", calls_ops.quoted("все пакеты — последних версий")]])]
         }
-        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("пакеты: у нас → в реестре")], ["note", calls_ops.quoted("tarantul.json")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 4, rows)])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("пакеты: у нас → в реестре")], ["note", calls_ops.quoted("tarantul.json")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 4, rows)])]])
     }
 
     skill table() {
@@ -196,7 +190,7 @@ Programs = Box {
             }
             rows = group.add(rows, calls_ops.jtml_call("build-row", [["name", calls_ops.quoted(group.get(row, 0))], ["target", calls_ops.quoted(kind)], ["state", calls_ops.quoted(state)], ["tone", calls_ops.quoted(tone)], ["author", calls_ops.quoted(mobile)], ["time", calls_ops.quoted(group.get(made, 0))]]))
         }
-        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("программы в меню")], ["note", calls_ops.quoted("название · категория · сборка · телефон · собрана")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([shelf("column", 0, rows)])]])
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("программы в меню")], ["note", calls_ops.quoted("название · категория · сборка · телефон · собрана")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 0, rows)])]])
     }
 
     skill jtml() {
@@ -214,7 +208,7 @@ Programs = Box {
         @installed = group.count(menu)
         @groups = group.count(kinds)
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Софт")], ["note", calls_ops.quoted("программы Saltic — числа из saltic-soft")], ["badge", calls_ops.quoted(badge)], ["tone", calls_ops.quoted(tone)]])
-        @stats = shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("программ")], ["value", calls_ops.quoted("{listed}")], ["tone", calls_ops.quoted("accent")], ["size", "34"], ["note", calls_ops.quoted("папок в soft/")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("в меню")], ["value", calls_ops.quoted("{installed}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("ставит just install")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("на телефоне")], ["value", calls_ops.quoted("{phone}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted("есть android/")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("категорий")], ["value", calls_ops.quoted("{groups}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("верхние папки soft/")], ["grow", "1"]])])
-        out calls_ops.listed([head, stats, shelf("row", 14, [kinds_panel(), packages_panel()]), table()])
+        @stats = layout_ops.shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("программ")], ["value", calls_ops.quoted("{listed}")], ["tone", calls_ops.quoted("accent")], ["size", "34"], ["note", calls_ops.quoted("папок в soft/")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("в меню")], ["value", calls_ops.quoted("{installed}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("ставит just install")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("на телефоне")], ["value", calls_ops.quoted("{phone}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted("есть android/")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("категорий")], ["value", calls_ops.quoted("{groups}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("верхние папки soft/")], ["grow", "1"]])])
+        out calls_ops.listed([head, stats, layout_ops.shelf("row", 14, [kinds_panel(), packages_panel()]), table()])
     }
 }

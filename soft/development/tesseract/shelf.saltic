@@ -46,14 +46,10 @@ Shelf = Box {
     text_ops = text.Text {}
 
     skill home() {
-        @all = process.environment()
-        drum (all) {
-            @line = group.get(all, beat)
-            (str.starts_with(line, "HOME=") == yes) {
-                out str.slice(line, 5, str.bytes(line))
-            }
+        @found = process.variable("HOME") rescue |err| {
+            ""
         }
-        out ""
+        out found
     }
 
     skill loaded() {
