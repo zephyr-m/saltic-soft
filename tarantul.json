@@ -13,11 +13,11 @@
     "camera": "8",
     "pointer": "7",
     "firmware": "6",
-    "graphics": "11",
+    "graphics": "12",
     "gop": "4",
     "fonts": "10",
     "icons": "8",
-    "input": "13",
+    "input": "14",
     "lettering": "6",
     "net": "5",
     "files": "5",
@@ -26,10 +26,10 @@
     "clib": "4",
     "wayland": "17",
     "luciola": "14",
-    "vector": "7",
-    "rotation": "7",
-    "random": "6",
-    "exponent": "7",
-    "tcp": "10"
+    "vector": "8",
+    "rotation": "8",
+    "random": "7",
+    "exponent": "8",
+    "tcp": "11"
   }
 }
