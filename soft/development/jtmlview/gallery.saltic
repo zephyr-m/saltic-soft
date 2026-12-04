@@ -18,7 +18,7 @@
 -- choose(id) -> yes, если id — пункт меню уровня (LEVEL и номер)
 -- scroll(steps) — на STEP точек за шаг; sized(palette) — высота содержимого
 -- jtml() -> текст JTML экрана
--- Внутри: place(text, needle) -> место needle или -1; context(text, param) ->
+-- Внутри: context(text, param) ->
 --     [вид, ключ]; sample(text, param) -> значение JTML; params(text) ->
 --     параметры; uses(text) -> [жители внутри]; atoms_in(text) -> рисующих атомов
 --     (text, field, slider и box с видом из VISUAL; box-полка — не атом);
@@ -36,7 +36,6 @@ COLORS = ["fill", "tone", "edge", "ink", "fade"]
 NUMBERS = [["width", "160"], ["height", "28"], ["size", "13"], ["gap", "8"], ["padding", "8"], ["radius", "8"], ["grow", "0"], ["border", "1"], ["leading", "0"], ["shadow", "4"], ["inset", "2"], ["level", "40"], ["least", "0"], ["most", "100"]]
 GUESSES = [["fill", "80"], ["small", "12"], ["indent", "12"], ["header", "28"], ["footer", "30"], ["offset", "10"], ["lead", "-20"], ["wide", "120"], ["x", "0"], ["y", "0"]]
 ENUMS = [["justify", "start"], ["align", "center"], ["corners", "all"], ["flow", "row"], ["cut", "yes"], ["mono", "yes"], ["caps", "yes"], ["weight", "bold"]]
-SPACE = 32
 VISUAL = ["fill", "edge", "radius", "shadow", "inset", "icon", "ink", "tone", "border", "corners", "fade"]
 LEVEL = "level-"
 STEP = 80
@@ -131,8 +130,8 @@ Gallery = Box {
         }
         @raw = gallery_ops.atoms_in(text)
         marks = group.add(marks, calls_ops.jtml_call("badge", [["text", calls_ops.quoted("атомов {raw}")], ["tone", calls_ops.quoted("quiet")]]))
-        @padded = gallery_ops.place(text, "\"padding\"")
-        @nested = gallery_ops.place(text, "\"children\"")
+        @padded = str.find(text, "\"padding\"", 0)
+        @nested = str.find(text, "\"children\"", 0)
         (nested < 0) {
             nested = str.bytes(text)
         }
@@ -215,28 +214,8 @@ GalleryOwner = Box {
     calls_ops = calls.Calls {},
     reader_ops = reader.Reader {}
 
-    skill place(text, needle) {
-        @size = str.bytes(needle)
-        drum (str.bytes(text) - size + 1) {
-            (str.slice(text, beat, beat + size) == needle) {
-                out beat
-            }
-        }
-        out -1
-    }
-
-    skill trimmed(text) {
-        @end = str.bytes(text)
-        drum (str.bytes(text)) {
-            ((end > 0) ○ (str.byte(text, end - 1) == SPACE)) {
-                end = end - 1
-            }
-        }
-        out str.slice(text, 0, end)
-    }
-
     skill key_before(head) {
-        @left = trimmed(head)
+        @left = str.trimmed(head)
         (str.ends_with(left, ":") == no) {
             out ""
         }
@@ -245,11 +224,11 @@ GalleryOwner = Box {
     }
 
     skill context(text, param) {
-        @at = place(text, "\"\{{param}\}\"")
+        @at = str.find(text, "\"\{{param}\}\"", 0)
         (at < 0) {
             out ["text", ""]
         }
-        @head = trimmed(str.slice(text, 0, at))
+        @head = str.trimmed(str.slice(text, 0, at))
         (str.ends_with(head, ":") == yes) {
             out ["value", key_before(head)]
         }
@@ -305,7 +284,7 @@ GalleryOwner = Box {
                 (group.contains(COLORS, key) == yes) {
                     pick {
                         (key == "fill") {
-                            ((param == "fill") ○ (place(text, "\"width\": \"\{fill\}\"") >= 0)) {
+                            ((param == "fill") ○ (str.find(text, "\"width\": \"\{fill\}\"", 0) >= 0)) {
                                 out "80"
                             }
                             out calls_ops.quoted("accent_soft")
@@ -382,7 +361,7 @@ GalleryOwner = Box {
         @found = []
         drum (library.NAMES) {
             @name = group.get(library.NAMES, beat)
-            (place(text, "\"{name}\": \{") >= 0) {
+            (str.find(text, "\"{name}\": \{", 0) >= 0) {
                 found = group.add(found, name)
             }
         }
