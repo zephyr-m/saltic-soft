@@ -16,7 +16,8 @@
 --     all_chunks() -> куски всех репозиториев; surveyed() — команда chunks
 -- REPOS — [папка от корня языка, имя в путях кусков]; HOME_KEY; SAMPLES — сколько кусков
 --     показать; PROGRESS — ход сборки строкой «N из M кусков, T с» после каждой пачки
---     (его показывает пульт), пустой — сборка не идёт
+--     (его показывает пульт), пустой — сборка не идёт; FEW_WORDS — меньше стольких находок
+--     по словам — «ничего похожего» и NEAREST ближайших (замер 06.12: у вопросов по коду 50)
 
 use io
 use io.file
@@ -37,6 +38,8 @@ REPOS = [["", "saltic"], ["/../saltic-registry", "saltic-registry"], ["/../salti
 HOME_KEY = "SALTIC_HOME"
 SAMPLES = 3
 BATCH = 16
+FEW_WORDS = 10
+NEAREST = 3
 MINUTE = 60000
 INDEX = "/home/zephyr/.cache/saltic-index/index.tsv"
 VECTORS = "/home/zephyr/.cache/saltic-index/vectors.bin"
@@ -240,7 +243,17 @@ Indexer = Box {
         @by_words = finder.worded(question, metas)
         @ranked = finder.fused(hits, by_words)
         @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS)
-        @lines = ["поиск: «{question}» — {spent} мс, индекс v{loaded}"]
+        @best = 0
+        (group.count(hits) > 0) {
+            @first = group.get(hits, 0)
+            best = first.score
+        }
+        @worded = group.count(by_words)
+        @lines = ["поиск: «{question}» — {spent} мс, индекс v{loaded} · вектор {best}, слов {worded}"]
+        (worded < FEW_WORDS) {
+            lines = ["поиск: «{question}» — ничего похожего (слов {worded}, вектор {best}); ближайшее:"]
+            ranked = group.slice(ranked, 0, NEAREST)
+        }
         drum (ranked) {
             @one = group.get(ranked, beat)
             @label = one.name
