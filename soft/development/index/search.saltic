@@ -1,16 +1,16 @@
 -- search — гибридный поиск по индексу (этап 4в, 06.12.2026; реранкер на процессоре
 -- был медленным — заменён словами): вопрос → вектор эмбеддера → скалярное
--- произведение со всеми кусками (векторы — байты vectors.bin, int8) → WIDE лучших; те же
+-- произведение со всеми кусками (векторы — байты vectors.bin, int8; пакет nearest) → WIDE лучших; те же
 -- куски — словами (bm25, словарь сложен при сборке) → WIDE лучших; два списка — по местам
 -- (Reciprocal Rank Fusion: 1 / (FUSE + место), ×MILLION) → NARROW лучших.
 --
 -- Hit { path, name, line, score } — находка
--- Search { words } — bm25.Bm25 по текстам кусков
+-- Search { words, near } — bm25.Bm25 по текстам кусков, nearest.Nearest
 --     opened(text) — загрузить словарь bm25 (words.tsv)
---     closest(buffer, metas, query) -> WIDE находок по вектору, лучшие первыми; query —
+--     by_vector(buffer, metas, query) -> WIDE находок по вектору, лучшие первыми; query —
 --         числа вектора вопроса; metas — строки «путь, навык, строка» по порядку
 --     worded(question, metas) -> WIDE находок по словам (words — уже загружен)
---     fused(by_vector, by_words) -> NARROW находок по сумме мест
+--     fused(vectored, by_words) -> NARROW находок по сумме мест
 -- Внутри: hit_of(meta, score) -> находка из строки metas;
 --     ranked_in(hits, hit) -> группа с находкой на своём месте по score
 -- WIDE, NARROW — сколько брать на каждом шаге; FUSE — сдвиг мест RRF; MILLION
@@ -18,8 +18,8 @@
 use core.str
 use core.group
 use core.dict
-use core.bytes
 use tarantul.bm25.bm25
+use tarantul.nearest.nearest
 
 WIDE = 50
 NARROW = 10
@@ -34,7 +34,8 @@ Hit = Box {
 }
 
 Search = Box {
-    words = Bm25 {}
+    words = Bm25 {},
+    near = Nearest {}
 
     skill hit_of(meta, score) {
         @parts = str.split(meta, "\t")
@@ -51,28 +52,12 @@ Search = Box {
         }
     }
 
-    skill closest(buffer, metas, query) {
-        @dim = group.count(query)
+    skill by_vector(buffer, metas, query) {
+        @nears = near.closest(buffer, group.count(metas), query, WIDE)
         @hits = []
-        @floor = -1000000000
-        drum (group.count(metas)) {
-            @row = beat
-            @at = row * dim
-            @score = 0
-            drum (dim) {
-                @value = bytes.get(buffer, at + beat)
-                (value > 127) {
-                    value = value - 256
-                }
-                score = score + value * group.get(query, beat)
-            }
-            (((score > floor) ○○ (group.count(hits) < WIDE)) == yes) {
-                hits = ranked_in(hits, hit_of(group.get(metas, row), score))
-                (group.count(hits) == WIDE) {
-                    @last = group.get(hits, WIDE - 1)
-                    floor = last.score
-                }
-            }
+        drum (nears) {
+            @one = group.get(nears, beat)
+            hits = group.add(hits, hit_of(group.get(metas, one.row), one.score))
         }
         out hits
     }
@@ -90,6 +75,7 @@ Search = Box {
         }
         out found
     }
+
     skill ranked_in(hits, hit) {
         @at = group.count(hits)
         drum (group.count(hits)) {
@@ -106,11 +92,10 @@ Search = Box {
         out made
     }
 
-
-    skill fused(by_vector, by_words) {
+    skill fused(vectored, by_words) {
         @sums = dict.new()
         @order = []
-        @lists = [by_vector, by_words]
+        @lists = [vectored, by_words]
         drum (lists) {
             @list = group.get(lists, beat)
             drum (list) {

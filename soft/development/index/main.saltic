@@ -30,6 +30,7 @@ use craft.protocols.mcp
 use soft.development.index.chunks
 use soft.development.index.vectors
 use soft.development.index.search
+use tarantul.nearest.nearest
 
 REPOS = [["", "saltic"], ["/../saltic-registry", "saltic-registry"], ["/../saltic-soft", "saltic-soft"]]
 HOME_KEY = "SALTIC_HOME"
@@ -52,6 +53,7 @@ Indexer = Box {
     cutter = Chunks {},
     maker = Vectors {},
     finder = Search {},
+    near = Nearest {},
     metas = [],
     buffer = bytes.new(0),
     loaded = ""
@@ -228,24 +230,8 @@ Indexer = Box {
         @began = time.now()
         opened_index()
         @asked = maker.embedded([question], vectors.QUESTION)
-        @numbers = []
-        @parts = str.split(group.get(asked, 0), ",")
-        drum (parts) {
-            @piece = group.get(parts, beat)
-            @sign = 1
-            @value = 0
-            drum (str.bytes(piece)) {
-                @code = str.byte(piece, beat)
-                (code == 45) {
-                    sign = -1
-                }
-                (((code >= 48) ○ (code <= 57)) == yes) {
-                    value = value * 10 + code - 48
-                }
-            }
-            numbers = group.add(numbers, sign * value)
-        }
-        @hits = finder.closest(buffer, metas, numbers)
+        @numbers = near.vector_of(group.get(asked, 0))
+        @hits = finder.by_vector(buffer, metas, numbers)
         @by_words = finder.worded(question, metas)
         @ranked = finder.fused(hits, by_words)
         @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS)
@@ -322,31 +308,7 @@ Indexer = Box {
                 text = dict.get(texts, key)
             }
             words.added(text)
-            @vector = group.get(parts, 4)
-            @at = row * DIM
-            @value = 0
-            @sign = 1
-            @size = str.bytes(vector)
-            drum (size + 1) {
-                @code = 44
-                (beat < size) {
-                    code = str.byte(vector, beat)
-                }
-                pick {
-                    (code == 44) {
-                        bytes.set(packed, at, (sign * value + 256) % 256)
-                        at = at + 1
-                        value = 0
-                        sign = 1
-                    }
-                    (code == 45) {
-                        sign = -1
-                    }
-                    {
-                        value = value * 10 + code - 48
-                    }
-                }
-            }
+            near.stored_row(packed, row, near.vector_of(group.get(parts, 4)))
         }
         file.write_bytes(VECTORS, packed)
         file.write(METAS, str.join(rows, "\n"))

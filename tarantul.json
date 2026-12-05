@@ -27,6 +27,7 @@
     "wayland": "18",
     "http": "12",
     "bm25": "2",
+    "nearest": "1",
     "websocket": "9",
     "luciola": "14",
     "vector": "8",

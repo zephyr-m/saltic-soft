@@ -3,18 +3,17 @@
 -- нормированные и сжатые в целые −127…127 (×SCALE, со срезом): сравнение —
 -- простое целое скалярное произведение. Всё своё: запрос — tarantul.http
 -- (secure = no), ответ — проход по байтам (числа векторов — между «[» и «]», строки
--- по порядку index; дерево JSON на 300 КБ чисел было в 100 раз медленнее), дроби → миллионные доли целым
--- (micro), норма — целый корень. Отпечаток файла — длина и сумма байт с весом
--- позиции: поменялся — куски файла пересчитываются.
+-- по порядку index; дерево JSON на 300 КБ чисел было в 100 раз медленнее); числа,
+-- сжатие и строка вектора — пакет nearest (06.12.2026). Отпечаток файла — длина и
+-- сумма байт с весом позиции: поменялся — куски файла пересчитываются.
 --
--- Vectors { web, value_ops, writer_ops } — http.Http (secure = no), запись JSON
+-- Vectors { web, value_ops, writer_ops, near } — http.Http (secure = no), запись
+--     JSON, nearest.Nearest
 --     embedded(texts, prefix) -> группа строк «a,b,c…» по тексту, в том же порядке;
 --         Embedder — сервер ответил не 200 или не тем
 --     print_of(text) -> отпечаток «длина:сумма»
--- Внутри: micro(text) -> число JSON (−0.0123, 1.5e-05) в миллионных долях;
---     packed(numbers) -> строка вектора; root_of(n) -> целый корень
 -- HOST, PORT — эмбеддер; SCALE — множитель нормированного вектора; PASSAGE,
---     QUESTION — подсказки модели для куска и вопроса; MILLION
+--     QUESTION — подсказки модели для куска и вопроса
 
 use core.str
 use core.group
@@ -23,11 +22,11 @@ use craft.protocols.data.json
 use craft.protocols.data.json.value
 use craft.protocols.data.json.writer
 use tarantul.http.http
+use tarantul.nearest.nearest
 
 HOST = "127.0.0.1"
 PORT = 8097
 SCALE = 512
-MILLION = 1000000
 PASSAGE = "Candidate code snippet:\n"
 QUESTION = "Find the most relevant code snippet given the following query:\n"
 
@@ -36,124 +35,8 @@ Vectors = Box {
         secure = no
     },
     value_ops = Value {},
-    writer_ops = Writer {}
-
-    skill micro(text) {
-        @sign = 1
-        @at = 0
-        @size = str.bytes(text)
-        (str.starts_with(text, "-") == yes) {
-            sign = -1
-            at = 1
-        }
-        @whole = 0
-        @fraction = 0
-        @places = 0
-        @power = 0
-        @part = 0
-        drum (size - at) {
-            @code = str.byte(text, at + beat)
-            pick {
-                (code == 46) {
-                    part = 1
-                }
-                (((code == 101) ○○ (code == 69)) == yes) {
-                    @rest = str.slice(text, at + beat + 1, size)
-                    @minus = str.starts_with(rest, "-")
-                    @digits = rest
-                    (((minus == yes) ○○ (str.starts_with(rest, "+") == yes)) == yes) {
-                        digits = str.slice(rest, 1, str.bytes(rest))
-                    }
-                    drum (str.bytes(digits)) {
-                        power = power * 10 + str.byte(digits, beat) - 48
-                    }
-                    (minus == yes) {
-                        power = 0 - power
-                    }
-                    leave
-                }
-                (part == 0) {
-                    whole = whole * 10 + code - 48
-                }
-                (places < 12) {
-                    fraction = fraction * 10 + code - 48
-                    places = places + 1
-                }
-            }
-        }
-        @amount = whole * MILLION
-        @scaled = fraction
-        @shift = places - 6 - power
-        (shift > 0) {
-            drum (shift) {
-                scaled = scaled / 10
-            }
-        }
-        (shift < 0) {
-            drum (0 - shift) {
-                scaled = scaled * 10
-            }
-        }
-        ((power == 0) == no) {
-            @lift = whole * MILLION
-            (power > 0) {
-                drum (power) {
-                    lift = lift * 10
-                }
-            }
-            (power < 0) {
-                drum (0 - power) {
-                    lift = lift / 10
-                }
-            }
-            amount = lift
-        }
-        out sign * (amount + scaled)
-    }
-
-    skill root_of(n) {
-        (n < 2) {
-            out n
-        }
-        @guess = n
-        @next = (guess + 1) / 2
-        drum (128) {
-            (next >= guess) {
-                leave
-            }
-            guess = next
-            next = (guess + n / guess) / 2
-        }
-        out guess
-    }
-
-    skill packed(numbers) {
-        @squares = 0
-        drum (numbers) {
-            @v = group.get(numbers, beat)
-            squares = squares + v * v
-        }
-        @norm = root_of(squares)
-        (norm == 0) {
-            norm = 1
-        }
-        @parts = []
-        drum (numbers) {
-            @v = group.get(numbers, beat)
-            @q = (v * SCALE * 2 + norm) / (norm * 2)
-            (v < 0) {
-                q = 0 - ((0 - v) * SCALE * 2 + norm) / (norm * 2)
-            }
-            (q > 127) {
-                q = 127
-            }
-            (q < -127) {
-                q = -127
-            }
-            parts = group.add(parts, "{q}")
-        }
-        out str.join(parts, ",")
-    }
+    writer_ops = Writer {},
+    near = Nearest {}
 
     skill embedded(texts, prefix) {
         @items = []
@@ -186,7 +69,7 @@ Vectors = Box {
                 (inside == yes) {
                     @ends = (((code == 44) ○○ (code == 93)) == yes)
                     (((ends == yes) ○ (start >= 0)) == yes) {
-                        numbers = group.add(numbers, micro(str.from_bytes(bytes.slice(body_bytes, start, beat))))
+                        numbers = group.add(numbers, near.millionths(str.from_bytes(bytes.slice(body_bytes, start, beat))))
                         start = -1
                     }
                     (((ends == no) ○ (start < 0)) == yes) {
@@ -195,7 +78,7 @@ Vectors = Box {
                     (code == 93) {
                         inside = no
                         (row < group.count(made)) {
-                            made = group.replaced(made, row, packed(numbers))
+                            made = group.replaced(made, row, near.vector_text(near.squeezed(numbers, SCALE)))
                         }
                         row = row + 1
                         numbers = []
