@@ -5,7 +5,8 @@
 -- Корень языка — SALTIC_HOME (нет — текущая папка), реестр и софт — его соседи. Команды:
 --   search «вопрос» — 10 лучших кусков: 50 по вектору и 50 по словам (bm25), слитые по местам
 --   serve — MCP-сервер по stdio (craft.protocols.mcp), инструмент saltic_search; индекс
---           грузится в память один раз (opened_index), ответ — found_text
+--           в памяти; сборка пишет метку версии STAMP, сервер сверяет её на каждом
+--           вопросе и перечитывает индекс, если он обновился (opened_index)
 --   build — посчитать векторы изменённого (этап 4б)
 --   chunks — нарезать всё и показать: сколько файлов, кусков, символов и
 --            несколько кусков для глаза (этап 4а: модель ещё не зовём)
@@ -39,6 +40,7 @@ INDEX = "/home/zephyr/.cache/saltic-index/index.tsv"
 VECTORS = "/home/zephyr/.cache/saltic-index/vectors.bin"
 METAS = "/home/zephyr/.cache/saltic-index/chunks.tsv"
 WORDS = "/home/zephyr/.cache/saltic-index/words.tsv"
+STAMP = "/home/zephyr/.cache/saltic-index/stamp"
 DIM = 896
 TOOL_ABOUT = "Поиск по смыслу во всём коде Saltic (язык, реестр, софт): вопрос своими словами по-русски или по-английски — 10 лучших мест «путь:строка · навык». Векторы jina-code-embeddings + слова bm25. Дальше — saltic_api или чтение найденного места."
 
@@ -52,7 +54,7 @@ Indexer = Box {
     finder = Search {},
     metas = [],
     buffer = bytes.new(0),
-    ready = no
+    loaded = ""
 
     skill home_dir() {
         @found = process.variable(HOME_KEY) rescue |err| {
@@ -191,13 +193,16 @@ Indexer = Box {
 
 
     skill opened_index() {
-        (ready == yes) {
+        @stamp = file.read(STAMP) rescue |err| {
+            "0"
+        }
+        (stamp == loaded) {
             out none
         }
         metas = group.without(str.lines(file.read(METAS)), "")
         buffer = file.read_bytes(VECTORS)
         finder.opened(file.read(WORDS))
-        ready = yes
+        loaded = stamp
         out none
     }
 
@@ -226,7 +231,7 @@ Indexer = Box {
         @by_words = finder.worded(question, metas)
         @ranked = finder.fused(hits, by_words)
         @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS)
-        @lines = ["поиск: «{question}» — {spent} мс"]
+        @lines = ["поиск: «{question}» — {spent} мс, индекс v{loaded}"]
         drum (ranked) {
             @one = group.get(ranked, beat)
             @label = one.name
@@ -328,6 +333,18 @@ Indexer = Box {
         file.write_bytes(VECTORS, packed)
         file.write(METAS, str.join(rows, "\n"))
         file.write(WORDS, words.saved())
+        @before = file.read(STAMP) rescue |err| {
+            "0"
+        }
+        @number = 0
+        drum (str.bytes(before)) {
+            @code = str.byte(before, beat)
+            (((code >= 48) ○ (code <= 57)) == yes) {
+                number = number * 10 + code - 48
+            }
+        }
+        @next = number + 1
+        file.write(STAMP, "{next}")
         out none
     }
     skill surveyed() {
