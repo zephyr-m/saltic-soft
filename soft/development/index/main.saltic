@@ -101,10 +101,28 @@ Indexer = Box {
     skill kept(old, path, print) {
         @found = []
         @head = "{path}\t"
+        @mark = "\t{print}\t"
         drum (old) {
             @line = group.get(old, beat)
-            ((str.starts_with(line, head) == yes) ○ (str.contains(line, "\t{print}\t") == yes)) {
+            ((str.starts_with(line, head) == yes) ○ (str.contains(line, mark) == yes)) {
                 found = group.add(found, line)
+            }
+        }
+        (group.count(found) > 0) {
+            out found
+        }
+        @moved = ""
+        drum (old) {
+            @line = group.get(old, beat)
+            (str.contains(line, mark) == yes) {
+                @from = group.get(str.split(line, "\t"), 0)
+                (moved == "") {
+                    moved = from
+                }
+                (from == moved) {
+                    @rest = str.slice(line, str.bytes(from), str.bytes(line))
+                    found = group.add(found, "{path}{rest}")
+                }
             }
         }
         out found
