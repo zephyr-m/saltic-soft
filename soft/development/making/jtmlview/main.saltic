@@ -1,0 +1,111 @@
+-- jtmlview — jtml-view: жители UIEngine, нарисованные настоящим UIEngine, в
+-- окне Wayland (решение автора 17.11.2026 — вместо расширения браузера: один
+-- движок, без второго рисовальщика на JS). Галерея всех жителей закрытой
+-- библиотеки по уровням — jtmlview/gallery; тёмная палитра (язык вида —
+-- docs/design/LANGUAGE.md), шрифты TTF из os/fonts, значки icons. Щелчок
+-- по уровню в меню — его жители, колесо — прокрутка до конца уровня
+-- (input/gestures), «×» окна — выход.
+--
+-- program() — вход; face_jtmlview(path) -> Typeface из файла; drawn(canvas, view,
+--     palette) -> runtime нарисованной галереи (для попаданий щелчка)
+
+use core.bytes
+use core.group
+use core.socket
+use io.file
+use tarantul.icons.icons
+use tarantul.fonts.ttf
+use tarantul.input.gestures
+use tarantul.wayland.wayland.screen
+use soft.development.making.jtmlview.gallery
+use tarantul.uiengine.jtml
+use tarantul.uiengine.jtml.read
+use tarantul.uiengine.draw.atoms
+use tarantul.uiengine.draw.typeface
+use tarantul.uiengine.themes
+use tarantul.fonts.fonts
+
+TITLE = "jtml-view"
+WIDE = 1600
+HIGH = 1000
+Jtmlview = Box {
+    atoms_ops = atoms.Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = jtml.Jtml {},
+    read_ops = read.Read {}
+
+    skill face_jtmlview(path) {
+        out typeface_ops.from_bytes(file.read_bytes(path))
+    }
+
+    skill drawn(canvas, view, palette) {
+        @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
+        @runtime = jtml_ops.mount(canvas, tree)
+        atoms_ops.ui_draw(canvas, runtime, palette)
+        out runtime
+    }
+}
+
+program() {
+    @themes_ops = themes.Themes {}
+    @jtml_ops = jtml.Jtml {}
+    @atoms_ops = atoms.Atoms {}
+    @icons_ops = icons.IconSet {}
+    @ttf_ops = ttf.Ttf {}
+    @screen_ops = screen.Screen {}
+    @jtmlview_tool = Jtmlview {}
+    @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
+    (group.count(host) == 0) {
+        out none
+    }
+    @canvas = group.get(host, 0)
+    @link = group.get(host, 1)
+    @palette = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), jtmlview_tool.face_jtmlview(fonts.REGULAR), jtmlview_tool.face_jtmlview(fonts.BOLD), jtmlview_tool.face_jtmlview(fonts.MONO))
+    @sheet = file.read_bytes(icons.SHEET)
+    palette = atoms_ops.with_icons(palette, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+    @view = gallery.Gallery {
+        wide = WIDE - 248 - 16,
+        view = HIGH - 76 - 16
+    }
+    view.sized(palette)
+    @runtime = jtmlview_tool.drawn(canvas, view, palette)
+    screen_ops.present(link)
+    @reader = gestures.Reader {}
+    @packet = bytes.new(8192)
+    @hold = bytes.new(4096)
+    @joined = bytes.new(12288)
+    always {
+        (link.way_closed == yes) {
+            leave
+        }
+        (link.way_failed == yes) {
+            leave
+        }
+        screen_ops.pump(link, packet, hold, joined)
+        @drained = reader.drain(link.way_events)
+        link.way_events = drained.core
+        @changed = no
+        drum (drained.gestures) {
+            @gesture = group.get(drained.gestures, beat)
+            pick {
+                (gesture.kind == gestures.Kind.CLICK) {
+                    @hit = jtml_ops.jtml_hit(runtime, gesture.x, gesture.y)
+                    (view.choose(hit.id) == yes) {
+                        view.sized(palette)
+                        changed = yes
+                    }
+                }
+                (gesture.kind == gestures.Kind.WHEEL) {
+                    view.scroll(gesture.amount)
+                    changed = yes
+                }
+            }
+        }
+        (changed == yes) {
+            runtime = jtmlview_tool.drawn(canvas, view, palette)
+            screen_ops.present(link)
+        }
+        socket.sleep(16)
+    }
+    out none
+}

@@ -21,7 +21,7 @@ use soft.music.piano
 use soft.games.snake
 use soft.graphics.space
 use soft.work.todo
-use soft.development.typography
+use soft.development.making.typography
 use tarantul.ink.font
 use tarantul.ink.graphics
 use tarantul.qemu_virt.qemu_virt.keyboard

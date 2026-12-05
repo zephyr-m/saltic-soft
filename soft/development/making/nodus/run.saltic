@@ -1,0 +1,508 @@
+-- run — граф Nodus считает. Значение (Val) — число, текст или список; числа
+-- целые в тысячных (MILLI): 3.5 — это 3500; «да» — 1, «нет» — 0. Счёт по
+-- запросу: от выходов назад по связям, каждый узел один раз за пересчёт;
+-- «если» ленивое (условие, потом одна ветка) — поэтому возможна рекурсия до
+-- глубины DEPTH. Узел, зависящий сам от себя, — без значения.
+-- Узлы по заголовку: число, текст, время (секунды с запуска); сложить,
+-- вычесть, умножить, делить, синус (градусы); равно, меньше, или, и,
+-- исключающее или (1/0), если (условие, а, б); склеить, список, добавить,
+-- взять (с 0), длина; целое, остаток; цифра (0…9 → картинка 5×8, DIGITS),
+-- рядом (две картинки через пустой столбец); экран (точки — в node.picture);
+-- свернуть (текст, затем состояния; программа called получает состояния и
+-- символ, отдаёт новые); показать, график, выход — отдают пришедшее.
+-- регистр отдаёт запомненное (сначала 0); по такту (clock) все регистры
+-- разом запоминают вход — петля «регистр → сумматор → регистр» — счётчик.
+-- Вставленная программа (CALL) считается в своей копии графа (node.inside):
+-- её «вход» по порядку получают пришедшее, «выход» — выходы узла; регистры
+-- копии помнят своё на любой глубине. Прочитанное с диска — в Shelf, его
+-- держит вызывающий. Ошибка входа или вида — значения нет. Результат — в
+-- node.result, график копит node.history (HISTORY чисел).
+--
+-- значения (Val, NUMBER, TEXT, LIST, MILLI, DIGITS) и операции узлов — ребёнок node_values
+-- Run { base, shelf, nodes, now, slots, depth, values, states, children } —
+--     пересчёт одного графа: slots — пришедшее узлам «вход», states — WAITING,
+--     BUSY, DONE, FAILED; children — пересчёты вставок (для такта)
+-- evaluate(base, shelf, nodes_graph, now, live, clock) — посчитать граф; now
+--     — секунды × MILLI; live — точка графикам; clock — такт регистрам
+-- number_of(text) -> число из «3», «-2», «0.5»; NotNumber
+-- shown(value) -> текст Val: 3.5, 'слово', [a, b]
+-- ticking(nodes_graph) -> yes, если есть «время», «регистр» или вставка
+
+use core.str
+use core.num
+use core.group
+use tarantul.lettering.geometry
+use soft.development.making.nodus.graph
+use soft.development.making.nodus.disk
+use soft.development.making.nodus.look
+use soft.development.making.nodus.node_values
+
+HISTORY = 60
+DEPTH = 64
+WAITING = 0
+BUSY = 1
+DONE = 2
+FAILED = 3
+
+Shelf = Box {
+    files = [],
+    graphs = []
+}
+
+Run = Box {
+    base = [],
+    shelf = Shelf {},
+    nodes = graph.Graph {},
+    now = 0,
+    slots = [],
+    depth = 0,
+    values = [],
+    states = [],
+    children = []
+}
+
+NodusRun = Box {
+    disk_ops = disk.Disk {},
+    graph_ops = graph.GraphOwner {},
+    values_ops = node_values.NodeValues {}
+
+    skill ticking(nodes_graph) {
+        drum (nodes_graph.nodes) {
+            @node_2 = group.get(nodes_graph.nodes, beat)
+            pick {
+                (node_2.title == "время") {
+                    out yes
+                }
+                (node_2.title == "регистр") {
+                    out yes
+                }
+            }
+            (node_2.kind == graph.CALL) {
+                out yes
+            }
+        }
+        out no
+    }
+
+    skill source(nodes_graph, index, entry) {
+        drum (nodes_graph.links) {
+            @link = group.get(nodes_graph.links, beat)
+            ((link.to == index) ○ (link.entry == entry)) {
+                out link
+            }
+        }
+        out none
+    }
+
+    skill shelved(base, shelf, file) {
+        drum (shelf.files) {
+            (group.get(shelf.files, beat) == file) {
+                out group.get(shelf.graphs, beat)
+            }
+        }
+        @spot = look.View {}
+        @loaded = disk_ops.load(base, file, spot) rescue |err| { none }
+        @inside = graph.Graph {}
+        (loaded) |loaded| {
+            inside = loaded
+        }
+        shelf.files = group.add(shelf.files, file)
+        shelf.graphs = group.add(shelf.graphs, inside)
+        out inside
+    }
+
+    skill words(title, args) {
+        (title == "список") {
+            out [node_values.Val {
+                kind = node_values.LIST
+            }]
+        }
+        (group.count(args) == 0) {
+            out none
+        }
+        @a = group.get(args, 0)
+        (title == "длина") {
+            (a.kind == node_values.TEXT) {
+                out [values_ops.numeric(str.count(a.text) * node_values.MILLI)]
+            }
+            (a.kind == node_values.LIST) {
+                out [values_ops.numeric(group.count(a.items) * node_values.MILLI)]
+            }
+            out none
+        }
+        (group.count(args) < 2) {
+            out none
+        }
+        @b = group.get(args, 1)
+        pick {
+            (title == "равно") {
+                (values_ops.same(a, b) == yes) {
+                    out [values_ops.numeric(node_values.MILLI)]
+                }
+                out [values_ops.numeric(0)]
+            }
+            (title == "склеить") {
+                @left = values_ops.plain(a)
+                @right = values_ops.plain(b)
+                out [values_ops.textual("{left}{right}")]
+            }
+            (title == "добавить") {
+                ((a.kind == node_values.LIST) == no) {
+                    out none
+                }
+                out [node_values.Val {
+                    kind = node_values.LIST,
+                    items = group.add(a.items, b)
+                }]
+            }
+            (title == "взять") {
+                ((a.kind == node_values.LIST) == no) {
+                    out none
+                }
+                ((b.kind == node_values.NUMBER) == no) {
+                    out none
+                }
+                @at = b.number / node_values.MILLI
+                (at < 0) {
+                    out none
+                }
+                (at >= group.count(a.items)) {
+                    out none
+                }
+                out [group.get(a.items, at)]
+            }
+        }
+        (values_ops.numbers(args, 2) == yes) {
+            pick {
+                (title == "меньше") {
+                    (a.number < b.number) {
+                        out [values_ops.numeric(node_values.MILLI)]
+                    }
+                    out [values_ops.numeric(0)]
+                }
+                (title == "или") {
+                    ((a.number == 0) ○ (b.number == 0)) {
+                        out [values_ops.numeric(0)]
+                    }
+                    out [values_ops.numeric(node_values.MILLI)]
+                }
+                (title == "и") {
+                    (a.number == 0) {
+                        out [values_ops.numeric(0)]
+                    }
+                    (b.number == 0) {
+                        out [values_ops.numeric(0)]
+                    }
+                    out [values_ops.numeric(node_values.MILLI)]
+                }
+                (title == "исключающее или") {
+                    ((a.number == 0) == (b.number == 0)) {
+                        out [values_ops.numeric(0)]
+                    }
+                    out [values_ops.numeric(node_values.MILLI)]
+                }
+            }
+        }
+        out none
+    }
+
+    skill fold(run, node, args) {
+        (group.count(args) < 2) {
+            out none
+        }
+        @source_text = group.get(args, 0)
+        ((source_text.kind == node_values.TEXT) == no) {
+            out none
+        }
+        @inside = shelved(run.base, run.shelf, node.called)
+        @states = group.slice(args, 1, group.count(args))
+        drum (str.bytes(source_text.text)) {
+            @letter = values_ops.textual(str.slice(source_text.text, beat, beat + 1))
+            @next = outputs_of(run, inside, group.add(states, letter))
+            (next) |next| {
+                (group.count(next) == group.count(states)) {
+                    states = next
+                }
+            }
+        }
+        out states
+    }
+
+    skill start(base, shelf, nodes_graph, now, bound, depth) {
+        @run = Run {
+            base = base,
+            shelf = shelf,
+            nodes = nodes_graph,
+            now = now,
+            depth = depth
+        }
+        @values = []
+        @states = []
+        @slots = []
+        @inputs_seen = 0
+        drum (nodes_graph.nodes) {
+            @node = group.get(nodes_graph.nodes, beat)
+            values = group.add(values, [])
+            states = group.add(states, WAITING)
+            @slot = []
+            (node.kind == graph.IN) {
+                (inputs_seen < group.count(bound)) {
+                    slot = [group.get(bound, inputs_seen)]
+                }
+                inputs_seen = inputs_seen + 1
+            }
+            slots = group.add(slots, slot)
+        }
+        run.values = values
+        run.states = states
+        run.slots = slots
+        out run
+    }
+
+    skill outputs_of(run, inside, bound) {
+        (run.depth >= DEPTH) {
+            out none
+        }
+        out outputs_from(start(run.base, run.shelf, inside, run.now, bound, run.depth + 1))
+    }
+
+    skill instance_of(run, node) {
+        (group.count(node.inside) > 0) {
+            out group.get(node.inside, 0)
+        }
+        @spot = look.View {}
+        @loaded = disk_ops.load(run.base, node.called, spot) rescue |err| { none }
+        @inside = graph.Graph {}
+        (loaded) |loaded| {
+            inside = loaded
+        }
+        node.inside = [inside]
+        out inside
+    }
+
+    skill outputs_from(inner) {
+        @inside = inner.nodes
+        @outputs = []
+        drum (inside.nodes) {
+            @node = group.get(inside.nodes, beat)
+            (node.kind == graph.OUT) {
+                @made = demand(inner, beat)
+                @got = no
+                (made) |made| {
+                    got = yes
+                    outputs = group.add(outputs, group.get(made, 0))
+                }
+                (got == no) {
+                    out none
+                }
+            }
+        }
+        out outputs
+    }
+
+    skill put(items, index, value) {
+        out group.concat(group.add(group.slice(items, 0, index), value), group.slice(items, index + 1, group.count(items)))
+    }
+
+    skill input(run, index, entry) {
+        @found = source(run.nodes, index, entry)
+        (found) |link| {
+            (link.from >= group.count(run.states)) {
+                out none
+            }
+            @outputs = demand(run, link.from)
+            (outputs) |outputs| {
+                (link.exit < group.count(outputs)) {
+                    out group.get(outputs, link.exit)
+                }
+            }
+        }
+        out none
+    }
+
+    skill compute(run, node, args, slot) {
+        @title = node.title
+        pick {
+            (node.kind == graph.IN) {
+                (group.count(slot) > 0) {
+                    out slot
+                }
+                out none
+            }
+            (node.kind == graph.CALL) {
+                (run.depth >= DEPTH) {
+                    out none
+                }
+                @inner = start(run.base, run.shelf, instance_of(run, node), run.now, args, run.depth + 1)
+                run.children = group.add(run.children, inner)
+                out outputs_from(inner)
+            }
+        }
+        pick {
+            (title == "число") {
+                @value = values_ops.number_of(node.value) rescue |err| {
+                    out none
+                }
+                out [values_ops.numeric(value)]
+            }
+            (title == "текст") {
+                out [values_ops.textual(node.value)]
+            }
+            (title == "время") {
+                out [values_ops.numeric(run.now)]
+            }
+            (title == "свернуть") {
+                out fold(run, node, args)
+            }
+        }
+        @shaped = values_ops.shapes(title, args)
+        (shaped) |shaped| {
+            out shaped
+        }
+        @counted = values_ops.arithmetic(title, args)
+        (counted) |counted| {
+            out counted
+        }
+        @worded = words(title, args)
+        (worded) |worded| {
+            out worded
+        }
+        (group.count(args) > 0) {
+            pick {
+                (title == "показать") {
+                    out [group.get(args, 0)]
+                }
+                (title == "график") {
+                    out [group.get(args, 0)]
+                }
+            }
+            (node.kind == graph.OUT) {
+                out [group.get(args, 0)]
+            }
+        }
+        out none
+    }
+
+    skill work(run, index) {
+        @node = group.get(run.nodes.nodes, index)
+        pick {
+            (node.title == "регистр") {
+                (group.count(node.memory) > 0) {
+                    out node.memory
+                }
+                out [values_ops.numeric(0)]
+            }
+            (node.title == "если") {
+                @condition = input(run, index, 0)
+                (condition) |condition| {
+                    @entry = 1
+                    ((condition.kind == node_values.NUMBER) ○ (condition.number == 0)) {
+                        entry = 2
+                    }
+                    @chosen = input(run, index, entry)
+                    (chosen) |chosen| {
+                        out [chosen]
+                    }
+                }
+                out none
+            }
+        }
+        @args = []
+        drum (node.inputs) {
+            @arg = input(run, index, beat)
+            @got = no
+            (arg) |arg| {
+                got = yes
+                args = group.add(args, arg)
+            }
+            (got == no) {
+                out none
+            }
+        }
+        out compute(run, node, args, group.get(run.slots, index))
+    }
+
+    skill demand(run, index) {
+        @state = group.get(run.states, index)
+        (state == DONE) {
+            out group.get(run.values, index)
+        }
+        ((state == WAITING) == no) {
+            out none
+        }
+        run.states = put(run.states, index, BUSY)
+        @made = work(run, index)
+        @final = FAILED
+        @kept = []
+        (made) |made| {
+            final = DONE
+            kept = made
+        }
+        run.states = put(run.states, index, final)
+        run.values = put(run.values, index, kept)
+        (final == FAILED) {
+            out none
+        }
+        out kept
+    }
+
+    skill evaluate(base, shelf, nodes_graph, now, live, clock) {
+        @run = start(base, shelf, nodes_graph, now, [], 0)
+        drum (nodes_graph.nodes) {
+            @node = group.get(nodes_graph.nodes, beat)
+            node.result = ""
+            @made = demand(run, beat)
+            (made) |outputs| {
+                (group.count(outputs) > 0) {
+                    @first = group.get(outputs, 0)
+                    node.result = values_ops.shown(first)
+                    pick {
+                        (node.title == "экран") {
+                            node.picture = values_ops.bits_of(first)
+                        }
+                        (node.title == "график") {
+                            ((live == yes) ○ (first.kind == node_values.NUMBER)) {
+                                @history = group.add(node.history, first.number)
+                                (group.count(history) > HISTORY) {
+                                    history = group.slice(history, group.count(history) - HISTORY, group.count(history))
+                                }
+                                node.history = history
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        (clock == yes) {
+            latch(run)
+        }
+        out none
+    }
+
+    skill latch(run) {
+        @latched = []
+        drum (run.nodes.nodes) {
+            @node = group.get(run.nodes.nodes, beat)
+            @next = []
+            (node.title == "регистр") {
+                @got = input(run, beat, 0)
+                (got) |got| {
+                    next = [got]
+                }
+            }
+            latched = group.add(latched, next)
+        }
+        drum (run.nodes.nodes) {
+            @node = group.get(run.nodes.nodes, beat)
+            @next = group.get(latched, beat)
+            (group.count(next) > 0) {
+                node.memory = next
+            }
+        }
+        drum (run.children) {
+            @child = group.get(run.children, beat)
+            latch(child)
+        }
+        out none
+    }
+}

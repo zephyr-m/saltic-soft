@@ -1,0 +1,594 @@
+-- editor — редактор SalticIDE: вкладки и shown строк открытого файла с
+-- подсветкой по смыслу (salticide/syntax), начиная с first; курсор — строка
+-- light и столбец column (в буквах, с нуля), курсор — стекло поверх буквы (code-glass); вид —
+-- житель editor, строки — code-line из code-token (id строки — LINE и номер,
+-- по нему щелчок ставит курсор). Правка: набор, Enter (с отступом строки),
+-- Backspace, Delete, Tab (INDENT), стрелки, Home, End, страницы; writable no —
+-- только читать.
+--
+-- Editor { lines, info, first, light, column, advance, shown, tabs, active,
+--     dirty, writable, stripes, striped } — stripes — полоски правок
+--     [[с, по, тон]] у номеров (житель code-line, stripe), striped — для
+--     какого файла они посчитаны (хозяин окна пересчитывает); russian, words,
+--     named — русский вид (03.12.2026): имена кода показываются словами из words
+--     (имя → перевод, хозяин окна наполняет: linux/parrot), курсора нет — только
+--     смотреть; named — для какого файла имена уже заявлены; spoken(text, tone) ->
+--     кусок для показа; names() -> имена файла без повторов (без комментариев,
+--     строк, строк use и имён модулей — modules: последнее слово каждого use;
+--     glossed — подстрочник (03.12.2026): код английский как есть, над каждым именем
+--     из глоссария мелко перевод (житель code-line-glossed, строка GLOSSED_ROW;
+--     подпись — свободным местом at на столбце имени × advance, колонки не
+--     сдвигаются; не влезает до следующей подписи — обрезана «…» по GLOSS_LETTER
+--     точек на букву моно 10 px с зазором GLOSS_GAP, меньше двух букв — не
+--     пишется); gloss_of(text, tone, using) -> подпись или ""; room — высота
+--     области кода в точках (даёт страница), row_height() -> ROW или GLOSSED_ROW,
+--     relaid() — сколько строк влезает заново;
+--     пути не переводятся, в строке use — только само «use»); named_word(text,
+--     tone) -> имя без «@» или ""; строки файла, разбор, первая показанная строка,
+--     курсор, ширина буквы кода в точках (её знает хозяин окна — шрифт у
+--     него), сколько строк влезает (SHOWN, пока страница не скажет иначе:
+--     page.fit), пути открытых файлов и путь активного, правлен ли с
+--     открытия или сохранения, можно ли править; нет ни вкладок, ни строк —
+--     приветствие (WELCOME); jtml() -> текст JTML
+-- TAB — начало id вкладки (дальше путь): щелчок переключает файл; CLOSE —
+--     начало id крестика на вкладке: щелчок закрывает файл
+-- ROW — высота строки кода в точках; GUTTER — точек от края строки до кода (обязан
+--     совпадать с жителем code-line: полоса номера 50 + отступ 12)
+--     (номер и отступ жителя code-line)
+-- scroll(steps) — прокрутка на STEP строк за шаг колеса, в пределах файла
+-- point(id, x) -> yes, если id — строка кода: курсор на неё, x — точек от
+--     края строки, по нему столбец
+-- jump(at, high) — щелчок по полосе прокрутки (TRACK) на высоте at из high:
+--     туда же и код; полоса — житель scrollbar, ползунок — видимая часть файла
+-- typed(text) — набран знак: ⌫ — стереть назад, «\n» — новая строка, «\t» —
+--     INDENT, «&» — звено RING «○» (два раза — «○○»), иначе вставить; press(name) -> yes, если клавиша — движение
+--     или Delete; place() -> «строка:столбец» с единицы
+-- Внутри: row, token, caret — вид строки, куска и стекла курсора; spelled /
+--     size — буквы строки и их число; rewrite / cut — строку заново, убрать;
+--     changed — разбор и dirty после правки; follow — курсор на виду; tab, last, bar,
+--     greeting — вкладка (значок как в дереве), нижняя первая строка, полоса, привет
+
+use core.str
+use core.group
+use core.dict
+use craft.text.parse
+use tarantul.uiengine.jtml.calls
+use soft.development.making.salticide.syntax
+use soft.development.making.salticide.components.project
+
+SHOWN = 35
+STEP = 3
+ROW = 20
+GLOSSED_ROW = 28
+GLOSS_LETTER = 6
+GLOSS_GAP = 4
+GUTTER = 62
+LEAST = 24
+INDENT = "    "
+RING = "○"
+TRACK = "scroll-track"
+LINE = "line-"
+TAB = "tab:"
+CLOSE = "close:"
+WELCOME = ["Открой файл в дереве слева — он появится во вкладке.", "Колесо над деревом листает файлы, над кодом — код.", "Правки пишутся на диск сразу, крестик на вкладке закрывает файл; меню «Файл» — другая папка."]
+
+Editor = Box {
+    lines = [],
+    info = syntax.Info {},
+    first = 1,
+    light = 1,
+    column = 0,
+    advance = 8,
+    shown = SHOWN,
+    tabs = [],
+    active = "",
+    dirty = no,
+    writable = yes,
+    stripes = [],
+    striped = "",
+    russian = no,
+    glossed = no,
+    room = 0,
+    words = dict.new(),
+    named = "",
+    modules = dict.new(),
+    parse_ops = parse.Parse {},
+    syntax_ops = syntax.Syntax {},
+    calls_ops = calls.Calls {},
+    looks_ops = project.Project {}
+
+    skill token(text, tone) {
+        @fade = ""
+        (tone == "info") {
+            fade = "ink"
+        }
+        out calls_ops.jtml_call("code-token", [["text", calls_ops.quoted(text)], ["tone", calls_ops.quoted(tone)], ["fade", calls_ops.quoted(fade)]])
+    }
+
+    skill caret(letter, tone) {
+        out calls_ops.jtml_call("code-glass", [["text", calls_ops.quoted(letter)], ["tone", calls_ops.quoted(tone)]])
+    }
+
+    skill row(number) {
+        @tokens = []
+        @glosses = []
+        @marks = []
+        @spent = 0
+        @using = str.starts_with(group.get(lines, number - 1), "use ")
+        @placed = yes
+        ((number == light) ○ (russian == no)) {
+            placed = no
+        }
+        @pieces = syntax_ops.line_syntax(group.get(lines, number - 1), number, info)
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            @count = str.count(piece.value)
+            @inside = (placed == no) ○ (column < spent + count)
+            pick {
+                (inside == yes) {
+                    @letters = str.letters(piece.value)
+                    @head = str.join(group.slice(letters, 0, column - spent), "")
+                    @under = str.join(group.slice(letters, column - spent, column - spent + 1), "")
+                    @tail = str.join(group.slice(letters, column - spent + 1, count), "")
+                    (str.bytes(head) > 0) {
+                        tokens = group.add(tokens, token(head, piece.tone))
+                    }
+                    tokens = group.add(tokens, caret(under, piece.tone))
+                    (str.bytes(tail) > 0) {
+                        tokens = group.add(tokens, token(tail, piece.tone))
+                    }
+                    placed = yes
+                }
+                {
+                    @said = spoken(piece.value, piece.tone)
+                    ((using == yes) ○ ((piece.value == "use") == no)) {
+                        said = piece.value
+                    }
+                    tokens = group.add(tokens, token(said, piece.tone))
+                }
+            }
+            (glossed == yes) {
+                @heard = gloss_of(piece.value, piece.tone, using)
+                ((heard == "") == no) {
+                    @start = spent
+                    (str.starts_with(piece.value, "@") == yes) {
+                        start = spent + 1
+                    }
+                    marks = group.add(marks, [start * advance, heard])
+                }
+            }
+            spent = spent + count
+        }
+        (placed == no) {
+            tokens = group.add(tokens, caret(" ", "ink"))
+        }
+        drum (marks) {
+            @mark = group.get(marks, beat)
+            @x = group.get(mark, 0)
+            @heard = group.get(mark, 1)
+            (beat + 1 < group.count(marks)) {
+                @room_letters = (group.get(group.get(marks, beat + 1), 0) - x - GLOSS_GAP) / GLOSS_LETTER
+                @letters = str.letters(heard)
+                (group.count(letters) > room_letters) {
+                    heard = ""
+                    (room_letters >= 2) {
+                        @kept = str.join(group.slice(letters, 0, room_letters - 1), "")
+                        heard = "{kept}…"
+                    }
+                }
+            }
+            ((heard == "") == no) {
+                @word = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(heard)], ["tone", calls_ops.quoted("quiet")], ["size", "10"]])
+                glosses = group.add(glosses, "\{\"box\": \{\"at\": [{x}, 0], \"gap\": 0, \"children\": [{word}]\}\}")
+            }
+        }
+        @tone = ""
+        (number == light) {
+            tone = "select"
+        }
+        (glossed == yes) {
+            out calls_ops.jtml_call("code-line-glossed", [["id", calls_ops.quoted("{LINE}{number}")], ["number", calls_ops.quoted("{number}")], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe_at(number))], ["glosses", calls_ops.listed(glosses)]])
+        }
+        out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted("{LINE}{number}")], ["number", calls_ops.quoted("{number}")], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe_at(number))]])
+    }
+
+    skill named_word(text, tone) {
+        ((tone == "comment") ○○ (tone == "string")) {
+            out ""
+        }
+        @plain = text
+        (str.starts_with(plain, "@") == yes) {
+            plain = str.slice(plain, 1, str.bytes(plain))
+        }
+        (str.bytes(plain) == 0) {
+            out ""
+        }
+        @opening = str.byte(plain, 0)
+        (((opening >= 97) ○ (opening <= 122)) ○○ ((opening >= 65) ○ (opening <= 90)) ○○ (opening == 95)) {
+            out plain
+        }
+        out ""
+    }
+
+    skill spoken(text, tone) {
+        (russian == no) {
+            out text
+        }
+        @plain = named_word(text, tone)
+        ((plain == "") ○○ (dict.has(words, plain) == no) ○○ (dict.has(modules, plain) == yes)) {
+            out text
+        }
+        @heard = dict.get(words, plain)
+        (str.starts_with(text, "@") == yes) {
+            out "@{heard}"
+        }
+        out heard
+    }
+
+    skill gloss_of(text, tone, using) {
+        ((using == yes) ○ ((text == "use") == no)) {
+            out ""
+        }
+        @plain = named_word(text, tone)
+        ((plain == "") ○○ (dict.has(words, plain) == no) ○○ (dict.has(modules, plain) == yes)) {
+            out ""
+        }
+        @heard = dict.get(words, plain)
+        (heard == plain) {
+            out ""
+        }
+        out heard
+    }
+
+    skill row_height() {
+        (glossed == yes) {
+            out GLOSSED_ROW
+        }
+        out ROW
+    }
+
+    skill relaid() {
+        (room > 0) {
+            shown = room / row_height()
+        }
+        out scroll(0)
+    }
+
+    skill names() {
+        modules = dict.new()
+        drum (lines) {
+            @line = group.get(lines, beat)
+            (str.starts_with(line, "use ") == yes) {
+                @steps = str.split(str.slice(line, 4, str.bytes(line)), ".")
+                dict.set(modules, group.get(steps, group.count(steps) - 1), yes)
+            }
+        }
+        @seen = dict.new()
+        @found = []
+        drum (lines) {
+            @line = group.get(lines, beat)
+            (str.starts_with(line, "use ") == no) {
+                @pieces = syntax_ops.line_syntax(line, beat + 1, info)
+                drum (pieces) {
+                    @piece = group.get(pieces, beat)
+                    @plain = named_word(piece.value, piece.tone)
+                    (((plain == "") == no) ○ (dict.has(seen, plain) == no) ○ (dict.has(modules, plain) == no)) {
+                        dict.set(seen, plain, yes)
+                        found = group.add(found, plain)
+                    }
+                }
+            }
+        }
+        out found
+    }
+
+    skill stripe_at(number) {
+        drum (stripes) {
+            @stripe = group.get(stripes, beat)
+            ((number >= group.get(stripe, 0)) ○ (number <= group.get(stripe, 1))) {
+                out group.get(stripe, 2)
+            }
+        }
+        out ""
+    }
+
+    skill last() {
+        @bottom = group.count(lines) - shown + 1
+        (bottom < 1) {
+            out 1
+        }
+        out bottom
+    }
+
+    skill scroll(steps) {
+        first = first + steps * STEP
+        (first > last()) {
+            first = last()
+        }
+        (first < 1) {
+            first = 1
+        }
+        out none
+    }
+
+    skill jump(at, high) {
+        (high < 1) {
+            out none
+        }
+        first = 1 + (last() - 1) * at / high
+        (first > last()) {
+            first = last()
+        }
+        (first < 1) {
+            first = 1
+        }
+        out none
+    }
+
+    skill bar() {
+        @track = shown * ROW
+        @size = track
+        @total = group.count(lines)
+        (total > shown) {
+            size = track * shown / total
+        }
+        (size < LEAST) {
+            size = LEAST
+        }
+        @offset = 0
+        (last() > 1) {
+            offset = (track - size) * (first - 1) / (last() - 1)
+        }
+        out calls_ops.jtml_call("scrollbar", [["id", calls_ops.quoted(TRACK)], ["offset", "{offset}"], ["size", "{size}"], ["height", "{track}"]])
+    }
+
+    skill spelled(number) {
+        out str.letters(group.get(lines, number - 1))
+    }
+
+    skill size(number) {
+        out str.count(group.get(lines, number - 1))
+    }
+
+    skill place() {
+        @shown_column = column + 1
+        out "{light}:{shown_column}"
+    }
+
+    skill follow() {
+        (light < first) {
+            first = light
+        }
+        (light >= first + shown) {
+            first = light - shown + 1
+        }
+        (first < 1) {
+            first = 1
+        }
+        (column > size(light)) {
+            column = size(light)
+        }
+        out none
+    }
+
+    skill point(id, x) {
+        (str.starts_with(id, LINE) == no) {
+            out no
+        }
+        light = parse_ops.parse_size(str.slice(id, str.bytes(LINE), str.bytes(id)))
+        column = (x - GUTTER + advance / 2) / advance
+        (column < 0) {
+            column = 0
+        }
+        follow()
+        out yes
+    }
+
+    skill rewrite(number, text) {
+        lines = group.replaced(lines, number - 1, text)
+        out none
+    }
+
+    skill cut(number) {
+        lines = group.concat(group.slice(lines, 0, number - 1), group.slice(lines, number, group.count(lines)))
+        out none
+    }
+
+    skill changed() {
+        info = syntax_ops.scan(lines)
+        dirty = yes
+        out follow()
+    }
+
+    skill typed(text) {
+        (writable == no) {
+            out none
+        }
+        @letters = spelled(light)
+        @head = str.join(group.slice(letters, 0, column), "")
+        @tail = str.join(group.slice(letters, column, group.count(letters)), "")
+        pick {
+            (text == "⌫") {
+                (column > 0) {
+                    rewrite(light, str.concat(str.join(group.slice(letters, 0, column - 1), ""), tail))
+                    column = column - 1
+                    out changed()
+                }
+                (light == 1) {
+                    out none
+                }
+                column = size(light - 1)
+                rewrite(light - 1, str.concat(group.get(lines, light - 2), tail))
+                cut(light)
+                light = light - 1
+                out changed()
+            }
+            (text == "\n") {
+                @indent = ""
+                @spaces = yes
+                drum (letters) {
+                    @letter_2 = group.get(letters, beat)
+                    ((letter_2 == " ") == no) {
+                        spaces = no
+                    }
+                    ((spaces == yes) ○ (str.bytes(indent) < column)) {
+                        indent = str.concat(indent, " ")
+                    }
+                }
+                rewrite(light, head)
+                lines = group.concat(group.add(group.slice(lines, 0, light), str.concat(indent, tail)), group.slice(lines, light, group.count(lines)))
+                light = light + 1
+                column = str.bytes(indent)
+                out changed()
+            }
+        }
+        @put = text
+        pick {
+            (text == "\t") {
+                put = INDENT
+            }
+            (text == "&") {
+                put = RING
+            }
+        }
+        rewrite(light, "{head}{put}{tail}")
+        column = column + str.count(put)
+        out changed()
+    }
+
+    skill press(name) {
+        pick {
+            (name == "left") {
+                pick {
+                    (column > 0) {
+                        column = column - 1
+                    }
+                    (light > 1) {
+                        light = light - 1
+                        column = size(light)
+                    }
+                }
+                out yes
+            }
+            (name == "right") {
+                pick {
+                    (column < size(light)) {
+                        column = column + 1
+                    }
+                    (light < group.count(lines)) {
+                        light = light + 1
+                        column = 0
+                    }
+                }
+                follow()
+                out yes
+            }
+            (name == "up") {
+                (light > 1) {
+                    light = light - 1
+                }
+                follow()
+                out yes
+            }
+            (name == "down") {
+                (light < group.count(lines)) {
+                    light = light + 1
+                }
+                follow()
+                out yes
+            }
+            (name == "home") {
+                column = 0
+                out yes
+            }
+            (name == "end") {
+                column = size(light)
+                out yes
+            }
+            (name == "page_up") {
+                light = light - shown
+                (light < 1) {
+                    light = 1
+                }
+                follow()
+                out yes
+            }
+            (name == "page_down") {
+                light = light + shown
+                (light > group.count(lines)) {
+                    light = group.count(lines)
+                }
+                follow()
+                out yes
+            }
+            (name == "delete") {
+                (writable == no) {
+                    out yes
+                }
+                @letters = spelled(light)
+                (column < group.count(letters)) {
+                    rewrite(light, str.concat(str.join(group.slice(letters, 0, column), ""), str.join(group.slice(letters, column + 1, group.count(letters)), "")))
+                    changed()
+                    out yes
+                }
+                (light < group.count(lines)) {
+                    rewrite(light, str.concat(group.get(lines, light - 1), group.get(lines, light)))
+                    cut(light + 1)
+                    changed()
+                }
+                out yes
+            }
+        }
+        out no
+    }
+
+    skill tab(path) {
+        @parts = str.split(path, "/")
+        @name = group.get(parts, group.count(parts) - 1)
+        @kind = "tab"
+        @other = "lab-tab-file"
+        (path == active) {
+            kind = "tab-active"
+            other = "lab-tab-file-active"
+            (dirty == yes) {
+                name = "● {name}"
+            }
+        }
+        @base = [["id", calls_ops.quoted("{TAB}{path}")], ["text", calls_ops.quoted(name)], ["close", calls_ops.quoted("{CLOSE}{path}")]]
+        (str.ends_with(path, project.NATIVE) == yes) {
+            out calls_ops.jtml_call(kind, base)
+        }
+        @seen = looks_ops.look(path)
+        out calls_ops.jtml_call(other, group.concat(base, [["icon", calls_ops.quoted(group.get(seen, 1))], ["tint", calls_ops.quoted(group.get(seen, 2))]]))
+    }
+
+    skill greeting() {
+        @rows = [calls_ops.jtml_call("headline", [["text", calls_ops.quoted("SalticIDE")]])]
+        drum (WELCOME) {
+            @entry = group.get(WELCOME, beat)
+            rows = group.add(rows, calls_ops.jtml_call("hint", [["text", calls_ops.quoted(entry)]]))
+        }
+        @inside = calls_ops.jtml_join(rows)
+        out ["\{\"box\": \{\"padding\": [24, 24, 24, 24], \"gap\": 10, \"children\": [{inside}]\}\}"]
+    }
+
+    skill jtml() {
+        @heads = []
+        drum (tabs) {
+            @tab_2 = group.get(tabs, beat)
+            heads = group.add(heads, tab(tab_2))
+        }
+        (group.count(lines) == 0) {
+            out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(greeting())], ["scroll", bar()]])
+        }
+        @rows = []
+        @count = shown
+        (group.count(lines) - first + 1 < count) {
+            count = group.count(lines) - first + 1
+        }
+        drum (count) {
+            rows = group.add(rows, row(first + beat))
+        }
+        out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(rows)], ["scroll", bar()]])
+    }
+}

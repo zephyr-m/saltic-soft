@@ -1,0 +1,132 @@
+-- desk — стол SalticIDE: открытые файлы (docs) и переходы между ними. Стол
+-- меняет части страницы, которые ему дают: редактор (pane), дерево (tree),
+-- заголовок (head), полосу (foot) — у страницы они свои, стол их не хранит.
+--
+-- Doc { path, lines, first, light, column, writable } — файл: строки, первая
+--     показанная строка, курсор, можно ли писать
+-- Desk { docs } — открытые файлы по порядку вкладок
+-- adopt(pane, tree, head, foot, path, lines, writable) — открыть (уже открыт —
+--     переключиться); writable no — только читать (не текст или не целиком)
+-- bring(pane, tree, head, foot, path) — сделать открытый файл активным: прежний
+--     активный запоминает строки и курсор, редактор, вкладки, заголовок, дерево
+-- shut(pane, tree, head, foot, path) — закрыть; был активным — активен
+--     последний, не осталось ни одного — приветствие
+-- toss(pane, tree, head, foot, id) -> yes, если id — вкладка или её крестик
+--     (щелчок средней) и файл закрыт
+
+use core.str
+use core.group
+use soft.development.making.salticide.syntax
+use soft.development.making.salticide.components.editor
+
+Doc = Box {
+    path = "",
+    lines = [],
+    first = 1,
+    light = 1,
+    column = 0,
+    writable = yes
+}
+
+Desk = Box {
+    docs = [],
+    syntax_ops = syntax.Syntax {}
+
+    skill adopt(pane, tree, head, foot, path, lines, writable) {
+        @known = no
+        drum (docs) {
+            @doc = group.get(docs, beat)
+            (doc.path == path) {
+                known = yes
+            }
+        }
+        (known == no) {
+            docs = group.add(docs, Doc {
+                path = path,
+                lines = lines,
+                writable = writable
+            })
+        }
+        out bring(pane, tree, head, foot, path)
+    }
+
+    skill bring(pane, tree, head, foot, path) {
+        @made = []
+        @paths = []
+        @chosen = Doc {}
+        drum (docs) {
+            @doc = group.get(docs, beat)
+            (doc.path == pane.active) {
+                doc.lines = pane.lines
+                doc.first = pane.first
+                doc.light = pane.light
+                doc.column = pane.column
+            }
+            (doc.path == path) {
+                chosen = doc
+            }
+            made = group.add(made, doc)
+            paths = group.add(paths, doc.path)
+        }
+        docs = made
+        pane.lines = chosen.lines
+        pane.info = syntax_ops.scan(chosen.lines)
+        pane.first = chosen.first
+        pane.light = chosen.light
+        pane.column = chosen.column
+        pane.writable = chosen.writable
+        pane.tabs = paths
+        pane.active = path
+        tree.current = path
+        head.path = path
+        foot.place = pane.place()
+        foot.note = ""
+        (chosen.writable == no) {
+            foot.note = "только чтение: файл не текст или открыт не целиком"
+        }
+        out none
+    }
+
+    skill shut(pane, tree, head, foot, path) {
+        foot.note = ""
+        @left = []
+        @paths = []
+        drum (docs) {
+            @doc = group.get(docs, beat)
+            ((doc.path == path) == no) {
+                left = group.add(left, doc)
+                paths = group.add(paths, doc.path)
+            }
+        }
+        docs = left
+        pane.tabs = paths
+        ((pane.active == path) == no) {
+            out none
+        }
+        (group.count(docs) > 0) {
+            out bring(pane, tree, head, foot, group.get(paths, group.count(paths) - 1))
+        }
+        pane.lines = []
+        pane.info = syntax.Info {}
+        pane.active = ""
+        pane.first = 1
+        pane.light = 1
+        pane.column = 0
+        tree.current = ""
+        head.path = ""
+        foot.place = "1:1"
+        out tree.scroll(0)
+    }
+
+    skill toss(pane, tree, head, foot, id) {
+        (str.starts_with(id, editor.TAB) == yes) {
+            shut(pane, tree, head, foot, str.slice(id, str.bytes(editor.TAB), str.bytes(id)))
+            out yes
+        }
+        (str.starts_with(id, editor.CLOSE) == yes) {
+            shut(pane, tree, head, foot, str.slice(id, str.bytes(editor.CLOSE), str.bytes(id)))
+            out yes
+        }
+        out no
+    }
+}

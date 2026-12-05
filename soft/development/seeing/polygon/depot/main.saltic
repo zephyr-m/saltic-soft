@@ -1,0 +1,274 @@
+-- depot — экран проекта «registry» Полигона (макет одобрен 04.12.2026),
+-- субъект Depot: реестр пакетов в числах из живого репозитория рядом (REGISTRY,
+-- не копия tarantul): каталоги и паспорта (Package и Passport экрана
+-- «Пакеты»), git — когда пакет менялся и не застрял ли он без пуша (⇡),
+-- проверки registry/*/checks/*.saltic — сколько их и сколько зовут craft.testing,
+-- которого в языке больше нет. Длину полосок считает атлас (share).
+--
+-- Depot { packages, stamps, checks, broken, ahead, week, trouble } — пакеты,
+--     по пакету [время коммита, дата, ⇡ ли, состояние проверки], проверок,
+--     сломанных, коммитов без пуша, пакетов, менявшихся за неделю, причина сбоя
+--     refresh() — перечитать; jtml() -> список JTML экрана
+-- Внутри: specs(path) -> пути пакета для git (сам git — git.Git, git_ops.output
+--     в REGISTRY; ряды и столбики — layout.Layout, layout_ops.shelf);
+--     checked(path, listed) -> состояние проверки пакета; author(filled) ->
+--     кто заполнил паспорт; floors() — пакеты по этажам; alerts() — тревоги;
+--     fresh() — свежие пакеты таблицей; count(role) -> пакетов роли
+-- REGISTRY — путь реестра от корня софта; FRESH — строк в таблице; ORDER —
+--     порядок этажей; RUNNABLE, OLD_TESTING — признаки проверки
+
+use core.str
+use core.group
+use io.file
+use craft.text.parse
+use tarantul.uiengine.jtml.calls
+use soft.development.seeing.polygon.layout
+use soft.development.seeing.polygon.git
+use soft.development.seeing.polygon.packages.catalog
+use soft.development.seeing.polygon.packages.package
+
+REGISTRY = "../saltic-registry"
+FRESH = 12
+ORDER = ["П1", "П2", "П3", "1", "2", "3", "4", "5", "6", "7", "8"]
+RUNNABLE = "program("
+OLD_TESTING = "craft.testing"
+
+Depot = Box {
+    packages = [],
+    stamps = [],
+    checks = 0,
+    broken = 0,
+    ahead = 0,
+    week = 0,
+    trouble = "",
+    calls_ops = calls.Calls {},
+    layout_ops = layout.Layout {},
+    git_ops = git.Git {},
+    digits = parse.Parse {}
+
+    skill specs(path) {
+        out ["--", "{path}.saltic", "{path}/", "{path}.passport.json"]
+    }
+
+    skill checked(path, listed) {
+        @parts = str.split(path, "/")
+        @parent = str.join(group.slice(parts, 0, group.count(parts) - 1), "/")
+        @state = "нет проверки"
+        drum (listed) {
+            @line = group.get(listed, beat)
+            ((str.starts_with(line, "{path}/checks/") == yes) ○○ (str.starts_with(line, "{parent}/checks/") == yes)) {
+                @text = file.read("{REGISTRY}/{line}") rescue |err| { "" }
+                (str.contains(text, RUNNABLE) == yes) {
+                    (str.contains(text, OLD_TESTING) == yes) {
+                        out "⚠ craft.testing"
+                    }
+                    state = "✓ проверка"
+                }
+            }
+        }
+        out state
+    }
+
+    skill refresh() {
+        trouble = ""
+        @found = []
+        drum (catalog.CATALOGS) {
+            @entry = group.get(catalog.CATALOGS, beat)
+            @list = group.get(entry, 1)
+            @listed = file.read("{REGISTRY}/{list}") rescue |err| {
+                trouble = "реестр не прочитался — {err}"
+                out none
+            }
+            @lines = str.lines(listed)
+            drum (lines) {
+                @line = group.get(lines, beat)
+                @words = group.without(str.split(line, " "), "")
+                ((str.starts_with(line, "#") == no) ○ (group.count(words) >= 2)) {
+                    @path = group.get(words, group.count(words) - 1)
+                    @made = package.Package {
+                        name = group.get(words, 0),
+                        path = path,
+                        source = "{REGISTRY}/{path}",
+                        role = group.get(entry, 0)
+                    }
+                    made.dress()
+                    found = group.add(found, made)
+                }
+            }
+        }
+        packages = found
+        @tests = group.without(str.lines(git_ops.output(["ls-files", "registry/*/checks/*.saltic"], REGISTRY)), "")
+        checks = 0
+        broken = 0
+        drum (tests) {
+            @test = group.get(tests, beat)
+            @text = file.read("{REGISTRY}/{test}") rescue |err| { "" }
+            (str.contains(text, RUNNABLE) == yes) {
+                checks = checks + 1
+                (str.contains(text, OLD_TESTING) == yes) {
+                    broken = broken + 1
+                }
+            }
+        }
+        @recent = group.without(str.lines(git_ops.output(["log", "--since=7.days", "--name-only", "--format="], REGISTRY)), "")
+        @marks = []
+        week = 0
+        drum (packages) {
+            @one = group.get(packages, beat)
+            @log = group.without(str.split(group.get(group.concat(str.lines(git_ops.output(group.concat(["log", "-1", "--format=%ct %cd", "--date=format:%d.%m"], specs(one.path)), REGISTRY)), [""]), 0), " "), "")
+            @stamp = 0
+            @day = "—"
+            (group.count(log) == 2) {
+                stamp = digits.parse_size(group.get(log, 0))
+                day = group.get(log, 1)
+            }
+            @unsent = git_ops.output(group.concat(["log", "-1", "--format=%h", "origin/main..HEAD"], specs(one.path)), REGISTRY)
+            marks = group.add(marks, [stamp, day, (str.bytes(unsent) > 0), checked(one.path, tests)])
+            @touched = no
+            drum (recent) {
+                (str.starts_with(group.get(recent, beat), one.path) == yes) {
+                    touched = yes
+                }
+            }
+            (touched == yes) {
+                week = week + 1
+            }
+        }
+        stamps = marks
+        @counted = group.get(group.concat(str.lines(git_ops.output(["rev-list", "--count", "origin/main..HEAD"], REGISTRY)), ["0"]), 0)
+        ahead = digits.parse_size(counted)
+        out none
+    }
+
+    skill count(role) {
+        @many = 0
+        drum (packages) {
+            @one = group.get(packages, beat)
+            (one.role == role) {
+                many = many + 1
+            }
+        }
+        out many
+    }
+
+    skill author(filled) {
+        pick {
+            (str.contains(filled, "Haiku") == yes) {
+                out "Haiku"
+            }
+            (str.contains(filled, "Claude") == yes) {
+                out "Claude"
+            }
+            (str.contains(filled, "агент") == yes) {
+                out "агент"
+            }
+        }
+        out "Зэф"
+    }
+
+    skill floors() {
+        @labels = group.concat(ORDER, [""])
+        @rows = []
+        drum (labels) {
+            @label = group.get(labels, beat)
+            @many = 0
+            drum (packages) {
+                @one = group.get(packages, beat)
+                (one.passport.floor == label) {
+                    many = many + 1
+                }
+            }
+            (many > 0) {
+                @name = "этаж {label}"
+                (label == "") {
+                    name = "без этажа"
+                }
+                rows = group.add(rows, calls_ops.jtml_call("floor-bar", [["label", calls_ops.quoted(name)], ["count", calls_ops.quoted("{many}")], ["share", "{many}"], ["chart", calls_ops.quoted("depot-floors")], ["tone", calls_ops.quoted("accent")]]))
+            }
+        }
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("пакеты по этажам")], ["note", calls_ops.quoted("из паспортов")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 4, rows)])]])
+    }
+
+    skill alerts() {
+        @rows = []
+        (broken > 0) {
+            rows = group.add(rows, calls_ops.jtml_call("event-row", [["time", calls_ops.quoted("⚠")], ["text", calls_ops.quoted("{broken} проверок зовут craft.testing — в языке его больше нет")]]))
+        }
+        (ahead > 0) {
+            rows = group.add(rows, calls_ops.jtml_call("event-row", [["time", calls_ops.quoted("⇡")], ["text", calls_ops.quoted("{ahead} коммитов ещё не на GitHub")]]))
+        }
+        @bare = 0
+        drum (packages) {
+            @one = group.get(packages, beat)
+            (one.passport.floor == "") {
+                bare = bare + 1
+            }
+        }
+        (bare > 0) {
+            rows = group.add(rows, calls_ops.jtml_call("event-row", [["time", calls_ops.quoted("○")], ["text", calls_ops.quoted("{bare} пакетов без этажа в паспорте")]]))
+        }
+        (group.count(rows) == 0) {
+            rows = [calls_ops.jtml_call("event-row", [["time", calls_ops.quoted("✓")], ["text", calls_ops.quoted("тревог нет")]])]
+        }
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("тревоги")], ["note", calls_ops.quoted("git и проверки")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 4, rows)])]])
+    }
+
+    skill fresh() {
+        @taken = []
+        @rows = []
+        drum (FRESH) {
+            @best = 0 - 1
+            @newest = 0 - 1
+            drum (stamps) {
+                @mark = group.get(stamps, beat)
+                ((group.contains(taken, beat) == no) ○ (group.get(mark, 0) > newest)) {
+                    newest = group.get(mark, 0)
+                    best = beat
+                }
+            }
+            (best >= 0) {
+                taken = group.add(taken, best)
+                @one = group.get(packages, best)
+                @mark = group.get(stamps, best)
+                @state = group.get(mark, 3)
+                @tone = "quiet"
+                (str.starts_with(state, "✓") == yes) {
+                    tone = "up"
+                }
+                (str.starts_with(state, "⚠") == yes) {
+                    tone = "down"
+                }
+                @time = group.get(mark, 1)
+                (group.get(mark, 2) == yes) {
+                    time = "{time} ⇡"
+                }
+                @card = one.passport
+                @floor = card.floor
+                (floor == "") {
+                    floor = "—"
+                }
+                rows = group.add(rows, calls_ops.jtml_call("build-row", [["name", calls_ops.quoted(one.name)], ["target", calls_ops.quoted("v{card.version} · этаж {floor}")], ["state", calls_ops.quoted(state)], ["tone", calls_ops.quoted(tone)], ["author", calls_ops.quoted(author(one.passport.filled))], ["time", calls_ops.quoted(time)]]))
+            }
+        }
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("свежие пакеты")], ["note", calls_ops.quoted("имя · версия, этаж · проверка · кто · коммит (⇡ — не запушен)")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 0, rows)])]])
+    }
+
+    skill jtml() {
+        ((trouble == "") == no) {
+            @failed = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Реестр")], ["note", calls_ops.quoted(trouble)], ["badge", calls_ops.quoted("нет данных")], ["tone", calls_ops.quoted("down")]])
+            out calls_ops.listed([failed])
+        }
+        @libraries = count("library")
+        @adapters = count("adapter")
+        @healthy = checks - broken
+        @badge = "всё на GitHub"
+        @tone = "up"
+        (ahead > 0) {
+            badge = "не запушено {ahead}"
+            tone = "mustard"
+        }
+        @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Реестр")], ["note", calls_ops.quoted("пакеты Saltic — числа из saltic-registry")], ["badge", calls_ops.quoted(badge)], ["tone", calls_ops.quoted(tone)]])
+        @stats = layout_ops.shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("пакетов")], ["value", calls_ops.quoted("{libraries}")], ["tone", calls_ops.quoted("accent")], ["size", "34"], ["note", calls_ops.quoted("библиотек")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("проверок")], ["value", calls_ops.quoted("{checks}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("✓ {healthy} · ⚠ {broken}")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("адаптеров")], ["value", calls_ops.quoted("{adapters}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted("мосты к железу и ОС")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("за неделю")], ["value", calls_ops.quoted("{week}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("пакетов менялось")], ["grow", "1"]])])
+        out calls_ops.listed([head, stats, layout_ops.shelf("row", 14, [floors(), alerts()]), fresh()])
+    }
+}

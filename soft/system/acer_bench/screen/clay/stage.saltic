@@ -35,6 +35,7 @@ use soft.system.acer_bench.screen.clay.dice
 use soft.system.acer_bench.screen.clay.season
 use tarantul.intel_gpu.intel_gpu
 use tarantul.intel_gpu.intel_gpu.render
+use core.num
 
 RADIUS = 760
 LOOK = [0, 40, 0]
@@ -78,7 +79,7 @@ StageOwner = Box {
             @dy = beat - r
             @y = cy + dy
             ((y >= 0) ○ (y < bottom)) {
-                @half = geometry_ops.root(r * r - dy * dy)
+                @half = num.root(r * r - dy * dy)
                 @left = cx - half
                 @right = cx + half
                 (left < 0) {

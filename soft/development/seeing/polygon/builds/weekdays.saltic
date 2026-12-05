@@ -1,0 +1,50 @@
+-- weekdays — коммиты по дням недели экрана «Сборки», субъект Weekdays: смотрит
+-- в календарь коммитов (builds/calendar) — столбик на каждый день с
+-- понедельника, высота — доля от самого людного дня.
+--
+-- Weekdays — jtml_of(dates) -> панель по календарю dates (хозяин календаря —
+--     Builds, здесь он только читается); sums(dates) -> коммитов по дням
+--     недели [пн … вс]; ряды и столбики — layout.Layout (layout_ops.shelf)
+
+use core.group
+use tarantul.uiengine.jtml.calls
+use soft.development.seeing.polygon.layout
+
+HIGHEST = 96
+
+Weekdays = Box {
+    calls_ops = calls.Calls {},
+    layout_ops = layout.Layout {}
+
+    skill sums(dates) {
+        @made = [0, 0, 0, 0, 0, 0, 0]
+        @day_2s = dates.days()
+        drum (day_2s) {
+            @day_2 = group.get(day_2s, beat)
+            @slot = day_2.weekday()
+            made = group.replaced(made, slot, group.get(made, slot) + day_2.commits)
+        }
+        out made
+    }
+
+    skill jtml_of(dates) {
+        @per_day = sums(dates)
+        @most = 1
+        drum (per_day) {
+            @count = group.get(per_day, beat)
+            (count > most) {
+                most = count
+            }
+        }
+        @first_week = group.get(dates.weeks, 0)
+        @bars = []
+        drum (7) {
+            @height = group.get(per_day, beat) * HIGHEST / most + 2
+            @bar = calls_ops.jtml_call("bar", [["width", "36"], ["height", "{height}"], ["tone", calls_ops.quoted("accent_mid")], ["radius", "4"]])
+            @column = "\{\"box\": \{\"height\": 100, \"justify\": \"end\", \"gap\": 0, \"children\": [{bar}]\}\}"
+            @named = first_week.at(beat)
+            bars = group.add(bars, layout_ops.shelf("column", 6, [column, calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted(named.short())], ["width", "36"], ["height", "16"]])]))
+        }
+        out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("по дням недели")], ["note", calls_ops.quoted("все коммиты года")], ["radius", "16"], ["children", calls_ops.listed([layout_ops.shelf("row", 10, bars)])]])
+    }
+}

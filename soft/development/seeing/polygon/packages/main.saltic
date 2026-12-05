@@ -1,0 +1,175 @@
+-- packages — экран «Пакеты» Полигона, субъект Packages: дерево реестра
+-- tarantul (catalog — настоящие каталоги и паспорта): группы «адаптеры» и
+-- «библиотеки» сворачиваются (GROUP и роль), пакет раскрывается в карточку
+-- паспорта (PACKAGE и имя). Сверху — поиск, который правда фильтрует: знаки с
+-- клавиатуры (раскладка US) — в строку, ⌫ — стереть последний; ищется в
+-- имени, заголовке и пути без учёта регистра.
+--
+-- Packages { catalog, query, opened, folded } — реестр, строка поиска,
+--     раскрытые пакеты, свёрнутые группы
+--     refresh() — перечитать реестр; type(text) -> yes, если строка
+--     поменялась; choose(id) -> yes, если щелчок что-то раскрыл или свернул;
+--     jtml() -> список JTML экрана
+--     fold(role) / unfold(name) — свернуть или развернуть группу, раскрыть
+--     или закрыть паспорт пакета; столбик — layout.Layout (layout_ops.shelf)
+-- Внутри: rows() — строки дерева; found() — сколько подходит
+
+use core.str
+use core.group
+use tarantul.uiengine.jtml.calls
+use soft.development.seeing.polygon.layout
+use soft.development.seeing.polygon.packages.catalog
+
+GROUP = "group-"
+PACKAGE = "package-"
+ERASE = "⌫"
+ROLES = [["adapter", "адаптеры", "plug", "accent"], ["library", "библиотеки", "book-open", "info"]]
+
+
+
+
+Packages = Box {
+    catalog = catalog.Catalog {},
+    query = "",
+    opened = [],
+    folded = [],
+    calls_ops = calls.Calls {},
+    layout_ops = layout.Layout {}
+
+    skill refresh() {
+        out catalog.refresh()
+    }
+
+    skill fold(role) {
+        (group.contains(folded, role) == no) {
+            folded = group.add(folded, role)
+            out none
+        }
+        @left = []
+        drum (folded) {
+            @entry = group.get(folded, beat)
+            ((entry == role) == no) {
+                left = group.add(left, entry)
+            }
+        }
+        folded = left
+        out none
+    }
+
+    skill unfold(name) {
+        (group.contains(opened, name) == no) {
+            opened = group.add(opened, name)
+            out none
+        }
+        @left = []
+        drum (opened) {
+            @entry = group.get(opened, beat)
+            ((entry == name) == no) {
+                left = group.add(left, entry)
+            }
+        }
+        opened = left
+        out none
+    }
+
+    skill type(text) {
+        pick {
+            (text == ERASE) {
+                (str.bytes(query) == 0) {
+                    out no
+                }
+                query = str.slice(query, 0, str.bytes(query) - 1)
+                out yes
+            }
+            (text == "\t") {
+                out no
+            }
+        }
+        query = "{query}{text}"
+        out yes
+    }
+
+    skill choose(id) {
+        (str.starts_with(id, GROUP) == yes) {
+            fold(str.slice(id, str.bytes(GROUP), str.bytes(id)))
+            out yes
+        }
+        (str.starts_with(id, PACKAGE) == yes) {
+            unfold(str.slice(id, str.bytes(PACKAGE), str.bytes(id)))
+            out yes
+        }
+        out no
+    }
+
+    skill found() {
+        @many = 0
+        @asked = str.lower(query)
+        drum (catalog.packages) {
+            @package = group.get(catalog.packages, beat)
+            (package.matches(asked) == yes) {
+                many = many + 1
+            }
+        }
+        out many
+    }
+
+    skill rows() {
+        @asked = str.lower(query)
+        @made = []
+        drum (ROLES) {
+            @role_2 = group.get(ROLES, beat)
+            @role = group.get(role_2, 0)
+            @icon = group.get(role_2, 2)
+            @tone = group.get(role_2, 3)
+            @shut = group.contains(folded, role)
+            @chevron = "chevron-down"
+            (shut == yes) {
+                chevron = "chevron-right"
+            }
+            @total = 0
+            drum (catalog.packages) {
+                @package_2 = group.get(catalog.packages, beat)
+                ((package_2.role == role) ○ (package_2.matches(asked) == yes)) {
+                    total = total + 1
+                }
+            }
+            made = group.add(made, calls_ops.jtml_call("tree-group", [["id", calls_ops.quoted("{GROUP}{role}")], ["chevron", calls_ops.quoted(chevron)], ["text", calls_ops.quoted(group.get(role_2, 1))], ["count", calls_ops.quoted("{total}")]]))
+            (shut == no) {
+                drum (catalog.packages) {
+                    @package = group.get(catalog.packages, beat)
+                    ((package.role == role) ○ (package.matches(asked) == yes)) {
+                        @open = group.contains(opened, package.name)
+                        @arrow = "chevron-right"
+                        (open == yes) {
+                            arrow = "chevron-down"
+                        }
+                        made = group.add(made, package.row(arrow, icon, tone, "{PACKAGE}{package.name}"))
+                        (open == yes) {
+                            made = group.add(made, package.details())
+                        }
+                    }
+                }
+            }
+        }
+        out made
+    }
+
+    skill jtml() {
+        @total = group.count(catalog.packages)
+        @many = found()
+        @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Пакеты")], ["note", calls_ops.quoted("реестр tarantul — адаптеры и библиотеки, паспорта настоящие")], ["badge", calls_ops.quoted("найдено {many} из {total}")], ["tone", calls_ops.quoted("accent")]])
+        @shown = "{query}|"
+        @hint = "набери имя, заголовок или путь · Backspace — стереть"
+        @rim = "line"
+        ((query == "") == no) {
+            hint = "{many} подходит"
+            rim = "accent_rim"
+        }
+        @search = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted(shown)], ["hint", calls_ops.quoted(hint)], ["tone", calls_ops.quoted(rim)]])
+        @tree = calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("реестр")], ["note", calls_ops.quoted("щёлкни по пакету — его паспорт")], ["radius", "16"], ["children", calls_ops.listed([layout_ops.shelf("column", 0, rows())])]])
+        ((catalog.trouble == "") == no) {
+            tree = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Реестр не прочитался")], ["note", calls_ops.quoted(catalog.trouble)], ["badge", calls_ops.quoted("ошибка")], ["tone", calls_ops.quoted("down")]])
+        }
+        out calls_ops.listed([head, search, tree])
+    }
+}

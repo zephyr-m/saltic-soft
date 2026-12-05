@@ -1,0 +1,108 @@
+-- day — день календаря коммитов, субъект Day: номер от 1970-01-01 (по нему
+-- дни складываются и сравниваются), сколько в нём коммитов и всё, что день
+-- знает о себе сам — дату, день недели (с понедельника), как себя назвать,
+-- свою клетку в календаре (яркость по LEVELS: ноль — well, дальше _rim, _mid
+-- и сам цвет; будущий день — фон) и подсказку о себе.
+--
+-- Day { number, commits, future } — read(text) — стать днём "ГГГГ-ММ-ДД";
+--     cell() -> клетка heat-cell с id CELL и номер; tone() -> её тон;
+--     bubble(x, y) -> подсказка о себе в месте x, y; date() -> [год,
+--     месяц, число] (core.time.civil); weekday() -> 0 — понедельник … 6 — воскресенье; named()
+--     -> «11 ноября 2026»; weekday_name() -> «вторник»; short() -> «вт»;
+--     month_short() -> «ноя»; opens_month() -> yes, если число первое
+-- Число из цифр берёт craft.text.parse, перевод дата <-> номер — core.time
+
+use core.str
+use core.group
+use core.time
+use craft.text.parse
+use tarantul.uiengine.jtml.calls
+use soft.development.seeing.polygon.builds.word
+
+CELL = "day-"
+LEVELS = [[25, "accent"], [10, "accent_mid"], [1, "accent_rim"]]
+GENITIVE = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
+NAMES = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]
+SHORT = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
+
+Day = Box {
+    number = 0,
+    commits = 0,
+    future = no,
+    calls_ops = calls.Calls {},
+    digits = parse.Parse {}
+
+    skill tone() {
+        (future == yes) {
+            out "ground"
+        }
+        drum (LEVELS) {
+            @level = group.get(LEVELS, beat)
+            (commits >= group.get(level, 0)) {
+                out group.get(level, 1)
+            }
+        }
+        out "well"
+    }
+
+    skill cell() {
+        @shade = tone()
+        out calls_ops.jtml_call("heat-cell", [["id", calls_ops.quoted("{CELL}{number}")], ["tone", calls_ops.quoted(shade)]])
+    }
+
+    skill bubble(x, y) {
+        @commit = word.Word {
+            one = "коммит",
+            few = "коммита",
+            many = "коммитов"
+        }
+        @said = commit.say(commits)
+        @weekday = weekday_name()
+        @when = named()
+        @shown = calls_ops.jtml_call("tooltip", [["text", calls_ops.quoted(said)], ["note", calls_ops.quoted("{weekday}, {when}")], ["x", "{x}"], ["y", "{y}"]])
+        out "\{\"box\": \{\"gap\": 0, \"children\": [{shown}]\}\}"
+    }
+
+    skill read(text) {
+        @year = digits.parse_size(str.slice(text, 0, 4))
+        @month = digits.parse_size(str.slice(text, 5, 7))
+        @date = digits.parse_size(str.slice(text, 8, 10))
+        number = time.numbered(year, month, date)
+        out none
+    }
+
+    skill date() {
+        out time.civil(number)
+    }
+
+    skill weekday() {
+        out (number + 3) % 7
+    }
+
+    skill named() {
+        @parts = date()
+        @month = group.get(GENITIVE, group.get(parts, 1) - 1)
+        @day = group.get(parts, 2)
+        @year = group.get(parts, 0)
+        out "{day} {month} {year}"
+    }
+
+    skill weekday_name() {
+        out group.get(NAMES, weekday())
+    }
+
+    skill short() {
+        out group.get(SHORT, weekday())
+    }
+
+    skill month_short() {
+        @parts = date()
+        out group.get(MONTHS, group.get(parts, 1) - 1)
+    }
+
+    skill opens_month() {
+        @parts = date()
+        out (group.get(parts, 2) == 1)
+    }
+}

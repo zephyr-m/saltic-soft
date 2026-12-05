@@ -1,0 +1,475 @@
+-- replies — ответы агента Acer на команды (ребёнок acer_agent, 29.11.2026): разбор
+-- команды по первому слову (execute), ответ mRPC (mrpc_reply) и сами ответы: заливка,
+-- запуск, полка, диск, память, время, код, устройства, тест экрана, печать, рестарт.
+--
+-- Replies — хозяин (desk_ops — Desk): begin_upload, launch, keep_program, drop_program, open_by_word, memory_dump, prepare_disk, install_image, time_reply, show_code, device_list, draw_test, home_state, print_line, restart_later, keep_file_command, key_reply, execute, mrpc_reply
+
+use core.str
+use core.group
+use tarantul.firmware.firmware
+use tarantul.firmware.firmware.pci
+use tarantul.rtl8111.rtl8111
+use tarantul.qca9377.qca9377.handoff
+use tarantul.firmware.firmware.uefi
+use tarantul.graphics.graphics
+use tarantul.gop.gop
+use tarantul.files.files
+use tarantul.firmware.firmware.clock
+use craft.text.parse
+use tarantul.usb.usb
+use tarantul.camera.camera
+use soft.system.acer_bench.network.reply
+use soft.development.acer.acer_agent.commands
+use tarantul.firmware.firmware.keys
+use craft.protocols.mrpc
+use craft.protocols.mrpc.data
+use craft.text.utf8
+use soft.development.acer.acer_agent.desk
+use soft.system.acer_bench.storage.disk
+use soft.development.acer.acer_agent.feed
+use soft.system.acer_bench.network.shot
+use soft.system.acer_bench.screen.system_panel
+use soft.development.acer.acer_agent.programs
+use soft.development.acer.acer_agent.inputs
+use soft.development.acer.acer_agent.trace
+
+ERASE_WORD = "ERASE-ACER-DISK"
+
+Replies = Box {
+    commands_ops = commands.Commands {},
+    disk_ops = disk.Disk {},
+    feed_ops = feed.Feed {},
+    inputs_ops = inputs.Inputs {},
+    programs_ops = programs.Programs {},
+    shot_ops = shot.Shot {},
+    system_panel_ops = system_panel.SystemPanel {},
+    trace_ops = trace.TraceOwner {},
+    desk_ops = desk.Desk {},
+    camera_ops = camera.Camera {},
+    files_ops = files.Files {},
+    firmware_ops = firmware.Firmware {},
+    clock_ops = clock.Clock {},
+    keys_ops = keys.Keys {},
+    pci_ops = pci.Pci {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    handoff_ops = handoff.Handoff {},
+    rtl8111_ops = rtl8111.Rtl8111 {},
+    usb_ops = usb.Usb {},
+    graphics_ops = graphics.Graphics {}
+
+    skill begin_upload(agent, words) {
+        @parse_ops = parse.Parse {}
+        (group.count(words) < 2) {
+            out "как: upload <байт>"
+        }
+        @size = parse_ops.parse_size(group.get(words, 1))
+        (size < 1) {
+            out "плохой размер"
+        }
+        (size > agent.limit) {
+            @limit = agent.limit
+            out "слишком много: предел {limit} байт"
+        }
+        agent.expected = 0
+        desk_ops.take_bay(agent, size) rescue |err| {
+            out "нет памяти под {size} байт"
+        }
+        agent.expected = size
+        agent.received = 0
+        agent.total = 0
+        agent.spent = no
+        desk_ops.log(agent, "upload: waiting for {size} bytes on port 5556")
+        out "жду {size} байт на порту 5556"
+    }
+
+    skill launch(agent) {
+        (agent.spent == yes) {
+            out "принятая программа уже отработала: её буфер могла занять она сама — залей заново (upload)"
+        }
+        (agent.expected == 0) {
+            out "ничего не принято"
+        }
+        ((agent.received == agent.expected) == no) {
+            out str.concat("приём не закончен: ", desk_ops.upload_state(agent))
+        }
+        @size = agent.expected
+        desk_ops.log(agent, "run: starting uploaded image, {size} bytes")
+        system_panel_ops.flush(agent.card.base, agent.card) rescue |err| { none }
+        (agent.wifi) |wifi| {
+            handoff_ops.write_counters(wifi)
+        }
+        @launched = uefi_ops.start_image(agent.card.base, agent.bay, size)
+        agent.output = launched.output
+        agent.lent = yes
+        @outcome = launched.outcome
+        @code = outcome.value
+        @status = "{code}"
+        (outcome.failed == yes) {
+            status = "ошибка прошивки {code}"
+        }
+        desk_ops.log(agent, "run: image returned")
+        agent.expected = 0
+        agent.received = 0
+        agent.spent = yes
+        rtl8111_ops.configure(agent.card)
+        rtl8111_ops.wait_link(agent.card) rescue |err| { none }
+        agent.linked = desk_ops.has_link(agent.card)
+        desk_ops.log(agent, "run: card configured again, listening")
+        trace_ops.urgent(agent.trace, agent.card.base, "program returned code {code}, firmware failure {outcome.failed}; card configured again")
+        (agent.wifi) |wifi| {
+            handoff_ops.take_back(wifi)
+            (inputs_ops.wifi_alive(agent) == no) {
+                desk_ops.log(agent, "run: Wi-Fi was reset by the program, bringing it up again")
+                inputs_ops.wifi_up(agent, desk.WIFI_NETWORK, desk.VERSION) rescue |err| { none }
+            }
+        }
+        agent.active_at = desk_ops.day_second(agent.card.base)
+        ((outcome.failed == no) ○ (code == reply.HOME)) {
+            desk_ops.clear_screen(agent)
+        }
+        (group.count(agent.output) > 0) {
+            desk_ops.clear_screen(agent)
+            feed_ops.show_reply(agent, agent.output)
+        }
+        out "программа закончила работу, статус {status}"
+    }
+
+    skill keep_program(agent, words) {
+        (group.count(words) < 2) {
+            out "как: keep <имя>"
+        }
+        (agent.expected == 0) {
+            out "ничего не принято"
+        }
+        @name = group.get(words, 1)
+        @written = programs_ops.keep(agent.card.base, agent.bay, agent.expected, name)
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { none }
+        (agent.lent == no) {
+            desk_ops.refresh_shelf(agent)
+        }
+        out "сохранил {name}: {written} байт в \\SALTIC\\BIN"
+    }
+
+    skill drop_program(agent, words) {
+        (group.count(words) < 2) {
+            out "как: drop <имя>"
+        }
+        @name = group.get(words, 1)
+        @removed = programs_ops.drop(agent.card.base, name)
+        (removed == no) {
+            out "{name} на полке нет"
+        }
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { none }
+        (agent.lent == no) {
+            desk_ops.refresh_shelf(agent)
+        }
+        out "удалил {name} с полки \\SALTIC\\BIN"
+    }
+
+    skill open_by_word(agent, words) {
+        (group.count(words) < 2) {
+            out "как: open <имя>"
+        }
+        @wanted = str.upper(group.get(words, 1))
+        drum (agent.names) {
+            (group.get(agent.names, beat) == wanted) {
+                agent.chosen = beat
+                agent.opening = wanted
+                out "открываю {wanted}"
+            }
+        }
+        @known = str.join(agent.names, ", ")
+        out "нет программы {wanted} в панели; есть: {known}"
+    }
+
+    skill memory_dump(agent, words) {
+        @parse_ops = parse.Parse {}
+        (group.count(words) < 2) {
+            out "как: mem <адрес hex> [байт]"
+        }
+        @at = parse_ops.parse_hex(group.get(words, 1)) rescue |err| {
+            out "плохой адрес: {err}"
+        }
+        @count = parse.MEMORY_DEFAULT
+        (group.count(words) > 2) {
+            count = parse_ops.parse_count(group.get(words, 2))
+        }
+        @dump = []
+        @row = ""
+        drum (count) {
+            (beat % 16 == 0) {
+                (beat > 0) {
+                    dump = group.add(dump, row)
+                }
+                @where = firmware_ops.phys_text(firmware_ops.add(at, beat))
+                row = "{where}:"
+            }
+            @value = firmware_ops.hex(firmware_ops.read8(at, agent.card.base, beat), 2)
+            row = "{row} {value}"
+        }
+        dump = group.add(dump, row)
+        out str.join(dump, "\n")
+    }
+
+    skill prepare_disk(agent, words) {
+        @base = agent.card.base
+        @target = disk_ops.find_target(base, files_ops.handles_with(base, files.BY_PROTOCOL, files.BLOCK_IO_GUID), files.BLOCK_IO_GUID)
+        @size = target.megabytes
+        (group.count(words) < 2) {
+            out "будет стёрт целый несъёмный диск, около {size} МБ. Чтобы стереть и разметить: prepare-disk {ERASE_WORD}"
+        }
+        ((group.get(words, 1) == ERASE_WORD) == no) {
+            out "кодовое слово не то, ничего не записано"
+        }
+        desk_ops.log(agent, "disk: erasing {size} MB disk, writing GPT")
+        disk_ops.write_table(base, target)
+        desk_ops.log(agent, "disk: writing FAT32")
+        disk_ops.write_fat(base, target)
+        disk_ops.reconnect(base, target)
+        out str.concat("диск размечен: GPT, раздел EFI 512 МБ, FAT32 'SALTIC'\n", files_ops.report(base))
+    }
+
+    skill install_image(agent) {
+        (agent.expected == 0) {
+            out "сначала upload программы"
+        }
+        ((agent.received == agent.expected) == no) {
+            out str.concat("приём не закончен: ", desk_ops.upload_state(agent))
+        }
+        @written = files_ops.install(agent.card.base, agent.bay, agent.expected)
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { none }
+        out "записал \\EFI\\BOOT\\BOOTX64.EFI на том SALTIC: {written} байт"
+    }
+
+    skill time_reply(agent) {
+        @moment = clock_ops.local_time(uefi_ops.uefi_now(agent.card.base))
+        @moment_text = clock_ops.local_clock_text(moment)
+        @date = clock_ops.date_text(moment)
+        out "{date} {moment_text} (UTC+5, по часам ноутбука)"
+    }
+
+    skill show_code(agent, payload) {
+        @lines = feed_ops.split_lines(group.slice(payload, 5, group.count(payload)))
+        @count = group.count(lines)
+        feed_ops.show_code(agent, group.slice(payload, 5, group.count(payload)))
+        out "показал кусок: {count} строк"
+    }
+
+    skill device_list(agent) {
+        @base = agent.card.base
+        out str.join(pci_ops.device_lines(base, firmware_ops.ecam(base)), "\n")
+    }
+
+    skill draw_test(agent) {
+        @screen = gop_ops.gop_open(agent.card.base)
+        @gray = graphics_ops.color(screen, 161, 161, 170)
+        @left = (screen.width - 400) / 2
+        @top = (screen.height - 260) / 2
+        gop_ops.gop_fill(screen, left - 4, top - 4, 408, 208, graphics_ops.color(screen, 250, 250, 250))
+        gop_ops.gop_fill(screen, left, top, 400, 200, gray)
+        gop_ops.gop_fill(screen, left, top + 220, 120, 40, graphics_ops.color(screen, 239, 68, 68))
+        gop_ops.gop_fill(screen, left + 140, top + 220, 120, 40, graphics_ops.color(screen, 34, 197, 94))
+        gop_ops.gop_fill(screen, left + 280, top + 220, 120, 40, graphics_ops.color(screen, 59, 130, 246))
+        @width = screen.width
+        @height = screen.height
+        @stride = screen.stride
+        @format = graphics_ops.format_name(screen)
+        @frame = firmware_ops.phys_text(screen.frame)
+        out "графика: {width} × {height}, формат {format}, строка {stride} пикселей, кадр по адресу {frame}\nнарисовал серый прямоугольник 400 × 200 и красный, зелёный, синий квадраты"
+    }
+
+    skill home_state(agent) {
+        @shelf_list = str.join(agent.names, ", ")
+        @chosen = "нет"
+        (group.count(agent.names) > 0) {
+            chosen = group.get(agent.names, agent.chosen)
+        }
+        @link = desk_ops.link_russian(rtl8111_ops.status(agent.card))
+        out "главный экран агента {desk.VERSION}; программы в панели: {shelf_list}; выбрана: {chosen}; линк: {link}"
+    }
+
+    skill print_line(agent, line_bytes) {
+        feed_ops.print_big(agent, line_bytes)
+        agent.line = agent.line + 1
+        out "напечатал строку {agent.line}"
+    }
+
+    skill restart_later(agent) {
+        agent.restart = yes
+        out "перезагружаюсь через {desk.COUNTDOWN} секунд"
+    }
+
+    skill keep_file_command(agent, words) {
+        (group.count(words) < 3) {
+            out "как: keep-file <папка> <имя>"
+        }
+        (agent.expected == 0) {
+            out "ничего не принято"
+        }
+        ((agent.received == agent.expected) == no) {
+            out str.concat("приём не закончен: ", desk_ops.upload_state(agent))
+        }
+        @folder = str.upper(group.get(words, 1))
+        @name = str.upper(group.get(words, 2))
+        @written = programs_ops.keep_file(agent.card.base, agent.bay, agent.expected, folder, name)
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { none }
+        out "сохранил {written} байт в \\SALTIC\\{folder}\\{name}"
+    }
+
+    skill key_reply(base, text) {
+        @count = keys_ops.keys_push(base, text) rescue |err| {
+            out "клавиша не принята: {err}"
+        }
+        out "принято нажатий: {count}"
+    }
+
+    skill execute(agent, text, payload) {
+        @words = str.split(text, " ")
+        @name = group.get(words, 0)
+        pick {
+            (name == "help") {
+                out commands_ops.help_text()
+            }
+            (name == "info") {
+                out desk_ops.information(agent)
+            }
+            (name == "pci") {
+                out device_list(agent)
+            }
+            (name == "mem") {
+                out memory_dump(agent, words)
+            }
+            (name == "echo") {
+                out str.slice(text, 4, str.bytes(text))
+            }
+            (name == "upload") {
+                out begin_upload(agent, words)
+            }
+            (name == "check") {
+                out desk_ops.upload_state(agent)
+            }
+            (name == "run") {
+                out launch(agent)
+            }
+            (name == "screen") {
+                out draw_test(agent)
+            }
+            (name == "clear") {
+                out desk_ops.clear_screen(agent)
+            }
+            (name == "volumes") {
+                out files_ops.report(agent.card.base)
+            }
+            (name == "usb") {
+                out usb_ops.report(agent.card.base)
+            }
+            (name == "code") {
+                out show_code(agent, payload)
+            }
+            (name == "keep") {
+                out keep_program(agent, words)
+            }
+            (name == "drop") {
+                out drop_program(agent, words)
+            }
+            (name == "open") {
+                out open_by_word(agent, words)
+            }
+            (name == "state") {
+                out home_state(agent)
+            }
+            (name == "camera") {
+                out camera_ops.report(agent.card.base)
+            }
+            (name == "protocols") {
+                out usb_ops.protocols(agent.card.base, words)
+            }
+            (name == "time") {
+                out time_reply(agent)
+            }
+            (name == "key") {
+                out key_reply(agent.card.base, str.slice(text, 4, str.bytes(text)))
+            }
+            (name == "reboot") {
+                out restart_later(agent)
+            }
+            (name == "shot") {
+                @taken = shot_ops.capture(agent.card) rescue |err| {
+                    out "снимок не сделан: {err} (участок shot — половина экрана до 1920 × 1080)"
+                }
+                agent.shot_bytes = taken
+                out shot_ops.caption(agent.card, agent.shot_bytes)
+            }
+            (name == "prepare-disk") {
+                out prepare_disk(agent, words)
+            }
+            (name == "install") {
+                out install_image(agent)
+            }
+            (name == "wifi") {
+                @network = desk.WIFI_NETWORK
+                (group.count(words) > 1) {
+                    network = str.slice(text, 5, str.bytes(text))
+                }
+                out inputs_ops.wifi_up(agent, network, desk.VERSION)
+            }
+            (name == "wifi-keep") {
+                out desk_ops.wifi_keep(agent)
+            }
+            (name == "keep-file") {
+                out keep_file_command(agent, words)
+            }
+            (name == "log") {
+                out trace_ops.level(agent.trace, agent.card.base, words)
+            }
+            (name == "print") {
+                out print_line(agent, group.slice(payload, 6, group.count(payload)))
+            }
+        }
+        @help = commands_ops.help_text()
+        out "не знаю команду '{name}'. {help}"
+    }
+
+    skill mrpc_reply(agent, packet) {
+        @utf8_ops = utf8.Utf8 {}
+        @mrpc_ops = mrpc.Mrpc {}
+        @data_ops = data.Data {}
+        @started = desk_ops.day_second(agent.card.base)
+        @call = mrpc_ops.decode(packet.text)
+        @registry = commands.REGISTRY
+        (call.ok == no) {
+            out mrpc_ops.mrpc_failure(call, "invalid_param", call.message, "", 0)
+        }
+        pick {
+            (call.cmd == "help") {
+                out mrpc_ops.help(call, registry, 0, desk.REPLY_LIMIT)
+            }
+            (call.cmd == "describe") {
+                out mrpc_ops.describe(call, registry, 0)
+            }
+            (call.cmd == "info") {
+                out data_ops.reply(call, desk_ops.info_fields(desk_ops.gather(agent)), 0)
+            }
+        }
+        @command = mrpc_ops.find(registry, call.cmd)
+        (command == none) {
+            out mrpc_ops.unknown(call, registry, 0)
+        }
+        @line = mrpc_ops.line(call, command)
+        (line.ok == no) {
+            out mrpc_ops.mrpc_failure(call, "missing_param", "нужен параметр {line.param}", line.param, 0)
+        }
+        @said = execute(agent, line.text, utf8_ops.encode(line.text)) rescue |err| {
+            @spent = (desk_ops.day_second(agent.card.base) - started + desk.DAY_SECONDS) % desk.DAY_SECONDS * 1000
+            out mrpc_ops.mrpc_failure(call, "internal", "{err}", "", spent)
+        }
+        @bytes = utf8_ops.encode(said)
+        (group.count(agent.output) > 0) {
+            bytes = group.concat(group.add(bytes, 10), agent.output)
+        }
+        agent.output = []
+        @ms = (desk_ops.day_second(agent.card.base) - started + desk.DAY_SECONDS) % desk.DAY_SECONDS * 1000
+        out mrpc_ops.success(call, bytes, ms, desk.REPLY_LIMIT)
+    }
+}

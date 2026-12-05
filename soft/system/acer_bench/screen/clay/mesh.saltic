@@ -33,7 +33,7 @@
 use core.group
 use tarantul.graphics.graphics
 use tarantul.intel_gpu.intel_gpu.render
-use tarantul.lettering.geometry
+use core.num
 
 UNIT = 1024
 NEAR = 40
@@ -89,11 +89,10 @@ Camera = Box {
 
 Mesh = Box {
     render_ops = render.Render {},
-    graphics_ops = graphics.Graphics {},
-    geometry_ops = geometry.Geometry {}
+    graphics_ops = graphics.Graphics {}
 
     skill unit(x, y, z) {
-        @length = geometry_ops.root(x * x + y * y + z * z)
+        @length = num.root(x * x + y * y + z * z)
         (length == 0) {
             out [0, UNIT, 0]
         }

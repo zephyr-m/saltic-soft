@@ -1,0 +1,320 @@
+-- desk — общие инструменты агента Acer (ребёнок acer_agent, 29.11.2026: main перерос
+-- 512 строк): журнал в консоль, секунда суток, причал программ (take_bay, trim_bay,
+-- store_chunk), полка и экран, полоса приёма, Wi-Fi-посылка на диск, хранитель
+-- экрана (wake, doze), сведения об агенте (Info, gather, information, info_fields,
+-- link_russian, has_link). Нижний слой: зовут replies и main.
+--
+-- Desk — хозяин: log, day_second, take_bay, trim_bay, refresh_shelf, draw_progress, clear_screen, upload_state, wifi_keep, wake, doze, store_chunk, gather, info_fields, information, link_russian, has_link
+
+use core.str
+use core.group
+use core.mem
+use tarantul.firmware.firmware
+use tarantul.firmware.firmware.arena_map
+use tarantul.rtl8111.rtl8111
+use tarantul.net.net
+use tarantul.firmware.firmware.uefi
+use tarantul.gop.gop
+use soft.development.acer.acer_agent.feed
+use craft.protocols.mrpc.data
+use soft.system.acer_bench.screen.sides
+use soft.development.acer.acer_agent.programs
+use soft.development.acer.acer_agent.front
+use soft.development.acer.acer_agent.saver
+use soft.development.acer.acer_agent.inputs
+
+COUNTDOWN = 5
+VERSION = 59
+REPLY_LIMIT = 1400
+DATA_PORT = 5556
+PAGE_BYTES = 4096
+REPORT_EVERY = 32768
+MY_IP = [10, 0, 0, 2]
+WIFI_NETWORK = "POCO X6 Pro 5G"
+WIFI_FOLDER = "FIRMWARE"
+WIFI_FILE = "QCA9377.BIN"
+SAVER_AFTER = 900
+DAY_SECONDS = 86400
+
+Info = Box {
+    mac = "",
+    ip = "",
+    arena = "",
+    bay = "",
+    held = 0,
+    limit = 0,
+    link = "",
+    up = no,
+    mbps = 0,
+    full = no,
+    frames = 0,
+    handled = 0,
+    arp = 0,
+    columns = 0,
+    rows = 0,
+    failures = 0,
+    last_error = "",
+    wifi = ""
+}
+
+Desk = Box {
+    feed_ops = feed.Feed {},
+    front_ops = front.Front {},
+    inputs_ops = inputs.Inputs {},
+    programs_ops = programs.Programs {},
+    saver_ops = saver.Saver {},
+    sides_ops = sides.Sides {},
+    firmware_ops = firmware.Firmware {},
+    arena_map_ops = arena_map.ArenaMap {},
+    uefi_ops = uefi.Uefi {},
+    gop_ops = gop.Gop {},
+    net_ops = net.Net {},
+    rtl8111_ops = rtl8111.Rtl8111 {}
+
+    skill log(agent, message) {
+        (agent.console == yes) {
+            io.show(message)
+        }
+        out none
+    }
+
+    skill day_second(base) {
+        @moment = uefi_ops.uefi_now(base)
+        out moment.hour * 3600 + moment.minute * 60 + moment.second
+    }
+
+    skill take_bay(agent, bytes) {
+        @base = agent.card.base
+        @spare = arena_map_ops.arena_region("bay")
+        @pages = (bytes + PAGE_BYTES - 1) / PAGE_BYTES
+        ((bytes > spare.bytes) ○ (agent.bay_pages == pages)) {
+            out none
+        }
+        (agent.bay_pages > 0) {
+            uefi_ops.free_pages(base, agent.bay, agent.bay_pages)
+            agent.bay_pages = 0
+        }
+        agent.bay = firmware_ops.fw_region(base, "bay")
+        (bytes <= spare.bytes) {
+            out none
+        }
+        @place = uefi_ops.pages_in_window(base, pages) rescue |err| {
+            out error.NoUploadRoom
+        }
+        agent.bay = place
+        agent.bay_pages = pages
+        out none
+    }
+
+    skill trim_bay(agent, size) {
+        @keep = (size + PAGE_BYTES - 1) / PAGE_BYTES
+        (agent.bay_pages > keep) {
+            uefi_ops.free_pages(agent.card.base, firmware_ops.add(agent.bay, keep * PAGE_BYTES), agent.bay_pages - keep)
+            agent.bay_pages = keep
+        }
+        out none
+    }
+
+    skill refresh_shelf(agent) {
+        agent.names = programs_ops.shelf_names(agent.card.base) rescue |err| { [] }
+        (agent.chosen >= group.count(agent.names)) {
+            agent.chosen = 0
+        }
+        out front_ops.draw_front(agent)
+    }
+
+    skill draw_progress(agent) {
+        (agent.console == yes) {
+            out none
+        }
+        (agent.lent == yes) {
+            out none
+        }
+        out feed_ops.draw_progress(agent)
+    }
+
+    skill clear_screen(agent) {
+        @screen = gop_ops.gop_open(agent.card.base)
+        gop_ops.gop_fill(screen, 0, 0, screen.width, screen.height, feed_ops.paper(screen))
+        feed_ops.draw_header(agent, VERSION, "10.0.0.2:5555")
+        agent.line = 0
+        agent.cursor = feed.TOP
+        agent.console = no
+        agent.lent = no
+        refresh_shelf(agent)
+        @tracer = agent.trace
+        sides_ops.log(agent.card.base, tracer.skin) rescue |err| { none }
+        sides_ops.system_sides(agent.card.base, agent.card, agent.meter, yes, tracer.skin) rescue |err| { none }
+        out "экран очищен"
+    }
+
+    skill upload_state(agent) {
+        @received = agent.received
+        @expected = agent.expected
+        @total = agent.total
+        out "принято {received} из {expected} байт, сумма {total}"
+    }
+
+    skill wifi_keep(agent) {
+        (agent.expected == 0) {
+            out "сначала upload посылки (tools/wifi_pack.py)"
+        }
+        ((agent.received == agent.expected) == no) {
+            out str.concat("приём не закончен: ", upload_state(agent))
+        }
+        @written = programs_ops.keep_file(agent.card.base, agent.bay, agent.expected, WIFI_FOLDER, WIFI_FILE)
+        out "сохранил прошивку Wi-Fi: {written} байт в \\SALTIC\\{WIFI_FOLDER}\\{WIFI_FILE}"
+    }
+
+    skill wake(agent) {
+        agent.active_at = day_second(agent.card.base)
+        (agent.saver == no) {
+            out no
+        }
+        agent.saver = no
+        agent.meter.hidden = no
+        clear_screen(agent)
+        out yes
+    }
+
+    skill doze(agent) {
+        @idle = (day_second(agent.card.base) - agent.active_at + DAY_SECONDS) % DAY_SECONDS
+        (idle < SAVER_AFTER) {
+            out none
+        }
+        (agent.dream) |dream| {
+            saver_ops.again(dream, agent.card.base)
+        }
+        (agent.dream == none) { agent.dream = saver_ops.start(agent.card.base) rescue |err| {
+            out none
+        } }
+        agent.saver = yes
+        agent.meter.hidden = yes
+        out none
+    }
+
+    skill store_chunk(agent, bytes) {
+        @offset = net_ops.net_word(bytes, 42) * 65536 + net_ops.net_word(bytes, 44)
+        @size = net_ops.net_word(bytes, 38) - 12
+        (size > group.count(bytes) - 46) {
+            size = group.count(bytes) - 46
+        }
+        ((agent.expected > 0) ○ (offset == agent.received)) {
+            (offset + size > agent.expected) {
+                size = agent.expected - offset
+            }
+            drum (size) {
+                @value = group.get(bytes, 46 + beat)
+                firmware_ops.write8(agent.bay, agent.card.base, offset + beat, value)
+                agent.total = (agent.total + value) % 65536
+            }
+            agent.received = offset + size
+            (agent.received % REPORT_EVERY < size) {
+                @received = agent.received
+                @expected = agent.expected
+                log(agent, "upload: {received} of {expected} bytes")
+                draw_progress(agent)
+            }
+            (agent.received == agent.expected) {
+                draw_progress(agent)
+            }
+        }
+        @said = "ok {agent.received}"
+        @to_mac = net_ops.slice_bytes(bytes, 6, 6)
+        @to_ip = net_ops.slice_bytes(bytes, 26, 4)
+        inputs_ops.transmit(agent, net_ops.udp_frame(inputs_ops.our_mac(agent), inputs_ops.my_ip(agent), to_mac, to_ip, DATA_PORT, net_ops.net_word(bytes, 34), said))
+        out agent
+    }
+
+    skill gather(agent) {
+        @status = rtl8111_ops.status(agent.card)
+        @mbps = 0
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_10) == yes) {
+            mbps = 10
+        }
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_100) == yes) {
+            mbps = 100
+        }
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_1000) == yes) {
+            mbps = 1000
+        }
+        out Info {
+            mac = net_ops.mac_text(agent.card.mac),
+            ip = net_ops.ip_text(MY_IP),
+            arena = firmware_ops.phys_text(firmware_ops.arena(agent.card.base)),
+            bay = firmware_ops.phys_text(agent.bay),
+            held = agent.bay_pages * PAGE_BYTES / 1024,
+            limit = agent.limit,
+            link = link_russian(status),
+            up = rtl8111_ops.has_bit(status, rtl8111.PHY_LINK),
+            mbps = mbps,
+            full = rtl8111_ops.has_bit(status, rtl8111.PHY_FULL_DUPLEX),
+            frames = agent.frames,
+            handled = agent.commands,
+            arp = agent.arp,
+            columns = agent.columns,
+            rows = agent.rows,
+            failures = agent.failures,
+            last_error = agent.last_error,
+            wifi = inputs_ops.wifi_line(agent)
+        }
+    }
+
+    skill info_fields(info) {
+        @data_ops = data.Data {}
+        @duplex = "half"
+        (info.full == yes) {
+            duplex = "full"
+        }
+        @link = [data_ops.answer_member("up", info.up), data_ops.number_member("mbps", info.mbps), data_ops.text_member("duplex", duplex)]
+        @screen = [data_ops.number_member("columns", info.columns), data_ops.number_member("rows", info.rows)]
+        out [
+            data_ops.number_member("agent", VERSION),
+            data_ops.text_member("mac", info.mac),
+            data_ops.text_member("ip", info.ip),
+            data_ops.object_member("link", link),
+            data_ops.text_member("arena", info.arena),
+            data_ops.text_member("bay", info.bay),
+            data_ops.number_member("bay_kb", info.held),
+            data_ops.number_member("limit", info.limit),
+            data_ops.number_member("frames", info.frames),
+            data_ops.number_member("commands", info.handled),
+            data_ops.number_member("arp", info.arp),
+            data_ops.object_member("screen", screen),
+            data_ops.object_member("heap", [data_ops.number_member("used", mem.heap(0)), data_ops.number_member("escapes", mem.heap(1)), data_ops.number_member("quota", mem.heap(2))]),
+            data_ops.number_member("failures", info.failures),
+            data_ops.text_member("last_error", info.last_error),
+            data_ops.text_member("wifi", info.wifi)
+        ]
+    }
+
+    skill information(agent) {
+        @info = gather(agent)
+        out "агент Saltic {VERSION} на Acer Aspire E5-575G\nmac {info.mac}, ip {info.ip}, udp-порт 5555\nлинк {info.link}\nWi-Fi {info.wifi}\nарена DMA {info.arena}, приём программ {info.bay}, своих страниц {info.held} КБ, предел {info.limit} байт\nкадров {info.frames}, команд {info.handled}, ответов ARP {info.arp}\nэкран {info.columns} × {info.rows} символов\nсбоев в цикле {info.failures}, последний: {info.last_error}"
+    }
+
+    skill link_russian(status) {
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_LINK) == no) {
+            out "нет"
+        }
+        @speed = "?"
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_10) == yes) {
+            speed = "10"
+        }
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_100) == yes) {
+            speed = "100"
+        }
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_1000) == yes) {
+            speed = "1000"
+        }
+        @duplex = "полудуплекс"
+        (rtl8111_ops.has_bit(status, rtl8111.PHY_FULL_DUPLEX) == yes) {
+            duplex = "полный дуплекс"
+        }
+        out "есть, {speed} Мбит/с, {duplex}"
+    }
+
+    skill has_link(card) {
+        out rtl8111_ops.has_bit(rtl8111_ops.status(card), rtl8111.PHY_LINK)
+    }
+}

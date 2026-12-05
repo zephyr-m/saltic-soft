@@ -1,0 +1,316 @@
+-- node_values — значения и операции узлов Nodus (ребёнок run, 29.11.2026: run перерос 512
+-- строк): Val — число, текст или список; числа целые в тысячных (MILLI); счёт сложения,
+-- деления, синуса, сравнений; цифры-картинки DIGITS, «рядом», точки фигур; текст значения.
+--
+-- Val { kind, number, text, items }; NUMBER, TEXT, LIST, MILLI, DIGITS
+-- NodeValues — хозяин (поле graph_ops): numeric, textual, number_of, number_text, shown, plain, same, numbers, arithmetic, glyph, beside, shapes, bits_of
+
+use core.str
+use core.num
+use core.group
+use tarantul.lettering.geometry
+use soft.development.making.nodus.graph
+
+NUMBER = 0
+TEXT = 1
+LIST = 2
+MILLI = 1000
+DIGITS = [
+    ["01110", "10001", "10011", "10101", "11001", "10001", "01110", "00000"],
+    ["00100", "01100", "00100", "00100", "00100", "00100", "01110", "00000"],
+    ["01110", "10001", "00001", "00010", "00100", "01000", "11111", "00000"],
+    ["11111", "00010", "00100", "00010", "00001", "10001", "01110", "00000"],
+    ["00010", "00110", "01010", "10010", "11111", "00010", "00010", "00000"],
+    ["11111", "10000", "11110", "00001", "00001", "10001", "01110", "00000"],
+    ["00110", "01000", "10000", "11110", "10001", "10001", "01110", "00000"],
+    ["11111", "00001", "00010", "00100", "01000", "01000", "01000", "00000"],
+    ["01110", "10001", "10001", "01110", "10001", "10001", "01110", "00000"],
+    ["01110", "10001", "10001", "01111", "00001", "00010", "01100", "00000"]
+]
+
+Val = Box {
+    kind = NUMBER,
+    number = 0,
+    text = "",
+    items = []
+}
+
+NodeValues = Box {
+    graph_ops = graph.GraphOwner {},
+    geometry_ops = geometry.Geometry {}
+
+    skill numeric(value) {
+        out Val {
+            number = value
+        }
+    }
+
+    skill textual(text) {
+        out Val {
+            kind = TEXT,
+            text = text
+        }
+    }
+
+    skill number_of(text) {
+        @parts = str.split(text, ".")
+        (group.count(parts) == 0) {
+            out error.NotNumber
+        }
+        @head = group.get(parts, 0)
+        @negative = str.starts_with(head, "-")
+        @made = graph_ops.whole(head) * MILLI
+        (group.count(parts) > 1) {
+            @tail = group.get(parts, 1)
+            @scale = MILLI / 10
+            drum (str.bytes(tail)) {
+                @letter = str.get(tail, beat)
+                (str.is_digit(letter) == no) {
+                    out error.NotNumber
+                }
+                (scale > 0) {
+                    @digit = (str.byte(letter, 0) - 48) * scale
+                    (negative == yes) {
+                        digit = -digit
+                    }
+                    made = made + digit
+                }
+                scale = scale / 10
+            }
+        }
+        out made
+    }
+
+    skill number_text(value) {
+        @sign = ""
+        @rest = value
+        (rest < 0) {
+            sign = "-"
+            rest = -rest
+        }
+        @whole = num.text(rest / MILLI)
+        @part = rest % MILLI
+        (part == 0) {
+            out "{sign}{whole}"
+        }
+        @digits = num.text(part)
+        drum (3 - str.bytes(digits)) {
+            digits = "0{digits}"
+        }
+        drum (3) {
+            (str.byte(digits, str.bytes(digits) - 1) == 48) {
+                digits = str.slice(digits, 0, str.bytes(digits) - 1)
+            }
+        }
+        out "{sign}{whole}.{digits}"
+    }
+
+    skill shown(value) {
+        pick {
+            (value.kind == NUMBER) {
+                out number_text(value.number)
+            }
+            (value.kind == TEXT) {
+                out "'{value.text}'"
+            }
+        }
+        @parts = []
+        drum (value.items) {
+            @item_2 = group.get(value.items, beat)
+            parts = group.add(parts, shown(item_2))
+        }
+        @inside = str.join(parts, ", ")
+        out "[{inside}]"
+    }
+
+    skill plain(value) {
+        (value.kind == TEXT) {
+            out value.text
+        }
+        out shown(value)
+    }
+
+    skill same(a, b) {
+        ((a.kind == b.kind) == no) {
+            out no
+        }
+        pick {
+            (a.kind == NUMBER) {
+                out (a.number == b.number)
+            }
+            (a.kind == TEXT) {
+                out (a.text == b.text)
+            }
+        }
+        out (shown(a) == shown(b))
+    }
+
+    skill numbers(args, count) {
+        (group.count(args) < count) {
+            out no
+        }
+        drum (count) {
+            @arg = group.get(args, beat)
+            ((arg.kind == NUMBER) == no) {
+                out no
+            }
+        }
+        out yes
+    }
+
+    skill arithmetic(title, args) {
+        (numbers(args, 1) == no) {
+            out none
+        }
+        @a = group.get(args, 0)
+        (title == "синус") {
+            @degrees = a.number % (360 * MILLI)
+            (degrees < 0) {
+                degrees = degrees + 360 * MILLI
+            }
+            out [numeric(geometry_ops.sine(degrees * (geometry.TURN / 360) / MILLI) * MILLI / geometry.ONE)]
+        }
+        (numbers(args, 2) == no) {
+            out none
+        }
+        @b = group.get(args, 1)
+        pick {
+            (title == "сложить") {
+                out [numeric(a.number + b.number)]
+            }
+            (title == "вычесть") {
+                out [numeric(a.number - b.number)]
+            }
+            (title == "умножить") {
+                out [numeric(a.number * b.number / MILLI)]
+            }
+            (title == "делить") {
+                (b.number == 0) {
+                    out none
+                }
+                out [numeric(a.number * MILLI / b.number)]
+            }
+        }
+        out none
+    }
+
+    skill glyph(digit) {
+        (digit < 0) {
+            out none
+        }
+        (digit > 9) {
+            out none
+        }
+        @rows = []
+        @lines = group.get(DIGITS, digit)
+        drum (lines) {
+            @line = group.get(lines, beat)
+            @row = []
+            drum (str.bytes(line)) {
+                row = group.add(row, numeric((str.byte(line, beat) - 48) * MILLI))
+            }
+            rows = group.add(rows, Val {
+                kind = LIST,
+                items = row
+            })
+        }
+        out Val {
+            kind = LIST,
+            items = rows
+        }
+    }
+
+    skill beside(a, b) {
+        ((a.kind == LIST) == no) {
+            out none
+        }
+        ((b.kind == LIST) == no) {
+            out none
+        }
+        ((group.count(a.items) == group.count(b.items)) == no) {
+            out none
+        }
+        @rows = []
+        drum (a.items) {
+            @left = group.get(a.items, beat)
+            @right = group.get(b.items, beat)
+            rows = group.add(rows, Val {
+                kind = LIST,
+                items = group.concat(group.add(left.items, numeric(0)), right.items)
+            })
+        }
+        out Val {
+            kind = LIST,
+            items = rows
+        }
+    }
+
+    skill shapes(title, args) {
+        (numbers(args, 1) == no) {
+            pick {
+                (title == "рядом") {
+                    (group.count(args) < 2) {
+                        out none
+                    }
+                    @joined = beside(group.get(args, 0), group.get(args, 1))
+                    (joined) |joined| {
+                        out [joined]
+                    }
+                }
+                (title == "экран") {
+                    (group.count(args) > 0) {
+                        out [group.get(args, 0)]
+                    }
+                }
+            }
+            out none
+        }
+        @a = group.get(args, 0)
+        pick {
+            (title == "целое") {
+                out [numeric(a.number / MILLI * MILLI)]
+            }
+            (title == "цифра") {
+                @made = glyph(a.number / MILLI)
+                (made) |made| {
+                    out [made]
+                }
+                out none
+            }
+        }
+        (numbers(args, 2) == yes) {
+            @b = group.get(args, 1)
+            (title == "остаток") {
+                @divisor = b.number / MILLI
+                (divisor == 0) {
+                    out none
+                }
+                out [numeric(a.number / MILLI % divisor * MILLI)]
+            }
+        }
+        out none
+    }
+
+    skill bits_of(value) {
+        @rows = []
+        (value.kind == LIST) {
+            drum (value.items) {
+                @item_3 = group.get(value.items, beat)
+                @row = []
+                (item_3.kind == LIST) {
+                    @item_2s = item_3.items
+                    drum (item_2s) {
+                        @item_2 = group.get(item_2s, beat)
+                        @dot = 0
+                        ((item_2.kind == NUMBER) ○ ((item_2.number == 0) == no)) {
+                            dot = 1
+                        }
+                        row = group.add(row, dot)
+                    }
+                }
+                rows = group.add(rows, row)
+            }
+        }
+        out rows
+    }
+}
