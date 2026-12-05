@@ -1,10 +1,13 @@
 -- index — векторный поиск по коду Saltic (решение автора 05.12.2026; программа софта —
 -- берёт пакеты через tarantul, свой http без TLS к llama-server): три
 -- репозитория (язык, реестр, софт — REPOS, соседи корня языка), куски — chunks,
--- векторы — эмбеддер jina-code-embeddings, порядок — реранкер (llama-server).
+-- векторы — эмбеддер jina-code-embeddings (llama-server), порядок — гибрид с bm25.
 -- Корень языка — SALTIC_HOME (нет — текущая папка), реестр и софт — его соседи. Команды:
 --   search «вопрос» — 10 лучших кусков: 50 по вектору и 50 по словам (bm25), слитые по местам
---   build — посчитать векторы изменённого (этап 4б), chunks — нарезать всё и показать: сколько файлов, кусков, символов и
+--   serve — MCP-сервер по stdio (craft.protocols.mcp), инструмент saltic_search; индекс
+--           грузится в память один раз (opened_index), ответ — found_text
+--   build — посчитать векторы изменённого (этап 4б)
+--   chunks — нарезать всё и показать: сколько файлов, кусков, символов и
 --            несколько кусков для глаза (этап 4а: модель ещё не зовём)
 --
 -- program(command, question) — команда и вопрос (у chunks и build — «»)
@@ -22,6 +25,7 @@ use core.time
 use core.bytes
 use core.dict
 use tarantul.bm25.bm25
+use craft.protocols.mcp
 use soft.development.index.chunks
 use soft.development.index.vectors
 use soft.development.index.search
@@ -36,11 +40,19 @@ VECTORS = "/home/zephyr/.cache/saltic-index/vectors.bin"
 METAS = "/home/zephyr/.cache/saltic-index/chunks.tsv"
 WORDS = "/home/zephyr/.cache/saltic-index/words.tsv"
 DIM = 896
+TOOL_ABOUT = "Поиск по смыслу во всём коде Saltic (язык, реестр, софт): вопрос своими словами по-русски или по-английски — 10 лучших мест «путь:строка · навык». Векторы jina-code-embeddings + слова bm25. Дальше — saltic_api или чтение найденного места."
+
+Reading = Box {
+    ended = no
+}
 
 Indexer = Box {
     cutter = Chunks {},
     maker = Vectors {},
-    finder = Search {}
+    finder = Search {},
+    metas = [],
+    buffer = bytes.new(0),
+    ready = no
 
     skill home_dir() {
         @found = process.variable(HOME_KEY) rescue |err| {
@@ -177,8 +189,21 @@ Indexer = Box {
     }
 
 
-    skill searched(question) {
+
+    skill opened_index() {
+        (ready == yes) {
+            out none
+        }
+        metas = group.without(str.lines(file.read(METAS)), "")
+        buffer = file.read_bytes(VECTORS)
+        finder.opened(file.read(WORDS))
+        ready = yes
+        out none
+    }
+
+    skill found_text(question) {
         @began = time.now()
+        opened_index()
         @asked = maker.embedded([question], vectors.QUESTION)
         @numbers = []
         @parts = str.split(group.get(asked, 0), ",")
@@ -197,30 +222,63 @@ Indexer = Box {
             }
             numbers = group.add(numbers, sign * value)
         }
-        @metas = group.without(str.lines(file.read(METAS)), "")
-        @buffer = file.read_bytes(VECTORS)
         @hits = finder.closest(buffer, metas, numbers)
-        @wide = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS)
-        finder.opened(file.read(WORDS))
         @by_words = finder.worded(question, metas)
         @ranked = finder.fused(hits, by_words)
         @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS)
-        io.show("поиск: «{question}» — векторы {wide} мс, всего с bm25 {spent} мс")
+        @lines = ["поиск: «{question}» — {spent} мс"]
         drum (ranked) {
             @one = group.get(ranked, beat)
             @label = one.name
             (str.bytes(label) == 0) {
                 label = "шапка модуля"
             }
-            io.show("  {one.score} · {one.path}:{one.line} · {label}")
+            lines = group.add(lines, "  {one.path}:{one.line} · {label}")
+        }
+        out str.join(lines, "\n")
+    }
+
+    skill listening() {
+        @wire = Mcp {}
+        @reading = Reading {}
+        always {
+            @line = io.read_line() rescue |err| {
+                reading.ended = yes
+                ""
+            }
+            (reading.ended == yes) {
+                leave
+            }
+            @asked = wire.request_of(line)
+            (((asked.ok == yes) ○ (asked.has_id == yes)) == yes) {
+                @said = wire.refused(asked, mcp.NO_METHOD, "нет метода {asked.method}")
+                pick {
+                    (asked.method == "initialize") {
+                        said = wire.initialized(asked, "saltic-search", "1.0")
+                    }
+                    (asked.method == "ping") {
+                        said = wire.pong(asked)
+                    }
+                    (asked.method == "tools/list") {
+                        said = wire.listed(asked, [wire.tool("saltic_search", TOOL_ABOUT, wire.shape(["query"], ["query"]))])
+                    }
+                    (asked.method == "tools/call") {
+                        @query = wire.words(asked.arguments, "query")
+                        @found = found_text(query) rescue |err| {
+                            "поиск не удался: {err} (llama-server с эмбеддером на 127.0.0.1:8097 запущен?)"
+                        }
+                        said = wire.called(asked, found, no)
+                    }
+                }
+                io.show(said)
+            }
         }
         out none
     }
-
     skill packed_out(lines) {
         @count = group.count(lines)
-        @buffer = bytes.new(count * DIM)
-        @metas = []
+        @packed = bytes.new(count * DIM)
+        @rows = []
         @texts = dict.new()
         @pieces = all_chunks()
         drum (pieces) {
@@ -234,7 +292,7 @@ Indexer = Box {
             @path = group.get(parts, 0)
             @line = group.get(parts, 2)
             @name = group.get(parts, 1)
-            metas = group.add(metas, "{path}\t{name}\t{line}")
+            rows = group.add(rows, "{path}\t{name}\t{line}")
             @key = "{path}:{line}"
             @text = ""
             (dict.has(texts, key) == yes) {
@@ -253,7 +311,7 @@ Indexer = Box {
                 }
                 pick {
                     (code == 44) {
-                        bytes.set(buffer, at, (sign * value + 256) % 256)
+                        bytes.set(packed, at, (sign * value + 256) % 256)
                         at = at + 1
                         value = 0
                         sign = 1
@@ -267,8 +325,8 @@ Indexer = Box {
                 }
             }
         }
-        file.write_bytes(VECTORS, buffer)
-        file.write(METAS, str.join(metas, "\n"))
+        file.write_bytes(VECTORS, packed)
+        file.write(METAS, str.join(rows, "\n"))
         file.write(WORDS, words.saved())
         out none
     }
@@ -305,8 +363,11 @@ program(command, question) {
         out tool.built()
     }
     (command == "search") {
-        out tool.searched(question)
+        out io.show(tool.found_text(question))
     }
-    io.show("index: команды — chunks, build, search «вопрос» (второе слово — пусто у chunks и build)")
+    (command == "serve") {
+        out tool.listening()
+    }
+    io.show("index: команды — chunks, build, search «вопрос», serve (MCP; второе слово — пусто у chunks, build и serve)")
     out none
 }
