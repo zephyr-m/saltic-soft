@@ -15,7 +15,8 @@
 -- Indexer — хозяин: home_dir() -> корень языка; files(repo) -> файлы *.saltic репозитория из git;
 --     all_chunks() -> куски всех репозиториев; surveyed() — команда chunks
 -- REPOS — [папка от корня языка, имя в путях кусков]; HOME_KEY; SAMPLES — сколько кусков
---     показать
+--     показать; PROGRESS — ход сборки строкой «N из M кусков, T с» после каждой пачки
+--     (его показывает пульт), пустой — сборка не идёт
 
 use io
 use io.file
@@ -42,6 +43,7 @@ VECTORS = "/home/zephyr/.cache/saltic-index/vectors.bin"
 METAS = "/home/zephyr/.cache/saltic-index/chunks.tsv"
 WORDS = "/home/zephyr/.cache/saltic-index/words.tsv"
 STAMP = "/home/zephyr/.cache/saltic-index/stamp"
+PROGRESS = "/home/zephyr/.cache/saltic-index/progress"
 DIM = 896
 TOOL_ABOUT = "Поиск по смыслу во всём коде Saltic (язык, реестр, софт): вопрос своими словами по-русски или по-английски — 10 лучших мест «путь:строка · навык». Векторы jina-code-embeddings + слова bm25. Дальше — saltic_api или чтение найденного места."
 
@@ -195,6 +197,8 @@ Indexer = Box {
                 lines = group.add(lines, "{one.path}\t{one.name}\t{one.line}\t{one.print}\t{vector}")
             }
             done = upto
+            @moment = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS) / 1000
+            file.write(PROGRESS, "{done} из {total} кусков, {moment} с")
             (((time.now() - shown + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS) >= MINUTE) {
                 shown = time.now()
                 @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS) / 1000
@@ -204,6 +208,7 @@ Indexer = Box {
         }
         file.write(INDEX, str.join(lines, "\n"))
         packed_out(lines)
+        file.write(PROGRESS, "")
         @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS) / 1000
         @all = group.count(lines)
         io.show("index: готово — кусков {all}, посчитано {total}, за {spent} с → {INDEX}")

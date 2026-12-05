@@ -13,7 +13,8 @@
 -- Step { name, marker, seen, since } — случай; since — мс, когда пульт его увидел
 -- Branch { name, proc, log, cases, steps, done, code, since, took, ok, bad, last } —
 --     ветка или шаг подготовки; ok / bad — строки [ok] и FAIL] её журнала
--- Board { home, started, launched, expected, asked, pending, mode, ended, driver, prep, field } —
+-- Board { home, started, launched, expected, asked, pending, mode, ended, driver, prep, field, indexing } —
+--     indexing — ход службы индекса поиска («N из M кусков, T с»), «» — не идёт;
 --     expected — проверок в прошлом прогоне этого вида (EXPECTED), 0 — не знаю;
 --     mode — QUICK, GLOBAL или REFRESH (прошлый — в MODE; рефреш — самосборка
 --     полки: шаги — у lineup по строкам bootstrap refresh, рецепты — RECIPES); driver — журнал
@@ -86,6 +87,7 @@ Board = Box {
     driver = Branch {},
     prep = [],
     field = [],
+    indexing = "",
     lineup_ops = lineup.Lineup {}
 
     skill since(moment) {

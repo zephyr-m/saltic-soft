@@ -3,7 +3,8 @@
 -- автора 28.11.2026: сам запускает). При открытии показывает прошлый прогон по
 -- журналам ../saltic/.cache/build/workbench; «▶ быстрая» запускает just quick,
 -- «глобальная» — just global-check, «рефреш» — just bootstrap-refresh в ../saltic (SALTIC_PLAIN=1 — без своего окна и чека),
--- дальше журналы перечитываются раз в секунду, крутилки вертятся. Справа —
+-- дальше журналы перечитываются раз в секунду (с ними — ход службы индекса поиска,
+-- PROGRESS → board.indexing), крутилки вертятся. Справа —
 -- журнал: щелчок по ветке открывает её вкладку, вкладка just — общий вывод;
 -- колесо листает ветки поля. Число проверок набегает плавно, как счётчик
 -- света; проверка идёт с низшим приоритетом. «×» окна — выход.
@@ -25,7 +26,7 @@
 --     чтения (только свой прогон); fresh_log() / ask_log() / take_log() — хвост журнала вкладки по фильтру в
 --     фоне, окно его не ждёт; count() — новая цель счётчика и его
 --     скорость; glide(ms) -> yes, если счётчик сдвинулся (плавно: своя скорость
---     плюс догон отставания, без скачков); number(text) -> число из цифр; live() -> yes,
+--     плюс догон отставания, без скачков); number(text) -> число из цифр; live() -> yes (и пока идёт индекс),
 --     пока что-то идёт
 
 use core.str
@@ -59,6 +60,7 @@ READ = 1000
 STAGES = ".cache/check-board/frame-stages.txt"
 TAIL_ANSWER = "../saltic/.cache/build/workbench/board-tail.txt"
 DAY = 86400000
+PROGRESS = "/home/zephyr/.cache/saltic-index/progress"
 
 CheckBoard = Box {
     canvas = graphics.Screen {},
@@ -422,6 +424,9 @@ CheckBoard = Box {
         (group.get(tally, 2) > 0) {
             out yes
         }
+        (str.bytes(checks.indexing) > 0) {
+            out yes
+        }
         out (checks.finished() == no)
     }
 
@@ -468,6 +473,13 @@ CheckBoard = Box {
             read_at = time.now()
             checks.ask()
             ask_log()
+            @indexing = file.read(PROGRESS) rescue |err| {
+                ""
+            }
+            ((indexing == checks.indexing) == no) {
+                checks.indexing = indexing
+                changed = yes
+            }
         }
         (checks.collect() == yes) {
             count()
