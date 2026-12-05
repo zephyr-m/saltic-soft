@@ -25,7 +25,7 @@ build file output=".cache/build/tools/program": (tarantul "get")
 # Все входы через lens (чекер без сборки), по 6 разом: печатает только упавшие
 entries: _dirs (tarantul "get")
     {{compiler}} {{saltic}}/workbench/agent/lens/main.saltic .cache/build/workbench/lens 1073741824 x86_64
-    {{compiler}} {{saltic}}/workbench/check/entries.saltic .cache/build/tools/entries-check 268435456 x86_64
+    {{compiler}} {{saltic}}/workbench/check/global/entries.saltic .cache/build/tools/entries-check 268435456 x86_64
     SALTIC_ENTRIES="soft/*.saltic tools/*.saltic" .cache/build/tools/entries-check
 
 # Проверки программ (soft/**/checks/*.saltic): собрать и прогнать каждую

@@ -30,8 +30,8 @@ Saltic на ноутбуке без Linux: программа собираетс
 | файлы через прошивку, `load_file` | пакет `files`; сеть (кадры, ARP, IPv4, DHCP) — пакет `net` |
 | драйверы: RTL8111, Wi-Fi QCA9377, USB, камера, мышь, видеокарта Intel | пакеты `rtl8111`, `qca9377`, `usb`, `camera`, `pointer`, `intel_gpu` |
 | буквы Spleen, глифы | библиотека `lettering` (`glyphs.py` — там же), шрифты — `fonts` |
-| Python-инструменты (`say`, `listen`, `shot`, `snippet`, `upload`, мост MCP) и сниппеты | `workbench/acer/` |
-| сборка образа флешки и запуск в QEMU | `workbench/uefi/build.saltic`, `run.saltic` |
+| Python-инструменты (`say`, `listen`, `shot`, `snippet`, `upload`, мост MCP) и сниппеты | `workbench/hosts/acer/` |
+| сборка образа флешки и запуск в QEMU | `workbench/hosts/uefi/build.saltic`, `run.saltic` |
 | план и сделанное стенда | `PLAN.md`, `DONE.md` рядом |
 
 Цель компилятора — `x86_64-uefi`. Образ — одна секция PE32+: таблица
@@ -41,9 +41,9 @@ Saltic на ноутбуке без Linux: программа собираетс
 
 ## Флешка
 
-1. Собрать: `bootstrap/saltic workbench/uefi/build.saltic .cache/build/workbench/uefi-build 268435456 x86_64 && .cache/build/workbench/uefi-build ""` — папка образа
+1. Собрать: `bootstrap/saltic workbench/hosts/uefi/build.saltic .cache/build/workbench/uefi-build 268435456 x86_64 && .cache/build/workbench/uefi-build ""` — папка образа
    `.cache/build/uefi_x86_64/image`.
-2. Проверить в QEMU: `bootstrap/saltic workbench/uefi/run.saltic .cache/build/workbench/uefi-run 268435456 x86_64 && .cache/build/workbench/uefi-run ""`.
+2. Проверить в QEMU: `bootstrap/saltic workbench/hosts/uefi/run.saltic .cache/build/workbench/uefi-run 268435456 x86_64 && .cache/build/workbench/uefi-run ""`.
 3. Флешку отформатировать в FAT32 (`sudo mkfs.vfat -F 32 /dev/sdX1`,
    где `sdX1` — раздел флешки, проверить по `lsblk`), смонтировать и
    скопировать туда папку `EFI` из образа:
@@ -76,7 +76,7 @@ Qualcomm Atheros QCA9377 (`168c:0042`).
 кладёт программу по неровному адресу, а кольцу дескрипторов нужно
 выравнивание на 256, иначе карта не берёт пакет.
 
-Там же, через 7 минут: драйвер принял `ping N` от `workbench/acer/talk.py` и на каждый
+Там же, через 7 минут: драйвер принял `ping N` от `workbench/hosts/acer/talk.py` и на каждый
 ответил `echo: ping N` в ту же секунду — первый приёмник команд на Saltic.
 Сеть — два ноутбука, соединённых кабелем напрямую; на втором `eno1` без
 IP-адреса, поэтому оба скрипта работают через сырой сокет и `sudo`.
@@ -85,7 +85,7 @@ IP-адреса, поэтому оба скрипта работают чере�
 10.0.0.1/24 (`nmcli connection add type ethernet ifname eno1 con-name
 saltic-wire ipv4.method manual ipv4.addresses 10.0.0.1/24 ipv6.method
 link-local connection.autoconnect-priority 10`). Linux находит Acer по ARP,
-`workbench/acer/say.py` отвечают `help`, `info`, `pci` (19 устройств текстом) и `mem`
+`workbench/hosts/acer/say.py` отвечают `help`, `info`, `pci` (19 устройств текстом) и `mem`
 (сырая память железа — конфигурация PCI и регистры карты).
 
 `upload`, 01.11.2026: `cpu.start_image(hi, lo, размер)` — системный вызов 501:
@@ -121,8 +121,8 @@ Saltic в `uefi.saltic`. Команда агента `screen` нарисовал
 `prepare-disk ERASE-ACER-DISK` стирает его: GPT, раздел EFI, FAT32. Прошивка
 сразу распознала новую FAT32. `upload` + `install` записали агента в
 `\EFI\BOOT\BOOTX64.EFI`; после перезагрузки без флешки Acer сам загрузил
-Saltic с диска. Обновить систему на диске: `workbench/acer/upload.py agent.efi`, затем
-`workbench/acer/say.py install`, перезагрузка.
+Saltic с диска. Обновить систему на диске: `workbench/hosts/acer/upload.py agent.efi`, затем
+`workbench/hosts/acer/say.py install`, перезагрузка.
 
 Грабли: большие группы байтов (16–64 КБ) через `group.add` исчерпали память —
 нули пишутся прямо в арену. Метку тома прошивка берёт из записи в корневом
@@ -159,13 +159,13 @@ UEFI-образа) — агента собирают с кучей 64 МБ:
 200 млн оборотов кончались за минуты, и агент тихо останавливался), сбой
 одного оборота не убивает агента — `info` показывает, сколько их и какой
 последний; если агент всё же остановится — красная плашка с причиной на
-экране и та же строка рассылкой UDP на порт 5555 (её ловит `workbench/acer/listen.py`).
+экране и та же строка рассылкой UDP на порт 5555 (её ловит `workbench/hosts/acer/listen.py`).
 
 Перезагрузка по сети, 01.11.2026: команда агента `reboot`
 (`RuntimeServices→ResetSystem`); агент сначала отвечает «перезагружаюсь».
 Через 10 секунд Acer снова на связи с диска. Полный цикл обновления без рук:
-`workbench/acer/upload.py agent.efi` → `workbench/acer/say.py install` → `workbench/acer/say.py reboot`
-→ `workbench/acer/shot.py` — посмотреть результат.
+`workbench/hosts/acer/upload.py agent.efi` → `workbench/hosts/acer/say.py install` → `workbench/hosts/acer/say.py reboot`
+→ `workbench/hosts/acer/shot.py` — посмотреть результат.
 
 Боковые панели, 04.11.2026: экран делится на четверть — половину — четверть.
 Слева сетевой журнал: все запросы к Saltic (`>`, оранжевым) и его ответы (`<`),
@@ -186,7 +186,7 @@ mRPC/1.0, 04.11.2026: агент и программы с `remote` понима�
 из реестра `agent/commands.saltic`, из него же строятся `help` и `describe`;
 у программ — `state`, `quit`. Текстовые команды работают как прежде. `ms` — с
 точностью часов прошивки: у Acer нет долей секунды, поэтому почти всегда 0.
-`workbench/acer/mrpc_bridge.py` — MCP-сервер для Claude Code (`.mcp.json` в корне):
+`workbench/hosts/acer/mrpc_bridge.py` — MCP-сервер для Claude Code (`.mcp.json` в корне):
 команды реестра становятся инструментами `acer_*`, плюс `acer_upload`,
 `acer_run`, `acer_quit`, `acer_shot` (снимок картинкой) и `acer_snippet`.
 Клавиши по сети: команда `key` (`{"cmd":"key","key":"esc"}` или `key esc`)
@@ -200,7 +200,7 @@ enter, tab, left, right, up, down, home, end, backspace, space; любой др�
 rows}`, `failures`, `last_error`) — их строит `network/mrpc/data`; остальные
 команды пока отдают `data.text`.
 
-Кусок кода без пересборки агента, 02.11.2026: `workbench/acer/snippet.py` собирает
+Кусок кода без пересборки агента, 02.11.2026: `workbench/hosts/acer/snippet.py` собирает
 маленькую программу (64 МБ) из куска и запускает её рядом с агентом; то,
 что кусок отдаёт через `out`, возвращается через `ExitData`. Первым делом
 так прочитаны регистры xHCI: `b4300000`, версия 1.0, 64 слота, 18 портов.
@@ -219,7 +219,7 @@ rows}`, `failures`, `last_error`) — их строит `network/mrpc/data`; о�
 часами, журнал сглаженным шрифтом, паучок в карточке, панель программ и
 скруглённая полоса загрузки.
 
-Агент 16, 06.11.2026: Wi-Fi. Посылка прошивки (`workbench/acer/wifi_pack.py`)
+Агент 16, 06.11.2026: Wi-Fi. Посылка прошивки (`workbench/hosts/acer/wifi_pack.py`)
 заливается как программа и сохраняется командой `wifi-keep` в
 `\SALTIC\FIRMWARE\QCA9377.BIN`. При старте агент грузит её с диска и
 подключается к открытой сети «POCO X6 Pro 5G» (около 10 с); `wifi [имя]`
