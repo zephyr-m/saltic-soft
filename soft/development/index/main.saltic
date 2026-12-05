@@ -19,6 +19,9 @@ use core.str
 use core.group
 use core.process
 use core.time
+use core.bytes
+use core.dict
+use tarantul.bm25.bm25
 use soft.development.index.chunks
 use soft.development.index.vectors
 use soft.development.index.search
@@ -29,6 +32,10 @@ SAMPLES = 3
 BATCH = 16
 MINUTE = 60000
 INDEX = "/home/zephyr/.cache/saltic-index/index.tsv"
+VECTORS = "/home/zephyr/.cache/saltic-index/vectors.bin"
+METAS = "/home/zephyr/.cache/saltic-index/chunks.tsv"
+WORDS = "/home/zephyr/.cache/saltic-index/words.tsv"
+DIM = 896
 
 Indexer = Box {
     cutter = Chunks {},
@@ -162,6 +169,7 @@ Indexer = Box {
             }
         }
         file.write(INDEX, str.join(lines, "\n"))
+        packed_out(lines)
         @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS) / 1000
         @all = group.count(lines)
         io.show("index: готово — кусков {all}, посчитано {total}, за {spent} с → {INDEX}")
@@ -189,12 +197,12 @@ Indexer = Box {
             }
             numbers = group.add(numbers, sign * value)
         }
-        @lines = group.without(str.lines(file.read(INDEX)), "")
-        @hits = finder.closest(lines, numbers)
+        @metas = group.without(str.lines(file.read(METAS)), "")
+        @buffer = file.read_bytes(VECTORS)
+        @hits = finder.closest(buffer, metas, numbers)
         @wide = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS)
-        @pieces = all_chunks()
-        finder.learned(pieces)
-        @by_words = finder.worded(question, pieces)
+        finder.opened(file.read(WORDS))
+        @by_words = finder.worded(question, metas)
         @ranked = finder.fused(hits, by_words)
         @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS)
         io.show("поиск: «{question}» — векторы {wide} мс, всего с bm25 {spent} мс")
@@ -206,6 +214,62 @@ Indexer = Box {
             }
             io.show("  {one.score} · {one.path}:{one.line} · {label}")
         }
+        out none
+    }
+
+    skill packed_out(lines) {
+        @count = group.count(lines)
+        @buffer = bytes.new(count * DIM)
+        @metas = []
+        @texts = dict.new()
+        @pieces = all_chunks()
+        drum (pieces) {
+            @one = group.get(pieces, beat)
+            dict.set(texts, "{one.path}:{one.line}", one.text)
+        }
+        @words = Bm25 {}
+        drum (lines) {
+            @row = beat
+            @parts = str.split(group.get(lines, row), "\t")
+            @path = group.get(parts, 0)
+            @line = group.get(parts, 2)
+            @name = group.get(parts, 1)
+            metas = group.add(metas, "{path}\t{name}\t{line}")
+            @key = "{path}:{line}"
+            @text = ""
+            (dict.has(texts, key) == yes) {
+                text = dict.get(texts, key)
+            }
+            words.added(text)
+            @vector = group.get(parts, 4)
+            @at = row * DIM
+            @value = 0
+            @sign = 1
+            @size = str.bytes(vector)
+            drum (size + 1) {
+                @code = 44
+                (beat < size) {
+                    code = str.byte(vector, beat)
+                }
+                pick {
+                    (code == 44) {
+                        bytes.set(buffer, at, (sign * value + 256) % 256)
+                        at = at + 1
+                        value = 0
+                        sign = 1
+                    }
+                    (code == 45) {
+                        sign = -1
+                    }
+                    {
+                        value = value * 10 + code - 48
+                    }
+                }
+            }
+        }
+        file.write_bytes(VECTORS, buffer)
+        file.write(METAS, str.join(metas, "\n"))
+        file.write(WORDS, words.saved())
         out none
     }
     skill surveyed() {

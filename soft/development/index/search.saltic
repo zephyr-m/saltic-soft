@@ -1,23 +1,24 @@
 -- search — гибридный поиск по индексу (этап 4в, 06.12.2026; реранкер на процессоре
 -- был медленным — заменён словами): вопрос → вектор эмбеддера → скалярное
--- произведение со всеми кусками (целые, прямо по строке вектора) → WIDE лучших; те же
--- куски — словами через пакет bm25 → WIDE лучших; два списка сливаются по местам
+-- произведение со всеми кусками (векторы — байты vectors.bin, int8) → WIDE лучших; те же
+-- куски — словами (bm25, словарь сложен при сборке) → WIDE лучших; два списка — по местам
 -- (Reciprocal Rank Fusion: 1 / (FUSE + место), ×MILLION) → NARROW лучших.
 --
 -- Hit { path, name, line, score } — находка
--- Search { words, keys } — bm25.Bm25 по текстам кусков, ключ «путь:строка» куска
---     closest(lines, query) -> WIDE находок по вектору, лучшие первыми; query —
---         числа вектора вопроса
---     learned(chunks) — сложить тексты кусков в bm25 (порядок — как chunks)
---     worded(question, chunks) -> WIDE находок по словам
+-- Search { words } — bm25.Bm25 по текстам кусков
+--     opened(text) — загрузить словарь bm25 (words.tsv)
+--     closest(buffer, metas, query) -> WIDE находок по вектору, лучшие первыми; query —
+--         числа вектора вопроса; metas — строки «путь, навык, строка» по порядку
+--     worded(question, metas) -> WIDE находок по словам (words — уже загружен)
 --     fused(by_vector, by_words) -> NARROW находок по сумме мест
--- Внутри: dot(vector, query) -> скалярное произведение строки «a,b,…» и чисел;
+-- Внутри: hit_of(meta, score) -> находка из строки metas;
 --     ranked_in(hits, hit) -> группа с находкой на своём месте по score
 -- WIDE, NARROW — сколько брать на каждом шаге; FUSE — сдвиг мест RRF; MILLION
 
 use core.str
 use core.group
 use core.dict
+use core.bytes
 use tarantul.bm25.bm25
 
 WIDE = 50
@@ -35,32 +36,60 @@ Hit = Box {
 Search = Box {
     words = Bm25 {}
 
-    skill dot(vector, query) {
-        @total = 0
+    skill hit_of(meta, score) {
+        @parts = str.split(meta, "\t")
+        @digits = group.get(parts, 2)
         @number = 0
-        @sign = 1
-        @at = 0
-        @size = str.bytes(vector)
-        drum (size) {
-            @code = str.byte(vector, beat)
-            pick {
-                (code == 44) {
-                    total = total + sign * number * group.get(query, at)
-                    at = at + 1
-                    number = 0
-                    sign = 1
+        drum (str.bytes(digits)) {
+            number = number * 10 + str.byte(digits, beat) - 48
+        }
+        out Hit {
+            path = group.get(parts, 0),
+            name = group.get(parts, 1),
+            line = number,
+            score = score
+        }
+    }
+
+    skill closest(buffer, metas, query) {
+        @dim = group.count(query)
+        @hits = []
+        @floor = -1000000000
+        drum (group.count(metas)) {
+            @row = beat
+            @at = row * dim
+            @score = 0
+            drum (dim) {
+                @value = bytes.get(buffer, at + beat)
+                (value > 127) {
+                    value = value - 256
                 }
-                (code == 45) {
-                    sign = -1
-                }
-                {
-                    number = number * 10 + code - 48
+                score = score + value * group.get(query, beat)
+            }
+            (((score > floor) ○○ (group.count(hits) < WIDE)) == yes) {
+                hits = ranked_in(hits, hit_of(group.get(metas, row), score))
+                (group.count(hits) == WIDE) {
+                    @last = group.get(hits, WIDE - 1)
+                    floor = last.score
                 }
             }
         }
-        out total + sign * number * group.get(query, at)
+        out hits
     }
 
+    skill opened(text) {
+        words.loaded(text)
+        out none
+    }
+
+    skill worded(question, metas) {
+        @docs = words.ranked(question, WIDE)
+        @found = []
+        drum (docs) {
+            found = group.add(found, hit_of(group.get(metas, group.get(docs, beat)), group.get(words.scores, beat)))
+        }
+        out found
+    }
     skill ranked_in(hits, hit) {
         @at = group.count(hits)
         drum (group.count(hits)) {
@@ -77,58 +106,6 @@ Search = Box {
         out made
     }
 
-    skill closest(lines, query) {
-        @hits = []
-        @floor = -1000000000
-        drum (lines) {
-            @parts = str.split(group.get(lines, beat), "\t")
-            (group.count(parts) == 5) {
-                @score = dot(group.get(parts, 4), query)
-                (((score > floor) ○○ (group.count(hits) < WIDE)) == yes) {
-                    @number = 0
-                    @digits = group.get(parts, 2)
-                    drum (str.bytes(digits)) {
-                        number = number * 10 + str.byte(digits, beat) - 48
-                    }
-                    hits = ranked_in(hits, Hit {
-                        path = group.get(parts, 0),
-                        name = group.get(parts, 1),
-                        line = number,
-                        score = score
-                    })
-                    (group.count(hits) == WIDE) {
-                        @last = group.get(hits, WIDE - 1)
-                        floor = last.score
-                    }
-                }
-            }
-        }
-        out hits
-    }
-
-
-    skill learned(chunks) {
-        drum (chunks) {
-            @one = group.get(chunks, beat)
-            words.added(one.text)
-        }
-        out none
-    }
-
-    skill worded(question, chunks) {
-        @docs = words.ranked(question, WIDE)
-        @found = []
-        drum (docs) {
-            @one = group.get(chunks, group.get(docs, beat))
-            found = group.add(found, Hit {
-                path = one.path,
-                name = one.name,
-                line = one.line,
-                score = group.get(words.scores, beat)
-            })
-        }
-        out found
-    }
 
     skill fused(by_vector, by_words) {
         @sums = dict.new()
