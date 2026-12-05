@@ -1,0 +1,120 @@
+-- chunks — нарезка кода Saltic на куски для векторного поиска (решение автора
+-- 05.12.2026, путь C: смысл, а не всё тело). Кусок модуля — путь и шапка
+-- (комментарии до первого кода, не больше HEAD строк). Кусок навыка — путь,
+-- хозяин, подпись «skill …» и тело до своей «}», не больше BODY строк: имя и
+-- начало говорят, что навык делает, длинное тело размывает смысл. Пропускаются
+-- сгенерированный код, приборы тестов, архив и копии tarantul/.
+--
+-- Chunk { path, name, line, text, print } — кусок: файл, имя (модуль или навык),
+--     строка начала, текст для модели, отпечаток файла (ставит index)
+-- Chunks { }
+--     file_chunks(path, text) -> куски файла
+--     wanted(path) -> yes, если файл режем
+-- Внутри: header_chunk(path, lines) -> кусок шапки или пустой; owner_at(lines,
+--     at) -> хозяин навыка (ближайший Box выше); HEAD, BODY — сколько строк брать;
+--     SKIPPED — части путей, которые не режем
+
+use core.str
+use core.group
+
+HEAD = 32
+BODY = 15
+SKIPPED = ["/generated/", "/fixtures/", ".archive/", "/tarantul/", "tarantul/"]
+
+Chunk = Box {
+    path = "",
+    name = "",
+    line = 0,
+    text = "",
+    print = ""
+}
+
+Chunks = Box {
+    skill wanted(path) {
+        drum (SKIPPED) {
+            (str.contains(path, group.get(SKIPPED, beat)) == yes) {
+                out no
+            }
+        }
+        out str.ends_with(path, ".saltic")
+    }
+
+    skill header_chunk(path, lines) {
+        @kept = []
+        drum (group.count(lines)) {
+            @line = group.get(lines, beat)
+            (((str.starts_with(line, "--") == no) ○ (str.bytes(str.trimmed(line)) > 0)) == yes) {
+                leave
+            }
+            (group.count(kept) < HEAD) {
+                kept = group.add(kept, line)
+            }
+        }
+        @body = str.join(kept, "\n")
+        out Chunk {
+            path = path,
+            name = "",
+            line = 1,
+            text = "{path}\n{body}"
+        }
+    }
+
+    skill owner_at(lines, at) {
+        @found = ""
+        drum (at) {
+            @line = group.get(lines, at - 1 - beat)
+            (((str.contains(line, " = Box \{") == yes) ○ (str.starts_with(line, " ") == no)) == yes) {
+                found = group.get(str.split(line, " "), 0)
+                leave
+            }
+        }
+        out found
+    }
+
+    skill file_chunks(path, text) {
+        @lines = str.lines(text)
+        @made = []
+        @head = header_chunk(path, lines)
+        (str.bytes(head.text) > (str.bytes(path) + 1)) {
+            made = group.add(made, head)
+        }
+        @count = group.count(lines)
+        drum (count) {
+            @line = group.get(lines, beat)
+            @bare = str.trimmed(line)
+            (str.starts_with(bare, "skill ") == yes) {
+                @open = str.find(bare, "(", 0)
+                @name = bare
+                (open > 6) {
+                    name = str.slice(bare, 6, open)
+                }
+                @owner = owner_at(lines, beat)
+                @indent = str.slice(line, 0, str.find(line, "skill", 0))
+                @last = beat + BODY
+                (last > count) {
+                    last = count
+                }
+                @from = beat + 1
+                drum (last - from) {
+                    @next = group.get(lines, from + beat)
+                    (next == "{indent}\}") {
+                        last = from + beat + 1
+                        leave
+                    }
+                }
+                @body = str.join(group.slice(lines, beat, last), "\n")
+                @where = path
+                (str.bytes(owner) > 0) {
+                    where = "{path} · {owner}"
+                }
+                made = group.add(made, Chunk {
+                    path = path,
+                    name = name,
+                    line = beat + 1,
+                    text = "{where}\n{body}"
+                })
+            }
+        }
+        out made
+    }
+}
