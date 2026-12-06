@@ -1,7 +1,7 @@
 -- painter — рисует скелет Tesseract на холсте: слои пирога (полупрозрачные
 -- плиты, чем выше — светлее, подвал — горчичный край), клетки-кубики, подписи
 -- осей, шапку и карточку клетки под указателем. Мир — тысячные доли единицы,
--- цвет — только по смыслу (docs/design/LANGUAGE.md языка).
+-- цвет — только по смыслу (docs/standards/biome/0018-design.md языка).
 --
 -- Painter { canvas, screen, back, clean, panel, delta, tracing, shape, eye, words,
 --     digits, spots, taken, hovering, hover_x/y/z, lit_x/y/w/h, rough, pulse } —

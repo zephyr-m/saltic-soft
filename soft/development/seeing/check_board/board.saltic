@@ -21,7 +21,7 @@
 --     самого just global-check (board.log); состав веток — ребёнок lineup;
 --     lay(root) — разложить ветки; start(mode) — стереть журналы прошлого прогона и
 --     запустить just quick или just global-check с самым низким приоритетом (nice 19, ionice 3:
---     первенство — у отрисовки для человека, HUMAN-CONTRACT); ask() — спросить журналы в
+--     первенство — у отрисовки для человека, SBL-0008); ask() — спросить журналы в
 --     фоне; collect() -> yes, когда ответ пришёл и разобран;
 --     state(branch) / step_state(branch, index) -> "wait" | "run" | "ok" | "fail" | "skip";
 --     step_took(branch, index) -> мс случая, -1 — не знаю; counts() -> [прошло,

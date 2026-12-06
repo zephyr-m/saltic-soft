@@ -2,7 +2,7 @@
 -- своего слушающего сокета): MCP кладёт запрос в BOX/request.json — {"seq": n,
 -- "cmd": "pad" | "press", "id": "…"} — IDE раз в несколько кадров заглядывает,
 -- новый seq обрабатывает и кладёт ответ в BOX/response.json — {"seq": n, …тело
--- `pad` из saltic/docs/protocols/GAMEPAD.md}. Сначала пишется «.part», потом
+-- `pad` из saltic/docs/standards/biome/0017-gamepad.md}. Сначала пишется «.part», потом
 -- переименовывается — читающий не увидит половину.
 --
 -- Letter { seq, cmd, id, text } — запрос (text — набрать в поле ввода); seq 0 — нового нет
