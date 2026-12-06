@@ -52,8 +52,8 @@ Board = Box {
     left = 0,
     top = 0,
     notch = PLAIN,
-    calls_ops = calls.Calls {},
-    parse_ops = parse.Parse {}
+    calls_ops = Calls {},
+    parse_ops = Parse {}
 
     skill row_of(text, done, depth) {
         out Row {

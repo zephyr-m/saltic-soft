@@ -11,7 +11,7 @@ ICONS = ["clipboard-list", "sparkles", "store", "map", "scroll-text", "award", "
 
 Rail = Box {
     active = "Локации",
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill jtml() {
         @buttons = []

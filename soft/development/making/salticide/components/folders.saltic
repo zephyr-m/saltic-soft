@@ -29,7 +29,7 @@ Folders = Box {
     place = "/",
     entries = [],
     chosen = "",
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill unveil(where, inside) {
         open = yes

@@ -35,7 +35,7 @@ Session = Box {
     kept = "",
     grown = "",
     sized = "",
-    parse_ops = parse.Parse {}
+    parse_ops = Parse {}
 
     skill home() {
         @found = process.variable("HOME") rescue |err| {

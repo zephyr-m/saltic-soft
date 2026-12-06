@@ -77,9 +77,9 @@ Spin = Box {
 }
 Uefi = Box {
     remote_ops = remote.RemoteOwner {},
-    canvas_ops = canvas.Canvas {},
+    canvas_ops = Canvas {},
     uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {}
+    gop_ops = Gop {}
 
     skill sine(angle) {
         out group.get(SINES, (angle + 3600) % 360)
@@ -436,13 +436,13 @@ Uefi = Box {
 }
 
 program() {
-    @gop_ops = gop.Gop {}
+    @gop_ops = Gop {}
     @uefi_ops = uefi.Uefi {}
     @arena_map_ops = arena_map.ArenaMap {}
-    @firmware_ops = firmware.Firmware {}
-    @fonts_ops = fonts.Fonts {}
-    @canvas_ops = canvas.Canvas {}
-    @reply_ops = reply.Reply {}
+    @firmware_ops = Firmware {}
+    @fonts_ops = Fonts {}
+    @canvas_ops = Canvas {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @uefi_tool = Uefi {}
     @base = firmware_ops.guest_base()

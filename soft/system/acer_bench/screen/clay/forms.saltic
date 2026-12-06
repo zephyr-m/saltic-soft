@@ -19,8 +19,8 @@ SQUARE = 55
 DETAIL = 60
 
 Forms = Box {
-    mesh_ops = mesh.Mesh {},
-    geometry_ops = geometry.Geometry {}
+    mesh_ops = Mesh {},
+    geometry_ops = Geometry {}
 
     skill wrap(angle) {
         out (angle % geometry.TURN + geometry.TURN) % geometry.TURN

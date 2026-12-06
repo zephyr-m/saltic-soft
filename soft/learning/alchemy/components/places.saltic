@@ -47,7 +47,7 @@ Places = Box {
         rank = "",
         note = "Духи: 0 / 6 · закрыто"
     }],
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill jtml() {
         @first = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Локации")]])
@@ -59,7 +59,7 @@ Places = Box {
 }
 
 PlacesOwner = Box {
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill cards(list, shape) {
         @columns = group.get(shape, 0)

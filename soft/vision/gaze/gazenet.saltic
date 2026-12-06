@@ -375,7 +375,7 @@ Gazenet = Box {
     }
 
     skill load(path) {
-        @kept = matrix.Matrix {
+        @kept = Matrix {
             rows = bytes.count(file.read_bytes(path)) / 8,
             columns = 1,
             cells = file.read_bytes(path)

@@ -31,7 +31,7 @@ Esp32 = Box {
 }
 
 program() {
-    @i2c_ops = i2c.I2c {}
+    @i2c_ops = I2c {}
     @esp32_tool = Esp32 {}
     mem.store32(i2c_ops.io_mux(), usize.from(MUX_LED), u32.from(MUX_GPIO))
     mem.store32(i2c_ops.gpio(), usize.from(OUT_SELECT_LED), u32.from(SIMPLE_OUTPUT))

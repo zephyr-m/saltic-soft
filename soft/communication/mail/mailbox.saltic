@@ -29,11 +29,11 @@ Mailbox = Box {
     letters = [],
     folder = "входящие",
     chosen = 0,
-    parse_ops = parse.Parse {},
-    calls_ops = calls.Calls {}
+    parse_ops = Parse {},
+    calls_ops = Calls {}
 
     skill sample() {
-        letters = [letter.Letter {
+        letters = [Letter {
             author = "Fable",
             letters = "FA",
             tone = "accent",
@@ -45,7 +45,7 @@ Mailbox = Box {
             tags = ["память", "IDE"],
             lines = ["Нашёл, где течёт: пока корневой регион больше 512 КБ, карантин хранилища ничего не освобождает.", "Окно стало субъектом Window — побеги встают на полке около 20 МБ и дальше не растут.", "Сам предел в рантайме остался, варианты — в отчёте."],
             files = [["отчёт.md", "14 КБ"], ["замер.png", "220 КБ"]]
-        }, letter.Letter {
+        }, Letter {
             author = "tarantul",
             letters = "TA",
             tone = "up",
@@ -55,7 +55,7 @@ Mailbox = Box {
             unread = yes,
             tags = ["реестр"],
             lines = ["Каталог — git@github.com:zephyr-m/saltic-registry.git, коммит 418a9f7.", "Отпечатки всех десяти пакетов сошлись байт в байт."]
-        }, letter.Letter {
+        }, Letter {
             author = "Acer",
             letters = "AC",
             tone = "mustard",
@@ -64,7 +64,7 @@ Mailbox = Box {
             time = "03:40",
             tags = ["железо"],
             lines = ["Хранитель экрана включится через 15 минут без жестов.", "Сеть: rtl8111, адрес 10.0.0.42."]
-        }, letter.Letter {
+        }, Letter {
             author = "global-check",
             letters = "GC",
             tone = "up",
@@ -73,7 +73,7 @@ Mailbox = Box {
             time = "02:46",
             lines = ["Все проверки прошли за 980 с, дольше всех — самосборка rv64."],
             files = [["чек.png", "1.4 МБ"]]
-        }, letter.Letter {
+        }, Letter {
             author = "Друг",
             letters = "ДР",
             tone = "info",
@@ -82,7 +82,7 @@ Mailbox = Box {
             time = "вчера",
             unread = yes,
             lines = ["Слышал, ты язык сделал. Можно попробовать? Хочу дать агенту поиграться."]
-        }, letter.Letter {
+        }, Letter {
             author = "ESP32",
             letters = "ES",
             tone = "down",
@@ -91,7 +91,7 @@ Mailbox = Box {
             time = "вчера",
             tags = ["пульт"],
             lines = ["Дребезг 40 мс на кнопке 3 — подними порог до 60."]
-        }, letter.Letter {
+        }, Letter {
             author = "Зэф",
             letters = "ЗЭ",
             tone = "mustard",
@@ -100,7 +100,7 @@ Mailbox = Box {
             time = "пн",
             folder = "черновики",
             lines = ["Память правилами компилятора, ядро ОС, 92 репозитория."]
-        }, letter.Letter {
+        }, Letter {
             author = "Зэф",
             letters = "ЗЭ",
             tone = "mustard",

@@ -93,11 +93,11 @@ Ruler = Box {
 }
 
 program() {
-    @themes_ops = themes.Themes {}
-    @read_ops = read.Read {}
-    @jtml_ops = jtml.Jtml {}
-    @atoms_ops = atoms.Atoms {}
-    @screen_ops = screen.Screen {}
+    @themes_ops = Themes {}
+    @read_ops = Read {}
+    @jtml_ops = Jtml {}
+    @atoms_ops = Atoms {}
+    @screen_ops = Screen {}
     @ruler = Ruler {}
     @view = Page {}
     @keeper = ruler.keeper

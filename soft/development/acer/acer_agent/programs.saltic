@@ -23,8 +23,8 @@ FILE_DELETE = 24
 MODE_READ_WRITE = 3
 
 Programs = Box {
-    files_ops = files.Files {},
-    firmware_ops = firmware.Firmware {}
+    files_ops = Files {},
+    firmware_ops = Firmware {}
 
     skill shelf_path() {
         out str.concat(str.concat(HOME, "\\"), SHELF)

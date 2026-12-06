@@ -21,7 +21,7 @@ BACKSLASH = 92
 COLUMN_WIDE = 200
 
 View = Box {
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill safe(words) {
         @clean = ""

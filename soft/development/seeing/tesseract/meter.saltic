@@ -29,13 +29,13 @@ GRAPH = 60
 RECENT = 30
 
 Meter = Box {
-    spent = table.Table {},
+    spent = Table {},
     head = 0,
     second = 0,
     frames = 0,
     rate = 0,
-    table_ops = table.Table {},
-    graphics_ops = graphics.Graphics {},
+    table_ops = Table {},
+    graphics_ops = Graphics {},
     typeface_ops = typeface.Typefaces {}
 
     skill finished(start) {

@@ -42,12 +42,12 @@ ABOVE = 40
 BELOW = 48
 PIXEL_BYTES = 4
 Android = Box {
-    page_ops = page.Page {},
-    atoms_ops = atoms.Atoms {},
+    page_ops = Page {},
+    atoms_ops = Atoms {},
     typeface_ops = typeface.Typefaces {},
-    jtml_ops = jtml.Jtml {},
-    read_ops = read.Read {},
-    themes_ops = themes.Themes {}
+    jtml_ops = Jtml {},
+    read_ops = Read {},
+    themes_ops = Themes {}
 
     skill inner() {
         @stride = cpu.firmware(3)
@@ -124,10 +124,10 @@ Android = Box {
 }
 
 program() {
-    @atoms_ops = atoms.Atoms {}
-    @graphics_ops = graphics.Graphics {}
-    @wire_ops = wire.Wire {}
-    @mirror_ops = mirror.Mirror {}
+    @atoms_ops = Atoms {}
+    @graphics_ops = Graphics {}
+    @wire_ops = Wire {}
+    @mirror_ops = Mirror {}
     @android_tool = Android {}
     @palette = android_tool.dressed(android_tool.inner())
     @host = android_tool.acer()

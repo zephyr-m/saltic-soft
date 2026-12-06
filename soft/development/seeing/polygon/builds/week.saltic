@@ -10,7 +10,7 @@ use tarantul.uiengine.jtml.calls
 
 Week = Box {
     days = [],
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill at(slot) {
         out group.get(days, slot)

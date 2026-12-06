@@ -28,7 +28,7 @@ Menu = Box {
     x = 0,
     y = 0,
     hover = "",
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill opened(spot_x, spot_y, wide, high, count) {
         @tall = (count + 1) * ROW + EDGE

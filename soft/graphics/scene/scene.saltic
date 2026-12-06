@@ -28,18 +28,18 @@ Scene = Box {
     chosen = 3,
     tool = "сдвиг",
     mode = "объекты",
-    parse_ops = parse.Parse {},
-    calls_ops = calls.Calls {}
+    parse_ops = Parse {},
+    calls_ops = Calls {}
 
     skill sample() {
-        nodes = [node.Node {
+        nodes = [Node {
             name = "камера",
             kind = "камера",
             icon = "camera",
             position = "4.2 2.6 6.0",
             rotation = "-18 34 0",
             tags = ["главная"]
-        }, node.Node {
+        }, Node {
             name = "солнце",
             kind = "свет",
             icon = "sun",
@@ -47,24 +47,24 @@ Scene = Box {
             rotation = "-55 20 0",
             light = 92,
             tags = ["тени", "тёплый"]
-        }, node.Node {
+        }, Node {
             name = "комната",
             kind = "группа",
             group = yes
-        }, node.Node {
+        }, Node {
             name = "пол",
             depth = 1,
             icon = "square",
             triangles = 2,
             rough = 80,
             tags = ["дерево"]
-        }, node.Node {
+        }, Node {
             name = "стены",
             depth = 1,
             icon = "cuboid",
             triangles = 48,
             rough = 90
-        }, node.Node {
+        }, Node {
             name = "стол",
             depth = 1,
             icon = "cuboid",
@@ -74,7 +74,7 @@ Scene = Box {
             rough = 60,
             metal = 5,
             tags = ["дуб", "мебель"]
-        }, node.Node {
+        }, Node {
             name = "лампа",
             depth = 1,
             icon = "lightbulb",
@@ -84,7 +84,7 @@ Scene = Box {
             metal = 80,
             rough = 20,
             tags = ["свет", "латунь"]
-        }, node.Node {
+        }, Node {
             name = "чашка",
             depth = 1,
             icon = "cylinder",
@@ -92,24 +92,24 @@ Scene = Box {
             triangles = 960,
             rough = 35,
             tags = ["керамика"]
-        }, node.Node {
+        }, Node {
             name = "окно",
             depth = 1,
             icon = "aperture",
             triangles = 220,
             light = 60
-        }, node.Node {
+        }, Node {
             name = "сад",
             kind = "группа",
             group = yes
-        }, node.Node {
+        }, Node {
             name = "дерево",
             depth = 1,
             icon = "cone",
             triangles = 18400,
             rough = 95,
             tags = ["листва"]
-        }, node.Node {
+        }, Node {
             name = "камни",
             depth = 1,
             icon = "torus",

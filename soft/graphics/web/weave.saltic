@@ -46,7 +46,7 @@ Web = Box {
 }
 
 Weave = Box {
-    geometry_ops = geometry.Geometry {}
+    geometry_ops = Geometry {}
 
     skill random(web, limit) {
         web.seed = (web.seed * 75 + 74) % 65537

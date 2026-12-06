@@ -146,7 +146,7 @@ Shop = Box {
         @ids = ["buy-archer", "buy-cannon", "buy-frost"]
         drum (3) {
             @sample = tower_ops.tower_of(beat, 0, 0, 1)
-            offers = group.add(offers, offer.Offer {
+            offers = group.add(offers, Offer {
                 id = group.get(ids, beat),
                 icon = sample.icon(),
                 title = sample.title(),
@@ -163,17 +163,17 @@ Shop = Box {
         @faster = world.SPEED_STEP * realm.speed_level
         @flow = realm.income()
         @offers = [
-            offer.Offer {
+            Offer {
                 id = "up-damage",
                 title = "урон +{percent}%",
                 price = upgrade_price(200, realm.damage_level)
             },
-            offer.Offer {
+            Offer {
                 id = "up-speed",
                 title = "скорость +{faster}%",
                 price = upgrade_price(150, realm.speed_level)
             },
-            offer.Offer {
+            Offer {
                 id = "up-income",
                 title = "доход {flow}/с",
                 price = upgrade_price(300, realm.income_level)
@@ -182,7 +182,7 @@ Shop = Box {
         (group.count(realm.towers) == 0) {
             out offers
         }
-        out group.add(offers, offer.Offer {
+        out group.add(offers, Offer {
             id = "up-tower",
             title = tower_up_title(realm),
             price = tower_up_price(realm)

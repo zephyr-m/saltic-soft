@@ -34,7 +34,7 @@ Catalog = Box {
 
 CatalogOwner = Box {
     graph_ops = graph.GraphOwner {},
-    notes_ops = notes.Notes {}
+    notes_ops = Notes {}
 
     skill plain(text) {
         (str.starts_with(text, "=") == yes) {

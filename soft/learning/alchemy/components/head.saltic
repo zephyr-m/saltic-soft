@@ -10,7 +10,7 @@ Head = Box {
     title = "Гильдия",
     note = "Локации",
     coins = 3122,
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill jtml() {
         @back = calls_ops.jtml_call("back-link", [["text", calls_ops.quoted("Назад")]])

@@ -30,8 +30,8 @@ Day = Box {
     number = 0,
     commits = 0,
     future = no,
-    calls_ops = calls.Calls {},
-    digits = parse.Parse {}
+    calls_ops = Calls {},
+    digits = Parse {}
 
     skill tone() {
         (future == yes) {
@@ -52,7 +52,7 @@ Day = Box {
     }
 
     skill bubble(x, y) {
-        @commit = word.Word {
+        @commit = Word {
             one = "коммит",
             few = "коммита",
             many = "коммитов"

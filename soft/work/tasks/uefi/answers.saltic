@@ -97,17 +97,17 @@ Answers = Box {
     }
 
     skill number_field(name, number) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         out mrpc_ops.field(name, mrpc_ops.number_value(number))
     }
 
     skill text_field(name, text) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         out mrpc_ops.field(name, mrpc_ops.text_value(text))
     }
 
     skill summary(desk, number) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         @list = board_ops.items_of(desk, number)
         @column = group.get(board.COLUMN_NAMES, group.get(desk.columns, number - 1))
         out mrpc_ops.object_value([number_field("number", number), text_field("column", column), text_field("name", group.get(desk.names, number - 1)), number_field("done", board_ops.done_count(list)), number_field("items", group.count(list))])
@@ -120,7 +120,7 @@ Answers = Box {
     }
 
     skill pages_of(number, pages, kind, parts, text) {
-        @parse_ops = parse.Parse {}
+        @parse_ops = Parse {}
         @from = 0
         (group.count(parts) > 3) {
             from = parse_ops.parse_size(group.get(parts, 3))
@@ -135,7 +135,7 @@ Answers = Box {
     }
 
     skill asked_number(desk, parts) {
-        @parse_ops = parse.Parse {}
+        @parse_ops = Parse {}
         (group.count(parts) < 3) {
             out error.NoSuchTask
         }
@@ -145,7 +145,7 @@ Answers = Box {
     }
 
     skill paged(link, packet, said) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         @call = mrpc_ops.decode(packet.text)
         @total = group.count(said.pages)
         @used = mrpc_ops.reply_size(call, group.concat(said.fields, [mrpc_ops.field(said.kind, mrpc_ops.list_value([])), number_field("total", total), number_field("next", total)]))
@@ -191,7 +191,7 @@ Answers = Box {
     }
 
     skill spoken(link, packet) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         @call = mrpc_ops.decode(packet.text)
         @found = mrpc_ops.find(COMMANDS, call.cmd)
         (found) |command| {

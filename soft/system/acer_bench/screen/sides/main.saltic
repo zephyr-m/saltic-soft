@@ -42,18 +42,18 @@ MARGIN = 12
 HEAD = 70
 
 Sides = Box {
-    panels_ops = panels.Panels {},
+    panels_ops = Panels {},
     system_panel_ops = system_panel.SystemPanel {},
-    firmware_ops = firmware.Firmware {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    ttf_ops = ttf.Ttf {},
-    atoms_ops = atoms.Atoms {},
+    firmware_ops = Firmware {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    ttf_ops = Ttf {},
+    atoms_ops = Atoms {},
     typeface_ops = typeface.Typefaces {},
-    jtml_ops = jtml.Jtml {},
-    calls_ops = calls.Calls {},
-    read_ops = read.Read {},
-    themes_ops = themes.Themes {}
+    jtml_ops = Jtml {},
+    calls_ops = Calls {},
+    read_ops = Read {},
+    themes_ops = Themes {}
 
     skill look(whole) {
         @side = gop_ops.side_width(whole.width)
@@ -80,7 +80,7 @@ Sides = Box {
 
     skill face(base, at) {
         firmware_ops.guest(at, base)
-        out typeface.Typeface {
+        out Typeface {
             font = ttf_ops.ttf_open(ttf_ops.from_memory(at - base)),
             place = at,
             pages = typeface.LIMIT / typeface.PAGE
@@ -112,7 +112,7 @@ Sides = Box {
     }
 
     skill log(base, palette) {
-        @netlog_ops = netlog.Netlog {}
+        @netlog_ops = Netlog {}
         @whole = gop_ops.open_whole(base)
         @side = gop_ops.side_width(whole.width)
         @canvas = netlog_ops.canvas(base, netlog.LEFT_CANVAS, side, whole)
@@ -122,7 +122,7 @@ Sides = Box {
     }
 
     skill system_sides(base, card, meter, forced, palette) {
-        @netlog_ops = netlog.Netlog {}
+        @netlog_ops = Netlog {}
         @told = system_panel_ops.facts(base, card, meter)
         @journal = netlog_ops.find_netlog(base)
         @latest = 0

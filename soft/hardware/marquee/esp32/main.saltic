@@ -23,8 +23,8 @@ ROW = 2
 SECOND = 160000000
 
 Esp32 = Box {
-    ssd1306_ops = ssd1306.Ssd1306 {},
-    font_ops = font.Font {}
+    ssd1306_ops = Ssd1306 {},
+    font_ops = Font {}
 
     skill strip_column(shift, x) {
         @at = (x + shift) % strip.WIDTH * 4
@@ -56,7 +56,7 @@ Esp32 = Box {
 }
 
 program() {
-    @ssd1306_ops = ssd1306.Ssd1306 {}
+    @ssd1306_ops = Ssd1306 {}
     @esp32_tool = Esp32 {}
     (ssd1306_ops.start() == no) {
         io.show("экран не ответил: проверь SDA — 23, SCL — 22, VCC — 3V3, GND")

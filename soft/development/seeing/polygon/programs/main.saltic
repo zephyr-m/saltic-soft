@@ -35,9 +35,9 @@ Programs = Box {
     menu = [],
     behind = [],
     trouble = "",
-    calls_ops = calls.Calls {},
-    layout_ops = layout.Layout {},
-    digits = parse.Parse {}
+    calls_ops = Calls {},
+    layout_ops = Layout {},
+    digits = Parse {}
 
     skill home() {
         @found = process.variable("HOME") rescue |err| {

@@ -53,12 +53,12 @@ Chat = Box {
 }
 ChatOwner = Box {
     remote_ops = remote.RemoteOwner {},
-    canvas_ops = canvas.Canvas {},
-    fonts_ops = fonts.Fonts {},
-    shapes_ops = shapes.Shapes {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    net_ops = net.Net {}
+    canvas_ops = Canvas {},
+    fonts_ops = Fonts {},
+    shapes_ops = Shapes {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    net_ops = Net {}
 
     skill wrap_chat(bytes, limit, face) {
         @lines = []
@@ -271,11 +271,11 @@ ChatOwner = Box {
 }
 
 program() {
-    @gop_ops = gop.Gop {}
-    @uefi_ops = uefi.Uefi {}
-    @firmware_ops = firmware.Firmware {}
-    @canvas_ops = canvas.Canvas {}
-    @reply_ops = reply.Reply {}
+    @gop_ops = Gop {}
+    @uefi_ops = Uefi {}
+    @firmware_ops = Firmware {}
+    @canvas_ops = Canvas {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @chat_tool = ChatOwner {}
     @base = firmware_ops.guest_base()

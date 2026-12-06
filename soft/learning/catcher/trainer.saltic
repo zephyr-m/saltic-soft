@@ -21,8 +21,8 @@ REPORT = 50
 HIDDEN = 32
 
 Trainer = Box {
-    student = agent.Agent {},
-    game = field.Field {},
+    student = Agent {},
+    game = Field {},
     caught = 0,
     episode = 0,
     chance = 1000,

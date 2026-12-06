@@ -40,7 +40,7 @@ Sample = Box {
 }
 Linux = Box {
     skill sessions() {
-        @gazenet_ops = gazenet.Gazenet {}
+        @gazenet_ops = Gazenet {}
         @found = []
         @points = []
         @names = file.list(DATA)
@@ -99,7 +99,7 @@ Linux = Box {
     }
 
     skill error_of(net, samples) {
-        @gazenet_ops = gazenet.Gazenet {}
+        @gazenet_ops = Gazenet {}
         (group.count(samples) == 0) {
             out 0.0
         }
@@ -150,7 +150,7 @@ Linux = Box {
 
 program() {
     @linux_tool = Linux {}
-    @gazenet_ops = gazenet.Gazenet {}
+    @gazenet_ops = Gazenet {}
     io.show("обучение взгляда: читаю {DATA}")
     @all = linux_tool.sessions()
     @train = []

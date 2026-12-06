@@ -14,9 +14,9 @@ use tarantul.uiengine.jtml.calls
 use soft.communication.mail.mailbox
 
 Client = Box {
-    box = mailbox.Mailbox {},
+    box = Mailbox {},
     accounts = [["ЗЭ", "mustard"], ["РА", "info"], ["SA", "up"]],
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill shelf(flow, gap, grow, items) {
         @inside = calls_ops.jtml_join(items)

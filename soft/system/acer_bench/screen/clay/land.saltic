@@ -23,7 +23,7 @@ Land = Box {
 }
 
 LandOwner = Box {
-    geometry_ops = geometry.Geometry {}
+    geometry_ops = Geometry {}
 
     skill raise(luck) {
         @dice_ops = dice.DiceOwner {}
@@ -59,7 +59,7 @@ LandOwner = Box {
     }
 
     skill hills(land, x, z) {
-        @forms_ops = forms.Forms {}
+        @forms_ops = Forms {}
         @sum = 0
         drum (land.waves) {
             @wave = group.get(land.waves, beat)

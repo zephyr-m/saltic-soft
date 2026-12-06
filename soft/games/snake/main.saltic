@@ -56,8 +56,8 @@ Tick = Box {
 }
 
 Snake = Box {
-    font_ops = font.Font {},
-    graphics_ops = graphics.Graphics {}
+    font_ops = Font {},
+    graphics_ops = Graphics {}
 
     skill same_snake(left, right) {
         (left.x == right.x) {

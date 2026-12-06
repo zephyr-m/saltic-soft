@@ -38,8 +38,8 @@ SCAN_ESCAPE = 23
 PAUSE = 5000
 Fractal = Box {
     remote_ops = remote.RemoteOwner {},
-    uefi_ops = uefi.Uefi {},
-    graphics_ops = graphics.Graphics {}
+    uefi_ops = Uefi {},
+    graphics_ops = Graphics {}
 
     skill escape_time(cx, cy) {
         @x = 0
@@ -110,10 +110,10 @@ Fractal = Box {
 }
 
 program() {
-    @gop_ops = gop.Gop {}
-    @uefi_ops = uefi.Uefi {}
-    @firmware_ops = firmware.Firmware {}
-    @reply_ops = reply.Reply {}
+    @gop_ops = Gop {}
+    @uefi_ops = Uefi {}
+    @firmware_ops = Firmware {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @fractal_tool = Fractal {}
     @base = firmware_ops.guest_base()

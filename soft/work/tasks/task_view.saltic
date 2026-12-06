@@ -23,8 +23,8 @@ MESSAGES = 4
 UNKNOWN = "время неизвестно"
 
 TaskView = Box {
-    view_ops = view.View {},
-    calls_ops = calls.Calls {}
+    view_ops = View {},
+    calls_ops = Calls {}
 
     skill when(stamp) {
         (str.bytes(stamp) < 16) {

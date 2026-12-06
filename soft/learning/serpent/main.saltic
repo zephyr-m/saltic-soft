@@ -53,19 +53,19 @@ Serpent = Box {
     link = screen.Link {},
     palette = atoms.Palette {},
     reader = gestures.Reader {},
-    teacher = trainer.Trainer {},
-    show = arena.Arena {},
+    teacher = Trainer {},
+    show = Arena {},
     clock = 0,
     move_wait = 0,
     shown_best = 0,
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    screen_ops = screen.Screen {},
-    atoms_ops = atoms.Atoms {},
-    shapes_ops = shapes.Shapes {},
+    screen_ops = Screen {},
+    atoms_ops = Atoms {},
+    shapes_ops = Shapes {},
     typeface_ops = typeface.Typefaces {},
-    themes_ops = themes.Themes {}
+    themes_ops = Themes {}
 
     skill open() {
         @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)

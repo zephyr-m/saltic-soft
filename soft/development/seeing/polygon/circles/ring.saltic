@@ -10,7 +10,7 @@ Ring = Box {
     name = "",
     value = 0,
     tone = "accent",
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill sweep() {
         out value * 360 / 100

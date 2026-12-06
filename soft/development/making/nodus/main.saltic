@@ -77,14 +77,14 @@ Desk = Box {
     base = [],
     whole = graphics.Screen {},
     back = graphics.Screen {},
-    nodes = graph.Graph {},
+    nodes = Graph {},
     view = look.View {},
     palette = look.Palette {},
     skin = atoms.Palette {},
     dirty = yes,
     unsaved = no,
     changed = 0,
-    catalog = catalog.Catalog {},
+    catalog = Catalog {},
     wanted = -1,
     rounds = 0,
     second = -1,
@@ -93,11 +93,11 @@ Desk = Box {
 }
 Nodus = Box {
     remote_ops = remote.RemoteOwner {},
-    stream_ops = stream.Stream {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    atoms_ops = atoms.Atoms {},
-    themes_ops = themes.Themes {}
+    stream_ops = Stream {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    atoms_ops = Atoms {},
+    themes_ops = Themes {}
 
     skill moment(base) {
         @clock = uefi_ops.uefi_now(base)
@@ -121,7 +121,7 @@ Nodus = Box {
     }
 
     skill save_now(desk) {
-        @disk_ops = disk.Disk {}
+        @disk_ops = Disk {}
         out disk_ops.save(desk.base, file(desk), desk.nodes, desk.view)
     }
 
@@ -133,7 +133,7 @@ Nodus = Box {
 
     skill opened(base, registry, view) {
         @graph_ops = graph.GraphOwner {}
-        @disk_ops = disk.Disk {}
+        @disk_ops = Disk {}
         @catalog_ops = catalog.CatalogOwner {}
         @entry = catalog_ops.entry_at(registry, registry.open)
         @loaded = disk_ops.load(base, entry.file, view) rescue |err| { none }
@@ -143,7 +143,7 @@ Nodus = Box {
         (entry.file == catalog.FIRST) {
             out graph_ops.example()
         }
-        out graph.Graph {}
+        out Graph {}
     }
 
     skill switch(desk) {
@@ -281,7 +281,7 @@ Nodus = Box {
     }
 
     skill show_nodus(desk) {
-        @look_ops = look.Look {}
+        @look_ops = Look {}
         desk.dirty = no
         @screen = desk.back
         @text = status(desk)
@@ -300,8 +300,8 @@ Nodus = Box {
     }
 
     skill answer_nodus(desk, link, packet) {
-        @commands_ops = commands.Commands {}
-        @mrpc_ops = mrpc.Mrpc {}
+        @commands_ops = Commands {}
+        @mrpc_ops = Mrpc {}
         @call = mrpc_ops.decode(packet.text)
         @text = commands_ops.run(desk, call) rescue |err| {
             remote_ops.fail_mrpc(link, packet, "{err}")
@@ -320,13 +320,13 @@ Nodus = Box {
 }
 
 program() {
-    @gop_ops = gop.Gop {}
-    @uefi_ops = uefi.Uefi {}
-    @firmware_ops = firmware.Firmware {}
-    @reply_ops = reply.Reply {}
+    @gop_ops = Gop {}
+    @uefi_ops = Uefi {}
+    @firmware_ops = Firmware {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @nodus_tool = Nodus {}
-    @look_ops = look.Look {}
+    @look_ops = Look {}
     @catalog_ops = catalog.CatalogOwner {}
     @run_ops = run.NodusRun {}
     @base = firmware_ops.guest_base()
@@ -336,7 +336,7 @@ program() {
     @link = remote_ops.open_remote() rescue |err| { none }
     (link) |link| {
         remote_ops.own(link, back.frame, gop_ops.buffer_pages(whole))
-        remote_ops.offer_remote(link, commands.COMMANDS)
+        remote_ops.offer_remote(link, COMMANDS)
         remote_ops.hide_panels(link)
     }
     @view = look.View {}

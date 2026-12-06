@@ -22,7 +22,7 @@ MEMORY = 5000
 SYNC = 300
 
 Agent = Box {
-    dice = random.Random {},
+    dice = Random {},
     weights = [],
     frozen = [],
     memory = [],
@@ -32,7 +32,7 @@ Agent = Box {
     batch = 8,
     gamma = 0.95,
     rate = 0.01,
-    net_ops = net.Net {}
+    net_ops = Net {}
 
     skill born(seed, inputs, hidden, actions) {
         dice = dice.seeded(seed)

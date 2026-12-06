@@ -12,7 +12,7 @@ ICONS = ["house", "shield", "flask-conical", "user-round", "book-open"]
 Navigation = Box {
     active = "Гильдия",
     width = 120,
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill jtml() {
         @items = []

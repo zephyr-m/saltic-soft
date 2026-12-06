@@ -23,8 +23,8 @@ SIN = [0, 500, 866, 1000, 866, 500, 0, -500, -866, -1000, -866, -500]
 
 Marks = Box {
     spots = [],
-    graphics_ops = graphics.Graphics {},
-    shapes_ops = shapes.Shapes {}
+    graphics_ops = Graphics {},
+    shapes_ops = Shapes {}
 
     skill halo(canvas, x, y, width, height, color, thick) {
         out shapes_ops.shape_ring(canvas, x, y, width, height, RADIUS + thick, thick, color)

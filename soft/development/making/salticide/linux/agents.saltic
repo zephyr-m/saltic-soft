@@ -35,11 +35,11 @@ COLORS = [[230, 90, 60], [40, 160, 90], [150, 80, 200], [220, 160, 20], [30, 140
 Agent = Box {
     name = "",
     color = 0,
-    view = page.Page {},
-    files = disk.Disk {},
+    view = Page {},
+    files = Disk {},
     runtime = jtml.Runtime {},
-    aim = focus.Focus {},
-    mail = mailbox.Mailbox {},
+    aim = Focus {},
+    mail = Mailbox {},
     said = ""
 }
 
@@ -48,10 +48,10 @@ Agents = Box {
     box = "",
     height = 1000,
     advance = 8,
-    atoms_ops = atoms.Atoms {},
-    jtml_ops = jtml.Jtml {},
-    read_ops = read.Read {},
-    graphics_ops = graphics.Graphics {}
+    atoms_ops = Atoms {},
+    jtml_ops = Jtml {},
+    read_ops = Read {},
+    graphics_ops = Graphics {}
 
     skill find(name) {
         drum (crowd) {
@@ -88,16 +88,16 @@ Agents = Box {
             }
             @known = find(name)
             ((there == yes) ○ (known.name == "")) {
-                @post = mailbox.Mailbox {
+                @post = Mailbox {
                     place = place
                 }
                 (stale == yes) {
                     post.take()
                 }
-                @shown = page.Page {}
+                @shown = Page {}
                 shown.pane.advance = advance
                 shown.fit(height)
-                @drive = disk.Disk {}
+                @drive = Disk {}
                 shown.files(drive.rows())
                 @fresh = Agent {
                     name = name,

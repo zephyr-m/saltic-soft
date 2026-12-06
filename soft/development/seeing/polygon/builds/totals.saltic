@@ -9,7 +9,7 @@
 use tarantul.uiengine.jtml.calls
 
 Totals = Box {
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill stat(label, value, tone, size, note, grow) {
         out calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted(label)], ["value", calls_ops.quoted(value)], ["tone", calls_ops.quoted(tone)], ["size", "{size}"], ["note", calls_ops.quoted(note)], ["grow", "{grow}"]])

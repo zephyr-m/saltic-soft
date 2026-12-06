@@ -51,8 +51,8 @@ Trace = Box {
     banks = [],
     now = 0,
     places = [],
-    table_ops = table.Table {},
-    graphics_ops = graphics.Graphics {}
+    table_ops = Table {},
+    graphics_ops = Graphics {}
 
     skill banked(name) {
         banks = [table_ops.table_of("{name}-a", 5, STROKES), table_ops.table_of("{name}-b", 5, STROKES)]

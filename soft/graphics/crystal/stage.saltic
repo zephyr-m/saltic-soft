@@ -25,7 +25,7 @@ Stage = Box {
     key = [],
     rim = [],
     side = [],
-    math = vector.Vector {}
+    math = Vector {}
 
     skill sky(direction) {
         @value = 0.0
@@ -68,7 +68,7 @@ Stage = Box {
 
 StageOwner = Box {
     skill lit() {
-        @math = vector.Vector {}
+        @math = Vector {}
         out Stage {
             key = math.unit(KEY),
             rim = math.unit(RIM),

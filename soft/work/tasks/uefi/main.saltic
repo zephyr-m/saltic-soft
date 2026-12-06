@@ -76,17 +76,17 @@ Uefi = Box {
     remote_ops = remote.RemoteOwner {},
     board_ops = board.BoardOwner {},
     task_view_ops = task_view.TaskView {},
-    store_ops = store.Store {},
-    view_ops = view.View {},
-    answers_ops = answers.Answers {},
-    firmware_ops = firmware.Firmware {},
-    clock_ops = clock.Clock {},
+    store_ops = Store {},
+    view_ops = View {},
+    answers_ops = Answers {},
+    firmware_ops = Firmware {},
+    clock_ops = Clock {},
     uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    atoms_ops = atoms.Atoms {},
-    jtml_ops = jtml.Jtml {},
-    read_ops = read.Read {},
-    themes_ops = themes.Themes {}
+    gop_ops = Gop {},
+    atoms_ops = Atoms {},
+    jtml_ops = Jtml {},
+    read_ops = Read {},
+    themes_ops = Themes {}
 
     skill dressed(base, link, session) {
         @screen = session.frames.back
@@ -145,7 +145,7 @@ Uefi = Box {
     }
 
     skill itemizing(desk, session, parts) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         @number = answers_ops.asked_number(desk, parts) rescue |err| {
             out answers_ops.told("как: tasks items <номер> [с]; нет такой задачи")
         }
@@ -163,7 +163,7 @@ Uefi = Box {
     }
 
     skill happening(desk, session, parts) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         @number = answers_ops.asked_number(desk, parts) rescue |err| {
             out answers_ops.told("как: tasks events <номер> [с]; нет такой задачи")
         }
@@ -182,7 +182,7 @@ Uefi = Box {
     }
 
     skill talking(desk, session, parts) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         @number = answers_ops.asked_number(desk, parts) rescue |err| {
             out answers_ops.told("как: tasks messages <номер> [с]; нет такой задачи")
         }
@@ -235,7 +235,7 @@ Uefi = Box {
     }
 
     skill listing(desk, session, parts) {
-        @parse_ops = parse.Parse {}
+        @parse_ops = Parse {}
         @pages = []
         drum (desk.names) {
             pages = group.add(pages, answers_ops.summary(desk, beat + 1))
@@ -253,7 +253,7 @@ Uefi = Box {
     }
 
     skill showing(desk, session, parts) {
-        @parse_ops = parse.Parse {}
+        @parse_ops = Parse {}
         (group.count(parts) < 3) {
             out answers_ops.told("как: tasks show <номер>")
         }
@@ -273,7 +273,7 @@ Uefi = Box {
     }
 
     skill command(desk, session, words) {
-        @parse_ops = parse.Parse {}
+        @parse_ops = Parse {}
         @parts = str.split(words, " ")
         (group.count(parts) < 2) {
             out listing(desk, session, parts)
@@ -337,7 +337,7 @@ Uefi = Box {
     }
 
     skill message(desk, session, parts, words) {
-        @parse_ops = parse.Parse {}
+        @parse_ops = Parse {}
         (group.count(parts) < 5) {
             out answers_ops.told("как: tasks message <номер> <автор> <текст>")
         }
@@ -358,8 +358,8 @@ Uefi = Box {
     }
 
     skill todo(desk, session, parts, words) {
-        @parse_ops = parse.Parse {}
-        @mrpc_ops = mrpc.Mrpc {}
+        @parse_ops = Parse {}
+        @mrpc_ops = Mrpc {}
         (group.count(parts) < 5) {
             out answers_ops.told("как: tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
         }
@@ -404,7 +404,7 @@ Uefi = Box {
     }
 
     skill listen(link, desk, session) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         @heard = []
         @packets = remote_ops.serve(link)
         drum (packets) {
@@ -528,13 +528,13 @@ Uefi = Box {
 }
 
 program() {
-    @themes_ops = themes.Themes {}
-    @gop_ops = gop.Gop {}
+    @themes_ops = Themes {}
+    @gop_ops = Gop {}
     @uefi_ops = uefi.Uefi {}
-    @firmware_ops = firmware.Firmware {}
-    @store_ops = store.Store {}
+    @firmware_ops = Firmware {}
+    @store_ops = Store {}
     @board_ops = board.BoardOwner {}
-    @reply_ops = reply.Reply {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @tasks_tool = Uefi {}
     @base = firmware_ops.guest_base()

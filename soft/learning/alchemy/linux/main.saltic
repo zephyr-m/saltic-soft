@@ -29,13 +29,13 @@ Linux = Box {
 }
 
 program() {
-    @themes_ops = themes.Themes {}
-    @read_ops = read.Read {}
-    @jtml_ops = jtml.Jtml {}
-    @atoms_ops = atoms.Atoms {}
+    @themes_ops = Themes {}
+    @read_ops = Read {}
+    @jtml_ops = Jtml {}
+    @atoms_ops = Atoms {}
     @icons_ops = icons.IconSet {}
-    @ttf_ops = ttf.Ttf {}
-    @screen_ops = screen.Screen {}
+    @ttf_ops = Ttf {}
+    @screen_ops = Screen {}
     @linux_tool = Linux {}
     @host = screen_ops.wayland_open()
     (group.count(host) == 0) {
@@ -46,7 +46,7 @@ program() {
     @palette = atoms_ops.with_faces(themes_ops.theme_named("alchemy", canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
     @sheet = file.read_bytes(icons.SHEET)
     palette = atoms_ops.with_icons(palette, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
-    @view = page.Page {}
+    @view = Page {}
     @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
     @runtime = jtml_ops.mount(canvas, tree)
     atoms_ops.ui_draw(canvas, runtime, palette)

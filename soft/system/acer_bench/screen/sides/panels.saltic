@@ -40,8 +40,8 @@ Look = Box {
 }
 
 Panels = Box {
-    sizes_ops = sizes.Sizes {},
-    calls_ops = calls.Calls {}
+    sizes_ops = Sizes {},
+    calls_ops = Calls {}
 
     skill text_of(list) {
         @buffer = bytes.new(group.count(list))
@@ -71,7 +71,7 @@ Panels = Box {
     }
 
     skill network(look, lines) {
-        @journal_ops = journal.Journal {}
+        @journal_ops = Journal {}
         @letters = (look.wide - INSET) * 10 / (look.line * 6)
         @room = look.high / (look.line + 9)
         @rows = []

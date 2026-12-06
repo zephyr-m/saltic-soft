@@ -21,7 +21,7 @@ Machine = Box {
     second_share = 0,
     second_tone = "accent",
     track = 248,
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill jtml() {
         @one = first_share * track / 100

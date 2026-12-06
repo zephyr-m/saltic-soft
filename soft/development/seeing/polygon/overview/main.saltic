@@ -24,7 +24,7 @@ Overview = Box {
     failed_note = "jtml, esp32",
     shelf_version = "300:82:281",
     spark = [10, 16, 12, 22, 18, 26, 34],
-    machines = [machine.Machine {
+    machines = [Machine {
         name = "Acer E5-575G",
         kind = "x86-64 · UEFI · агент 56",
         state = "в сети",
@@ -35,7 +35,7 @@ Overview = Box {
         second = "диск Saltic",
         second_value = "66 из 510 МБ",
         second_share = 13
-    }, machine.Machine {
+    }, Machine {
         name = "POCO X6 Pro",
         kind = "arm64 · Android · gaze",
         state = "в сети",
@@ -47,7 +47,7 @@ Overview = Box {
         second_value = "4 мс на кадр",
         second_share = 20,
         second_tone = "mustard"
-    }, machine.Machine {
+    }, Machine {
         name = "ESP32 DevKit",
         kind = "xtensa · LX6 · задача 20",
         state = "IllegalInstruction",
@@ -59,7 +59,7 @@ Overview = Box {
         second = "куча",
         second_value = "21 из 64 КБ",
         second_share = 33
-    }, machine.Machine {
+    }, Machine {
         name = "Ноутбук",
         kind = "x86-64 · NixOS · полка 300",
         state = "собирает",
@@ -72,35 +72,35 @@ Overview = Box {
         second_value = "11 из 32 ГБ",
         second_share = 34
     }],
-    runs = [run.Run {
+    runs = [Run {
         name = "global-check",
         target = "все",
         state = "идёт",
         tone = "accent",
         author = "Зэф",
         time = "4:12"
-    }, run.Run {
+    }, Run {
         name = "esp32-console",
         target = "xtensa",
         state = "провал",
         tone = "down",
         author = "Claude",
         time = "0:24"
-    }, run.Run {
+    }, Run {
         name = "agent 56",
         target = "x86-64-uefi",
         state = "прошло",
         tone = "up",
         author = "Claude",
         time = "1:03"
-    }, run.Run {
+    }, Run {
         name = "salticide",
         target = "x86-64",
         state = "прошло",
         tone = "up",
         author = "Claude",
         time = "0:48"
-    }, run.Run {
+    }, Run {
         name = "gaze",
         target = "arm64-android",
         state = "ждёт",
@@ -108,8 +108,8 @@ Overview = Box {
         author = "Fable",
         time = "—"
     }],
-    calls_ops = calls.Calls {},
-    layout_ops = layout.Layout {}
+    calls_ops = Calls {},
+    layout_ops = Layout {}
 
     skill numbers() {
         @bars = []

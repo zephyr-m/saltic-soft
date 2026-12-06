@@ -64,10 +64,10 @@ Part = Box {
 }
 
 CastOwner = Box {
-    mesh_ops = mesh.Mesh {},
-    firmware_ops = firmware.Firmware {},
-    uefi_ops = uefi.Uefi {},
-    render_ops = render.Render {}
+    mesh_ops = Mesh {},
+    firmware_ops = Firmware {},
+    uefi_ops = Uefi {},
+    render_ops = Render {}
 
     skill open_cast(base) {
         @place = uefi_ops.pages_in_window(base, PAGES)

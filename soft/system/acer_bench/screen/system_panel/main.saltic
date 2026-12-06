@@ -99,12 +99,12 @@ Facts = Box {
 }
 
 SystemPanel = Box {
-    sizes_ops = sizes.Sizes {},
-    files_ops = files.Files {},
-    firmware_ops = firmware.Firmware {},
-    uefi_ops = uefi.Uefi {},
-    handoff_ops = handoff.Handoff {},
-    rtl8111_ops = rtl8111.Rtl8111 {}
+    sizes_ops = Sizes {},
+    files_ops = Files {},
+    firmware_ops = Firmware {},
+    uefi_ops = Uefi {},
+    handoff_ops = Handoff {},
+    rtl8111_ops = Rtl8111 {}
 
     skill counted(kind) {
         pick {
@@ -155,7 +155,7 @@ SystemPanel = Box {
     }
 
     skill measure_disk(base) {
-        @netlog_ops = netlog.Netlog {}
+        @netlog_ops = Netlog {}
         @log = netlog_ops.find_netlog(base)
         @space = [0, 0]
         @root = files_ops.saltic_root(base) rescue |err| { none }
@@ -168,14 +168,14 @@ SystemPanel = Box {
     }
 
     skill add_bytes(base, log, kb_at, rest_at, bytes) {
-        @netlog_ops = netlog.Netlog {}
+        @netlog_ops = Netlog {}
         @rest = netlog_ops.number_at(base, log, rest_at) + bytes
         netlog_ops.set_number(base, log, kb_at, netlog_ops.number_at(base, log, kb_at) + rest / 1024)
         out netlog_ops.set_number(base, log, rest_at, rest % 1024)
     }
 
     skill flush(base, card) {
-        @netlog_ops = netlog.Netlog {}
+        @netlog_ops = Netlog {}
         @log = netlog_ops.find_netlog(base)
         add_bytes(base, log, RX_KB, RX_REST, card.received_bytes)
         add_bytes(base, log, TX_KB, TX_REST, card.sent_bytes)
@@ -196,7 +196,7 @@ SystemPanel = Box {
     }
 
     skill tick_system_panel(base, card, meter) {
-        @netlog_ops = netlog.Netlog {}
+        @netlog_ops = Netlog {}
         @log = netlog_ops.find_netlog(base)
         @moment = uefi_ops.uefi_now(base)
         @mark = moment.minute * 60 + moment.second
@@ -253,7 +253,7 @@ SystemPanel = Box {
     }
 
     skill facts(base, card, meter) {
-        @netlog_ops = netlog.Netlog {}
+        @netlog_ops = Netlog {}
         @log = netlog_ops.find_netlog(base)
         @known = memory(base) rescue |err| { Memory {} }
         @disk_total = netlog_ops.number_at(base, log, DISK_SIZE)

@@ -38,10 +38,10 @@ Shelf = Box {
     total = 0,
     planted = 0,
     lost = 0,
-    shape = skeleton.Skeleton {},
-    reader_ops = reader.Reader {},
-    value_ops = value.Value {},
-    text_ops = text.Text {}
+    shape = Skeleton {},
+    reader_ops = Reader {},
+    value_ops = Value {},
+    text_ops = Text {}
 
     skill loaded() {
         @size = shape.dimension_size(0) * shape.dimension_size(1) * shape.dimension_size(2)

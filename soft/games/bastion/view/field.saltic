@@ -31,8 +31,8 @@ Field = Box {
     cell = 40,
     left = 0,
     top = 0,
-    atoms_ops = atoms.Atoms {},
-    shapes_ops = shapes.Shapes {},
+    atoms_ops = Atoms {},
+    shapes_ops = Shapes {},
     typeface_ops = typeface.Typefaces {}
 
     skill place(realm, x, y, width, height) {

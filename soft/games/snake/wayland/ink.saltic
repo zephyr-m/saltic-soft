@@ -42,7 +42,7 @@ program() {
 }
 
 Ink = Box {
-    wire_ops = wire.Wire {}
+    wire_ops = Wire {}
 
     skill pixel(buffer, width, x, y, color) {
         (x < 0) {

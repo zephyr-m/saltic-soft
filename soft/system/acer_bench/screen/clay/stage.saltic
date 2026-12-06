@@ -46,7 +46,7 @@ Stage = Box {
     sky = graphics.Screen {},
     back = graphics.Screen {},
     camera = mesh.Camera {},
-    cast = cast.Cast {},
+    cast = Cast {},
     seed = 0,
     season = 0,
     faces = 0,
@@ -63,12 +63,12 @@ Stage = Box {
 }
 
 StageOwner = Box {
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
     intel_gpu_ops = intel_gpu.IntelGpu {},
-    render_ops = render.Render {},
-    graphics_ops = graphics.Graphics {},
-    geometry_ops = geometry.Geometry {}
+    render_ops = Render {},
+    graphics_ops = Graphics {},
+    geometry_ops = Geometry {}
 
     skill paint_stage(screen, color) {
         out graphics_ops.color(screen, group.get(color, 0), group.get(color, 1), group.get(color, 2))
@@ -124,7 +124,7 @@ StageOwner = Box {
         drum (screen.height) {
             gop_ops.gop_fill(screen, 0, beat, screen.width, 1, paint_stage(screen, season_ops.mix_season(world.top, world.low, beat * 100 / screen.height)))
         }
-        @luck = dice.Dice {
+        @luck = Dice {
             state = world.seed + 3
         }
         @white = WHITE
@@ -252,7 +252,7 @@ StageOwner = Box {
     }
 
     skill compose(stage, angle, lift, base) {
-        @mesh_ops = mesh.Mesh {}
+        @mesh_ops = Mesh {}
         @cast_ops = cast.CastOwner {}
         @back = stage.back
         @at = ticks(stage)

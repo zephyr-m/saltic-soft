@@ -28,11 +28,11 @@ MY_IP = [10, 0, 0, 2]
 PORT = 5555
 
 Shot = Box {
-    firmware_ops = firmware.Firmware {},
+    firmware_ops = Firmware {},
     arena_map_ops = arena_map.ArenaMap {},
-    gop_ops = gop.Gop {},
-    net_ops = net.Net {},
-    rtl8111_ops = rtl8111.Rtl8111 {}
+    gop_ops = Gop {},
+    net_ops = Net {},
+    rtl8111_ops = Rtl8111 {}
 
     skill shot_bytes(screen) {
         out (screen.width / 2) * (screen.height / 2) * 3

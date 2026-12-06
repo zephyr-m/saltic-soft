@@ -27,8 +27,8 @@ PLATFORMS = [
 SIDE_WIDTH = 260
 
 Page = Box {
-    labels = shelf.Shelf {},
-    calls_ops = calls.Calls {}
+    labels = Shelf {},
+    calls_ops = Calls {}
 
     skill page(catalog, picked, installed) {
         @found = catalog.found(picked.category, picked.query, picked.wanted)

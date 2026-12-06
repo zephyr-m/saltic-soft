@@ -49,7 +49,7 @@ Land = Box {
 }
 
 Terrain = Box {
-    graphics_ops = graphics.Graphics {}
+    graphics_ops = Graphics {}
 
     skill random(land, limit) {
         land.seed = (land.seed * 75 + 74) % 65537

@@ -51,7 +51,7 @@ Project = Box {
     current = "",
     first = 0,
     space = 0,
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill fit(height) {
         space = height

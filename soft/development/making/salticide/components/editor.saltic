@@ -92,10 +92,10 @@ Editor = Box {
     words = dict.new(),
     named = "",
     modules = dict.new(),
-    parse_ops = parse.Parse {},
-    syntax_ops = syntax.Syntax {},
-    calls_ops = calls.Calls {},
-    looks_ops = project.Project {}
+    parse_ops = Parse {},
+    syntax_ops = Syntax {},
+    calls_ops = Calls {},
+    looks_ops = Project {}
 
     skill token(text, tone) {
         @fade = ""

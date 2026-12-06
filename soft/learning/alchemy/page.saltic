@@ -16,10 +16,10 @@ use soft.learning.alchemy.components.places
 use soft.learning.alchemy.components.navigation
 
 Page = Box {
-    top = head.Head {},
-    side = rail.Rail {},
-    cards = places.Places {},
-    foot = navigation.Navigation {},
+    top = Head {},
+    side = Rail {},
+    cards = Places {},
+    foot = Navigation {},
     edge = 28,
     above = 0,
     below = 0
@@ -37,12 +37,12 @@ Page = Box {
 PageOwner = Box {
     skill narrow() {
         out Page {
-            cards = places.Places {
+            cards = Places {
                 columns = 2,
                 width = 149,
                 height = 150
             },
-            foot = navigation.Navigation {
+            foot = Navigation {
                 width = 74
             },
             edge = 14,

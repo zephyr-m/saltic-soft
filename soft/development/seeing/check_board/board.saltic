@@ -88,7 +88,7 @@ Board = Box {
     prep = [],
     field = [],
     indexing = "",
-    lineup_ops = lineup.Lineup {}
+    lineup_ops = Lineup {}
 
     skill since(moment) {
         @gone = time.now() - moment

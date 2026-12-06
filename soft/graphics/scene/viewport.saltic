@@ -13,7 +13,7 @@ Viewport = Box {
     load = 42,
     budget = 50000,
     triangles = 0,
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill jtml() {
         @share = triangles * 100 / budget

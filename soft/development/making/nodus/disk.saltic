@@ -20,7 +20,7 @@ use soft.development.making.nodus.graph
 
 Disk = Box {
     graph_ops = graph.GraphOwner {},
-    notes_ops = notes.Notes {}
+    notes_ops = Notes {}
 
     skill clean(text) {
         out str.join(str.split(str.join(str.split(text, "|"), "/"), ";"), "/")
@@ -121,7 +121,7 @@ Disk = Box {
                 }
             }
         }
-        out graph.Graph {
+        out Graph {
             nodes = nodes,
             links = links
         }

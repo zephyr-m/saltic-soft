@@ -46,7 +46,7 @@ Crystal = Box {
     canvas = graphics.Screen {},
     link = screen.Link {},
     reader = gestures.Reader {},
-    workshop = studio.Studio {},
+    workshop = Studio {},
     colors = [],
     frames = [],
     waiting = 0,
@@ -55,8 +55,8 @@ Crystal = Box {
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    screen_ops = screen.Screen {},
-    graphics_ops = graphics.Graphics {}
+    screen_ops = Screen {},
+    graphics_ops = Graphics {}
 
     skill open() {
         @host = screen_ops.wayland_sized(TITLE, workshop.frame.width, workshop.frame.height)
@@ -185,7 +185,7 @@ Crystal = Box {
 }
 
 program(task) {
-    @workshop = studio.Studio {}
+    @workshop = Studio {}
     workshop.prepare()
     ((task == WINDOW) == no) {
         @entries = str.split(task, " ")

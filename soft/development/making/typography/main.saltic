@@ -11,23 +11,23 @@ use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.atom
 
 Typography = Box {
-    atom_ops = atom.Atom {}
+    atom_ops = Atom {}
 
     skill language(title, upper, lower, sentence) {
         out atom_ops.atom_frame(atom.Flow.COLUMN, 0, 0, 1, 20, 18, 1, [
-            atom_ops.text("### {title}"),
-            atom_ops.text(upper),
-            atom_ops.text(lower),
-            atom_ops.text("0123456789  ! ? . , : ; + - * / ="),
-            atom_ops.text(sentence),
+            atom_ops.inscription("### {title}"),
+            atom_ops.inscription(upper),
+            atom_ops.inscription(lower),
+            atom_ops.inscription("0123456789  ! ? . , : ; + - * / ="),
+            atom_ops.inscription(sentence),
             atom_ops.space(1),
-            atom_ops.text("##### SMALL / МЕЛКИЙ"),
-            atom_ops.text("###### CAPTION / ПОДПИСЬ")
+            atom_ops.inscription("##### SMALL / МЕЛКИЙ"),
+            atom_ops.inscription("###### CAPTION / ПОДПИСЬ")
         ])
     }
 
     skill reference_line(text) {
-        out atom_ops.text("## {text}")
+        out atom_ops.inscription("## {text}")
     }
 
     skill spleen_reference() {
@@ -59,12 +59,12 @@ Typography = Box {
 
     skill view_typography() {
         @levels = atom_ops.atom_frame(atom.Flow.COLUMN, 0, 300, 0, 20, 16, 1, [
-            atom_ops.text("# H1 / ЗАГОЛОВОК 1"),
-            atom_ops.text("## H2 / ЗАГОЛОВОК 2"),
-            atom_ops.text("### H3 / ЗАГОЛОВОК 3"),
-            atom_ops.text("#### H4 / ЗАГОЛОВОК 4"),
-            atom_ops.text("##### H5 / ЗАГОЛОВОК 5"),
-            atom_ops.text("###### H6 / ЗАГОЛОВОК 6")
+            atom_ops.inscription("# H1 / ЗАГОЛОВОК 1"),
+            atom_ops.inscription("## H2 / ЗАГОЛОВОК 2"),
+            atom_ops.inscription("### H3 / ЗАГОЛОВОК 3"),
+            atom_ops.inscription("#### H4 / ЗАГОЛОВОК 4"),
+            atom_ops.inscription("##### H5 / ЗАГОЛОВОК 5"),
+            atom_ops.inscription("###### H6 / ЗАГОЛОВОК 6")
         ])
         @languages = atom_ops.atom_frame(atom.Flow.ROW, 0, 0, 1, 0, 24, 0, [
             language(

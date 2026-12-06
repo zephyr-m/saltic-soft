@@ -58,18 +58,18 @@ Info = Box {
 }
 
 Desk = Box {
-    feed_ops = feed.Feed {},
-    front_ops = front.Front {},
-    inputs_ops = inputs.Inputs {},
-    programs_ops = programs.Programs {},
-    saver_ops = saver.Saver {},
-    sides_ops = sides.Sides {},
-    firmware_ops = firmware.Firmware {},
+    feed_ops = Feed {},
+    front_ops = Front {},
+    inputs_ops = Inputs {},
+    programs_ops = Programs {},
+    saver_ops = Saver {},
+    sides_ops = Sides {},
+    firmware_ops = Firmware {},
     arena_map_ops = arena_map.ArenaMap {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    net_ops = net.Net {},
-    rtl8111_ops = rtl8111.Rtl8111 {}
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    net_ops = Net {},
+    rtl8111_ops = Rtl8111 {}
 
     skill log(agent, message) {
         (agent.console == yes) {
@@ -261,7 +261,7 @@ Desk = Box {
     }
 
     skill info_fields(info) {
-        @data_ops = data.Data {}
+        @data_ops = Data {}
         @duplex = "half"
         (info.full == yes) {
             duplex = "full"

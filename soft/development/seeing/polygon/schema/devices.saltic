@@ -41,10 +41,10 @@ Devices = Box {
     first = "",
     second = "",
     alive = no,
-    value_ops = value.Value {},
-    mrpc_ops = mrpc.Mrpc {},
-    wire_ops = wire.Wire {},
-    calls_ops = calls.Calls {}
+    value_ops = Value {},
+    mrpc_ops = Mrpc {},
+    wire_ops = Wire {},
+    calls_ops = Calls {}
 
     skill number(text) {
         @result = 0

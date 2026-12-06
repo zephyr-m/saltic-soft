@@ -83,8 +83,8 @@ Target = Box {
 }
 
 Disk = Box {
-    firmware_ops = firmware.Firmware {},
-    uefi_ops = uefi.Uefi {}
+    firmware_ops = Firmware {},
+    uefi_ops = Uefi {}
 
     skill zeros(count) {
         @bytes = []

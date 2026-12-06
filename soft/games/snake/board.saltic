@@ -30,8 +30,8 @@ program() {
 }
 
 Board = Box {
-    snake_ops = snake.Snake {},
-    ink_ops = ink.Ink {}
+    snake_ops = Snake {},
+    ink_ops = Ink {}
 
     skill cell(buffer, width, spot, color) {
         @x = ORIGIN_X + spot.x * CELL

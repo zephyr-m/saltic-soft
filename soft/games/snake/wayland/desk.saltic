@@ -15,7 +15,7 @@ LIGHT = 16052714
 CLOSE = 11550768
 KEY = 15262938
 Desk = Box {
-    ink_ops = ink.Ink {}
+    ink_ops = Ink {}
 
     skill paint_desk(buffer, width, height, count) {
         ink_ops.rect(buffer, width, 0, 0, width, height, PAPER)

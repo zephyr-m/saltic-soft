@@ -16,7 +16,7 @@ FIELD = "field"
 SIDE_WIDTH = 300
 
 Panel = Box {
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill page(game) {
         @top = head(game)

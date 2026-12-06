@@ -64,11 +64,11 @@ Gallery = Box {
     wide = 1336,
     high = 0,
     view = 900,
-    atoms_ops = atoms.Atoms {},
-    calls_ops = calls.Calls {},
-    measure_ops = measure.Measure {},
-    read_ops = read.Read {},
-    library_ops = library.Library {}
+    atoms_ops = Atoms {},
+    calls_ops = Calls {},
+    measure_ops = Measure {},
+    read_ops = Read {},
+    library_ops = Library {}
 
     skill choose(id) {
         (str.starts_with(id, LEVEL) == no) {
@@ -211,8 +211,8 @@ Gallery = Box {
 }
 
 GalleryOwner = Box {
-    calls_ops = calls.Calls {},
-    reader_ops = reader.Reader {}
+    calls_ops = Calls {},
+    reader_ops = Reader {}
 
     skill key_before(head) {
         @left = str.trimmed(head)

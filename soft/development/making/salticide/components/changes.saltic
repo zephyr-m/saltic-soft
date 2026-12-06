@@ -70,12 +70,12 @@ Changes = Box {
     aimed = 0,
     repos = [],
     folded = [],
-    slides = scrolls.Scrolls {},
-    handles = grips.Grips {},
+    slides = Scrolls {},
+    handles = Grips {},
     room = 1600,
-    calls_ops = calls.Calls {},
-    syntax_ops = syntax.Syntax {},
-    looks_ops = project.Project {}
+    calls_ops = Calls {},
+    syntax_ops = Syntax {},
+    looks_ops = Project {}
 
     skill scroll(steps) {
         first = first + steps * STEP

@@ -8,7 +8,7 @@ use tarantul.uiengine.jtml.calls
 Status = Box {
     name = "",
     tone = "up",
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill jtml() {
         @dot = calls_ops.jtml_call("status-dot", [["tone", calls_ops.quoted(tone)]])

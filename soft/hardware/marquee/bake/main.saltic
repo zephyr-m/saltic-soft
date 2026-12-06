@@ -29,8 +29,8 @@ PER_LINE = 32
 BITS = [1, 2, 4, 8, 16, 32, 64, 128]
 
 Bake = Box {
-    ttf_ops = ttf.Ttf {},
-    raster_ops = raster.Raster {}
+    ttf_ops = Ttf {},
+    raster_ops = Raster {}
 
     skill band(font) {
         @glyphs = []
@@ -118,7 +118,7 @@ Bake = Box {
 
 program() {
     @bake_tool = Bake {}
-    @ttf_ops = ttf.Ttf {}
+    @ttf_ops = Ttf {}
     @font = ttf_ops.ttf_open(ttf_ops.from_bytes(file.read_bytes(FONT)))
     @made = bake_tool.band(font)
     @width = group.get(made, 0)

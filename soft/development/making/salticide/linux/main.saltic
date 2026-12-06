@@ -84,31 +84,31 @@ Linux = Box {
     canvas = graphics.Screen {},
     link = screen.Link {},
     palette = atoms.Palette {},
-    view = page.Page {},
-    files = disk.Disk {},
+    view = Page {},
+    files = Disk {},
     runtime = jtml.Runtime {},
-    glow = luciola.Luciola {},
+    glow = Luciola {},
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    memo = session.Session {},
-    voice = parrot.Parrot {},
-    aim = focus.Focus {},
-    mail = mailbox.Mailbox {},
-    ops = buttons.Buttons {},
+    memo = Session {},
+    voice = Parrot {},
+    aim = Focus {},
+    mail = Mailbox {},
+    ops = Buttons {},
     turns = 0,
     fresh = 0,
     assets = "",
-    screen_ops = screen.Screen {},
-    ttf_ops = ttf.Ttf {},
+    screen_ops = Screen {},
+    ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
-    atoms_ops = atoms.Atoms {},
+    atoms_ops = Atoms {},
     typeface_ops = typeface.Typefaces {},
-    jtml_ops = jtml.Jtml {},
-    read_ops = read.Read {},
-    themes_ops = themes.Themes {},
-    pen = marks.Marks {},
-    crowd = agents.Agents {},
+    jtml_ops = Jtml {},
+    read_ops = Read {},
+    themes_ops = Themes {},
+    pen = Marks {},
+    crowd = Agents {},
     following = ""
 
     skill start() {
@@ -164,7 +164,7 @@ Linux = Box {
 
     skill go() {
         @pane = view.pane
-        @aiming = jump.Jump {
+        @aiming = Jump {
             path = pane.active,
             rows = pane.lines
         }

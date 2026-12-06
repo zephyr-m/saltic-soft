@@ -15,7 +15,7 @@ Title = Box {
     path = "",
     russian = no,
     glossed = no,
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill titled(menus) {
         @items = [calls_ops.jtml_call("coin", []), menus, "\{\"box\": \{\"width\": 8, \"gap\": 0\}\}"]

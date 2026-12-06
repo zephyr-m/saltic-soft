@@ -88,8 +88,8 @@ Camera = Box {
 }
 
 Mesh = Box {
-    render_ops = render.Render {},
-    graphics_ops = graphics.Graphics {}
+    render_ops = Render {},
+    graphics_ops = Graphics {}
 
     skill unit(x, y, z) {
         @length = num.root(x * x + y * y + z * z)

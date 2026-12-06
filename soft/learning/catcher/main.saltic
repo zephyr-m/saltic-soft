@@ -51,8 +51,8 @@ Catcher = Box {
     link = screen.Link {},
     palette = atoms.Palette {},
     reader = gestures.Reader {},
-    teacher = trainer.Trainer {},
-    show = field.Field {},
+    teacher = Trainer {},
+    show = Field {},
     clock = 0,
     move_wait = 0,
     caught = 0,
@@ -60,11 +60,11 @@ Catcher = Box {
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    screen_ops = screen.Screen {},
-    atoms_ops = atoms.Atoms {},
-    shapes_ops = shapes.Shapes {},
+    screen_ops = Screen {},
+    atoms_ops = Atoms {},
+    shapes_ops = Shapes {},
     typeface_ops = typeface.Typefaces {},
-    themes_ops = themes.Themes {}
+    themes_ops = Themes {}
 
     skill open() {
         @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)

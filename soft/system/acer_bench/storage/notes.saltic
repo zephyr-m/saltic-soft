@@ -18,8 +18,8 @@ FILE_DELETE = 24
 MODE_READ_WRITE = 3
 
 Notes = Box {
-    files_ops = files.Files {},
-    firmware_ops = firmware.Firmware {},
+    files_ops = Files {},
+    firmware_ops = Firmware {},
     arena_map_ops = arena_map.ArenaMap {}
 
     skill note_buffer(base) {
@@ -42,7 +42,7 @@ Notes = Box {
     }
 
     skill save_note(base, name, text) {
-        @utf8_ops = utf8.Utf8 {}
+        @utf8_ops = Utf8 {}
         @written = utf8_ops.encode(text)
         (group.count(written) > note_limit()) {
             out error.NoteTooBig
@@ -69,7 +69,7 @@ Notes = Box {
     }
 
     skill load_note(base, name) {
-        @utf8_ops = utf8.Utf8 {}
+        @utf8_ops = Utf8 {}
         @root = files_ops.saltic_root(base)
         @file = files_ops.open_child(base, root, str.concat("SALTIC\\", name)) rescue |err| {
             files_ops.close_file(base, root)

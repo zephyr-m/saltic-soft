@@ -97,16 +97,16 @@ Stage = Box {
     link = none
 }
 Wire = Box {
-    solids_ops = solids.Solids {},
+    solids_ops = Solids {},
     remote_ops = remote.RemoteOwner {},
-    notes_ops = notes.Notes {},
-    painter_ops = painter.Painter {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    lettering_ops = lettering.Lettering {}
+    notes_ops = Notes {},
+    painter_ops = Painter {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    lettering_ops = Lettering {}
 
     skill load_view(base, scene) {
-        @parse_ops = parse.Parse {}
+        @parse_ops = Parse {}
         @saved = notes_ops.load_note(base, VIEW_NOTE) rescue |err| { "" }
         @words = str.split(saved, " ")
         (group.count(words) < 2) {
@@ -352,15 +352,15 @@ Wire = Box {
 }
 
 program() {
-    @graphics_ops = graphics.Graphics {}
-    @gop_ops = gop.Gop {}
-    @uefi_ops = uefi.Uefi {}
-    @firmware_ops = firmware.Firmware {}
-    @reply_ops = reply.Reply {}
+    @graphics_ops = Graphics {}
+    @gop_ops = Gop {}
+    @uefi_ops = Uefi {}
+    @firmware_ops = Firmware {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
-    @solids_ops = solids.Solids {}
+    @solids_ops = Solids {}
     @wire_tool = Wire {}
-    @paint_tool = painter.Painter {}
+    @paint_tool = Painter {}
     @base = firmware_ops.guest_base()
     uefi_ops.forget_keys(base)
     @screen = gop_ops.gop_open(base)

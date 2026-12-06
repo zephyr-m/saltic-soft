@@ -50,7 +50,7 @@ Button = Box {
     height = 0
 }
 Android = Box {
-    font_ops = font.Font {}
+    font_ops = Font {}
 
     skill background() {
         out u32.from(4281211678)

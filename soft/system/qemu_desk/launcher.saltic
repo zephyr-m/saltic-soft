@@ -66,17 +66,17 @@ Shell = Box {
     colony_model = colony.Model {},
     piano_model = piano.Model {},
     space_model = space.Model {},
-    sound_device = sound.Sound {},
+    sound_device = Sound {},
     last_tick = 0
 }
 
 Launcher = Box {
-    todo_ops = todo.Todo {},
+    todo_ops = Todo {},
     sound_ops = sound.SoundKit {},
-    timer_ops = timer.Timer {},
-    font_ops = font.Font {},
-    graphics_ops = graphics.Graphics {},
-    jtml_ops = jtml.Jtml {}
+    timer_ops = Timer {},
+    font_ops = Font {},
+    graphics_ops = Graphics {},
+    jtml_ops = Jtml {}
 
     skill inside(x, y, left, top, width, height) {
         (x < left) {
@@ -95,10 +95,10 @@ Launcher = Box {
     }
 
     skill new_launcher(screen, sound_device) {
-        @piano_ops = piano.Piano {}
-        @space_ops = space.Space {}
-        @snake_ops = snake.Snake {}
-        @colony_ops = colony.Colony {}
+        @piano_ops = Piano {}
+        @space_ops = Space {}
+        @snake_ops = Snake {}
+        @colony_ops = Colony {}
         @task_model = todo_ops.new()
         out Shell {
             task_model = task_model,
@@ -215,10 +215,10 @@ Launcher = Box {
     }
 
     skill draw(screen, shell) {
-        @piano_ops = piano.Piano {}
-        @space_ops = space.Space {}
-        @snake_ops = snake.Snake {}
-        @colony_ops = colony.Colony {}
+        @piano_ops = Piano {}
+        @space_ops = Space {}
+        @snake_ops = Snake {}
+        @colony_ops = Colony {}
         pick {
             (shell.active == App.HOME) {
                 draw_home(screen)
@@ -252,7 +252,7 @@ Launcher = Box {
     }
 
     skill open_at(screen, shell, x, y) {
-        @typography_ops = typography.Typography {}
+        @typography_ops = Typography {}
         (inside(x, y, TASKS_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
             shell.active = App.TASKS
             draw(screen, shell)
@@ -327,8 +327,8 @@ Launcher = Box {
     }
 
     skill click(screen, shell, x, y) {
-        @piano_ops = piano.Piano {}
-        @colony_ops = colony.Colony {}
+        @piano_ops = Piano {}
+        @colony_ops = Colony {}
         (shell.active == App.HOME) {
             out open_at(screen, shell, x, y)
         }
@@ -353,7 +353,7 @@ Launcher = Box {
     }
 
     skill release(screen, shell, x, y) {
-        @piano_ops = piano.Piano {}
+        @piano_ops = Piano {}
         (shell.active == App.PIANO) {
             shell.piano_model = piano_ops.release_click(screen, shell.piano_model, shell.sound_device)
         }
@@ -379,9 +379,9 @@ Launcher = Box {
     }
 
     skill key(screen, shell, code, shift, value) {
-        @piano_ops = piano.Piano {}
-        @snake_ops = snake.Snake {}
-        @colony_ops = colony.Colony {}
+        @piano_ops = Piano {}
+        @snake_ops = Snake {}
+        @colony_ops = Colony {}
         (shell.active == App.PIANO) {
             (value == 1) {
                 shell.piano_model = piano_ops.key_down(screen, shell.piano_model, shell.sound_device, code)
@@ -448,9 +448,9 @@ Launcher = Box {
     }
 
     skill tick_launcher(screen, shell, now) {
-        @space_ops = space.Space {}
-        @snake_ops = snake.Snake {}
-        @colony_ops = colony.Colony {}
+        @space_ops = Space {}
+        @snake_ops = Snake {}
+        @colony_ops = Colony {}
         pick {
             (shell.active == App.SNAKE) {
                 @result = snake_ops.step(shell.snake_model)

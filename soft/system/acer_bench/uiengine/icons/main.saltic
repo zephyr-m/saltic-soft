@@ -27,7 +27,7 @@ Icons = Box {
     }
 
     skill draw_icon(screen, x, y, name, ink) {
-        @fonts_ops = fonts.Fonts {}
+        @fonts_ops = Fonts {}
         @index = icon_index(name)
         (index < 0) {
             out SIZE
@@ -37,7 +37,7 @@ Icons = Box {
     }
 
     skill draw_small_icon(screen, x, y, name, ink) {
-        @fonts_ops = fonts.Fonts {}
+        @fonts_ops = Fonts {}
         @index = icon_index(name)
         (index < 0) {
             out SMALL
@@ -47,7 +47,7 @@ Icons = Box {
     }
 
     skill draw_large_icon(screen, x, y, name, ink) {
-        @fonts_ops = fonts.Fonts {}
+        @fonts_ops = Fonts {}
         @index = icon_index(name)
         (index < 0) {
             out LARGE

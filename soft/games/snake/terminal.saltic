@@ -74,7 +74,7 @@ Terminal = Box {
     }
 
     skill cell_text(model, x, y) {
-        @snake_ops = snake.Snake {}
+        @snake_ops = Snake {}
         @cell = snake.Cell {
             x = x,
             y = y
@@ -123,7 +123,7 @@ Terminal = Box {
     }
 
     skill turn_once(game) {
-        @snake_ops = snake.Snake {}
+        @snake_ops = Snake {}
         @read = process.capture(["sh", "-c", "dd bs=8 count=1 status=none < {TTY}"], "", [])
         @pressed = read.output
         (str.contains(pressed, "q") == yes) {
@@ -145,7 +145,7 @@ Terminal = Box {
 
 program() {
     @terminal_tool = Terminal {}
-    @snake_ops = snake.Snake {}
+    @snake_ops = Snake {}
     terminal_tool.terminal("-icanon -echo min 0 time 1")
     @clear = terminal_tool.escape("2J")
     @hide = terminal_tool.escape("?25l")

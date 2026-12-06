@@ -38,8 +38,8 @@ QUOTED = 62
 ITEM_HEAD = 6
 
 Store = Box {
-    files_ops = files.Files {},
-    firmware_ops = firmware.Firmware {},
+    files_ops = Files {},
+    firmware_ops = Firmware {},
     arena_map_ops = arena_map.ArenaMap {}
 
     skill desk_buffer(base) {
@@ -52,7 +52,7 @@ Store = Box {
     }
 
     skill desk_bytes(desk) {
-        @utf8_ops = utf8.Utf8 {}
+        @utf8_ops = Utf8 {}
         @found = []
         drum (desk.names) {
             found = group.add(found, ZERO + group.get(desk.columns, beat))
@@ -93,7 +93,7 @@ Store = Box {
     }
 
     skill stamped(found, stamp) {
-        @utf8_ops = utf8.Utf8 {}
+        @utf8_ops = Utf8 {}
         @made = found
         (str.bytes(stamp) > 0) {
             made = group.concat(group.add(made, SPACE), utf8_ops.encode(stamp))
@@ -111,7 +111,7 @@ Store = Box {
     }
 
     skill stamp_between(stored, from, bar) {
-        @utf8_ops = utf8.Utf8 {}
+        @utf8_ops = Utf8 {}
         (bar - from < 2) {
             out ""
         }
@@ -179,7 +179,7 @@ Store = Box {
 
     skill under(desk, last, stored, start, end) {
         @board_ops = board.BoardOwner {}
-        @utf8_ops = utf8.Utf8 {}
+        @utf8_ops = Utf8 {}
         @event = (group.get(stored, start + 2) == AT)
         @message = (group.get(stored, start + 2) == QUOTED)
         @from = start + 5
@@ -215,12 +215,12 @@ Store = Box {
 
     skill load_desk(base) {
         @board_ops = board.BoardOwner {}
-        @utf8_ops = utf8.Utf8 {}
+        @utf8_ops = Utf8 {}
         @stored = stored_bytes(base)
         (group.count(stored) == 0) {
             out board_ops.starting_board()
         }
-        @desk = board.Board {}
+        @desk = Board {}
         @start = 0
         drum (stored) {
             (group.get(stored, beat) == LINE_END) {

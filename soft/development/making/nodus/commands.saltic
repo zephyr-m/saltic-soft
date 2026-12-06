@@ -108,12 +108,12 @@ COMMANDS = [
 ]
 
 Commands = Box {
-    disk_ops = disk.Disk {},
+    disk_ops = Disk {},
     graph_ops = graph.GraphOwner {}
 
     skill given(call, name) {
-        @mrpc_ops = mrpc.Mrpc {}
-        @value_ops = value.Value {}
+        @mrpc_ops = Mrpc {}
+        @value_ops = Value {}
         @found = value_ops.get(call.request, name)
         (found.found == no) {
             out none
@@ -130,8 +130,8 @@ Commands = Box {
     }
 
     skill names_commands(call, name, fallback) {
-        @mrpc_ops = mrpc.Mrpc {}
-        @value_ops = value.Value {}
+        @mrpc_ops = Mrpc {}
+        @value_ops = Value {}
         @found = value_ops.get(call.request, name)
         (found.found == no) {
             out fallback
@@ -266,7 +266,7 @@ Commands = Box {
         @entry = catalog_ops.entry_at(registry, index)
         @spot = look.View {}
         @loaded = disk_ops.load(desk.base, entry.file, spot) rescue |err| { none }
-        @inside = graph.Graph {}
+        @inside = Graph {}
         (loaded) |loaded| {
             inside = loaded
         }

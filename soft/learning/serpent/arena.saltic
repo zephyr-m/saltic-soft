@@ -24,7 +24,7 @@ Arena = Box {
     model = snake.Model {},
     hungry = 0,
     steps = 0,
-    snake_ops = snake.Snake {}
+    snake_ops = Snake {}
 
     skill fresh() {
         model = snake_ops.new_snake()

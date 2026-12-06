@@ -19,7 +19,7 @@ History = Box {
             trouble = "date не ответил — {err}"
             out none
         }
-        @today = day.Day {}
+        @today = Day {}
         today.read(asked.output)
         calendar.grid(today)
         @weeks = calendar.span()

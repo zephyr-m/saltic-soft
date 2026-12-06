@@ -21,8 +21,8 @@ FIELD = "field"
 SIDE_WIDTH = 300
 
 Panel = Box {
-    store = shop.Shop {},
-    calls_ops = calls.Calls {}
+    store = Shop {},
+    calls_ops = Calls {}
 
     skill page(realm) {
         @top = head(realm)

@@ -46,7 +46,7 @@ Answer = Box {
 
 Wire = Box {
     skill address(host, port) {
-        @parse_ops = parse.Parse {}
+        @parse_ops = Parse {}
         @parts = str.split(host, ".")
         ((group.count(parts) == 4) == no) {
             out error.BadHost
@@ -75,7 +75,7 @@ Wire = Box {
     }
 
     skill reply_of(link, id) {
-        @utf8_ops = utf8.Utf8 {}
+        @utf8_ops = Utf8 {}
         @room = bytes.new(ROOM)
         drum (TRIES) {
             @got = socket.read(link.fd, room)
@@ -93,9 +93,9 @@ Wire = Box {
     }
 
     skill parsed(text, id) {
-        @mrpc_ops = mrpc.Mrpc {}
-        @value_ops = value.Value {}
-        @reader_ops = reader.Reader {}
+        @mrpc_ops = Mrpc {}
+        @value_ops = Value {}
+        @reader_ops = Reader {}
         @read = reader_ops.parse(text)
         (read.ok == no) {
             out Answer {
@@ -128,7 +128,7 @@ Wire = Box {
     }
 
     skill ask_wire(link, cmd, params) {
-        @utf8_ops = utf8.Utf8 {}
+        @utf8_ops = Utf8 {}
         @id = link.next
         link.next = link.next + 1
         @body = "\{\"cmd\":\"{cmd}\",\"id\":{id}\}"

@@ -13,8 +13,8 @@ use soft.development.seeing.polygon.layout
 HIGHEST = 96
 
 Weekdays = Box {
-    calls_ops = calls.Calls {},
-    layout_ops = layout.Layout {}
+    calls_ops = Calls {},
+    layout_ops = Layout {}
 
     skill sums(dates) {
         @made = [0, 0, 0, 0, 0, 0, 0]

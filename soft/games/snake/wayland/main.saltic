@@ -70,7 +70,7 @@ Session = Box {
     way_pinged = no
 }
 Wayland = Box {
-    wire_ops = wire.Wire {}
+    wire_ops = Wire {}
 
     skill cap(version, limit) {
         (version > limit) {
@@ -149,7 +149,7 @@ Wayland = Box {
     }
 
     skill take(session, packet, count) {
-        @board_ops = board.Board {}
+        @board_ops = Board {}
         @at = 0
         always {
             (at + 8 > count) {
@@ -382,10 +382,10 @@ Wayland = Box {
 }
 
 program() {
-    @wire_ops = wire.Wire {}
+    @wire_ops = Wire {}
     @wayland_tool = Wayland {}
-    @snake_ops = snake.Snake {}
-    @board_ops = board.Board {}
+    @snake_ops = Snake {}
+    @board_ops = Board {}
     @path = wayland_tool.socket_path()
     (str.bytes(path) == 0) {
         io.show("нет WAYLAND_DISPLAY")

@@ -36,7 +36,7 @@ Wizard = Box {
     draft = "",
     places = ["."],
     place = 0,
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill launch(choices) {
         open = yes

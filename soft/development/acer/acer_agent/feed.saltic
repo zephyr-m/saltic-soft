@@ -37,12 +37,12 @@ REPLY_LINES = 24
 STEP = 10
 
 Feed = Box {
-    front_ops = front.Front {},
-    clock_ops = clock.Clock {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    graphics_ops = graphics.Graphics {},
-    lettering_ops = lettering.Lettering {}
+    front_ops = Front {},
+    clock_ops = Clock {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    graphics_ops = Graphics {},
+    lettering_ops = Lettering {}
 
     skill paper(screen) {
         out graphics_ops.color(screen, 7, 9, 13)

@@ -39,8 +39,8 @@ Scene = Box {
     ground = mesh.Body {},
     flats = [],
     bodies = [],
-    land = land.Land {},
-    season = season.Season {},
+    land = Land {},
+    season = Season {},
     top = [150, 196, 238],
     low = [252, 232, 214],
     evening = no,
@@ -104,7 +104,7 @@ SceneOwner = Box {
     }
 
     skill field_scene(screen, world, luck) {
-        @mesh_ops = mesh.Mesh {}
+        @mesh_ops = Mesh {}
         @land_ops = land.LandOwner {}
         @half = CELLS * CELL / 2
         @side = CELLS + 1
@@ -144,7 +144,7 @@ SceneOwner = Box {
 
     skill pond(screen, world) {
         @land_ops = land.LandOwner {}
-        @forms_ops = forms.Forms {}
+        @forms_ops = Forms {}
         @radius = group.get(world.land.pond, 2)
         (radius == 0) {
             out []
@@ -188,7 +188,7 @@ SceneOwner = Box {
     }
 
     skill ball(screen, world, x, z, lift, radii, color, rings) {
-        @forms_ops = forms.Forms {}
+        @forms_ops = Forms {}
         out forms_ops.ellipsoid(screen, on_ground(world, x, z, lift), radii, season_ops.rgb(color), rings)
     }
 
@@ -245,7 +245,7 @@ SceneOwner = Box {
     }
 
     skill house(screen, world, luck) {
-        @forms_ops = forms.Forms {}
+        @forms_ops = Forms {}
         @dice_ops = dice.DiceOwner {}
         @scale = dice_ops.between(luck, 80, 120)
         @found = spot(world, luck, 90 * scale / 100, yes)
@@ -286,7 +286,7 @@ SceneOwner = Box {
     }
 
     skill flowers(screen, world, luck) {
-        @mesh_ops = mesh.Mesh {}
+        @mesh_ops = Mesh {}
         @dice_ops = dice.DiceOwner {}
         @blooms = world.season.blooms
         @count = dice_ops.between(luck, group.get(blooms, 0), group.get(blooms, 1))
@@ -321,7 +321,7 @@ SceneOwner = Box {
     skill build(screen, seed) {
         @land_ops = land.LandOwner {}
         @dice_ops = dice.DiceOwner {}
-        @luck = dice.Dice {
+        @luck = Dice {
             state = seed
         }
         @world = Scene {
@@ -358,7 +358,7 @@ SceneOwner = Box {
     }
 
     skill blots(screen, world) {
-        @forms_ops = forms.Forms {}
+        @forms_ops = Forms {}
         @tint = season_ops.rgb(season_ops.mix_season(world.season.grass, DUSK, 30))
         @made = []
         drum (world.taken) {
@@ -372,7 +372,7 @@ SceneOwner = Box {
     }
 
     skill paint_scene(screen, world) {
-        @mesh_ops = mesh.Mesh {}
+        @mesh_ops = Mesh {}
         mesh_ops.paint_mesh(screen, world.ground)
         drum (world.flats) {
             mesh_ops.paint_mesh(screen, group.get(world.flats, beat))

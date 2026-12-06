@@ -83,13 +83,13 @@ Scene = Box {
     columns = 0
 }
 Land = Box {
-    terrain_ops = terrain.Terrain {},
+    terrain_ops = Terrain {},
     remote_ops = remote.RemoteOwner {},
-    fonts_ops = fonts.Fonts {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    graphics_ops = graphics.Graphics {},
-    geometry_ops = geometry.Geometry {}
+    fonts_ops = Fonts {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    graphics_ops = Graphics {},
+    geometry_ops = Geometry {}
 
     skill draw_sky(screen) {
         @horizon = screen.height / 2
@@ -271,13 +271,13 @@ Land = Box {
 }
 
 program() {
-    @gop_ops = gop.Gop {}
-    @uefi_ops = uefi.Uefi {}
-    @firmware_ops = firmware.Firmware {}
-    @fonts_ops = fonts.Fonts {}
-    @reply_ops = reply.Reply {}
+    @gop_ops = Gop {}
+    @uefi_ops = Uefi {}
+    @firmware_ops = Firmware {}
+    @fonts_ops = Fonts {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
-    @terrain_ops = terrain.Terrain {}
+    @terrain_ops = Terrain {}
     @land_tool = Land {}
     @base = firmware_ops.guest_base()
     @front = gop_ops.gop_open(base)

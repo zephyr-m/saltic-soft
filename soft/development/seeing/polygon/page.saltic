@@ -55,16 +55,16 @@ Page = Box {
     section = "overview",
     theme = "soft",
     worn = "soft",
-    summary = overview.Overview {},
-    calendar = builds.Builds {},
-    hardware = schema.Schema {},
-    registry = packages.Packages {},
-    language = project.Project {},
-    stock = depot.Depot {},
-    workshop = programs.Programs {},
-    rings = circles.Circles {},
-    slides = scrolls.Scrolls {},
-    calls_ops = calls.Calls {}
+    summary = Overview {},
+    calendar = Builds {},
+    hardware = Schema {},
+    registry = Packages {},
+    language = Project {},
+    stock = Depot {},
+    workshop = Programs {},
+    rings = Circles {},
+    slides = Scrolls {},
+    calls_ops = Calls {}
 
     skill menu_row(id, icon, text, count, current) {
         @kind = "menu-row"

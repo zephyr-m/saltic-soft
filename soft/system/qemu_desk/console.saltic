@@ -19,7 +19,7 @@ Console = Box {
 }
 
 ConsoleOwner = Box {
-    uart_ops = uart.Uart {}
+    uart_ops = Uart {}
 
     skill console_character(byte) {
         ((byte > 96) ○ (byte < 123)) {

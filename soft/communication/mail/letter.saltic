@@ -29,7 +29,7 @@ Letter = Box {
     starred = no,
     files = [],
     tags = [],
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill preview() {
         (group.count(lines) == 0) {

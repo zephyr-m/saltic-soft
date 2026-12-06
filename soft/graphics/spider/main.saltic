@@ -7,7 +7,7 @@ use tarantul.firmware.firmware
 use soft.system.acer_bench.screen.spider
 
 program() {
-    @firmware_ops = firmware.Firmware {}
-    @spider_ops = spider.Spider {}
+    @firmware_ops = Firmware {}
+    @spider_ops = Spider {}
     out spider_ops.draw(firmware_ops.guest_base())
 }

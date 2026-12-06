@@ -52,20 +52,20 @@ Desk = Box {
     heard = -1
 }
 Console = Box {
-    page_ops = page.Page {},
-    netlog_ops = netlog.Netlog {},
+    page_ops = Page {},
+    netlog_ops = Netlog {},
     remote_ops = remote.RemoteOwner {},
-    stream_ops = stream.Stream {},
+    stream_ops = Stream {},
     system_panel_ops = system_panel.SystemPanel {},
-    firmware_ops = firmware.Firmware {},
-    clock_ops = clock.Clock {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    atoms_ops = atoms.Atoms {},
+    firmware_ops = Firmware {},
+    clock_ops = Clock {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    atoms_ops = Atoms {},
     typeface_ops = typeface.Typefaces {},
-    jtml_ops = jtml.Jtml {},
-    read_ops = read.Read {},
-    themes_ops = themes.Themes {}
+    jtml_ops = Jtml {},
+    read_ops = Read {},
+    themes_ops = Themes {}
 
     skill dressed(whole, base, link) {
         @plain = themes_ops.theme_named("soft", whole)
@@ -164,10 +164,10 @@ Console = Box {
 }
 
 program() {
-    @gop_ops = gop.Gop {}
-    @uefi_ops = uefi.Uefi {}
-    @firmware_ops = firmware.Firmware {}
-    @reply_ops = reply.Reply {}
+    @gop_ops = Gop {}
+    @uefi_ops = Uefi {}
+    @firmware_ops = Firmware {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @console_tool = Console {}
     @base = firmware_ops.guest_base()

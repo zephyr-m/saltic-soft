@@ -68,14 +68,14 @@ Session = Box {
 }
 Android = Box {
     camera_ops = camera.CameraKit {},
-    graphics_ops = graphics.Graphics {},
-    atoms_ops = atoms.Atoms {},
-    shapes_ops = shapes.Shapes {},
+    graphics_ops = Graphics {},
+    atoms_ops = Atoms {},
+    shapes_ops = Shapes {},
     typeface_ops = typeface.Typefaces {},
-    jtml_ops = jtml.Jtml {},
-    calls_ops = calls.Calls {},
-    read_ops = read.Read {},
-    themes_ops = themes.Themes {}
+    jtml_ops = Jtml {},
+    calls_ops = Calls {},
+    read_ops = Read {},
+    themes_ops = Themes {}
 
     skill canvas() {
         out graphics.Screen {
@@ -217,8 +217,8 @@ Android = Box {
 }
 
 program() {
-    @atoms_ops = atoms.Atoms {}
-    @clib_ops = clib.Clib {}
+    @atoms_ops = Atoms {}
+    @clib_ops = Clib {}
     @camera_ops = camera.CameraKit {}
     @android_tool = Android {}
     @screen = android_tool.canvas()
@@ -226,7 +226,7 @@ program() {
     @bridge = clib_ops.clib_open() rescue |err| {
         out io.show("collect: нет памяти под мост ({err})")
     }
-    @eye = camera.Camera {
+    @eye = Camera {
         bridge = bridge
     }
     camera_ops.camera_open(eye) rescue |err| {

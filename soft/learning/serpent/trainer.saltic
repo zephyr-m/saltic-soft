@@ -19,8 +19,8 @@ REPORT = 10
 HIDDEN = 48
 
 Trainer = Box {
-    student = agent.Agent {},
-    game = arena.Arena {},
+    student = Agent {},
+    game = Arena {},
     games = 0,
     best = 0,
     sum = 0,

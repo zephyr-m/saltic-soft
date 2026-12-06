@@ -17,64 +17,64 @@ use soft.development.seeing.polygon.circles.person
 use soft.development.seeing.polygon.circles.status
 
 Circles = Box {
-    rings = [ring.Ring {
+    rings = [Ring {
         name = "проверки",
         value = 63,
         tone = "accent"
-    }, ring.Ring {
+    }, Ring {
         name = "память",
         value = 72,
         tone = "mustard"
-    }, ring.Ring {
+    }, Ring {
         name = "диск Saltic",
         value = 13,
         tone = "up"
-    }, ring.Ring {
+    }, Ring {
         name = "провалы",
         value = 8,
         tone = "down"
     }],
-    dials = [dial.Dial {
+    dials = [Dial {
         name = "нагрузка",
         value = 67,
         tone = "mustard"
-    }, dial.Dial {
+    }, Dial {
         name = "сеть",
         value = 34,
         tone = "accent"
-    }, dial.Dial {
+    }, Dial {
         name = "температура",
         value = 88,
         tone = "down"
     }],
-    people = [person.Person {
+    people = [Person {
         letters = "ЗЭ",
         tone = "mustard"
-    }, person.Person {
+    }, Person {
         letters = "CL",
         tone = "info"
-    }, person.Person {
+    }, Person {
         letters = "FA",
         tone = "accent"
-    }, person.Person {
+    }, Person {
         letters = "GR",
         tone = "up"
     }],
-    states = [status.Status {
+    states = [Status {
         name = "в сети",
         tone = "up"
-    }, status.Status {
+    }, Status {
         name = "собирает",
         tone = "accent"
-    }, status.Status {
+    }, Status {
         name = "ждёт",
         tone = "mustard"
-    }, status.Status {
+    }, Status {
         name = "упал",
         tone = "down"
     }],
     sample = "образец",
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill lay(flow, gap, align, items) {
         @inside = calls_ops.jtml_join(items)

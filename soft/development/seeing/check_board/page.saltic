@@ -62,8 +62,8 @@ CELL_WIDE = 162
 HERO = 96
 
 Page = Box {
-    calls_ops = calls.Calls {},
-    reader_ops = reader.Reader {}
+    calls_ops = Calls {},
+    reader_ops = Reader {}
 
     skill put_page(name, pairs) {
         out calls_ops.jtml_call(name, pairs)

@@ -23,7 +23,7 @@ Status = Box {
     note = "",
     mode = "code",
     mark = "",
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill mode_tab(name, icon, text) {
         @kind = "mode"

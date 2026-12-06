@@ -113,18 +113,18 @@ Remote = Box {
 }
 
 RemoteOwner = Box {
-    reply_ops = reply.Reply {},
-    shot_ops = shot.Shot {},
-    stream_ops = stream.Stream {},
-    sides_ops = sides.Sides {},
+    reply_ops = Reply {},
+    shot_ops = Shot {},
+    stream_ops = Stream {},
+    sides_ops = Sides {},
     system_panel_ops = system_panel.SystemPanel {},
-    firmware_ops = firmware.Firmware {},
-    keys_ops = keys.Keys {},
-    uefi_ops = uefi.Uefi {},
-    net_ops = net.Net {},
-    handoff_ops = handoff.Handoff {},
-    traffic_ops = traffic.Traffic {},
-    rtl8111_ops = rtl8111.Rtl8111 {}
+    firmware_ops = Firmware {},
+    keys_ops = Keys {},
+    uefi_ops = Uefi {},
+    net_ops = Net {},
+    handoff_ops = Handoff {},
+    traffic_ops = Traffic {},
+    rtl8111_ops = Rtl8111 {}
 
     skill open_remote() {
         @card = rtl8111_ops.rtl_open()
@@ -171,15 +171,15 @@ RemoteOwner = Box {
     }
 
     skill reply_text(remote, packet, text) {
-        @journal_ops = journal.Journal {}
+        @journal_ops = Journal {}
         logged(remote, journal.SAY, journal_ops.bytes_of(text))
         stream_ops.send(remote.card, "программа: ответ «{text}»")
         out transmit(remote, net_ops.udp_frame(our_mac(remote), my_ip(remote), packet.from_mac, packet.from_ip, PORT, packet.from_port, text))
     }
 
     skill answer(remote, bytes) {
-        @parse_ops = parse.Parse {}
-        @mrpc_ops = mrpc.Mrpc {}
+        @parse_ops = Parse {}
+        @mrpc_ops = Mrpc {}
         (remote.via == "wifi") {
             traffic_ops.answer_arp(remote.wifi, remote.wifi.point, bytes)
         }
@@ -271,8 +271,8 @@ RemoteOwner = Box {
     }
 
     skill answer_mrpc(remote, packet) {
-        @utf8_ops = utf8.Utf8 {}
-        @mrpc_ops = mrpc.Mrpc {}
+        @utf8_ops = Utf8 {}
+        @mrpc_ops = Mrpc {}
         @call = mrpc_ops.decode(packet.text)
         (call.ok == no) {
             out send_to(remote, packet, packet.from_port, mrpc_ops.mrpc_failure(call, "invalid_param", call.message, "", 0))
@@ -383,7 +383,7 @@ RemoteOwner = Box {
     }
 
     skill theirs(remote, packet) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         @call = mrpc_ops.decode(packet.text)
         (call.ok == no) {
             out no
@@ -396,20 +396,20 @@ RemoteOwner = Box {
     }
 
     skill reply_mrpc(remote, packet, text) {
-        @utf8_ops = utf8.Utf8 {}
-        @mrpc_ops = mrpc.Mrpc {}
+        @utf8_ops = Utf8 {}
+        @mrpc_ops = Mrpc {}
         @call = mrpc_ops.decode(packet.text)
         out send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode(text), 0, REPLY_LIMIT))
     }
 
     skill reply_data(remote, packet, fields) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         @call = mrpc_ops.decode(packet.text)
         out send_to(remote, packet, packet.from_port, mrpc_ops.success_data(call, fields, 0, REPLY_LIMIT))
     }
 
     skill fail_mrpc(remote, packet, message) {
-        @mrpc_ops = mrpc.Mrpc {}
+        @mrpc_ops = Mrpc {}
         @call = mrpc_ops.decode(packet.text)
         out send_to(remote, packet, packet.from_port, mrpc_ops.mrpc_failure(call, "invalid_param", message, "", 0))
     }
@@ -423,7 +423,7 @@ RemoteOwner = Box {
     }
 
     skill logged(remote, kind, bytes) {
-        @netlog_ops = netlog.Netlog {}
+        @netlog_ops = Netlog {}
         (remote.panels == no) {
             out none
         }

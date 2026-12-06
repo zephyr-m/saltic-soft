@@ -77,16 +77,16 @@ Trace = Box {
 }
 
 TraceOwner = Box {
-    journal_ops = journal.Journal {},
-    netlog_ops = netlog.Netlog {},
-    stream_ops = stream.Stream {},
-    sides_ops = sides.Sides {},
-    files_ops = files.Files {},
-    firmware_ops = firmware.Firmware {},
-    clock_ops = clock.Clock {},
-    uefi_ops = uefi.Uefi {},
-    net_ops = net.Net {},
-    rtl8111_ops = rtl8111.Rtl8111 {}
+    journal_ops = Journal {},
+    netlog_ops = Netlog {},
+    stream_ops = Stream {},
+    sides_ops = Sides {},
+    files_ops = Files {},
+    firmware_ops = Firmware {},
+    clock_ops = Clock {},
+    uefi_ops = Uefi {},
+    net_ops = Net {},
+    rtl8111_ops = Rtl8111 {}
 
     skill open_on(base, handle) {
         @root = files_ops.open_root(base, handle)

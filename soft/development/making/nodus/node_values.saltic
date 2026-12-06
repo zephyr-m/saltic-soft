@@ -37,7 +37,7 @@ Val = Box {
 
 NodeValues = Box {
     graph_ops = graph.GraphOwner {},
-    geometry_ops = geometry.Geometry {}
+    geometry_ops = Geometry {}
 
     skill numeric(value) {
         out Val {

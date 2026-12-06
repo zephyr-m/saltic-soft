@@ -71,11 +71,11 @@ Desk = Box {
 }
 
 Mirror = Box {
-    wire_ops = wire.Wire {}
+    wire_ops = Wire {}
 
     skill text_of(item, name) {
-        @mrpc_ops = mrpc.Mrpc {}
-        @value_ops = value.Value {}
+        @mrpc_ops = Mrpc {}
+        @value_ops = Value {}
         @found = value_ops.get(item, name)
         (found.found == no) {
             out ""
@@ -84,7 +84,7 @@ Mirror = Box {
     }
 
     skill number_of(item, name) {
-        @parse_ops = parse.Parse {}
+        @parse_ops = Parse {}
         out parse_ops.parse_size(text_of(item, name))
     }
 
@@ -93,9 +93,9 @@ Mirror = Box {
     }
 
     skill pages(desk, cmd, params, field) {
-        @parse_ops = parse.Parse {}
-        @mrpc_ops = mrpc.Mrpc {}
-        @value_ops = value.Value {}
+        @parse_ops = Parse {}
+        @mrpc_ops = Mrpc {}
+        @value_ops = Value {}
         @found = []
         @from = 0
         @more = yes
@@ -218,7 +218,7 @@ Mirror = Box {
 
     skill board_of(desk) {
         @board_ops = board.BoardOwner {}
-        @made = board.Board {
+        @made = Board {
             selected = 0,
             cursor = -1
         }

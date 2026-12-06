@@ -77,14 +77,14 @@ View = Box {
 }
 
 Look = Box {
-    firmware_ops = firmware.Firmware {},
-    graphics_ops = graphics.Graphics {},
-    geometry_ops = geometry.Geometry {},
-    lettering_ops = lettering.Lettering {},
-    atoms_ops = atoms.Atoms {},
-    jtml_ops = jtml.Jtml {},
-    calls_ops = calls.Calls {},
-    read_ops = read.Read {}
+    firmware_ops = Firmware {},
+    graphics_ops = Graphics {},
+    geometry_ops = Geometry {},
+    lettering_ops = Lettering {},
+    atoms_ops = Atoms {},
+    jtml_ops = Jtml {},
+    calls_ops = Calls {},
+    read_ops = Read {}
 
     skill palette(screen) {
         out Palette {

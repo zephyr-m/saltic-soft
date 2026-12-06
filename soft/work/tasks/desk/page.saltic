@@ -34,7 +34,7 @@ View = Box {
 Page = Box {
     task_view_ops = task_view.TaskView {},
     view_ops = view.View {},
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill note_of(desk) {
         @host = desk.link.host
@@ -45,7 +45,7 @@ Page = Box {
     }
 
     skill column_jtml(desk, look) {
-        @mirror_ops = mirror.Mirror {}
+        @mirror_ops = Mirror {}
         @made = mirror_ops.board_of(desk)
         @head = calls_ops.jtml_call("board-head", [["title", calls_ops.quoted("Задачи Saltic")], ["note", calls_ops.quoted(note_of(desk))]])
         @parts = [head, calls_ops.jtml_call("label", [["text", calls_ops.quoted("свайп — колонки · касание — открыть")]])]
@@ -59,7 +59,7 @@ Page = Box {
     }
 
     skill source(desk, look) {
-        @mirror_ops = mirror.Mirror {}
+        @mirror_ops = Mirror {}
         (look.inside == yes) {
             out task_view_ops.task_jtml(mirror_ops.board_of(desk), note_of(desk))
         }
@@ -67,12 +67,12 @@ Page = Box {
     }
 
     skill tail(id, prefix) {
-        @parse_ops = parse.Parse {}
+        @parse_ops = Parse {}
         out parse_ops.parse_size(str.slice(id, str.bytes(prefix), str.bytes(id)))
     }
 
     skill act(desk, look, id) {
-        @mirror_ops = mirror.Mirror {}
+        @mirror_ops = Mirror {}
         (str.starts_with(id, "task-") == yes) {
             mirror_ops.open_task(desk, tail(id, "task-"))
             look.inside = yes
@@ -91,7 +91,7 @@ Page = Box {
     }
 
     skill swipe(desk, look, step) {
-        @mirror_ops = mirror.Mirror {}
+        @mirror_ops = Mirror {}
         (look.inside == yes) {
             (step < 0) {
                 look.inside = no

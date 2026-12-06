@@ -52,7 +52,7 @@ Shelf = Box {
 Run = Box {
     base = [],
     shelf = Shelf {},
-    nodes = graph.Graph {},
+    nodes = Graph {},
     now = 0,
     slots = [],
     depth = 0,
@@ -62,7 +62,7 @@ Run = Box {
 }
 
 NodusRun = Box {
-    disk_ops = disk.Disk {},
+    disk_ops = Disk {},
     graph_ops = graph.GraphOwner {},
     values_ops = node_values.NodeValues {}
 
@@ -102,7 +102,7 @@ NodusRun = Box {
         }
         @spot = look.View {}
         @loaded = disk_ops.load(base, file, spot) rescue |err| { none }
-        @inside = graph.Graph {}
+        @inside = Graph {}
         (loaded) |loaded| {
             inside = loaded
         }
@@ -272,7 +272,7 @@ NodusRun = Box {
         }
         @spot = look.View {}
         @loaded = disk_ops.load(run.base, node.called, spot) rescue |err| { none }
-        @inside = graph.Graph {}
+        @inside = Graph {}
         (loaded) |loaded| {
             inside = loaded
         }

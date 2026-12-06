@@ -25,8 +25,8 @@ Stones = Box {
     cell = 1,
     left = 0,
     top = 0,
-    atoms_ops = atoms.Atoms {},
-    shapes_ops = shapes.Shapes {}
+    atoms_ops = Atoms {},
+    shapes_ops = Shapes {}
 
     skill place(game, x, y, width, height) {
         cell = width / game.width

@@ -30,7 +30,7 @@ Doc = Box {
 
 Desk = Box {
     docs = [],
-    syntax_ops = syntax.Syntax {}
+    syntax_ops = Syntax {}
 
     skill adopt(pane, tree, head, foot, path, lines, writable) {
         @known = no

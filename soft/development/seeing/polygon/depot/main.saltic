@@ -41,10 +41,10 @@ Depot = Box {
     ahead = 0,
     week = 0,
     trouble = "",
-    calls_ops = calls.Calls {},
-    layout_ops = layout.Layout {},
-    git_ops = git.Git {},
-    digits = parse.Parse {}
+    calls_ops = Calls {},
+    layout_ops = Layout {},
+    git_ops = Git {},
+    digits = Parse {}
 
     skill specs(path) {
         out ["--", "{path}.saltic", "{path}/", "{path}.passport.json"]
@@ -85,7 +85,7 @@ Depot = Box {
                 @words = group.without(str.split(line, " "), "")
                 ((str.starts_with(line, "#") == no) ○ (group.count(words) >= 2)) {
                     @path = group.get(words, group.count(words) - 1)
-                    @made = package.Package {
+                    @made = Package {
                         name = group.get(words, 0),
                         path = path,
                         source = "{REGISTRY}/{path}",

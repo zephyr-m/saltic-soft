@@ -71,12 +71,12 @@ Orbit = Box {
 }
 Clay = Box {
     remote_ops = remote.RemoteOwner {},
-    forms_ops = forms.Forms {},
+    forms_ops = Forms {},
     stage_ops = stage.StageOwner {},
-    fonts_ops = fonts.Fonts {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    graphics_ops = graphics.Graphics {}
+    fonts_ops = Fonts {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    graphics_ops = Graphics {}
 
     skill steer(orbit, key) {
         pick {
@@ -246,12 +246,12 @@ Clay = Box {
 }
 
 program() {
-    @gop_ops = gop.Gop {}
-    @uefi_ops = uefi.Uefi {}
-    @firmware_ops = firmware.Firmware {}
-    @fonts_ops = fonts.Fonts {}
+    @gop_ops = Gop {}
+    @uefi_ops = Uefi {}
+    @firmware_ops = Firmware {}
+    @fonts_ops = Fonts {}
     @stage_ops = stage.StageOwner {}
-    @reply_ops = reply.Reply {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @clay_tool = Clay {}
     @base = firmware_ops.guest_base()

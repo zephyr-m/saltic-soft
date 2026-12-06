@@ -36,12 +36,12 @@ Cache = Box {
 }
 
 Painter = Box {
-    solids_ops = solids.Solids {},
-    firmware_ops = firmware.Firmware {},
+    solids_ops = Solids {},
+    firmware_ops = Firmware {},
     arena_map_ops = arena_map.ArenaMap {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    graphics_ops = graphics.Graphics {}
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    graphics_ops = Graphics {}
 
     skill spot(cache, bank, shape, index) {
         out ((bank * cache.total + shape.slot + index) * 3) * WORD

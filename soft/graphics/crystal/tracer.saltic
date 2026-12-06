@@ -24,9 +24,9 @@ CUT = 0.02
 TINT = 0.9
 
 Tracer = Box {
-    jewel = gem.Gem {},
-    scene = stage.Stage {},
-    math = vector.Vector {}
+    jewel = Gem {},
+    scene = Stage {},
+    math = Vector {}
 
     skill outside(origin, direction) {
         out scene.sky(direction) + scene.floor(origin, direction)

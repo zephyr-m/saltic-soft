@@ -27,7 +27,7 @@ WIDTH = 270
 Menu = Box {
     open = "",
     left = 0,
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill items() {
         pick {

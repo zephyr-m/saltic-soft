@@ -36,9 +36,9 @@ LOADER_DATA = 2
 POOL_AT = 96
 
 Shapes = Box {
-    firmware_ops = firmware.Firmware {},
-    uefi_ops = uefi.Uefi {},
-    graphics_ops = graphics.Graphics {}
+    firmware_ops = Firmware {},
+    uefi_ops = Uefi {},
+    graphics_ops = Graphics {}
 
     skill coverage(column, row, radius) {
         @limit = 64 * radius * radius
@@ -56,7 +56,7 @@ Shapes = Box {
     }
 
     skill rounded(screen, x, y, width, height, radius, color, under) {
-        @canvas_ops = canvas.Canvas {}
+        @canvas_ops = Canvas {}
         @solid = canvas_ops.paint(screen, color)
         drum (height) {
             @row = beat
@@ -90,12 +90,12 @@ Shapes = Box {
     }
 
     skill hairline(screen, x, y, width, color) {
-        @canvas_ops = canvas.Canvas {}
+        @canvas_ops = Canvas {}
         out graphics_ops.gfx_fill(screen, x, y, width, 1, canvas_ops.paint(screen, color))
     }
 
     skill shadow(screen, x, y, width, height, radius, under, blur) {
-        @canvas_ops = canvas.Canvas {}
+        @canvas_ops = Canvas {}
         @drop = blur / 3 + 1
         drum (blur) {
             @spread = blur - beat
@@ -159,7 +159,7 @@ Shapes = Box {
     }
 
     skill stroke(screen, x0, y0, x1, y1, width, color, under) {
-        @canvas_ops = canvas.Canvas {}
+        @canvas_ops = Canvas {}
         @half = width * 2
         @left = x0
         (x1 < left) {
@@ -226,7 +226,7 @@ Shapes = Box {
     }
 
     skill glass(screen, x, y, width, height, radius, tint, amount) {
-        @canvas_ops = canvas.Canvas {}
+        @canvas_ops = Canvas {}
         drum (height) {
             @row = beat
             @from_edge = row
@@ -255,7 +255,7 @@ Shapes = Box {
     }
 
     skill gradient_box(screen, x, y, size, radius, top, bottom) {
-        @canvas_ops = canvas.Canvas {}
+        @canvas_ops = Canvas {}
         drum (size) {
             @row = beat
             @color = canvas_ops.mix(top, bottom, row, size)

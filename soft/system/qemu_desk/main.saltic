@@ -20,13 +20,13 @@ use tarantul.qemu_virt.qemu_virt.timer
 use tarantul.qemu_virt.qemu_virt.uart
 
 program() {
-    @graphics_ops = graphics.Graphics {}
-    @uart_ops = uart.Uart {}
-    @timer_ops = timer.Timer {}
+    @graphics_ops = Graphics {}
+    @uart_ops = Uart {}
+    @timer_ops = Timer {}
     @sound_ops = sound.SoundKit {}
     @pointer_ops = pointer.PointerKit {}
     @keyboard_ops = keyboard.KeyboardKit {}
-    @launcher_ops = launcher.Launcher {}
+    @launcher_ops = Launcher {}
     @screen = graphics_ops.graphics_open() rescue |err| {
         uart_ops.uart_line("ошибка буфера кадра")
         out err

@@ -40,10 +40,10 @@ SLOTS = 32
 SLOT = 256
 
 Netlog = Box {
-    firmware_ops = firmware.Firmware {},
-    clock_ops = clock.Clock {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {}
+    firmware_ops = Firmware {},
+    clock_ops = Clock {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {}
 
     skill create(base) {
         @place = uefi_ops.pages_below_4g(base, PAGES)
@@ -63,7 +63,7 @@ Netlog = Box {
     }
 
     skill add_netlog(base, kind, bytes) {
-        @journal_ops = journal.Journal {}
+        @journal_ops = Journal {}
         out put(base, kind, journal_ops.entry_journal(kind, clock_ops.local_clock_text(clock_ops.local_time(uefi_ops.uefi_now(base))), bytes, SLOT - 2))
     }
 
@@ -83,7 +83,7 @@ Netlog = Box {
     }
 
     skill note(base, bytes) {
-        @journal_ops = journal.Journal {}
+        @journal_ops = Journal {}
         out put(base, journal.NOTE, journal_ops.cut_journal(bytes, SLOT - 2)) rescue |err| { none }
     }
 
@@ -119,7 +119,7 @@ Netlog = Box {
     }
 
     skill say_text(base, text) {
-        @journal_ops = journal.Journal {}
+        @journal_ops = Journal {}
         out say(base, journal_ops.bytes_of(text))
     }
 

@@ -32,7 +32,7 @@ Node = Box {
     metal = 0,
     triangles = 0,
     tags = [],
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill row(id, chosen) {
         @shift = ""

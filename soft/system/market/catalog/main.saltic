@@ -48,7 +48,7 @@ Catalog = Box {
     }
 
     skill read_program(category, name, folder) {
-        @made = item.Item {
+        @made = Item {
             category = category,
             name = name,
             folder = folder

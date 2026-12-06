@@ -50,23 +50,23 @@ Mind = Box {
     link = screen.Link {},
     palette = atoms.Palette {},
     runtime = jtml.Runtime {},
-    field = board.Board {},
-    trail = ghosts.Ghosts {},
-    popup = menu.Menu {},
+    field = Board {},
+    trail = Ghosts {},
+    popup = Menu {},
     reader = gestures.Reader {},
     grabbed = -1,
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
-    screen_ops = screen.Screen {},
-    ttf_ops = ttf.Ttf {},
+    screen_ops = Screen {},
+    ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
-    atoms_ops = atoms.Atoms {},
+    atoms_ops = Atoms {},
     typeface_ops = typeface.Typefaces {},
-    jtml_ops = jtml.Jtml {},
-    read_ops = read.Read {},
-    zoom_ops = zoom.Zoom {},
-    themes_ops = themes.Themes {}
+    jtml_ops = Jtml {},
+    read_ops = Read {},
+    zoom_ops = Zoom {},
+    themes_ops = Themes {}
 
     skill face(path) {
         out typeface_ops.from_bytes(file.read_bytes(path))

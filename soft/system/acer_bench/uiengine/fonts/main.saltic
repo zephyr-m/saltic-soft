@@ -107,7 +107,7 @@ HEADING = Face {
 }
 
 Fonts = Box {
-    lettering_ops = lettering.Lettering {}
+    lettering_ops = Lettering {}
 
     skill glyph_of(code) {
         ((code > 31) ○ (code < 127)) {
@@ -166,7 +166,7 @@ Fonts = Box {
     }
 
     skill draw_levels(screen, x, y, pixels, width, height, ink) {
-        @canvas_ops = canvas.Canvas {}
+        @canvas_ops = Canvas {}
         @solid = canvas_ops.paint(screen, ink)
         drum (height) {
             @row = beat

@@ -18,10 +18,10 @@ SECONDS = 180
 REPORT = 30000
 
 program() {
-    @exam = mantis.Mantis {}
-    @realm = world.World {}
+    @exam = Mantis {}
+    @realm = World {}
     realm.fresh()
-    @store = shop.Shop {}
+    @store = Shop {}
     @steps = SECONDS * 1000 / STEP
     drum (steps) {
         realm.step(STEP)

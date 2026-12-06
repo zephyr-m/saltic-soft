@@ -30,8 +30,8 @@ STEP = 20
 Calendar = Box {
     weeks = [],
     first = 0,
-    calls_ops = calls.Calls {},
-    layout_ops = layout.Layout {}
+    calls_ops = Calls {},
+    layout_ops = Layout {}
 
     skill grid(today) {
         first = today.number - (WEEKS - 1) * 7 - today.weekday()
@@ -41,12 +41,12 @@ Calendar = Box {
             @days = []
             drum (7) {
                 @number = first + order * 7 + beat
-                days = group.add(days, day.Day {
+                days = group.add(days, Day {
                     number = number,
                     future = (number > today.number)
                 })
             }
-            made = group.add(made, week.Week {
+            made = group.add(made, Week {
                 days = days
             })
         }
@@ -61,17 +61,17 @@ Calendar = Box {
     skill day(number) {
         @spot = number - first
         (spot < 0) {
-            out day.Day {}
+            out Day {}
         }
         (spot >= WEEKS * 7) {
-            out day.Day {}
+            out Day {}
         }
         @holder = group.get(weeks, spot / 7)
         out holder.at(spot % 7)
     }
 
     skill mark(text) {
-        @seen = day.Day {}
+        @seen = Day {}
         seen.read(text)
         @found = day(seen.number)
         found.commits = found.commits + 1
@@ -129,7 +129,7 @@ Calendar = Box {
     }
 
     skill best() {
-        @top = day.Day {}
+        @top = Day {}
         @day_2s = days()
         drum (day_2s) {
             @day_2 = group.get(day_2s, beat)
@@ -154,7 +154,7 @@ Calendar = Box {
         @entries = [0, 1, 10, 25]
         drum (entries) {
             @entry = group.get(entries, beat)
-            @sample = day.Day {
+            @sample = Day {
                 commits = entry
             }
             made = group.add(made, calls_ops.jtml_call("heat-cell", [["id", calls_ops.quoted("")], ["tone", calls_ops.quoted(sample.tone())]]))

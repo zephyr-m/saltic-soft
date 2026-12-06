@@ -31,12 +31,12 @@ CYAN = [38, 196, 232]
 WHITE = [236, 253, 255]
 
 Picture = Box {
-    light = tracer.Tracer {},
+    light = Tracer {},
     width = 720,
     height = 960,
     zoom = 0.9,
     eye = [0.0, 0.15, -6.5],
-    math = vector.Vector {}
+    math = Vector {}
 
     skill sample(x, y) {
         @high = fraction.from(height)

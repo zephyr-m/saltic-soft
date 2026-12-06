@@ -45,7 +45,7 @@ Info = Box {
 }
 
 Syntax = Box {
-    atom_ops = atom.Atom {}
+    atom_ops = Atom {}
 
     skill kind(byte) {
         pick {
@@ -351,7 +351,7 @@ Syntax = Box {
     }
 
     skill piece(value, tone) {
-        @node = atom_ops.text(value)
+        @node = atom_ops.inscription(value)
         node.tone = tone
         out node
     }

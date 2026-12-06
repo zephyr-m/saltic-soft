@@ -37,7 +37,7 @@ RENEW = 60
 DAY = 86400
 
 Dream = Box {
-    set = stage.Stage {},
+    set = Stage {},
     angle = 0,
     lift = LIFT,
     made = 0,
@@ -45,9 +45,9 @@ Dream = Box {
 }
 
 Saver = Box {
-    forms_ops = forms.Forms {},
+    forms_ops = Forms {},
     stage_ops = stage.StageOwner {},
-    gop_ops = gop.Gop {}
+    gop_ops = Gop {}
 
     skill start(base) {
         @set = stage_ops.open_stage(base, gop_ops.open_whole(base))

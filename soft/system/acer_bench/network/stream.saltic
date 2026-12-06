@@ -18,11 +18,11 @@ PORT = 5557
 LIMIT = 1400
 
 Stream = Box {
-    net_ops = net.Net {},
-    rtl8111_ops = rtl8111.Rtl8111 {}
+    net_ops = Net {},
+    rtl8111_ops = Rtl8111 {}
 
     skill send(card, text) {
-        @journal_ops = journal.Journal {}
+        @journal_ops = Journal {}
         @bytes = journal_ops.bytes_of(text)
         (group.count(bytes) > LIMIT) {
             bytes = group.slice(bytes, 0, LIMIT)

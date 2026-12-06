@@ -9,7 +9,7 @@
 use tarantul.uiengine.jtml.calls
 
 Layout = Box {
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill shelf(flow, gap, items) {
         @inside = calls_ops.jtml_join(items)

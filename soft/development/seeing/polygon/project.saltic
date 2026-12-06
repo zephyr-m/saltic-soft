@@ -49,9 +49,9 @@ Project = Box {
     compilers = [],
     version = "",
     trouble = "",
-    calls_ops = calls.Calls {},
-    layout_ops = layout.Layout {},
-    git_ops = git.Git {}
+    calls_ops = Calls {},
+    layout_ops = Layout {},
+    git_ops = Git {}
 
     skill grouped(number) {
         @text = "{number}"

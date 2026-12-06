@@ -15,11 +15,11 @@ use soft.graphics.scene.timeline
 use soft.graphics.scene.journal
 
 Editor = Box {
-    world = scene.Scene {},
-    view = viewport.Viewport {},
-    tape = timeline.Timeline {},
-    notes = journal.Journal {},
-    calls_ops = calls.Calls {}
+    world = Scene {},
+    view = Viewport {},
+    tape = Timeline {},
+    notes = Journal {},
+    calls_ops = Calls {}
 
     skill shelf(flow, gap, grow, items) {
         @inside = calls_ops.jtml_join(items)

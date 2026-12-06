@@ -33,10 +33,10 @@ FOLDER = ".cache/crystal"
 KIND = "v2-720x960-smooth"
 
 Studio = Box {
-    carver = cutter.Cutter {},
-    base = gem.Gem {},
-    turn = rotation.Rotation {},
-    frame = picture.Picture {},
+    carver = Cutter {},
+    base = Gem {},
+    turn = Rotation {},
+    frame = Picture {},
     stage_ops = stage.StageOwner {}
 
     skill prepare() {
@@ -74,7 +74,7 @@ Studio = Box {
     }
 
     skill render(index) {
-        frame.light = tracer.Tracer {
+        frame.light = Tracer {
             jewel = base.posed(pose(index)),
             scene = stage_ops.lit()
         }

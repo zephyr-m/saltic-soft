@@ -89,15 +89,15 @@ Spinner = Box {
     frames = 0
 }
 Web = Box {
-    weave_ops = weave.Weave {},
+    weave_ops = Weave {},
     remote_ops = remote.RemoteOwner {},
-    spider_ops = spider.Spider {},
-    canvas_ops = canvas.Canvas {},
-    fonts_ops = fonts.Fonts {},
-    shapes_ops = shapes.Shapes {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    graphics_ops = graphics.Graphics {}
+    spider_ops = Spider {},
+    canvas_ops = Canvas {},
+    fonts_ops = Fonts {},
+    shapes_ops = Shapes {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    graphics_ops = Graphics {}
 
     skill ink_color(ink) {
         pick {
@@ -397,13 +397,13 @@ Web = Box {
 }
 
 program() {
-    @gop_ops = gop.Gop {}
-    @uefi_ops = uefi.Uefi {}
-    @firmware_ops = firmware.Firmware {}
-    @canvas_ops = canvas.Canvas {}
-    @reply_ops = reply.Reply {}
+    @gop_ops = Gop {}
+    @uefi_ops = Uefi {}
+    @firmware_ops = Firmware {}
+    @canvas_ops = Canvas {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
-    @weave_ops = weave.Weave {}
+    @weave_ops = Weave {}
     @web_tool = Web {}
     @base = firmware_ops.guest_base()
     @front = gop_ops.gop_open(base)

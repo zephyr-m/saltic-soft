@@ -158,7 +158,7 @@ Agent = Box {
     wifi_tried = 0,
     via = "cable",
     meter = system_panel.Meter {},
-    trace = trace.Trace {}
+    trace = Trace {}
 }
 
 SECOND_WAIT = 50000000
@@ -167,29 +167,29 @@ CLOCK_EVERY = 20000
 TRACE_EVERY = 1000
 
 AcerAgent = Box {
-    commands_ops = commands.Commands {},
-    feed_ops = feed.Feed {},
-    front_ops = front.Front {},
-    inputs_ops = inputs.Inputs {},
-    programs_ops = programs.Programs {},
-    saver_ops = saver.Saver {},
+    commands_ops = Commands {},
+    feed_ops = Feed {},
+    front_ops = Front {},
+    inputs_ops = Inputs {},
+    programs_ops = Programs {},
+    saver_ops = Saver {},
     trace_ops = trace.TraceOwner {},
-    journal_ops = journal.Journal {},
-    netlog_ops = netlog.Netlog {},
-    shot_ops = shot.Shot {},
-    sides_ops = sides.Sides {},
+    journal_ops = Journal {},
+    netlog_ops = Netlog {},
+    shot_ops = Shot {},
+    sides_ops = Sides {},
     system_panel_ops = system_panel.SystemPanel {},
-    disk_ops = disk.Disk {},
-    desk_ops = desk.Desk {},
-    replies_ops = replies.Replies {},
-    firmware_ops = firmware.Firmware {},
+    disk_ops = Disk {},
+    desk_ops = Desk {},
+    replies_ops = Replies {},
+    firmware_ops = Firmware {},
     arena_map_ops = arena_map.ArenaMap {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    net_ops = net.Net {},
-    traffic_ops = traffic.Traffic {},
-    rtl8111_ops = rtl8111.Rtl8111 {},
-    themes_ops = themes.Themes {}
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    net_ops = Net {},
+    traffic_ops = Traffic {},
+    rtl8111_ops = Rtl8111 {},
+    themes_ops = Themes {}
 
     skill open_program(agent) {
         (group.count(agent.names) == 0) {
@@ -270,8 +270,8 @@ AcerAgent = Box {
     }
 
     skill answer(agent, bytes) {
-        @parse_ops = parse.Parse {}
-        @mrpc_ops = mrpc.Mrpc {}
+        @parse_ops = Parse {}
+        @mrpc_ops = Mrpc {}
         @packet = net_ops.udp(bytes)
         (str.starts_with(packet.text, SHOT_PREFIX) == yes) {
             (agent.via == "wifi") {
@@ -533,8 +533,8 @@ AcerAgent = Box {
 }
 
 program() {
-    @firmware_ops = firmware.Firmware {}
-    @feed_ops = feed.Feed {}
+    @firmware_ops = Firmware {}
+    @feed_ops = Feed {}
     @agent_tool = AcerAgent {}
     io.show("Saltic agent: commands over the network")
     @done = agent_tool.run() rescue |err| {

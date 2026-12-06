@@ -45,14 +45,14 @@ STEP = 5
 SPOT = 22
 EVERY = 10
 Android = Box {
-    graphics_ops = graphics.Graphics {},
-    atoms_ops = atoms.Atoms {},
-    shapes_ops = shapes.Shapes {},
+    graphics_ops = Graphics {},
+    atoms_ops = Atoms {},
+    shapes_ops = Shapes {},
     typeface_ops = typeface.Typefaces {},
-    jtml_ops = jtml.Jtml {},
-    calls_ops = calls.Calls {},
-    read_ops = read.Read {},
-    themes_ops = themes.Themes {}
+    jtml_ops = Jtml {},
+    calls_ops = Calls {},
+    read_ops = Read {},
+    themes_ops = Themes {}
 
     skill canvas() {
         out graphics.Screen {
@@ -108,10 +108,10 @@ Android = Box {
 }
 
 program() {
-    @atoms_ops = atoms.Atoms {}
-    @clib_ops = clib.Clib {}
+    @atoms_ops = Atoms {}
+    @clib_ops = Clib {}
     @camera_ops = camera.CameraKit {}
-    @gazenet_ops = gazenet.Gazenet {}
+    @gazenet_ops = Gazenet {}
     @android_tool = Android {}
     @screen = android_tool.canvas()
     @palette = android_tool.dressed(screen)
@@ -126,7 +126,7 @@ program() {
     @bridge = clib_ops.clib_open() rescue |err| {
         out io.show("gaze: нет памяти под мост ({err})")
     }
-    @eye = camera.Camera {
+    @eye = Camera {
         bridge = bridge
     }
     @opened = yes

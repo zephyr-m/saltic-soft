@@ -84,22 +84,22 @@ FRAME = 90
 
 
 Page = Box {
-    head = title.Title {},
-    tree = project.Project {},
-    pane = editor.Editor {},
-    foot = status.Status {},
-    menus = menu.Menu {},
-    builder = builds.Builds {},
-    maker = wizard.Wizard {},
-    chooser = folders.Folders {},
-    finder = search.Search {},
-    table = desk.Desk {},
-    review = changes.Changes {},
-    drift = motion.Motion {},
+    head = Title {},
+    tree = Project {},
+    pane = Editor {},
+    foot = Status {},
+    menus = Menu {},
+    builder = Builds {},
+    maker = Wizard {},
+    chooser = Folders {},
+    finder = Search {},
+    table = Desk {},
+    review = Changes {},
+    drift = Motion {},
     wanted = "",
-    syntax_ops = syntax.Syntax {},
-    parse_ops = parse.Parse {},
-    calls_ops = calls.Calls {}
+    syntax_ops = Syntax {},
+    parse_ops = Parse {},
+    calls_ops = Calls {}
 
     skill act(name) {
         pick {

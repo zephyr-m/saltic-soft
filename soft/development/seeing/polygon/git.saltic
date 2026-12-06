@@ -13,7 +13,7 @@ use core.process
 use craft.text.parse
 
 Git = Box {
-    digits = parse.Parse {}
+    digits = Parse {}
 
     skill output(words, folder) {
         @done = process.capture(group.concat(["git"], words), folder, []) rescue |err| {

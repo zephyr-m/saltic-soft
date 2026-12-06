@@ -88,13 +88,13 @@ Game = Box {
 }
 Jumper = Box {
     remote_ops = remote.RemoteOwner {},
-    spider_ops = spider.Spider {},
-    canvas_ops = canvas.Canvas {},
-    fonts_ops = fonts.Fonts {},
-    shapes_ops = shapes.Shapes {},
-    uefi_ops = uefi.Uefi {},
-    gop_ops = gop.Gop {},
-    graphics_ops = graphics.Graphics {}
+    spider_ops = Spider {},
+    canvas_ops = Canvas {},
+    fonts_ops = Fonts {},
+    shapes_ops = Shapes {},
+    uefi_ops = Uefi {},
+    gop_ops = Gop {},
+    graphics_ops = Graphics {}
 
     skill random(game, limit) {
         game.seed = (game.seed * 75 + 74) % 65537
@@ -302,7 +302,7 @@ Jumper = Box {
         (moved == yes) {
             clear_box(screen, old_x, old_y, SPIDER_WIDTH, SPIDER_HEIGHT)
         }
-        out draw_grid(screen, spider.SPIDER, SPIDER_TOP, game.x, game.y, SCALE)
+        out draw_grid(screen, SPIDER, SPIDER_TOP, game.x, game.y, SCALE)
     }
 
     skill tick_jumper(game, screen, base, link) {
@@ -344,7 +344,7 @@ Jumper = Box {
         game.fly = new_fly(game, screen)
         game.wasp = new_wasp(game, screen)
         draw_scene(screen, game)
-        draw_grid(screen, spider.SPIDER, SPIDER_TOP, game.x, game.y, SCALE)
+        draw_grid(screen, SPIDER, SPIDER_TOP, game.x, game.y, SCALE)
         always {
             tick_jumper(game, screen, base, link)
             (game.quit == yes) {
@@ -382,10 +382,10 @@ Jumper = Box {
 }
 
 program() {
-    @gop_ops = gop.Gop {}
-    @uefi_ops = uefi.Uefi {}
-    @firmware_ops = firmware.Firmware {}
-    @reply_ops = reply.Reply {}
+    @gop_ops = Gop {}
+    @uefi_ops = Uefi {}
+    @firmware_ops = Firmware {}
+    @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @jumper_tool = Jumper {}
     @base = firmware_ops.guest_base()

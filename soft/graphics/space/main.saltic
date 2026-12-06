@@ -49,8 +49,8 @@ Model = Box {
 }
 
 Space = Box {
-    font_ops = font.Font {},
-    graphics_ops = graphics.Graphics {}
+    font_ops = Font {},
+    graphics_ops = Graphics {}
 
     skill points(count) {
         @result = []

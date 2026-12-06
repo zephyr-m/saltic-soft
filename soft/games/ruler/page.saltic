@@ -53,7 +53,7 @@ STOCK_FULL = 60
 
 Page = Box {
     target = "",
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill tone(percent) {
         (percent >= GOOD) {

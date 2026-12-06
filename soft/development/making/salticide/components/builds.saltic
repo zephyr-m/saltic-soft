@@ -41,7 +41,7 @@ Run = Box {
 Builds = Box {
     runs = [],
     target = "linux",
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill demo(path) {
         @time = clock.stamp()

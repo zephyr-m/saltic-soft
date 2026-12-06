@@ -49,9 +49,9 @@ SPIDER = [
 ]
 
 Spider = Box {
-    gop_ops = gop.Gop {},
-    graphics_ops = graphics.Graphics {},
-    lettering_ops = lettering.Lettering {}
+    gop_ops = Gop {},
+    graphics_ops = Graphics {},
+    lettering_ops = Lettering {}
 
     skill paint_color(screen, mark) {
         pick {

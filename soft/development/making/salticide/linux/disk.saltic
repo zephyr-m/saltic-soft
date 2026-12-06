@@ -63,7 +63,7 @@ Disk = Box {
     changed = [],
     roots = [],
     scanned = no,
-    parse_ops = parse.Parse {}
+    parse_ops = Parse {}
 
     skill walk(place, depth) {
         @names = file.list(place) rescue |err| {

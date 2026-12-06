@@ -28,7 +28,7 @@ CENTER_Y = 0.12
 
 Cutter = Box {
     sides = 8,
-    math = vector.Vector {}
+    math = Vector {}
 
     skill cut() {
         @top = [0.0, math.part(TOP, 0), 0.0]
@@ -39,7 +39,7 @@ Cutter = Box {
         @all = group.concat(fan(top, crown), band(crown, girdle))
         all = group.concat(all, band(pavilion, girdle))
         all = group.concat(all, fan(bottom, pavilion))
-        out gem.Gem {
+        out Gem {
             faces = all,
             center = [0.0, CENTER_Y, 0.0],
             reach = REACH

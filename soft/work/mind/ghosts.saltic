@@ -28,7 +28,7 @@ Ghost = Box {
 
 Ghosts = Box {
     shown = [],
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill found(label) {
         drum (shown) {

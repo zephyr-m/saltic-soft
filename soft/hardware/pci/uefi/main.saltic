@@ -9,8 +9,8 @@ use core.group
 use tarantul.firmware.firmware
 use tarantul.firmware.firmware.pci
 Uefi = Box {
-    firmware_ops = firmware.Firmware {},
-    pci_ops = pci.Pci {}
+    firmware_ops = Firmware {},
+    pci_ops = Pci {}
 
     skill run() {
         @base = firmware_ops.guest_base()

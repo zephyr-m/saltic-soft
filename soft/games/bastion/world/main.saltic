@@ -209,7 +209,7 @@ World = Box {
                 (boss == yes) {
                     strength = strength * 10
                 }
-                enemies = group.add(enemies, enemy.Enemy {
+                enemies = group.add(enemies, Enemy {
                     health = strength,
                     most = strength,
                     speed = 90 + wave * 2,

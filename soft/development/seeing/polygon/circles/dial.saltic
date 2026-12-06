@@ -10,7 +10,7 @@ Dial = Box {
     name = "",
     value = 0,
     tone = "mustard",
-    calls_ops = calls.Calls {}
+    calls_ops = Calls {}
 
     skill sweep() {
         out value * 180 / 100
