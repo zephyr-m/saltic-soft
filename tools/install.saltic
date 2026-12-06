@@ -120,7 +120,7 @@ Install = Box {
             @drawn = "{icons}/64x64/apps/saltic-{name}.png"
             must(process.run(["mkdir", "-p", "{icons}/64x64/apps"], "", []), "папка иконки")
             @png_ops = png.Png {}
-            file.write_bytes(drawn, png_ops.encode(logo(), SIZE, SIZE, INK))
+            file.write_bytes(drawn, png_ops.printed(logo(), SIZE, SIZE, INK))
             out "saltic-{name}"
         }
         @icon = group.get(found, 5)

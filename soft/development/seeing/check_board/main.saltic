@@ -13,7 +13,7 @@
 --     joined, first, picked, tick, read_at, spun_at, shown, target, pace,
 --     counted_at, log, voice, spots_before, parts, whole, cost, frames, fps_at, log_asked, log_pending, heard, went, ended } — log — журнал справа (page.Log); voice —
 --     звуки (sound), heard — что пульт уже озвучил [клеток ok, провалов,
---     шагов подготовки, зелёных веток], went / ended — взлёт и итог уже прозвучали; shown / target — проверки на счётчике и на деле в тысячных,
+--     шагов подготовки, зелёных веток], went / ended — взлёт и итог уже прозвучали; cheque — чек картинкой в конце своего прогона (receipt); shown / target — проверки на счётчике и на деле в тысячных,
 --     pace — тысячных за мс; open() — окно, шрифты, доска,
 --     первый кадр; NoWindow; step() -> no, когда окно закрыто
 -- program() — вход
@@ -50,6 +50,7 @@ use tarantul.uiengine.themes
 use soft.development.seeing.check_board.board
 use soft.development.seeing.check_board.page
 use soft.development.seeing.check_board.sound
+use soft.development.seeing.check_board.receipt
 use tarantul.uiengine.draw.regions
 
 TITLE = "Проверка всего"
@@ -95,6 +96,7 @@ CheckBoard = Box {
     heard = [0, 0, 0, 0],
     went = no,
     ended = no,
+    cheque = Receipt {},
     page_ops = Page {},
     screen_ops = Screen {},
     ttf_ops = Ttf {},
@@ -382,6 +384,8 @@ CheckBoard = Box {
                 verdict = "lose"
             }
             voice.play(verdict)
+            @driver = checks.driver
+            cheque.run_receipt(driver.log, "{checks.home}/.cache/build/workbench/чеки", (verdict == "win"))
         }
         heard = [group.get(tally, 0), group.get(tally, 1), prepared, branches_now]
         went = launched_now
