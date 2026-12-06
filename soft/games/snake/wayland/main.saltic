@@ -1,5 +1,6 @@
 -- wayland — змейка os.apps.snake на композиторе хоста.
--- Сокет без блокировки, клавиатура wl_keyboard, шаг по core.time.
+-- Сокет без блокировки (connect — не дольше CONNECT_PATIENCE мс; не соединился —
+-- ошибка core.socket поднимается сама), клавиатура wl_keyboard, шаг по core.time.
 -- Слово 8 байт: на rv32 send/place/sleep не работают.
 --
 -- program() — поле 32×20. Клавиатура: стрелки и WASD. Кнопки на экране те же.
@@ -40,6 +41,7 @@ PIXELS = 872960
 LEFT_BUTTON = 272
 NO_DATA = -11
 STREAM_NONBLOCK = 2049
+CONNECT_PATIENCE = 1000
 
 Session = Box {
     way_fd = 0,
@@ -322,9 +324,6 @@ Wayland = Box {
             out no
         }
         @memfd = socket.memory("saltic")
-        (memfd < 0) {
-            out no
-        }
         session.way_memfd = memfd
         @sized = socket.resize(memfd, PIXELS)
         (sized < 0) {
@@ -392,16 +391,8 @@ program() {
         out error.Wayland
     }
     @fd = socket.open(1, STREAM_NONBLOCK, 0)
-    (fd < 0) {
-        io.show("сокет не открылся")
-        out error.Wayland
-    }
     @address = wayland_tool.unix_address(path)
-    @connected = socket.connect(fd, address)
-    (connected < 0) {
-        io.show("нет соединения с {path}")
-        out error.Wayland
-    }
+    socket.connect(fd, address, CONNECT_PATIENCE)
     io.show(path)
     @session = Session {
         way_fd = fd

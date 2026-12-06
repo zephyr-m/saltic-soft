@@ -1,5 +1,6 @@
 -- wire — клиент mRPC/1.0 по UDP (docs/standards/biome/0016-mrpc-udp.md) для клиента
--- доски задач: сокет UDP без блокировки, связанный с адресом Acer; запрос —
+-- доски задач: сокет UDP без блокировки, связанный с адресом Acer (connect —
+-- со сроком WAIT_MS × TRIES, у UDP мгновенный); запрос —
 -- объект JSON с cmd, id и параметрами, ответ ждётся не дольше WAIT_MS × TRIES
 -- (1 с — закон автора об ответе), ответы с чужим id отбрасываются. Ответ —
 -- Answer: ok и data, иначе message — причина словами (Acer молчит, ошибка mRPC
@@ -66,7 +67,7 @@ Wire = Box {
         (fd < 0) {
             out error.NoSocket
         }
-        socket.connect(fd, address(host, port))
+        socket.connect(fd, address(host, port), WAIT_MS * TRIES)
         out Link {
             fd = fd,
             host = host,

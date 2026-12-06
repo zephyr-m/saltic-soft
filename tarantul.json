@@ -24,7 +24,7 @@
     "ink": "5",
     "qemu_virt": "5",
     "clib": "4",
-    "wayland": "18",
+    "wayland": "20",
     "http": "12",
     "bm25": "2",
     "nearest": "1",
