@@ -1,0 +1,86 @@
+-- rows — куски холста текстом для ИИ и строки куска из текста. Строка — «[ ] текст»
+-- или «[x] текст», впереди по два пробела на ступень глубины; пустые строки
+-- пропускаются. Координаты — в точках мира (в файле — сотые, board.HUNDRED).
+-- Кусок в ответе:
+--   кусок 3 «Saltic» · x 80, y 80
+--     1. [ ] Логос: развёртка
+--     2.   [x] три кольца-оси
+--
+-- Rows { cause } — cause — причина отказа rows_of
+--     shown(piece) -> текст куска с номерами строк (с 1)
+--     rows_of(text) -> группа board.Row; RowsRefused (причина — в cause)
+-- Внутри: row_line(row) -> строка «  [x] текст» без номера
+-- BOX_OPEN / BOX_DONE — метки строки; STEP — пробелов на ступень
+
+use core.str
+use core.group
+use soft.work.mind.board
+
+BOX_OPEN = "[ ] "
+BOX_DONE = "[x] "
+STEP = 2
+
+Rows = Box {
+    cause = ""
+
+    skill row_line(row) {
+        @mark = BOX_OPEN
+        (row.done == yes) {
+            mark = BOX_DONE
+        }
+        @indent = ""
+        drum (row.depth * STEP) {
+            indent = str.concat(indent, " ")
+        }
+        out "{indent}{mark}{row.text}"
+    }
+
+    skill shown(piece) {
+        @x = piece.x / board.HUNDRED
+        @y = piece.y / board.HUNDRED
+        @lines = ["кусок {piece.id} «{piece.title}» · x {x}, y {y}"]
+        drum (piece.rows) {
+            @number = beat + 1
+            @line = row_line(group.get(piece.rows, beat))
+            lines = group.add(lines, "  {number}. {line}")
+        }
+        out str.join(lines, "\n")
+    }
+
+    skill rows_of(text) {
+        @found = []
+        @lines = str.lines(text)
+        drum (lines) {
+            @line = group.get(lines, beat)
+            @spaces = 0
+            @counting = yes
+            drum (str.bytes(line)) {
+                (counting == yes) {
+                    pick {
+                        (str.byte(line, beat) == 32) {
+                            spaces = spaces + 1
+                        }
+                        {
+                            counting = no
+                        }
+                    }
+                }
+            }
+            @rest = str.slice(line, spaces, str.bytes(line))
+            (str.bytes(rest) > 0) {
+                @number = beat + 1
+                @done = str.starts_with(rest, BOX_DONE)
+                ((done == no) ○ (str.starts_with(rest, BOX_OPEN) == no)) {
+                    cause = "строка {number} «{line}»: нужно «[ ] текст» или «[x] текст»"
+                    out error.RowsRefused
+                }
+                found = group.add(found, board.Row {
+                    text = str.slice(rest, str.bytes(BOX_OPEN), str.bytes(rest)),
+                    done = done,
+                    depth = spaces / STEP
+                })
+            }
+        }
+        out found
+    }
+}

@@ -1,20 +1,23 @@
 -- mind — Infinity Mind на Saltic (пробник, решение автора 04.12.2026): холст
 -- кусков в окне Wayland, тема soft (язык вида: сетка точек и свет за мышью).
--- Холст рисует программа (soft/work/mind/board), внутри кусков — жители
+-- Холст рисует программа (mind/board — данные, mind/drawing — экран), внутри кусков — жители
 -- UIEngine. Тянуть левой за кусок — двигать его, левой по пустому или
 -- средней — двигать холст, колесо — холст вверх-вниз (вбок — влево-вправо),
 -- Ctrl + колесо — масштаб к указателю (ступени board.ZOOMS, дерево —
 -- uiengine draw/zoom), щелчок по кружку — сделано / не сделано. Закрыть окно
 -- — выход. Каждая клавиша и шаг колеса — призрак внизу окна (mind/ghosts):
--- видно, что программа услышала. Правки текста, сохранения и других форм
--- куска пока нет.
+-- видно, что программа услышала. Холст живёт в файле (mind/store): правка
+-- пишется, когда кнопки отпущены; чужую правку файла (MCP) Mind видит за ~0,5 с
+-- и перерисовывает. Правки текста и других форм куска пока нет.
 --
--- Mind { canvas, link, palette, runtime, board, reader, grabbed } — окно;
+-- Mind { canvas, link, palette, runtime, field, keeper, unsaved, reader, grabbed } — окно;
+--     keeper — файл холста, unsaved — есть незаписанная правка;
 --     grabbed — кусок под тягой, PAN — тянем холст, FREE — тяги нет
 --     open() — окно и первый кадр; NoWindow; step() -> no, когда окно закрыто
 -- Внутри: face(path) -> шрифт; dress() — палитра; build() — кадр;
 --     under(x, y) -> id самой маленькой цели под точкой или ""; follow() -> yes,
---     если свет за мышью сдвинулся; towed(gesture) — тяга
+--     если свет за мышью сдвинулся; towed(gesture) — тяга; synced() -> yes, если
+--     холст записан (со слиянием чужой правки) или перечитан: правку пишет, когда кнопки отпущены
 -- TITLE, WIDE, HIGH — окно; WHEEL_STEP — точек холста на шаг колеса
 
 use core.bytes
@@ -34,8 +37,10 @@ use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.draw.zoom
 use tarantul.uiengine.themes
 use soft.work.mind.board
+use soft.work.mind.drawing
 use soft.work.mind.ghosts
 use soft.work.mind.menu
+use soft.work.mind.store
 use core.str
 
 TITLE = "Infinity Mind"
@@ -51,6 +56,9 @@ Mind = Box {
     palette = atoms.Palette {},
     runtime = jtml.Runtime {},
     field = Board {},
+    drawing_ops = Drawing {},
+    keeper = Store {},
+    unsaved = no,
     trail = Ghosts {},
     popup = Menu {},
     reader = gestures.Reader {},
@@ -79,7 +87,7 @@ Mind = Box {
         }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
-        field.seeded()
+        field = keeper.load()
         dress()
         build()
         out screen_ops.present(link)
@@ -92,7 +100,7 @@ Mind = Box {
     }
 
     skill build() {
-        @page = read_ops.sheet_page(field.source(canvas.width, canvas.height))
+        @page = read_ops.sheet_page(drawing_ops.source(field, canvas.width, canvas.height))
         @zoomed = zoom_ops.zoomed(page, field.percent())
         @tray = trail.tray(canvas.width, canvas.height)
         (str.bytes(tray) > 0) {
@@ -185,6 +193,20 @@ Mind = Box {
         out "Колесо ↑"
     }
 
+    skill synced() {
+        ((unsaved == yes) ○ ((reader.left_held == no) ○ (reader.middle_held == no))) {
+            field = keeper.store(field)
+            unsaved = no
+            out yes
+        }
+        ((unsaved == no) ○ (keeper.fresh() == yes)) {
+            field = keeper.load()
+            grabbed = FREE
+            out yes
+        }
+        out no
+    }
+
     skill step() {
         (link.way_closed == yes) {
             out no
@@ -202,6 +224,7 @@ Mind = Box {
                 (gesture.kind == gestures.Kind.DRAG) {
                     popup.closed()
                     towed(gesture)
+                    unsaved = yes
                     changed = yes
                 }
                 (gesture.kind == gestures.Kind.WHEEL) {
@@ -222,6 +245,7 @@ Mind = Box {
                             field.panned(0, shift)
                         }
                     }
+                    unsaved = yes
                     changed = yes
                 }
                 (gesture.kind == gestures.Kind.HOLD) {
@@ -241,6 +265,7 @@ Mind = Box {
                 }
                 (gesture.kind == gestures.Kind.CLICK) {
                     (clicked(under(gesture.x, gesture.y)) == yes) {
+                        unsaved = yes
                         changed = yes
                     }
                 }
@@ -248,6 +273,9 @@ Mind = Box {
         }
         (reader.left_held == no) {
             grabbed = FREE
+        }
+        (synced() == yes) {
+            changed = yes
         }
         (trail.faded() == yes) {
             changed = yes

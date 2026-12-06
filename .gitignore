@@ -3,3 +3,6 @@
 __pycache__/
 # журнал аварий программ Saltic (страховочная сетка)
 yamatakudasai.log
+# холст Infinity Mind — данные автора, источник правды (mind/store)
+soft/work/mind/board.json
+soft/work/mind/board.json.tmp

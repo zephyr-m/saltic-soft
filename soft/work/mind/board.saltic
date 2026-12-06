@@ -1,35 +1,31 @@
 -- board — холст Infinity Mind (пробник, решение автора 04.12.2026): куски
 -- лежат в мире на свободных точках (без символьной сетки), экран — окно в мир
--- со сдвигом left, top. Кусок пока одной формы — список: строки check-row
--- (○) и check-row-done (✓, бледно и зачёркнуто), отступ — глубина. Экран —
--- текст JTML на жителях закрытой библиотеки: piece на месте at = место в
--- мире минус сдвиг окна. Цели касания: piece-<кусок> — весь кусок,
--- tick-<кусок>-<строка> — кружок строки.
+-- со сдвигом left, top. Кусок пока одной формы — список строк (галочка,
+-- отступ — глубина). Доска — только данные: её правят окно и MCP-сервер (serve),
+-- экран JTML — mind/drawing, файл — mind/store. Цели касания окна: piece-<место>,
+-- tick-<место>-<строка> (место — номер в pieces).
 --
--- Row { text, done, depth } — строка списка; Piece { x, y, title, rows } — кусок
+-- Row { text, done, depth } — строка списка; Piece { id, x, y, title, rows } — кусок; id —
+-- постоянный номер (1, 2, …), не меняется при удалении других: им кусок зовут файл и MCP
 -- Мир меряется в сотых точки (HUNDRED в точке) — тяга при крупном масштабе не
--- теряет долей. Масштаб — ступень из ZOOMS (проценты), дерево масштабирует
--- uiengine draw/zoom; at куска — в точках мира от угла окна.
+-- теряет долей. Масштаб — ступень из ZOOMS (проценты); WIDTH — ширина куска в точках.
 --
 -- Board { pieces, left, top, notch } — куски, угол окна в мире (сотые), ступень масштаба
---     seeded() — образец: три куска
---     source(wide, high) -> текст JTML экрана в масштабе 100 (масштаб — потом, деревом)
---     percent() -> масштаб в процентах
+--     seeded() — образец: три куска; row_of / piece_of(…) -> Row / Piece
+--     percent() -> масштаб в процентах; world(length) -> точки экрана в сотых мира
 --     magnified(steps, x, y) — масштаб на steps ступеней, точка экрана x, y стоит на месте
 --     moved(index, dx, dy) — сдвинуть кусок на dx, dy точек экрана; panned(dx, dy) — окно
 --     ticked(id) -> yes, если id — кружок строки и строка переключилась
 --     owner(id) -> номер куска цели (piece-N, tick-N-M) или −1
 --     titles() -> имена кусков; added(x, y) — новый кусок у точки экрана;
 --     jumped(index, wide, high) — телепорт: кусок посередине окна, на трети сверху
--- Внутри: row_of, piece_of — конструкторы; rows_jtml(index, piece) — строки куска
+--     next_id() -> id для нового куска (наибольший + 1); index_of(id) -> место куска в pieces или −1
 
 use core.str
 use core.group
 use craft.text.parse
-use tarantul.uiengine.jtml.calls
 
 WIDTH = 300
-INDENT = 22
 HUNDRED = 100
 ZOOMS = [20, 25, 33, 50, 67, 80, 100, 125, 150, 200, 300]
 PLAIN = 6
@@ -41,6 +37,7 @@ Row = Box {
 }
 
 Piece = Box {
+    id = 0,
     x = 0,
     y = 0,
     title = "",
@@ -52,7 +49,6 @@ Board = Box {
     left = 0,
     top = 0,
     notch = PLAIN,
-    calls_ops = Calls {},
     parse_ops = Parse {}
 
     skill row_of(text, done, depth) {
@@ -63,8 +59,9 @@ Board = Box {
         }
     }
 
-    skill piece_of(x, y, title, rows) {
+    skill piece_of(id, x, y, title, rows) {
         out Piece {
+            id = id,
             x = x,
             y = y,
             title = title,
@@ -73,38 +70,10 @@ Board = Box {
     }
 
     skill seeded() {
-        @saltic = piece_of(8000, 8000, "Saltic", [row_of("Логос: развёртка", no, 0), row_of("вид шаром", no, 0), row_of("три кольца-оси", no, 1), row_of("Тессеракт ожил", yes, 0)])
-        @life = piece_of(46000, 11000, "Жизнь", [row_of("купить фильтр для воды", no, 0), row_of("оплатить домен", yes, 0), row_of("разобрать флешки", no, 0), row_of("ubuntu", yes, 1), row_of("фото", no, 1), row_of("старые проекты", no, 1)])
-        @mind = piece_of(20000, 36000, "Infinity Mind", [row_of("прочитать map10", yes, 0), row_of("жители check-row", yes, 0), row_of("холст на Saltic", no, 0), row_of("картинки и корзины", no, 0)])
+        @saltic = piece_of(1, 8000, 8000, "Saltic", [row_of("Логос: развёртка", no, 0), row_of("вид шаром", no, 0), row_of("три кольца-оси", no, 1), row_of("Тессеракт ожил", yes, 0)])
+        @life = piece_of(2, 46000, 11000, "Жизнь", [row_of("купить фильтр для воды", no, 0), row_of("оплатить домен", yes, 0), row_of("разобрать флешки", no, 0), row_of("ubuntu", yes, 1), row_of("фото", no, 1), row_of("старые проекты", no, 1)])
+        @mind = piece_of(3, 20000, 36000, "Infinity Mind", [row_of("прочитать map10", yes, 0), row_of("жители check-row", yes, 0), row_of("холст на Saltic", no, 0), row_of("картинки и корзины", no, 0)])
         pieces = [saltic, life, mind]
-    }
-
-    skill rows_jtml(index, piece) {
-        @found = []
-        drum (piece.rows) {
-            @line = group.get(piece.rows, beat)
-            @name = "check-row"
-            (line.done == yes) {
-                name = "check-row-done"
-            }
-            @indent = line.depth * INDENT
-            found = group.add(found, calls_ops.jtml_call(name, [["id", calls_ops.quoted("tick-{index}-{beat}")], ["indent", "{indent}"], ["text", calls_ops.quoted(line.text)]]))
-        }
-        out found
-    }
-
-    skill source(wide, high) {
-        @shown = []
-        drum (pieces) {
-            @piece = group.get(pieces, beat)
-            @x = (piece.x - left) / HUNDRED
-            @y = (piece.y - top) / HUNDRED
-            shown = group.add(shown, calls_ops.jtml_call("piece", [["id", calls_ops.quoted("piece-{beat}")], ["at", "[{x}, {y}]"], ["width", "{WIDTH}"], ["title", calls_ops.quoted(piece.title)], ["rows", calls_ops.listed(rows_jtml(beat, piece))]]))
-        }
-        @inside = calls_ops.listed(shown)
-        @across = wide * 100 / percent()
-        @down = high * 100 / percent()
-        out "\{\"box\": \{\"width\": {across}, \"height\": {down},\"gap\": 0, \"children\": {inside}\}\}"
     }
 
     skill owner(id) {
@@ -145,7 +114,7 @@ Board = Box {
 
     skill moved(index, dx, dy) {
         @piece = group.get(pieces, index)
-        pieces = group.replaced(pieces, index, piece_of(piece.x + world(dx), piece.y + world(dy), piece.title, piece.rows))
+        pieces = group.replaced(pieces, index, piece_of(piece.id, piece.x + world(dx), piece.y + world(dy), piece.title, piece.rows))
     }
 
     skill panned(dx, dy) {
@@ -163,7 +132,28 @@ Board = Box {
     }
 
     skill added(x, y) {
-        pieces = group.add(pieces, piece_of(left + world(x), top + world(y), "Новый кусок", [row_of("новая строка", no, 0)]))
+        pieces = group.add(pieces, piece_of(next_id(), left + world(x), top + world(y), "Новый кусок", [row_of("новая строка", no, 0)]))
+    }
+
+    skill next_id() {
+        @top_id = 0
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            (piece.id > top_id) {
+                top_id = piece.id
+            }
+        }
+        out top_id + 1
+    }
+
+    skill index_of(id) {
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            (piece.id == id) {
+                out beat
+            }
+        }
+        out 0 - 1
     }
 
     skill jumped(index, wide, high) {
@@ -186,7 +176,7 @@ Board = Box {
             done = no
         }
         @rows = group.replaced(piece.rows, at, row_of(line.text, done, line.depth))
-        pieces = group.replaced(pieces, index, piece_of(piece.x, piece.y, piece.title, rows))
+        pieces = group.replaced(pieces, index, piece_of(piece.id, piece.x, piece.y, piece.title, rows))
         out yes
     }
 }

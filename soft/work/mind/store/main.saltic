@@ -1,0 +1,128 @@
+-- store — память холста Infinity Mind (решения автора 07.12.2026): файл
+-- soft/work/mind/board.json — источник правды, в git его нет. Пишут двое: окно Mind
+-- (путь от корня saltic-soft — программы запускаются в корне, tools/install: Path=)
+-- и MCP-сервер mind/serve (folder от SALTIC_HOME). Формат — store/format.
+-- Запись атомарно: <имя>.tmp рядом и io.file.rename поверх — половину файла никто
+-- не прочтёт. seen — io.file.stamp своей последней записи (временного файла до
+-- переименования: rename время не меняет) или чтения; stamp другой — правил чужой.
+-- Перед записью чужая правка не затирается: файл перечитывается и сливается
+-- (store/merge: base — что хозяин прочёл, его доска, файл). Пределы: stamp — в мс
+-- (две записи в одну мс неразличимы), замка нет — чужая запись между чтением и
+-- rename (доли мс) теряется.
+--
+-- Store { folder, name, seen, checked, cause, base } — папка и имя файла; checked —
+--     time.now() прошлой проверки; cause — причина отказа «путь: почему»; base —
+--     доска последнего чтения или записи
+--     load() -> Board; нет файла — образец Board.seeded(), сразу записан; битый —
+--         BoardBroken (причина — в cause и строкой на экран); File
+--     store(sheet) -> Board, что записана (сливается с чужой правкой); BoardBroken; File
+--     fresh() -> yes, если файл правил чужой; смотрит не чаще раза в PERIOD мс; File
+--     touched() -> yes, если stamp файла не свой (без паузы PERIOD)
+--     where() -> путь файла; on_disk() -> yes, если файл есть в папке
+-- Внутри: file_board() -> Board из файла; BoardBroken; snapshot(sheet) -> своя
+--     глубокая копия доски для base (у Box один хозяин — закон памяти 0002: куски
+--     хозяина-доски нельзя положить ещё и в base)
+-- FOLDER, NAME — где файл от корня saltic-soft; PERIOD — мс между проверками;
+-- дети: format — JSON доски, merge — слияние трёх досок
+
+use io
+use io.file
+use core.str
+use core.time
+use core.group
+use soft.work.mind.board
+use soft.work.mind.store.format
+use soft.work.mind.store.merge
+
+FOLDER = "soft/work/mind"
+NAME = "board.json"
+PERIOD = 500
+
+Store = Box {
+    folder = FOLDER,
+    name = NAME,
+    seen = [0, 0],
+    checked = 0,
+    cause = "",
+    base = Board {},
+    format_ops = Format {},
+    merge_ops = Merge {}
+
+    skill where() {
+        out "{folder}/{name}"
+    }
+
+    skill on_disk() {
+        out group.contains(file.list(folder), name)
+    }
+
+    skill file_board() {
+        @source = file.read(where())
+        @sheet = format_ops.decoded(source) rescue |err| {
+            cause = str.concat(where(), ": {format_ops.cause}")
+            io.show("Infinity Mind: файл холста битый — {cause}")
+            out error.BoardBroken
+        }
+        out sheet
+    }
+
+    skill snapshot(sheet) {
+        @copy = Board {
+            left = sheet.left,
+            top = sheet.top,
+            notch = sheet.notch
+        }
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            @lines = []
+            drum (piece.rows) {
+                @row = group.get(piece.rows, beat)
+                lines = group.add(lines, copy.row_of(row.text, row.done, row.depth))
+            }
+            copy.pieces = group.add(copy.pieces, copy.piece_of(piece.id, piece.x, piece.y, piece.title, lines))
+        }
+        out copy
+    }
+
+    skill touched() {
+        @mark = file.stamp(where())
+        @same = (group.get(mark, 0) == group.get(seen, 0)) ○ (group.get(mark, 1) == group.get(seen, 1))
+        out (same == no)
+    }
+
+    skill store(sheet) {
+        @written = sheet
+        ((on_disk() == yes) ○ (touched() == yes)) {
+            written = merge_ops.reconciled(base, sheet, file_board())
+        }
+        @spare = str.concat(where(), ".tmp")
+        file.write(spare, format_ops.encoded(written))
+        seen = file.stamp(spare)
+        file.rename(spare, where())
+        base = snapshot(written)
+        out written
+    }
+
+    skill load() {
+        (on_disk() == no) {
+            @sample = Board {}
+            sample.seeded()
+            out store(sample)
+        }
+        @mark = file.stamp(where())
+        @sheet = file_board()
+        seen = mark
+        base = snapshot(sheet)
+        out sheet
+    }
+
+    skill fresh() {
+        @now = time.now()
+        @gap = (now - checked + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
+        (gap < PERIOD) {
+            out no
+        }
+        checked = now
+        out touched()
+    }
+}

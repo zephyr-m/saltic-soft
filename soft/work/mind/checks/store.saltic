@@ -1,0 +1,215 @@
+-- store — проверки памяти холста Infinity Mind без окна, в папках
+-- exam.scratch("mind-store-…"): круг «записал → прочитал → то же самое»
+-- (round_trip: русский текст, кавычки, отрицательные координаты, id, вид окна),
+-- нет файла — образец и сразу файл (first_run), формат 1 без id читается (old_format),
+-- битый файл — BoardBroken с причиной и файл не тронут (broken), временного файла
+-- после записи нет (atomic), своя запись — не чужая правка, чужая — видна (outside),
+-- два хозяина пишут вперемешку и не теряют друг друга (two_owners).
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла; place(exam, tail) -> Store в своей папке;
+--     refused(exam, label, text) — файл text не читается; text_of(keeper) -> текст файла
+--     после перечитывания; moved_copy(sheet, id, x) -> доска, где кусок id стоит в x
+
+use io.file
+use core.str
+use core.time
+use core.group
+use core.socket
+use craft.mantis
+use soft.work.mind.board
+use soft.work.mind.store
+use soft.work.mind.store.format
+
+Checks = Box {
+    format_ops = Format {}
+
+    skill place(exam, tail) {
+        @folder = exam.scratch("mind-store-{tail}")
+        file.make_folder(folder) rescue |err| {
+            none
+        }
+        out Store {
+            folder = folder
+        }
+    }
+
+    skill text_of(keeper) {
+        @reader = Store {
+            folder = keeper.folder
+        }
+        out format_ops.encoded(reader.load())
+    }
+
+    skill moved_copy(sheet, id, x) {
+        @index = sheet.index_of(id)
+        @piece = group.get(sheet.pieces, index)
+        sheet.pieces = group.replaced(sheet.pieces, index, sheet.piece_of(id, x, piece.y, piece.title, piece.rows))
+        out sheet
+    }
+
+    skill round_trip(exam) {
+        @keeper = place(exam, "round")
+        @sheet = Board {
+            left = -1250,
+            top = 300,
+            notch = 9
+        }
+        sheet.pieces = [sheet.piece_of(7, -4000, 70, "Кусок «с кавычками» \"и\" \\ слэшем", [sheet.row_of("строка ✓", yes, 2), sheet.row_of("вторая", no, 0)]), sheet.piece_of(2, 5, -6, "пустой", [])]
+        keeper.store(sheet)
+        @back = Store {
+            folder = keeper.folder
+        }
+        @read = back.load()
+        exam.equal("круг: тот же текст файла", format_ops.encoded(read), format_ops.encoded(sheet))
+        exam.equal("круг: кусков", group.count(read.pieces), 2)
+        @first = group.get(read.pieces, 0)
+        exam.equal("круг: id", first.id, 7)
+        exam.equal("круг: x со знаком", first.x, -4000)
+        exam.equal("круг: имя куска", first.title, "Кусок «с кавычками» \"и\" \\ слэшем")
+        @line = group.get(first.rows, 0)
+        exam.equal("круг: текст строки", line.text, "строка ✓")
+        exam.confirms("круг: галочка", line.done)
+        exam.equal("круг: глубина", line.depth, 2)
+        exam.equal("круг: вид окна", "{read.left} {read.top} {read.notch}", "-1250 300 9")
+        exam.equal("круг: следующий id", read.next_id(), 8)
+        out none
+    }
+
+    skill first_run(exam) {
+        @keeper = place(exam, "seed")
+        (keeper.on_disk() == yes) {
+            file.rename(keeper.where(), str.concat(keeper.where(), ".old"))
+        }
+        @sheet = keeper.load()
+        exam.equal("образец: три куска", group.count(sheet.pieces), 3)
+        exam.confirms("образец: файл записан", keeper.on_disk())
+        exam.equal("образец: из файла — он же", text_of(keeper), format_ops.encoded(sheet))
+        out none
+    }
+
+    skill old_format(exam) {
+        @keeper = place(exam, "old")
+        file.write(keeper.where(), "\{\"version\":1,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"x\":100,\"y\":200,\"title\":\"a\",\"rows\":[]\},\{\"x\":300,\"y\":400,\"title\":\"b\",\"rows\":[]\}]\}")
+        @sheet = keeper.load()
+        @second = group.get(sheet.pieces, 1)
+        exam.equal("формат 1: id по порядку", "{second.id} {second.title}", "2 b")
+        keeper.store(sheet)
+        exam.confirms("формат 1: пишется версия 2", str.starts_with(file.read(keeper.where()), "\{\"version\":2,"))
+        out none
+    }
+
+    skill refused(exam, label, text) {
+        @keeper = place(exam, "broken")
+        file.write(keeper.where(), text)
+        @kind = "прочитан"
+        keeper.load() rescue |err| {
+            kind = "{err}"
+            none
+        }
+        exam.equal("битый: {label} — ошибка", kind, "BoardBroken")
+        exam.confirms("битый: {label} — причина названа", (str.bytes(keeper.cause) > 0))
+        exam.equal("битый: {label} — файл не тронут", file.read(keeper.where()), text)
+        out none
+    }
+
+    skill broken(exam) {
+        refused(exam, "обрыв", "\{\"version\":2,\"view\":")
+        refused(exam, "версия", "\{\"version\":3,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[]\}")
+        refused(exam, "дробь", "\{\"version\":2,\"view\":\{\"left\":1.5,\"top\":0,\"notch\":6\},\"pieces\":[]\}")
+        refused(exam, "нет поля", "\{\"version\":2,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"x\":0\}]\}")
+        refused(exam, "ступень", "\{\"version\":2,\"view\":\{\"left\":0,\"top\":0,\"notch\":99\},\"pieces\":[]\}")
+        refused(exam, "нет id", "\{\"version\":2,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"x\":0,\"y\":0,\"title\":\"a\",\"rows\":[]\}]\}")
+        refused(exam, "id дважды", "\{\"version\":2,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"id\":5,\"x\":0,\"y\":0,\"title\":\"a\",\"rows\":[]\},\{\"id\":5,\"x\":0,\"y\":0,\"title\":\"b\",\"rows\":[]\}]\}")
+        out none
+    }
+
+    skill atomic(exam) {
+        @keeper = place(exam, "atomic")
+        @sheet = Board {}
+        sheet.seeded()
+        keeper.store(sheet)
+        @names = file.list(keeper.folder)
+        exam.confirms("атомарно: файл на месте", group.contains(names, keeper.name))
+        exam.denies("атомарно: временного нет", group.contains(names, "{keeper.name}.tmp"))
+        out none
+    }
+
+    skill outside(exam) {
+        @keeper = place(exam, "fresh")
+        @sheet = Board {}
+        sheet.seeded()
+        keeper.store(sheet)
+        keeper.checked = time.now() - store.PERIOD - 1
+        exam.denies("свежесть: своя запись — не чужая", keeper.fresh())
+        socket.sleep(20)
+        file.write(keeper.where(), format_ops.encoded(Board {}))
+        exam.denies("свежесть: раньше PERIOD не смотрит", keeper.fresh())
+        keeper.checked = time.now() - store.PERIOD - 1
+        exam.confirms("свежесть: чужая правка видна", keeper.fresh())
+        @back = keeper.load()
+        exam.equal("свежесть: перечитано", group.count(back.pieces), 0)
+        keeper.checked = time.now() - store.PERIOD - 1
+        exam.denies("свежесть: после чтения — снова своя", keeper.fresh())
+        out none
+    }
+
+    skill two_owners(exam) {
+        @window = place(exam, "two")
+        (window.on_disk() == yes) {
+            file.rename(window.where(), str.concat(window.where(), ".old"))
+        }
+        window.load()
+        @server = Store {
+            folder = window.folder
+        }
+        @mine = window.load()
+        @theirs = server.load()
+        socket.sleep(5)
+        window.store(moved_copy(mine, 1, 111))
+        socket.sleep(5)
+        @ticked = theirs.pieces
+        @piece = group.get(ticked, 1)
+        @row = group.get(piece.rows, 0)
+        theirs.pieces = group.replaced(ticked, 1, theirs.piece_of(piece.id, piece.x, piece.y, piece.title, group.replaced(piece.rows, 0, theirs.row_of(row.text, yes, row.depth))))
+        @written = server.store(theirs)
+        @first = group.get(written.pieces, 0)
+        @second = group.get(written.pieces, 1)
+        @first_row = group.get(second.rows, 0)
+        exam.equal("двое: тяга окна не потеряна", first.x, 111)
+        exam.confirms("двое: галочка сервера на месте", first_row.done)
+        exam.equal("двое: в файле то же, что слито", text_of(window), format_ops.encoded(written))
+        @mine_again = window.load()
+        @theirs_again = server.load()
+        mine_again.pieces = group.add(mine_again.pieces, mine_again.piece_of(mine_again.next_id(), 0, 0, "из окна", []))
+        theirs_again.pieces = group.add(theirs_again.pieces, theirs_again.piece_of(theirs_again.next_id(), 0, 0, "от ИИ", []))
+        socket.sleep(5)
+        window.store(mine_again)
+        socket.sleep(5)
+        @both = server.store(theirs_again)
+        exam.equal("двое: оба новых куска", group.count(both.pieces), 5)
+        exam.confirms("двое: id разные", (both.index_of(4) >= 0) ○ (both.index_of(5) >= 0))
+        @gone = window.load()
+        @stale = server.load()
+        gone.pieces = group.slice(gone.pieces, 1, group.count(gone.pieces))
+        socket.sleep(5)
+        window.store(gone)
+        socket.sleep(5)
+        @after = server.store(moved_copy(stale, 1, 999))
+        exam.equal("двое: удаление побеждает правку", after.index_of(1), -1)
+        out none
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    checks.round_trip(exam)
+    checks.first_run(exam)
+    checks.old_format(exam)
+    checks.broken(exam)
+    checks.atomic(exam)
+    checks.outside(exam)
+    checks.two_owners(exam)
+    out exam.done()
+}

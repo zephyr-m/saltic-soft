@@ -1,0 +1,128 @@
+-- serve — проверки MCP-сервера холста без stdio: строки JSON-RPC идут прямо в
+-- Serve.answered, ответ разбирается обратно (JSON-RPC: id, result или error;
+-- у инструмента — текст и isError). Файл — в exam.scratch("mind-serve"), с образца.
+-- Проходят initialize, уведомление без ответа, tools/list (7 инструментов), каждый
+-- инструмент по разу и отказы: нет куска, нет строки, done не yes/no, строка без
+-- «[ ]», нет инструмента, нет метода, битый файл (причина из Store.cause).
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла; handshake / tools / refusals(exam, server[, path]) — группы
+--     проверок (path — файл холста, его портят); asked(server, line) -> json.Value ответа;
+--     said(server, line) -> [текст инструмента, isError]; call(id, tool, arguments) ->
+--     строка tools/call (arguments — готовый текст JSON-объекта)
+
+use io.file
+use core.str
+use core.group
+use craft.mantis
+use craft.protocols.data.json
+use craft.protocols.data.json.text
+use craft.protocols.data.json.value
+use craft.protocols.data.json.reader
+use soft.work.mind.serve
+use soft.work.mind.store
+
+Checks = Box {
+    reader_ops = Reader {},
+    value_ops = Value {},
+    text_ops = Text {}
+
+    skill call(id, tool, arguments) {
+        out "\{\"jsonrpc\":\"2.0\",\"id\":{id},\"method\":\"tools/call\",\"params\":\{\"name\":\"{tool}\",\"arguments\":{arguments}\}\}"
+    }
+
+    skill asked(server, line) {
+        @read = reader_ops.parse(server.answered(line))
+        out read.value
+    }
+
+    skill said(server, line) {
+        @answer = asked(server, line)
+        @result = value_ops.get(answer, "result")
+        @content = value_ops.get(result.value, "content")
+        @first = group.get(content.value.items, 0)
+        @words = value_ops.get(first, "text")
+        @failed = value_ops.get(result.value, "isError")
+        out [text_ops.utf8(words.value.string), failed.value.answer]
+    }
+
+    skill handshake(exam, server) {
+        @hello = asked(server, "\{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":\{\"protocolVersion\":\"2025-06-18\"\}\}")
+        @result = value_ops.get(hello, "result")
+        @info = value_ops.get(result.value, "serverInfo")
+        @name = value_ops.get(info.value, "name")
+        exam.confirms("связь: initialize — имя сервера", value_ops.string_equal(name.value, "saltic-mind"))
+        exam.equal("связь: уведомление без ответа", server.answered("\{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"\}"), "")
+        @list = asked(server, "\{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"\}")
+        @listing = value_ops.get(list, "result")
+        @tools = value_ops.get(listing.value, "tools")
+        exam.equal("связь: инструментов", group.count(tools.value.items), 7)
+        @missing = asked(server, "\{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"resources/list\"\}")
+        exam.confirms("связь: нет метода — ошибка JSON-RPC", value_ops.has_key(missing, "error"))
+        out none
+    }
+
+    skill tools(exam, server) {
+        @listed = said(server, call(10, "mind_list", "\{\}"))
+        exam.confirms("list: образец", str.contains(group.get(listed, 0), "кусок 2 «Жизнь» · x 460, y 110"))
+        @added = said(server, call(11, "mind_add", "\{\"title\":\"Покупки\",\"rows\":\"[ ] хлеб\\n  [x] молоко\"\}"))
+        exam.equal("add: кусок справа от последнего", group.get(added, 0), "кусок 4 «Покупки» · x 540, y 360\n  1. [ ] хлеб\n  2.   [x] молоко")
+        @near = said(server, call(12, "mind_add", "\{\"title\":\"Рядом\",\"near\":\"1\"\}"))
+        exam.equal("add: near", group.get(near, 0), "кусок 5 «Рядом» · x 420, y 80")
+        @found = said(server, call(13, "mind_find", "\{\"text\":\"МОЛОКО\"\}"))
+        exam.equal("find: без регистра", group.get(found, 0), "кусок 4 «Покупки»\n  2. молоко")
+        @rows_added = said(server, call(14, "mind_rows", "\{\"piece\":\"4\",\"action\":\"add\",\"row\":\"1\",\"rows\":\"[ ] сыр\"\}"))
+        exam.equal("rows add: перед строкой 1", group.get(rows_added, 0), "кусок 4 «Покупки» · x 540, y 360\n  1. [ ] сыр\n  2. [ ] хлеб\n  3.   [x] молоко")
+        @edited = said(server, call(15, "mind_rows", "\{\"piece\":\"4\",\"action\":\"edit\",\"row\":\"2\",\"rows\":\"[x] хлеб чёрный\"\}"))
+        exam.equal("rows edit", group.get(edited, 0), "кусок 4 «Покупки» · x 540, y 360\n  1. [ ] сыр\n  2. [x] хлеб чёрный\n  3.   [x] молоко")
+        @removed_row = said(server, call(16, "mind_rows", "\{\"piece\":\"4\",\"action\":\"remove\",\"row\":\"3\"\}"))
+        exam.equal("rows remove", group.get(removed_row, 0), "кусок 4 «Покупки» · x 540, y 360\n  1. [ ] сыр\n  2. [x] хлеб чёрный")
+        @ticked = said(server, call(17, "mind_tick", "\{\"piece\":\"4\",\"row\":\"1\",\"done\":\"yes\"\}"))
+        exam.equal("tick", group.get(ticked, 0), "кусок 4 «Покупки» · x 540, y 360\n  1. [x] сыр\n  2. [x] хлеб чёрный")
+        @moved = said(server, call(18, "mind_move", "\{\"piece\":\"4\",\"x\":\"-50\",\"y\":\"10\"\}"))
+        exam.confirms("move: отрицательный x", str.starts_with(group.get(moved, 0), "кусок 4 «Покупки» · x -50, y 10"))
+        @removed = said(server, call(19, "mind_remove", "\{\"piece\":\"2\"\}"))
+        exam.equal("remove", group.get(removed, 0), "кусок 2 удалён")
+        @after = said(server, call(20, "mind_list", "\{\}"))
+        exam.denies("remove: в списке нет", str.contains(group.get(after, 0), "«Жизнь»"))
+        exam.denies("правки: без isError", group.get(after, 1))
+        out none
+    }
+
+    skill refusals(exam, server, path) {
+        @cases = [["нет куска", call(30, "mind_tick", "\{\"piece\":\"2\",\"row\":\"1\",\"done\":\"yes\"\}"), "MindRefused: нет куска 2 (список — mind_list)"], ["нет строки", call(31, "mind_tick", "\{\"piece\":\"4\",\"row\":\"9\",\"done\":\"yes\"\}"), "MindRefused: нет строки 9: у куска 4 строк 2"], ["done", call(32, "mind_tick", "\{\"piece\":\"4\",\"row\":\"1\",\"done\":\"maybe\"\}"), "MindRefused: done «maybe»: нужно yes или no"], ["строка без метки", call(33, "mind_add", "\{\"title\":\"x\",\"rows\":\"хлеб\"\}"), "MindRefused: строка 1 «хлеб»: нужно «[ ] текст» или «[x] текст»"], ["не число", call(34, "mind_move", "\{\"piece\":\"4\",\"x\":\"сто\",\"y\":\"1\"\}"), "MindRefused: аргумент «x» — не целое число: «сто»"], ["action", call(35, "mind_rows", "\{\"piece\":\"4\",\"action\":\"swap\"\}"), "MindRefused: action «swap»: нужно add, edit или remove"], ["нет инструмента", call(36, "mind_fly", "\{\}"), "MindRefused: нет инструмента «mind_fly»"]]
+        drum (cases) {
+            @case = group.get(cases, beat)
+            @answer = said(server, group.get(case, 1))
+            @label = group.get(case, 0)
+            exam.equal("отказ: {label}", group.get(answer, 0), group.get(case, 2))
+            exam.confirms("отказ: {label} — isError", group.get(answer, 1))
+        }
+        file.write(path, "\{\"version\":2")
+        @broken = said(server, call(37, "mind_list", "\{\}"))
+        exam.confirms("отказ: битый файл — причина", str.contains(group.get(broken, 0), "BoardBroken: ") ○ str.contains(group.get(broken, 0), "board.json: "))
+        exam.confirms("отказ: битый файл — isError", group.get(broken, 1))
+        out none
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    @server = Serve {}
+    @folder = exam.scratch("mind-serve")
+    file.make_folder(folder) rescue |err| {
+        none
+    }
+    server.work.keeper.folder = folder
+    @spot = Store {
+        folder = folder
+    }
+    (spot.on_disk() == yes) {
+        file.rename(spot.where(), str.concat(spot.where(), ".old"))
+    }
+    checks.handshake(exam, server)
+    checks.tools(exam, server)
+    checks.refusals(exam, server, spot.where())
+    out exam.done()
+}

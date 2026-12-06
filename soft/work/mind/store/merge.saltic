@@ -1,0 +1,80 @@
+-- merge — слияние трёх досок по id кусков (решение автора 07.12.2026: Mind и
+-- MCP пишут один файл и не затирают друг друга). base — что хозяин последним
+-- прочёл или записал, mine — его доска сейчас, theirs — файл, изменённый чужим.
+-- Кусок тронут только одним — берётся его правка; тронут обоими — побеждает
+-- mine (пишущий последним), целиком куском, без слияния строк. Удалил один —
+-- кусок удалён, даже если другой его правил. Новые куски обоих остаются; новый
+-- mine с тем же id, что новый theirs, получает следующий свободный id. Вид окна
+-- (left, top, notch) — всегда mine. Порядок — как в theirs, новые mine — в конце.
+--
+-- Merge — reconciled(base, mine, theirs) -> Board
+-- Внутри: same_piece(a, b) -> yes, если куски равны полями и строками;
+--     piece_with(pieces, id) -> группа из одного куска с этим id или []
+
+use core.group
+use soft.work.mind.board
+
+Merge = Box {
+    skill piece_with(pieces, id) {
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            (piece.id == id) {
+                out [piece]
+            }
+        }
+        out []
+    }
+
+    skill same_piece(a, b) {
+        @alike = ((a.x == b.x) ○ (a.y == b.y)) ○ ((a.title == b.title) ○ (group.count(a.rows) == group.count(b.rows)))
+        (alike == no) {
+            out no
+        }
+        drum (a.rows) {
+            @left_row = group.get(a.rows, beat)
+            @right_row = group.get(b.rows, beat)
+            @twin = ((left_row.text == right_row.text) ○ (left_row.done == right_row.done)) ○ (left_row.depth == right_row.depth)
+            (twin == no) {
+                out no
+            }
+        }
+        out yes
+    }
+
+    skill reconciled(base, mine, theirs) {
+        @kept = []
+        drum (theirs.pieces) {
+            @their = group.get(theirs.pieces, beat)
+            @before = piece_with(base.pieces, their.id)
+            @ours = piece_with(mine.pieces, their.id)
+            pick {
+                (group.count(before) == 0) {
+                    kept = group.add(kept, their)
+                }
+                (group.count(ours) > 0) {
+                    @chosen = group.get(ours, 0)
+                    (same_piece(chosen, group.get(before, 0)) == yes) {
+                        chosen = their
+                    }
+                    kept = group.add(kept, chosen)
+                }
+            }
+        }
+        @result = Board {
+            pieces = kept,
+            left = mine.left,
+            top = mine.top,
+            notch = mine.notch
+        }
+        drum (mine.pieces) {
+            @our = group.get(mine.pieces, beat)
+            (group.count(piece_with(base.pieces, our.id)) == 0) {
+                (result.index_of(our.id) >= 0) {
+                    our = result.piece_of(result.next_id(), our.x, our.y, our.title, our.rows)
+                }
+                result.pieces = group.add(result.pieces, our)
+            }
+        }
+        out result
+    }
+}

@@ -1,0 +1,141 @@
+-- serve — MCP-сервер холста Infinity Mind по stdio (решение автора 07.12.2026):
+-- ИИ читает и правит куски того же файла, что и окно Mind (mind/store). Каркас —
+-- craft.protocols.mcp, как у поиска index: строка JSON-RPC на вводе — строка ответа.
+-- Файл — SALTIC_HOME/../saltic-soft/soft/work/mind/board.json (софт — сосед языка,
+-- как REPOS у index); нет SALTIC_HOME — от текущей папки, как у окна.
+-- Инструменты — mind_list, mind_find, mind_add, mind_rows, mind_tick, mind_move,
+-- mind_remove (работа — serve/tools, текст кусков — serve/rows). Отказ инструмента —
+-- ответ с isError и причиной; ошибка JSON-RPC — только «нет метода».
+--
+-- program() — слушать stdin до конца ввода
+-- Serve { work } — work — serve/tools
+--     answered(line) -> строка ответа или «» (уведомление, ответа нет)
+--     listening() — цикл: строка на вводе — ответ на вывод
+-- Внутри: catalog() -> описания инструментов; chosen(asked) -> текст инструмента;
+--     acted(asked) -> ответ tools/call (отказ — isError и «Ошибка: причина»);
+--     planted() — папка файла от SALTIC_HOME
+-- HOME_KEY, SOFT — где софт от языка; NAME, RELEASE — имя и версия сервера
+
+use io
+use core.str
+use core.process
+use craft.protocols.mcp
+use soft.work.mind.store
+use soft.work.mind.serve.tools
+
+HOME_KEY = "SALTIC_HOME"
+SOFT = "/../saltic-soft/"
+NAME = "saltic-mind"
+RELEASE = "1.0"
+ABOUT_LIST = "Холст Infinity Mind: все куски — id, место (x, y в точках мира) и строки с номерами: «[ ] текст» — не сделано, «[x]» — сделано, отступ по 2 пробела — глубина. id куска постоянный."
+ABOUT_FIND = "Найти куски и строки, где есть text (без учёта регистра, латиница и кириллица)."
+ABOUT_ADD = "Новый кусок: title — заголовок; rows — строки по одной на линию «[ ] текст» / «[x] текст», 2 пробела отступа — ступень глубины (можно пусто). Место: x и y (точки мира) или near — id куска, справа от него; без места — справа от последнего куска. Ответ — кусок с его id."
+ABOUT_ROWS = "Строки куска piece (id): action add — вставить rows (формат как в mind_add) перед строкой row (номер с 1) или в конец без row; edit — заменить строку row одной строкой из rows; remove — удалить строку row."
+ABOUT_TICK = "Галочка строки: piece — id куска, row — номер строки с 1, done — yes (сделано) или no."
+ABOUT_MOVE = "Переставить кусок piece (id) в точку x, y мира (целые, можно отрицательные)."
+ABOUT_REMOVE = "Удалить кусок piece (id) целиком."
+
+Reading = Box {
+    ended = no
+}
+
+Serve = Box {
+    work = Tools {},
+    wire = Mcp {}
+
+    skill planted() {
+        @home = process.variable(HOME_KEY) rescue |err| {
+            out none
+        }
+        work.keeper.folder = "{home}{SOFT}{store.FOLDER}"
+        out none
+    }
+
+    skill catalog() {
+        out [wire.tool("mind_list", ABOUT_LIST, wire.shape([], [])), wire.tool("mind_find", ABOUT_FIND, wire.shape(["text"], ["text"])), wire.tool("mind_add", ABOUT_ADD, wire.shape(["title", "rows", "x", "y", "near"], ["title"])), wire.tool("mind_rows", ABOUT_ROWS, wire.shape(["piece", "action", "row", "rows"], ["piece", "action"])), wire.tool("mind_tick", ABOUT_TICK, wire.shape(["piece", "row", "done"], ["piece", "row", "done"])), wire.tool("mind_move", ABOUT_MOVE, wire.shape(["piece", "x", "y"], ["piece", "x", "y"])), wire.tool("mind_remove", ABOUT_REMOVE, wire.shape(["piece"], ["piece"]))]
+    }
+
+    skill chosen(asked) {
+        pick {
+            (asked.tool == "mind_list") {
+                out work.listing()
+            }
+            (asked.tool == "mind_find") {
+                out work.finding(asked.arguments)
+            }
+            (asked.tool == "mind_add") {
+                out work.adding(asked.arguments)
+            }
+            (asked.tool == "mind_rows") {
+                out work.rowing(asked.arguments)
+            }
+            (asked.tool == "mind_tick") {
+                out work.ticking(asked.arguments)
+            }
+            (asked.tool == "mind_move") {
+                out work.moving(asked.arguments)
+            }
+            (asked.tool == "mind_remove") {
+                out work.removing(asked.arguments)
+            }
+        }
+        out work.rejected("нет инструмента «{asked.tool}»")
+    }
+
+    skill acted(asked) {
+        @failed = no
+        @said = chosen(asked) rescue |err| {
+            failed = yes
+            "{err}: {work.cause}{work.keeper.cause}"
+        }
+        out wire.called(asked, said, failed)
+    }
+
+    skill answered(line) {
+        @asked = wire.request_of(line)
+        (((asked.ok == yes) ○ (asked.has_id == yes)) == no) {
+            out ""
+        }
+        work.cause = ""
+        work.keeper.cause = ""
+        pick {
+            (asked.method == "initialize") {
+                out wire.initialized(asked, NAME, RELEASE)
+            }
+            (asked.method == "ping") {
+                out wire.pong(asked)
+            }
+            (asked.method == "tools/list") {
+                out wire.listed(asked, catalog())
+            }
+            (asked.method == "tools/call") {
+                out acted(asked)
+            }
+        }
+        out wire.refused(asked, mcp.NO_METHOD, "нет метода {asked.method}")
+    }
+
+    skill listening() {
+        planted()
+        @reading = Reading {}
+        always {
+            @line = io.read_line() rescue |err| {
+                reading.ended = yes
+                ""
+            }
+            (reading.ended == yes) {
+                leave
+            }
+            @said = answered(line)
+            (str.bytes(said) > 0) {
+                io.show(said)
+            }
+        }
+        out none
+    }
+}
+
+program() {
+    @server = Serve {}
+    out server.listening()
+}

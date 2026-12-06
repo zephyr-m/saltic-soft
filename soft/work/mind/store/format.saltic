@@ -1,0 +1,153 @@
+-- format — формат файла холста (JSON одной строкой), мир — в сотых точки, как в board:
+-- {"version":2,"view":{"left":0,"top":0,"notch":6},"pieces":[{"id":1,"x":8000,
+-- "y":8000,"title":"Saltic","rows":[{"text":"вид шаром","done":false,"depth":0}]}]}
+-- Версия 2 (07.12.2026) добавила куску постоянный id; версия 1 без id ещё
+-- читается — id по порядку с 1. Пишется всегда VERSION.
+--
+-- Format { cause } — cause — причина последнего отказа (без пути файла)
+--     encoded(sheet) -> текст JSON доски
+--     decoded(source) -> Board; BoardBroken (причина — в cause)
+-- Внутри: broken(why) — BoardBroken с причиной; member_of(item, key, kind) ->
+--     json.Value поля нужного вида; number_of(item, key) -> целое со знаком;
+--     piece_from(item) / row_from(item) -> Piece / Row; unique(pieces) — id без повторов
+-- VERSION — версия, которую пишем; OLDEST — самая старая, что читаем
+
+use core.num
+use core.group
+use craft.protocols.data.json
+use craft.protocols.data.json.text
+use craft.protocols.data.json.value
+use craft.protocols.data.json.reader
+use craft.protocols.data.json.writer
+use soft.work.mind.board
+
+VERSION = 2
+OLDEST = 1
+
+Format = Box {
+    cause = "",
+    reader_ops = Reader {},
+    writer_ops = Writer {},
+    value_ops = Value {},
+    text_ops = Text {}
+
+    skill broken(why) {
+        cause = why
+        out error.BoardBroken
+    }
+
+    skill member_of(item, key, kind) {
+        ((item.kind == json.JsonKind.OBJECT) == no) {
+            out broken("поле «{key}» ищется не в объекте")
+        }
+        @found = value_ops.get(item, key)
+        (found.found == no) {
+            out broken("нет поля «{key}»")
+        }
+        @got = found.value
+        ((got.kind == kind) == no) {
+            out broken("поле «{key}» не того вида")
+        }
+        out got
+    }
+
+    skill number_of(item, key) {
+        @got = member_of(item, key, json.JsonKind.NUMBER)
+        @number = num.from_text(got.number) rescue |err| {
+            out broken("поле «{key}» — не целое число: {got.number}")
+        }
+        out number
+    }
+
+    skill row_from(item) {
+        @said = member_of(item, "text", json.JsonKind.STRING)
+        @done = member_of(item, "done", json.JsonKind.ANSWER)
+        out board.Row {
+            text = text_ops.utf8(said.string),
+            done = done.answer,
+            depth = number_of(item, "depth")
+        }
+    }
+
+    skill piece_from(item) {
+        @title = member_of(item, "title", json.JsonKind.STRING)
+        @list = member_of(item, "rows", json.JsonKind.ARRAY)
+        @rows = []
+        drum (list.items) {
+            rows = group.add(rows, row_from(group.get(list.items, beat)))
+        }
+        out board.Piece {
+            x = number_of(item, "x"),
+            y = number_of(item, "y"),
+            title = text_ops.utf8(title.string),
+            rows = rows
+        }
+    }
+
+    skill unique(pieces) {
+        @seen_ids = []
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            (piece.id < 1) {
+                @place = beat + 1
+                out broken("у куска {place} id {piece.id}, а нужен 1 и больше")
+            }
+            (group.contains(seen_ids, piece.id) == yes) {
+                out broken("два куска с id {piece.id}")
+            }
+            seen_ids = group.add(seen_ids, piece.id)
+        }
+        out none
+    }
+
+    skill decoded(source) {
+        @parsed = reader_ops.parse(source)
+        (parsed.ok == no) {
+            out broken("знак {parsed.index}: {parsed.message}")
+        }
+        @top = parsed.value
+        @version = number_of(top, "version")
+        ((version < OLDEST) ○○ (version > VERSION)) {
+            out broken("версия формата {version}, Mind знает {OLDEST}…{VERSION}")
+        }
+        @view = member_of(top, "view", json.JsonKind.OBJECT)
+        @notch = number_of(view, "notch")
+        @last = group.count(board.ZOOMS) - 1
+        ((notch < 0) ○○ (notch > last)) {
+            out broken("ступень масштаба {notch} вне 0…{last}")
+        }
+        @list = member_of(top, "pieces", json.JsonKind.ARRAY)
+        @pieces = []
+        drum (list.items) {
+            @item = group.get(list.items, beat)
+            @piece = piece_from(item)
+            piece.id = beat + 1
+            (version > 1) {
+                piece.id = number_of(item, "id")
+            }
+            pieces = group.add(pieces, piece)
+        }
+        unique(pieces)
+        out Board {
+            pieces = pieces,
+            left = number_of(view, "left"),
+            top = number_of(view, "top"),
+            notch = notch
+        }
+    }
+
+    skill encoded(sheet) {
+        @pieces = []
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            @rows = []
+            drum (piece.rows) {
+                @line = group.get(piece.rows, beat)
+                rows = group.add(rows, value_ops.object([value_ops.field("text", value_ops.string(line.text)), value_ops.field("done", value_ops.answer_value(line.done)), value_ops.field("depth", value_ops.number(line.depth))]))
+            }
+            pieces = group.add(pieces, value_ops.object([value_ops.field("id", value_ops.number(piece.id)), value_ops.field("x", value_ops.number(piece.x)), value_ops.field("y", value_ops.number(piece.y)), value_ops.field("title", value_ops.string(piece.title)), value_ops.field("rows", value_ops.array(rows))]))
+        }
+        @view = value_ops.object([value_ops.field("left", value_ops.number(sheet.left)), value_ops.field("top", value_ops.number(sheet.top)), value_ops.field("notch", value_ops.number(sheet.notch))])
+        out writer_ops.encode(value_ops.object([value_ops.field("version", value_ops.number(VERSION)), value_ops.field("view", view), value_ops.field("pieces", value_ops.array(pieces))]))
+    }
+}
