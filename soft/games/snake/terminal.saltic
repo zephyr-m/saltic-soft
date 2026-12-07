@@ -92,11 +92,7 @@ Terminal = Box {
     }
 
     skill border() {
-        @line = ""
-        drum (snake.BOARD_COLUMNS + 2) {
-            line = "{line}{WALL}"
-        }
-        out line
+        out str.repeat(WALL, snake.BOARD_COLUMNS + 2)
     }
 
     skill frame(model) {

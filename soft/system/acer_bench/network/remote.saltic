@@ -46,6 +46,7 @@
 -- key_reply(text) -> текст — нажатия в очередь keys
 
 use core.str
+use core.num
 use core.group
 use tarantul.rtl8111.rtl8111
 use tarantul.qca9377.qca9377.handoff
@@ -195,13 +196,13 @@ RemoteOwner = Box {
         @packet = net_ops.udp(bytes)
         (str.starts_with(packet.text, PART) == yes) {
             (remote.via == "wifi") {
-                @piece = shot_ops.chunk_frame(remote.wifi.mac, remote.wifi.ip, remote.card.base, remote.shot_bytes, packet, parse_ops.parse_size(str.slice(packet.text, str.bytes(PART), str.bytes(packet.text))))
+                @piece = shot_ops.chunk_frame(remote.wifi.mac, remote.wifi.ip, remote.card.base, remote.shot_bytes, packet, parse_ops.parse_size(str.without_prefix(packet.text, PART)))
                 (piece) |piece| {
                     transmit(remote, piece)
                 }
                 out none
             }
-            shot_ops.send_chunk(remote.card, remote.shot_bytes, packet, parse_ops.parse_size(str.slice(packet.text, str.bytes(PART), str.bytes(packet.text))))
+            shot_ops.send_chunk(remote.card, remote.shot_bytes, packet, parse_ops.parse_size(str.without_prefix(packet.text, PART)))
             out none
         }
         logged(remote, journal.ASK, packet.payload)
@@ -238,7 +239,7 @@ RemoteOwner = Box {
             }
         }
         (str.starts_with(packet.text, "key ") == yes) {
-            reply_text(remote, packet, key_reply(str.slice(packet.text, 4, str.bytes(packet.text))))
+            reply_text(remote, packet, key_reply(str.without_prefix(packet.text, "key ")))
             out none
         }
         pick {
@@ -314,7 +315,7 @@ RemoteOwner = Box {
         @rounds = remote.rounds
         @pending = rtl8111_ops.interrupts(remote.card)
         (rtl8111_ops.has_bit(pending, rtl8111.RX_RING_FULL) == yes) {
-            @isr = firmware_ops.hex(pending, 4)
+            @isr = num.hex_wide(pending, 4)
             stream_ops.send(remote.card, "программа: круг {rounds}, isr 0x{isr} — кольцо приёма было полным, сбросила")
         }
         (rounds % HEARTBEAT == 0) {

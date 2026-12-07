@@ -30,10 +30,7 @@ Rows = Box {
         (row.done == yes) {
             mark = BOX_DONE
         }
-        @indent = ""
-        drum (row.depth * STEP) {
-            indent = str.concat(indent, " ")
-        }
+        @indent = str.repeat(" ", row.depth * STEP)
         out "{indent}{mark}{row.text}"
     }
 
@@ -82,7 +79,7 @@ Rows = Box {
                     out error.RowsRefused
                 }
                 found = group.add(found, board.Row {
-                    text = str.slice(rest, str.bytes(BOX_OPEN), str.bytes(rest)),
+                    text = str.without_prefix(rest, BOX_OPEN),
                     done = done,
                     depth = spaces / STEP
                 })

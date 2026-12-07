@@ -96,7 +96,7 @@ Programs = Box {
         drum (found) {
             @entry = group.get(found, beat)
             (str.ends_with(entry, TAIL) == yes) {
-                names = group.add(names, str.slice(entry, 0, str.bytes(entry) - str.bytes(TAIL)))
+                names = group.add(names, str.without_suffix(entry, TAIL))
             }
         }
         out names

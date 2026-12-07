@@ -29,7 +29,7 @@
 --     него), сколько строк влезает (SHOWN, пока страница не скажет иначе:
 --     page.fit), пути открытых файлов и путь активного, правлен ли с
 --     открытия или сохранения, можно ли править; нет ни вкладок, ни строк —
---     приветствие (WELCOME); jtml() -> текст JTML
+--     приветствие (pane/tabs, WELCOME); jtml() -> текст JTML
 -- TAB — начало id вкладки (дальше путь): щелчок переключает файл; CLOSE —
 --     начало id крестика на вкладке: щелчок закрывает файл
 -- ROW — высота строки кода в точках; GUTTER — точек от края строки до кода (обязан
@@ -43,7 +43,7 @@
 -- typed(text) — набран знак: ⌫ — стереть назад, «\n» — новая строка, «\t» —
 --     INDENT, «&» — звено RING «○» (два раза — «○○»), иначе вставить; press(name) -> yes, если клавиша — движение
 --     или Delete; place() -> «строка:столбец» с единицы
--- Внутри: row, token, caret — вид строки, куска и стекла курсора; spelled /
+-- Внутри: имена и русский вид — words/naming (naming_ops), вкладки и приветствие — pane/tabs (tabs_ops); row, token, caret — вид строки, куска и стекла курсора; spelled /
 --     size — буквы строки и их число; rewrite / cut — строку заново, убрать;
 --     changed — разбор и dirty после правки; follow — курсор на виду; tab, last, bar,
 --     greeting — вкладка (значок как в дереве), нижняя первая строка, полоса, привет
@@ -54,7 +54,8 @@ use core.dict
 use craft.text.parse
 use tarantul.uiengine.jtml.calls
 use soft.development.making.salticide.syntax
-use soft.development.making.salticide.components.project
+use soft.development.making.salticide.components.pane.tabs
+use soft.development.making.salticide.components.words.naming
 
 SHOWN = 35
 STEP = 3
@@ -70,7 +71,6 @@ TRACK = "scroll-track"
 LINE = "line-"
 TAB = "tab:"
 CLOSE = "close:"
-WELCOME = ["Открой файл в дереве слева — он появится во вкладке.", "Колесо над деревом листает файлы, над кодом — код.", "Правки пишутся на диск сразу, крестик на вкладке закрывает файл; меню «Файл» — другая папка."]
 
 Editor = Box {
     lines = [],
@@ -95,7 +95,8 @@ Editor = Box {
     parse_ops = Parse {},
     syntax_ops = Syntax {},
     calls_ops = Calls {},
-    looks_ops = Project {}
+    tabs_ops = Tabs {},
+    naming_ops = Naming {}
 
     skill token(text, tone) {
         @fade = ""
@@ -126,10 +127,9 @@ Editor = Box {
             @inside = (placed == no) ○ (column < spent + count)
             pick {
                 (inside == yes) {
-                    @letters = str.letters(piece.value)
-                    @head = str.join(group.slice(letters, 0, column - spent), "")
-                    @under = str.join(group.slice(letters, column - spent, column - spent + 1), "")
-                    @tail = str.join(group.slice(letters, column - spent + 1, count), "")
+                    @head = str.letter_slice(piece.value, 0, column - spent)
+                    @under = str.letter_slice(piece.value, column - spent, column - spent + 1)
+                    @tail = str.letter_slice(piece.value, column - spent + 1, count)
                     (str.bytes(head) > 0) {
                         tokens = group.add(tokens, token(head, piece.tone))
                     }
@@ -140,7 +140,7 @@ Editor = Box {
                     placed = yes
                 }
                 {
-                    @said = spoken(piece.value, piece.tone)
+                    @said = naming_ops.spoken(piece.value, piece.tone, russian, words, modules)
                     ((using == yes) ○ ((piece.value == "use") == no)) {
                         said = piece.value
                     }
@@ -148,7 +148,7 @@ Editor = Box {
                 }
             }
             (glossed == yes) {
-                @heard = gloss_of(piece.value, piece.tone, using)
+                @heard = naming_ops.gloss_of(piece.value, piece.tone, using, words, modules)
                 ((heard == "") == no) {
                     @start = spent
                     (str.starts_with(piece.value, "@") == yes) {
@@ -168,12 +168,11 @@ Editor = Box {
             @heard = group.get(mark, 1)
             (beat + 1 < group.count(marks)) {
                 @room_letters = (group.get(group.get(marks, beat + 1), 0) - x - GLOSS_GAP) / GLOSS_LETTER
-                @letters = str.letters(heard)
-                (group.count(letters) > room_letters) {
+                (str.count(heard) > room_letters) {
+                    @whole = heard
                     heard = ""
                     (room_letters >= 2) {
-                        @kept = str.join(group.slice(letters, 0, room_letters - 1), "")
-                        heard = "{kept}…"
+                        heard = str.clipped(whole, room_letters - 1, "…")
                     }
                 }
             }
@@ -192,54 +191,6 @@ Editor = Box {
         out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted("{LINE}{number}")], ["number", calls_ops.quoted("{number}")], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe_at(number))]])
     }
 
-    skill named_word(text, tone) {
-        ((tone == "comment") ○○ (tone == "string")) {
-            out ""
-        }
-        @plain = text
-        (str.starts_with(plain, "@") == yes) {
-            plain = str.slice(plain, 1, str.bytes(plain))
-        }
-        (str.bytes(plain) == 0) {
-            out ""
-        }
-        @opening = str.byte(plain, 0)
-        (((opening >= 97) ○ (opening <= 122)) ○○ ((opening >= 65) ○ (opening <= 90)) ○○ (opening == 95)) {
-            out plain
-        }
-        out ""
-    }
-
-    skill spoken(text, tone) {
-        (russian == no) {
-            out text
-        }
-        @plain = named_word(text, tone)
-        ((plain == "") ○○ (dict.has(words, plain) == no) ○○ (dict.has(modules, plain) == yes)) {
-            out text
-        }
-        @heard = dict.get(words, plain)
-        (str.starts_with(text, "@") == yes) {
-            out "@{heard}"
-        }
-        out heard
-    }
-
-    skill gloss_of(text, tone, using) {
-        ((using == yes) ○ ((text == "use") == no)) {
-            out ""
-        }
-        @plain = named_word(text, tone)
-        ((plain == "") ○○ (dict.has(words, plain) == no) ○○ (dict.has(modules, plain) == yes)) {
-            out ""
-        }
-        @heard = dict.get(words, plain)
-        (heard == plain) {
-            out ""
-        }
-        out heard
-    }
-
     skill row_height() {
         (glossed == yes) {
             out GLOSSED_ROW
@@ -255,31 +206,8 @@ Editor = Box {
     }
 
     skill names() {
-        modules = dict.new()
-        drum (lines) {
-            @line = group.get(lines, beat)
-            (str.starts_with(line, "use ") == yes) {
-                @steps = str.split(str.slice(line, 4, str.bytes(line)), ".")
-                dict.set(modules, group.get(steps, group.count(steps) - 1), yes)
-            }
-        }
-        @seen = dict.new()
-        @found = []
-        drum (lines) {
-            @line = group.get(lines, beat)
-            (str.starts_with(line, "use ") == no) {
-                @pieces = syntax_ops.line_syntax(line, beat + 1, info)
-                drum (pieces) {
-                    @piece = group.get(pieces, beat)
-                    @plain = named_word(piece.value, piece.tone)
-                    (((plain == "") == no) ○ (dict.has(seen, plain) == no) ○ (dict.has(modules, plain) == no)) {
-                        dict.set(seen, plain, yes)
-                        found = group.add(found, plain)
-                    }
-                }
-            }
-        }
-        out found
+        modules = naming_ops.modules_of(lines)
+        out naming_ops.listed_names(lines, info, modules)
     }
 
     skill stripe_at(number) {
@@ -375,7 +303,7 @@ Editor = Box {
         (str.starts_with(id, LINE) == no) {
             out no
         }
-        light = parse_ops.parse_size(str.slice(id, str.bytes(LINE), str.bytes(id)))
+        light = parse_ops.parse_size(str.without_prefix(id, LINE))
         column = (x - GUTTER + advance / 2) / advance
         (column < 0) {
             column = 0
@@ -405,12 +333,13 @@ Editor = Box {
             out none
         }
         @letters = spelled(light)
-        @head = str.join(group.slice(letters, 0, column), "")
-        @tail = str.join(group.slice(letters, column, group.count(letters)), "")
+        @line = group.get(lines, light - 1)
+        @head = str.letter_slice(line, 0, column)
+        @tail = str.letter_slice(line, column, str.count(line))
         pick {
             (text == "⌫") {
                 (column > 0) {
-                    rewrite(light, str.concat(str.join(group.slice(letters, 0, column - 1), ""), tail))
+                    rewrite(light, str.concat(str.letter_slice(line, 0, column - 1), tail))
                     column = column - 1
                     out changed()
                 }
@@ -527,7 +456,8 @@ Editor = Box {
                 }
                 @letters = spelled(light)
                 (column < group.count(letters)) {
-                    rewrite(light, str.concat(str.join(group.slice(letters, 0, column), ""), str.join(group.slice(letters, column + 1, group.count(letters)), "")))
+                    @line = group.get(lines, light - 1)
+                    rewrite(light, str.concat(str.letter_slice(line, 0, column), str.letter_slice(line, column + 1, str.count(line))))
                     changed()
                     out yes
                 }
@@ -542,44 +472,14 @@ Editor = Box {
         out no
     }
 
-    skill tab(path) {
-        @parts = str.split(path, "/")
-        @name = group.get(parts, group.count(parts) - 1)
-        @kind = "tab"
-        @other = "lab-tab-file"
-        (path == active) {
-            kind = "tab-active"
-            other = "lab-tab-file-active"
-            (dirty == yes) {
-                name = "● {name}"
-            }
-        }
-        @base = [["id", calls_ops.quoted("{TAB}{path}")], ["text", calls_ops.quoted(name)], ["close", calls_ops.quoted("{CLOSE}{path}")]]
-        (str.ends_with(path, project.NATIVE) == yes) {
-            out calls_ops.jtml_call(kind, base)
-        }
-        @seen = looks_ops.look(path)
-        out calls_ops.jtml_call(other, group.concat(base, [["icon", calls_ops.quoted(group.get(seen, 1))], ["tint", calls_ops.quoted(group.get(seen, 2))]]))
-    }
-
-    skill greeting() {
-        @rows = [calls_ops.jtml_call("headline", [["text", calls_ops.quoted("SalticIDE")]])]
-        drum (WELCOME) {
-            @entry = group.get(WELCOME, beat)
-            rows = group.add(rows, calls_ops.jtml_call("hint", [["text", calls_ops.quoted(entry)]]))
-        }
-        @inside = calls_ops.jtml_join(rows)
-        out ["\{\"box\": \{\"padding\": [24, 24, 24, 24], \"gap\": 10, \"children\": [{inside}]\}\}"]
-    }
-
     skill jtml() {
         @heads = []
         drum (tabs) {
             @tab_2 = group.get(tabs, beat)
-            heads = group.add(heads, tab(tab_2))
+            heads = group.add(heads, tabs_ops.tab(tab_2, active, dirty, TAB, CLOSE))
         }
         (group.count(lines) == 0) {
-            out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(greeting())], ["scroll", bar()]])
+            out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(tabs_ops.greeting())], ["scroll", bar()]])
         }
         @rows = []
         @count = shown

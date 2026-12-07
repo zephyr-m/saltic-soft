@@ -43,7 +43,7 @@ Side = Box {
         ((str.starts_with(id, PAGE) == no) ○○ (id == NEW)) {
             out 0 - 1
         }
-        out parse_ops.parse_size(str.slice(id, str.bytes(PAGE), str.bytes(id)))
+        out parse_ops.parse_size(str.without_prefix(id, PAGE))
     }
 
     skill hovered(id) {
@@ -60,10 +60,7 @@ Side = Box {
 
     skill typed(text) {
         (text == ERASE) {
-            @letters = str.letters(draft)
-            (group.count(letters) > 0) {
-                draft = str.join(group.slice(letters, 0, group.count(letters) - 1), "")
-            }
+            draft = str.without_last(draft)
             out ""
         }
         (text == ENTER) {

@@ -86,7 +86,7 @@ Vectors = Box {
                 }
                 (code == 91) {
                     @next = bytes.get(body_bytes, beat + 1)
-                    (((next == 45) ○○ ((next >= 48) ○ (next <= 57))) == yes) {
+                    (((next == 45) ○○ str.is_digit_code(next)) == yes) {
                         inside = yes
                         start = -1
                     }

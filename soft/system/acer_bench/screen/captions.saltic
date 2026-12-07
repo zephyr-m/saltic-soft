@@ -1,0 +1,73 @@
+-- captions — надпись на холсте Acer: основной текст — TTF из палитры (решение автора
+-- 08.12.2026), а когда у палитры шрифтов нет (typed = no: агент не загрузил файлы,
+-- программа вне окна памяти шрифтов, падение) — АВАРИЙНЫЙ растровый Spleen из lettering.
+-- Палитру со шрифтами даёт sides.skin(base) (агент кладёт адреса шрифтов в таблицу
+-- FONTS_GUID один раз), надпись сама выбирает, чем писать.
+--
+-- Captions — хозяин, без полей:
+-- caption_paint(screen, skin, x, y, text, size, ink) -> x после надписи; y — верх строки;
+--     size — кегль TTF в пикселях (до 15 — Spleen 8×16, до 24 — 12×24, больше — 16×32)
+-- heading_paint(screen, skin, x, y, text, size, ink) -> x после заголовка — то же жирным TTF
+--     (skin.bold); без шрифтов — тот же Spleen
+-- caption_width(skin, text, size) -> ширина надписи в пикселях
+-- caption_high(skin, size) -> высота строки в пикселях
+
+use core.str
+use tarantul.lettering.lettering
+use tarantul.uiengine.draw.typeface
+
+SMALL_UP_TO = 15
+TEXT_UP_TO = 24
+
+Captions = Box {
+    lettering_ops = Lettering {},
+    typeface_ops = typeface.Typefaces {}
+
+    skill caption_paint(screen, skin, x, y, text, size, ink) {
+        (skin.typed == yes) {
+            out typeface_ops.face_paint(screen, skin.regular, x, y, text, typeface.Brush {
+                size = size,
+                ink = ink,
+                fade = ink
+            })
+        }
+        out lettering_ops.paint_text(screen, emergency_face(size), x, y, text, ink)
+    }
+
+    skill heading_paint(screen, skin, x, y, text, size, ink) {
+        (skin.typed == yes) {
+            out typeface_ops.face_paint(screen, skin.bold, x, y, text, typeface.Brush {
+                size = size,
+                ink = ink,
+                fade = ink
+            })
+        }
+        out lettering_ops.paint_text(screen, emergency_face(size), x, y, text, ink)
+    }
+
+    skill caption_width(skin, text, size) {
+        (skin.typed == yes) {
+            out typeface_ops.face_measure(skin.regular, text, size, 0)
+        }
+        @face = emergency_face(size)
+        out str.count(text) * face.width
+    }
+
+    skill caption_high(skin, size) {
+        (skin.typed == yes) {
+            out typeface_ops.line_height(skin.regular, size)
+        }
+        @face = emergency_face(size)
+        out face.height
+    }
+
+    skill emergency_face(size) {
+        (size <= SMALL_UP_TO) {
+            out lettering.FACE_SMALL
+        }
+        (size <= TEXT_UP_TO) {
+            out lettering.FACE_TEXT
+        }
+        out lettering.FACE_TITLE
+    }
+}

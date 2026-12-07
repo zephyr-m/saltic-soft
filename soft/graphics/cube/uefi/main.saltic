@@ -25,7 +25,8 @@ use tarantul.firmware.firmware.uefi
 use soft.system.acer_bench.network.reply
 use soft.system.acer_bench.network.remote
 use soft.system.acer_bench.uiengine.canvas
-use soft.system.acer_bench.uiengine.fonts
+use soft.system.acer_bench.screen.captions
+use soft.system.acer_bench.screen.sides
 use core.num
 use core.usize
 use core.address
@@ -79,7 +80,8 @@ Uefi = Box {
     remote_ops = remote.RemoteOwner {},
     canvas_ops = Canvas {},
     uefi_ops = uefi.Uefi {},
-    gop_ops = Gop {}
+    gop_ops = Gop {},
+    graphics_ops = Graphics {}
 
     skill sine(angle) {
         out group.get(SINES, (angle + 3600) % 360)
@@ -231,7 +233,7 @@ Uefi = Box {
                 right = BOX - 1
             }
             (right >= left) {
-                gop_ops.gop_fill(buffer, left, y, right - left + 1, 1, color)
+                graphics_ops.gfx_fill(buffer, left, y, right - left + 1, 1, color)
             }
         }
         out none
@@ -343,7 +345,7 @@ Uefi = Box {
         (bottom > BOX - 1) {
             bottom = BOX - 1
         }
-        gop_ops.gop_fill(buffer, left, top, right - left + 1, bottom - top + 1, canvas_ops.paint(buffer, canvas.PAPER))
+        graphics_ops.gfx_fill(buffer, left, top, right - left + 1, bottom - top + 1, canvas_ops.paint(buffer, canvas.PAPER))
         drum (mesh.quads) {
             @quad_2 = group.get(mesh.quads, beat)
             @color = quad_color(mesh, quad_2, spin)
@@ -437,10 +439,12 @@ Uefi = Box {
 
 program() {
     @gop_ops = Gop {}
+    @graphics_ops = Graphics {}
     @uefi_ops = uefi.Uefi {}
     @arena_map_ops = arena_map.ArenaMap {}
     @firmware_ops = Firmware {}
-    @fonts_ops = Fonts {}
+    @captions_ops = Captions {}
+    @sides_ops = Sides {}
     @canvas_ops = Canvas {}
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
@@ -462,12 +466,13 @@ program() {
         frame = place,
         memory = firmware_ops.guest(place, base)
     }
-    gop_ops.gop_fill(screen, 0, 0, screen.width, screen.height, canvas_ops.paint(screen, canvas.PAPER))
-    fonts_ops.draw_text(screen, 24, 18, "Скруглённый куб на Saltic", canvas.ZINC_900, fonts.HEADING)
-    fonts_ops.draw_text(screen, 24, 48, "← → ↑ ↓ скорость, пробел пауза, Esc назад. Целые числа, таблица синусов, перспектива, свет.", canvas.ZINC_500, fonts.REGULAR)
+    graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, canvas_ops.paint(screen, canvas.PAPER))
+    @skin = sides_ops.skin(base)
+    captions_ops.heading_paint(screen, skin, 24, 18, "Скруглённый куб на Saltic", 18, canvas_ops.paint(screen, canvas.ZINC_900))
+    captions_ops.caption_paint(screen, skin, 24, 48, "← → ↑ ↓ скорость, пробел пауза, Esc назад. Целые числа, таблица синусов, перспектива, свет.", 14, canvas_ops.paint(screen, canvas.ZINC_500))
     @spin = Spin {}
     @mesh = uefi_tool.build_mesh()
-    gop_ops.gop_fill(buffer, 0, 0, BOX, BOX, canvas_ops.paint(buffer, canvas.PAPER))
+    graphics_ops.gfx_fill(buffer, 0, 0, BOX, BOX, canvas_ops.paint(buffer, canvas.PAPER))
     always {
         uefi_tool.next_frame(screen, buffer, mesh, spin, base, link)
         (spin.quit == yes) {

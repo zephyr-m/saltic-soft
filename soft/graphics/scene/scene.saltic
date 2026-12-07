@@ -176,7 +176,7 @@ Scene = Box {
 
     skill choose(id) {
         (str.starts_with(id, NODE) == yes) {
-            @at = parse_ops.parse_size(str.slice(id, str.bytes(NODE), str.bytes(id)))
+            @at = parse_ops.parse_size(str.without_prefix(id, NODE))
             @item = group.get(nodes, at)
             (item.group == yes) {
                 out no
@@ -185,11 +185,11 @@ Scene = Box {
             out yes
         }
         (str.starts_with(id, TOOL) == yes) {
-            tool = str.slice(id, str.bytes(TOOL), str.bytes(id))
+            tool = str.without_prefix(id, TOOL)
             out yes
         }
         (str.starts_with(id, MODE) == yes) {
-            mode = str.slice(id, str.bytes(MODE), str.bytes(id))
+            mode = str.without_prefix(id, MODE)
             out yes
         }
         out no

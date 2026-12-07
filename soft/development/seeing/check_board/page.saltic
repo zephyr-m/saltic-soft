@@ -28,9 +28,9 @@
 --     meter, journal, tab — части экрана; line_tone(line) -> цвет вида строки; clock(ms) -> "м:сс.д"
 
 use core.str
+use core.num
 use core.group
 use tarantul.uiengine.jtml.calls
-use tarantul.uiengine.jtml.reader
 use soft.development.seeing.check_board.board
 use tarantul.uiengine.library.frames
 
@@ -58,8 +58,7 @@ CELL_WIDE = 162
 HERO = 96
 
 Page = Box {
-    calls_ops = Calls {},
-    reader_ops = Reader {}
+    calls_ops = Calls {}
 
     skill put_page(name, pairs) {
         out calls_ops.jtml_call(name, pairs)
@@ -115,25 +114,8 @@ Page = Box {
         @minutes = tenths / 600
         @seconds = (tenths % 600) / 10
         @part = tenths % 10
-        @pad = ""
-        (seconds < 10) {
-            pad = "0"
-        }
-        out "{minutes}:{pad}{seconds}.{part}"
-    }
-
-    skill spaced(value) {
-        @digits = "{value}"
-        @count = str.bytes(digits)
-        @result = ""
-        drum (count) {
-            (((beat > 0) == yes) ○ ((count - beat) % 3 == 0)) {
-                result = "{result} "
-            }
-            @one = str.slice(digits, beat, beat + 1)
-            result = "{result}{one}"
-        }
-        out result
+        @tail = num.zero_padded(seconds, 2)
+        out "{minutes}:{tail}.{part}"
     }
 
     skill quiet_line(value, size) {
@@ -146,7 +128,7 @@ Page = Box {
         drum (going) {
             @entry = group.get(going, beat)
             @who = put_page("box", [["width", "230"], ["children", calls_ops.listed([cut_page("{entry.proc} · {entry.name}", "ink", 12)])]])
-            rows = group.add(rows, row(10, "center", [spinner("run", tick), who, cut_page(reader_ops.replaced(entry.last, "⏳", "…"), "quiet", 12)]))
+            rows = group.add(rows, row(10, "center", [spinner("run", tick), who, cut_page(str.replaced(entry.last, "⏳", "…"), "quiet", 12)]))
         }
         (group.count(going) == 0) {
             @driver = desk.driver
@@ -222,7 +204,7 @@ Page = Box {
         }
         @sum = "{finished} / {count}"
         (branch.ok + branch.bad > 0) {
-            @made = spaced(branch.ok)
+            @made = num.grouped(branch.ok)
             sum = "{sum} · {made} ✓"
             (branch.bad > 0) {
                 sum = "{sum} · {branch.bad} ✕"
@@ -255,10 +237,10 @@ Page = Box {
 
     skill top(desk, shown, voiced) {
         @made = desk.checks()
-        @done = spaced(shown)
+        @done = num.grouped(shown)
         @under = "проверок"
         (desk.expected > 0) {
-            @was = spaced(desk.expected)
+            @was = num.grouped(desk.expected)
             under = "из ≈{was} проверок (прошлый прогон)"
         }
         @hero_tone = "accent"
@@ -370,7 +352,7 @@ Page = Box {
         @lines = []
         drum (log.lines) {
             @line_2 = group.get(log.lines, beat)
-            lines = group.add(lines, line_page(reader_ops.replaced(line_2, "⏳", "…"), line_tone(line_2), 12))
+            lines = group.add(lines, line_page(str.replaced(line_2, "⏳", "…"), line_tone(line_2), 12))
         }
         (group.count(lines) == 0) {
             lines = [mono("журнала пока нет — проверка его ещё не начала", "gutter", 12)]

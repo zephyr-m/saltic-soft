@@ -31,18 +31,18 @@ Choice = Box {
 
     skill press(id) {
         (str.starts_with(id, CATEGORY) == yes) {
-            category = str.slice(id, str.bytes(CATEGORY), str.bytes(id))
+            category = str.without_prefix(id, CATEGORY)
             opened = ""
             offset = 0
             out yes
         }
         (str.starts_with(id, PLATFORM) == yes) {
-            wanted = toggled(wanted, str.slice(id, str.bytes(PLATFORM), str.bytes(id)))
+            wanted = toggled(wanted, str.without_prefix(id, PLATFORM))
             offset = 0
             out yes
         }
         (str.starts_with(id, PROGRAM) == yes) {
-            opened = str.slice(id, str.bytes(PROGRAM), str.bytes(id))
+            opened = str.without_prefix(id, PROGRAM)
             out yes
         }
         (id == BACK) {
@@ -56,10 +56,7 @@ Choice = Box {
         opened = ""
         offset = 0
         (text == "⌫") {
-            @letters = str.letters(query)
-            (group.count(letters) > 0) {
-                query = str.join(group.slice(letters, 0, group.count(letters) - 1), "")
-            }
+            query = str.without_last(query)
             out none
         }
         query = str.concat(query, text)

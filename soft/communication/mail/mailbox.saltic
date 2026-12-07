@@ -182,7 +182,7 @@ Mailbox = Box {
 
     skill choose(id) {
         (str.starts_with(id, FOLDER) == yes) {
-            folder = str.slice(id, str.bytes(FOLDER), str.bytes(id))
+            folder = str.without_prefix(id, FOLDER)
             drum (letters) {
                 @item = group.get(letters, group.count(letters) - 1 - beat)
                 (holds(folder, item) == yes) {
@@ -192,7 +192,7 @@ Mailbox = Box {
             out yes
         }
         (str.starts_with(id, LETTER) == yes) {
-            chosen = parse_ops.parse_size(str.slice(id, str.bytes(LETTER), str.bytes(id)))
+            chosen = parse_ops.parse_size(str.without_prefix(id, LETTER))
             @item = group.get(letters, chosen)
             item.unread = no
             out yes

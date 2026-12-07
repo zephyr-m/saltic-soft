@@ -168,7 +168,7 @@ Calendar = Box {
             out ""
         }
         @number = 0
-        @digits = str.slice(id, str.bytes(day.CELL), str.bytes(id))
+        @digits = str.without_prefix(id, day.CELL)
         drum (str.bytes(digits)) {
             number = number * 10 + str.byte(digits, beat) - 48
         }

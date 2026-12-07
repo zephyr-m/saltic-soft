@@ -1,0 +1,100 @@
+-- naming — имена кода и их русский вид для редактора SalticIDE (ребёнок editor,
+-- 08.12.2026: editor перерос 512 строк). Данные (words, modules) держит Editor и
+-- передаёт сюда параметрами.
+--
+-- Naming { syntax_ops } — хозяин:
+--     named_word(text, tone) -> имя без «@» или "" (комментарий, строка, чужое — пусто)
+--     spoken(text, tone, russian, words, modules) -> кусок для показа: слово из words,
+--         если russian = yes и имя не модуль; иначе text как есть
+--     gloss_of(text, tone, using, words, modules) -> подпись над именем или ""
+--     modules_of(lines) -> словарь последних слов строк use (имена модулей)
+--     listed_names(lines, info, modules) -> имена файла без повторов, без модулей
+
+use core.str
+use core.group
+use core.dict
+use soft.development.making.salticide.syntax
+
+Naming = Box {
+    syntax_ops = Syntax {}
+
+    skill named_word(text, tone) {
+        ((tone == "comment") ○○ (tone == "string")) {
+            out ""
+        }
+        @plain = text
+        (str.starts_with(plain, "@") == yes) {
+            plain = str.without_prefix(plain, "@")
+        }
+        (str.bytes(plain) == 0) {
+            out ""
+        }
+        @opening = str.byte(plain, 0)
+        ((str.is_latin(opening) == yes) ○○ (opening == 95)) {
+            out plain
+        }
+        out ""
+    }
+
+    skill spoken(text, tone, russian, words, modules) {
+        (russian == no) {
+            out text
+        }
+        @plain = named_word(text, tone)
+        ((plain == "") ○○ (dict.has(words, plain) == no) ○○ (dict.has(modules, plain) == yes)) {
+            out text
+        }
+        @heard = dict.get(words, plain)
+        (str.starts_with(text, "@") == yes) {
+            out "@{heard}"
+        }
+        out heard
+    }
+
+    skill gloss_of(text, tone, using, words, modules) {
+        ((using == yes) ○ ((text == "use") == no)) {
+            out ""
+        }
+        @plain = named_word(text, tone)
+        ((plain == "") ○○ (dict.has(words, plain) == no) ○○ (dict.has(modules, plain) == yes)) {
+            out ""
+        }
+        @heard = dict.get(words, plain)
+        (heard == plain) {
+            out ""
+        }
+        out heard
+    }
+
+    skill modules_of(lines) {
+        @made = dict.new()
+        drum (lines) {
+            @line = group.get(lines, beat)
+            (str.starts_with(line, "use ") == yes) {
+                @steps = str.split(str.without_prefix(line, "use "), ".")
+                dict.set(made, group.get(steps, group.count(steps) - 1), yes)
+            }
+        }
+        out made
+    }
+
+    skill listed_names(lines, info, modules) {
+        @seen = dict.new()
+        @found = []
+        drum (lines) {
+            @line = group.get(lines, beat)
+            (str.starts_with(line, "use ") == no) {
+                @pieces = syntax_ops.line_syntax(line, beat + 1, info)
+                drum (pieces) {
+                    @piece = group.get(pieces, beat)
+                    @plain = named_word(piece.value, piece.tone)
+                    (((plain == "") == no) ○ (dict.has(seen, plain) == no) ○ (dict.has(modules, plain) == no)) {
+                        dict.set(seen, plain, yes)
+                        found = group.add(found, plain)
+                    }
+                }
+            }
+        }
+        out found
+    }
+}

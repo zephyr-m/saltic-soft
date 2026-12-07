@@ -200,8 +200,8 @@ Answers = Box {
                 remote_ops.fail_mrpc(link, packet, "нужен параметр {asked.param}")
                 out none
             }
-            @rest = str.slice(asked.text, str.bytes(command.name), str.bytes(asked.text))
-            @name = str.join(str.split(command.name, "-"), " ")
+            @rest = str.without_prefix(asked.text, command.name)
+            @name = str.replaced(command.name, "-", " ")
             out str.concat(name, rest)
         }
         remote_ops.fail_mrpc(link, packet, "нет такой команды: {call.cmd}")

@@ -35,10 +35,7 @@ Node = Box {
     calls_ops = Calls {}
 
     skill row(id, chosen) {
-        @shift = ""
-        drum (depth) {
-            shift = "{shift}{INDENT}"
-        }
+        @shift = str.repeat(INDENT, depth)
         @label = "{shift}{name}"
         (group == yes) {
             out calls_ops.jtml_call("tree-group", [["id", calls_ops.quoted(id)], ["chevron", calls_ops.quoted("chevron-down")], ["text", calls_ops.quoted(label)], ["count", calls_ops.quoted(kind)]])
@@ -55,7 +52,7 @@ Node = Box {
     }
 
     skill axes(label, text, id) {
-        @spaced = str.join(str.split(text, " "), "   ")
+        @spaced = str.replaced(text, " ", "   ")
         out [calls_ops.jtml_call("labeled-field", [["label", calls_ops.quoted(label)], ["id", calls_ops.quoted(id)], ["value", calls_ops.quoted(spaced)]])]
     }
 

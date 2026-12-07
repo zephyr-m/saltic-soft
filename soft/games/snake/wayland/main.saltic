@@ -457,7 +457,7 @@ program() {
             session.way_shown = yes
             io.show("змейка на экране")
         }
-        ((session.way_shown == yes) ○ (board_ops.advance(session, pixels, WIDTH, time.now()) == yes)) {
+        ((session.way_shown == yes) ○ (board_ops.advance_game(session, pixels, WIDTH, time.now()) == yes)) {
             wayland_tool.frame(session, pixels)
         }
         time.sleep(20)

@@ -30,7 +30,8 @@ use soft.system.acer_bench.network.remote
 use tarantul.lettering.geometry
 use soft.graphics.land.terrain
 use soft.system.acer_bench.uiengine.canvas
-use soft.system.acer_bench.uiengine.fonts
+use soft.system.acer_bench.screen.captions
+use soft.system.acer_bench.screen.sides
 use core.num
 use core.usize
 use core.address
@@ -54,6 +55,7 @@ SCAN_RIGHT = 3
 SCAN_LEFT = 4
 SCAN_ESCAPE = 23
 SPACE = 32
+NOTE_SIZE = 14
 TOP = canvas.Rgb {
     red = 46,
     green = 98,
@@ -85,7 +87,8 @@ Scene = Box {
 Land = Box {
     terrain_ops = Terrain {},
     remote_ops = remote.RemoteOwner {},
-    fonts_ops = Fonts {},
+    captions_ops = Captions {},
+    sides_ops = Sides {},
     uefi_ops = Uefi {},
     gop_ops = Gop {},
     graphics_ops = Graphics {},
@@ -104,7 +107,7 @@ Land = Box {
             @red = top.red + (haze.red - top.red) * mix / 100
             @green = top.green + (haze.green - top.green) * mix / 100
             @blue = top.blue + (haze.blue - top.blue) * mix / 100
-            gop_ops.gop_fill(screen, 0, y, screen.width, 1, graphics_ops.color(screen, red, green, blue))
+            graphics_ops.gfx_fill(screen, 0, y, screen.width, 1, graphics_ops.color(screen, red, green, blue))
         }
         out none
     }
@@ -170,7 +173,7 @@ Land = Box {
                     @shade = blend(num.from(mem.load8(memory, usize.from(c + r0 + x0))) % terrain.SHADES, num.from(mem.load8(memory, usize.from(c + r0 + x1))) % terrain.SHADES, num.from(mem.load8(memory, usize.from(c + r1 + x0))) % terrain.SHADES, num.from(mem.load8(memory, usize.from(c + r1 + x1))) % terrain.SHADES, fx, fy) / SMOOTH
                     @band = num.from(mem.load8(memory, usize.from(terrain.BAND_TABLE + value / SMOOTH)))
                     @color = group.get(scene.colors, fog + band * terrain.SHADES + shade)
-                    gop_ops.gop_fill(back, beat * COLUMN, top, COLUMN, lowest - top, color)
+                    graphics_ops.gfx_fill(back, beat * COLUMN, top, COLUMN, lowest - top, color)
                     mem.store32(address.from(scene.ybuffer), usize.from(YBUFFER + beat * 4), u32.from(top))
                 }
                 px = px + dx
@@ -251,12 +254,8 @@ Land = Box {
 
     skill broken(scene, flight, base, link, problem) {
         @front = scene.front
-        gop_ops.gop_fill(front, 0, 0, front.width, 40, graphics_ops.color(front, 20, 22, 28))
-        fonts_ops.draw_text(front, 16, 12, "Пейзаж упал: {problem} · Esc — выход", canvas.Rgb {
-            red = 250,
-            green = 204,
-            blue = 21
-        }, fonts.SMALL)
+        graphics_ops.gfx_fill(front, 0, 0, front.width, 40, graphics_ops.color(front, 20, 22, 28))
+        captions_ops.caption_paint(front, sides_ops.skin(base), 16, 12, "Пейзаж упал: {problem} · Esc — выход", NOTE_SIZE, graphics_ops.color(front, 250, 204, 21))
         remote_ops.tell(link, "пейзаж упал: {problem}")
         always {
             remote_ops.serve(link)
@@ -274,7 +273,9 @@ program() {
     @gop_ops = Gop {}
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
-    @fonts_ops = Fonts {}
+    @captions_ops = Captions {}
+    @sides_ops = Sides {}
+    @canvas_ops = Canvas {}
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @terrain_ops = Terrain {}
@@ -299,7 +300,7 @@ program() {
         memory = memory,
         seed = moment.minute * 60 + moment.second + 1
     }
-    fonts_ops.draw_text(front, 16, 12, "Пейзаж: расту горы…", canvas.ZINC_900, fonts.REGULAR)
+    captions_ops.caption_paint(front, sides_ops.skin(base), 16, 12, "Пейзаж: расту горы…", NOTE_SIZE, canvas_ops.paint(front, canvas.ZINC_900))
     terrain_ops.grow(land)
     terrain_ops.paint_terrain(land)
     terrain_ops.bands(land)

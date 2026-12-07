@@ -120,11 +120,11 @@ Desk = Box {
 
     skill toss(pane, tree, head, foot, id) {
         (str.starts_with(id, editor.TAB) == yes) {
-            shut(pane, tree, head, foot, str.slice(id, str.bytes(editor.TAB), str.bytes(id)))
+            shut(pane, tree, head, foot, str.without_prefix(id, editor.TAB))
             out yes
         }
         (str.starts_with(id, editor.CLOSE) == yes) {
-            shut(pane, tree, head, foot, str.slice(id, str.bytes(editor.CLOSE), str.bytes(id)))
+            shut(pane, tree, head, foot, str.without_prefix(id, editor.CLOSE))
             out yes
         }
         out no

@@ -186,7 +186,7 @@ Painter = Box {
 
     skill scene_frame(screen, stamps, shapes, scene, shades, chosen_ink, background, cache) {
         (scene.moved == yes) {
-            gop_ops.gop_fill(screen, 0, 0, screen.width, screen.height, background)
+            graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, background)
             clear_stamps(stamps)
             @walls = group.get(shapes, 0)
             project(screen, walls, scene, cache, 0)

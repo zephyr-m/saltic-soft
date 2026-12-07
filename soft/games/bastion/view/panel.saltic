@@ -10,9 +10,9 @@
 --     tower_card(offer) -> карточка башни; upgrade(offer) -> строка улучшения;
 --         offer — shop.offer.Offer
 --     clicked(id, button) -> box с id вокруг жителя — цель щелчка
---     grouped(value) -> «12 480»: число с пробелами между тысячами
 
 use core.str
+use core.num
 use tarantul.uiengine.jtml.calls
 use core.group
 use soft.games.bastion.shop
@@ -36,10 +36,10 @@ Panel = Box {
     skill head(realm) {
         @title = calls_ops.jtml_call("headline", [["text", calls_ops.quoted("Бастион")], ["grow", "1"]])
         @wave = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("Волна {realm.wave}")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("ink")]])
-        @money = grouped(realm.gold)
-        @income = grouped(realm.income())
+        @money = num.grouped(realm.gold)
+        @income = num.grouped(realm.income())
         @gold = calls_ops.jtml_call("gold-pill", [["icon", calls_ops.quoted("coins")], ["text", calls_ops.quoted("{money}  +{income}/с")]])
-        @health = grouped(realm.strength())
+        @health = num.grouped(realm.strength())
         @foe = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("враг ♥ {health}")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("down")]])
         @lives = calls_ops.jtml_call("status", [["icon", calls_ops.quoted("heart")], ["text", calls_ops.quoted("{realm.lives}/{realm.lives_most}")], ["tone", calls_ops.quoted("down")], ["mono", calls_ops.quoted("no")]])
         @word = "Пауза"
@@ -54,7 +54,7 @@ Panel = Box {
     skill side(realm) {
         @towers_title = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Башни")]])
         @count = group.count(realm.towers)
-        @fire = grouped(realm.firepower())
+        @fire = num.grouped(realm.firepower())
         @field_line = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("на поле {count} · урон {fire}/с")]])
         @cards = []
         @entries = store.towers_on_sale(realm)
@@ -82,7 +82,7 @@ Panel = Box {
         @owned = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("{offer.count}")], ["tone", calls_ops.quoted("accent")]])
         @top = "\{\"box\": \{\"flow\": \"row\", \"gap\": 10, \"align\": \"center\", \"children\": [{crest}, {title}, {owned}]\}\}"
         @power = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("урон {offer.power}")]])
-        @cost = grouped(offer.price)
+        @cost = num.grouped(offer.price)
         @buy = clicked(offer.id, calls_ops.jtml_call("button", [["text", calls_ops.quoted("купить {cost}")], ["fill", calls_ops.quoted("accent")], ["tone", calls_ops.quoted("ground")]]))
         @bottom = "\{\"box\": \{\"flow\": \"row\", \"gap\": 10, \"align\": \"center\", \"justify\": \"between\", \"children\": [{power}, {buy}]\}\}"
         out calls_ops.jtml_call("card", [["gap", "10"], ["padding", "12"], ["width", "0"], ["grow", "0"], ["children", calls_ops.listed([top, bottom])]])
@@ -90,7 +90,7 @@ Panel = Box {
 
     skill upgrade(offer) {
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(offer.title)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
-        @cost = grouped(offer.price)
+        @cost = num.grouped(offer.price)
         @buy = clicked(offer.id, calls_ops.jtml_call("button", [["text", calls_ops.quoted("⇪ {cost}")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("accent")]]))
         (offer.done == yes) {
             buy = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("✓")], ["tone", calls_ops.quoted("up")]])
@@ -101,7 +101,7 @@ Panel = Box {
     skill tape(realm) {
         @line = "первый запуск: жми «купить» справа — башня встанет на лучшее место у дорожки"
         (realm.first == no) {
-            @money = grouped(realm.away_gold)
+            @money = num.grouped(realm.away_gold)
             @hours = realm.away_minutes / 60
             @minutes = realm.away_minutes % 60
             line = "{hours} ч {minutes} мин: +{money} золота дохода"
@@ -117,19 +117,5 @@ Panel = Box {
 
     skill clicked(id, button) {
         out "\{\"box\": \{\"id\": \"{id}\", \"gap\": 0, \"children\": [{button}]\}\}"
-    }
-
-    skill grouped(value) {
-        @text = "{value}"
-        @length = str.bytes(text)
-        @result = ""
-        drum (length) {
-            @left = length - beat
-            ((beat > 0) ○ ((left % 3) == 0)) {
-                result = "{result} "
-            }
-            result = str.concat(result, str.get(text, beat))
-        }
-        out result
     }
 }

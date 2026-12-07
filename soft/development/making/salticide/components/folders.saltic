@@ -41,7 +41,7 @@ Folders = Box {
 
     skill routed(id) {
         (str.starts_with(id, GO) == yes) {
-            place = str.slice(id, str.bytes(GO), str.bytes(id))
+            place = str.without_prefix(id, GO)
             out BROWSE
         }
         pick {
@@ -72,8 +72,7 @@ Folders = Box {
     }
 
     skill row(path) {
-        @parts = str.split(path, "/")
-        @name = group.get(parts, group.count(parts) - 1)
+        @name = str.after_last(path, "/")
         @icon = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted("folder")], ["tone", calls_ops.quoted("accent")], ["size", "16"]])
         @text = calls_ops.jtml_call("words", [["text", calls_ops.quoted(name)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
         out "\{\"box\": \{\"id\": \"{GO}{path}\", \"flow\": \"row\", \"height\": 30, \"align\": \"center\", \"gap\": 10, \"children\": [{icon}, {text}]\}\}"

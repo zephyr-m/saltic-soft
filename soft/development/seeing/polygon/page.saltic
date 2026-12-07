@@ -76,7 +76,7 @@ Page = Box {
 
     skill choose(id) {
         (str.starts_with(id, PAINT) == yes) {
-            theme = str.slice(id, str.bytes(PAINT), str.bytes(id))
+            theme = str.without_prefix(id, PAINT)
             out yes
         }
         pick {
@@ -94,7 +94,7 @@ Page = Box {
         (str.starts_with(id, MENU) == no) {
             out no
         }
-        section = str.slice(id, str.bytes(MENU), str.bytes(id))
+        section = str.without_prefix(id, MENU)
         slides.placed(DECK, 0, 0)
         out yes
     }

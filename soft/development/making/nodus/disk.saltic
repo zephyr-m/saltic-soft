@@ -23,7 +23,7 @@ Disk = Box {
     notes_ops = Notes {}
 
     skill clean(text) {
-        out str.join(str.split(str.join(str.split(text, "|"), "/"), ";"), "/")
+        out str.replaced(str.replaced(text, "|", "/"), ";", "/")
     }
 
     skill joined_disk(items) {
@@ -55,7 +55,7 @@ Disk = Box {
 
     skill plain(text) {
         (str.starts_with(text, "=") == yes) {
-            out str.slice(text, 1, str.bytes(text))
+            out str.without_prefix(text, "=")
         }
         out text
     }

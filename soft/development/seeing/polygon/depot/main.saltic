@@ -82,7 +82,7 @@ Depot = Box {
             @lines = str.lines(listed)
             drum (lines) {
                 @line = group.get(lines, beat)
-                @words = group.without(str.split(line, " "), "")
+                @words = str.spaced(line)
                 ((str.starts_with(line, "#") == no) ○ (group.count(words) >= 2)) {
                     @path = group.get(words, group.count(words) - 1)
                     @made = Package {
@@ -97,7 +97,7 @@ Depot = Box {
             }
         }
         packages = found
-        @tests = group.without(str.lines(git_ops.output(["ls-files", "registry/*/checks/*.saltic"], REGISTRY)), "")
+        @tests = str.filled_lines(git_ops.output(["ls-files", "registry/*/checks/*.saltic"], REGISTRY))
         checks = 0
         broken = 0
         drum (tests) {
@@ -110,12 +110,12 @@ Depot = Box {
                 }
             }
         }
-        @recent = group.without(str.lines(git_ops.output(["log", "--since=7.days", "--name-only", "--format="], REGISTRY)), "")
+        @recent = str.filled_lines(git_ops.output(["log", "--since=7.days", "--name-only", "--format="], REGISTRY))
         @marks = []
         week = 0
         drum (packages) {
             @one = group.get(packages, beat)
-            @log = group.without(str.split(group.get(group.concat(str.lines(git_ops.output(group.concat(["log", "-1", "--format=%ct %cd", "--date=format:%d.%m"], specs(one.path)), REGISTRY)), [""]), 0), " "), "")
+            @log = str.spaced(group.get(group.concat(str.lines(git_ops.output(group.concat(["log", "-1", "--format=%ct %cd", "--date=format:%d.%m"], specs(one.path)), REGISTRY)), [""]), 0))
             @stamp = 0
             @day = "—"
             (group.count(log) == 2) {

@@ -35,8 +35,7 @@
 -- everything(place) -> все файлы под place ("." — весь проект; скрытые не видны) — для поиска
 -- project_places() -> папки для нового проекта: корень «.», папки корня и их папки
 --     (скрытые не видны); folders_in(place) -> папки внутри place по алфавиту
--- Внутри: walk(folder, depth) -> строки поддерева; is_folder(path) -> yes, если
---     папка; sorted(names) — по алфавиту байтов; before(a, b) -> yes/no
+-- Внутри: walk(folder, depth) -> строки поддерева; is_folder(path) -> yes, если папка
 
 use io.file
 use core.str
@@ -71,7 +70,7 @@ Disk = Box {
         }
         @folders = []
         @files = []
-        @name_2s = sorted(names)
+        @name_2s = str.in_order(names)
         drum (name_2s) {
             @name_2 = group.get(name_2s, beat)
             ((str.byte(name_2, 0) == HIDDEN) == no) {
@@ -94,10 +93,9 @@ Disk = Box {
             @folder_2 = group.get(folders, beat)
             @path = folder_2
             @open = group.contains(opened, path)
-            @parts = str.split(path, "/")
             made = group.add(made, project.Row {
                 kind = project.FOLDER,
-                name = group.get(parts, group.count(parts) - 1),
+                name = str.after_last(path, "/"),
                 path = path,
                 depth = depth,
                 open = open,
@@ -109,10 +107,9 @@ Disk = Box {
         }
         drum (files) {
             @file_2 = group.get(files, beat)
-            @parts = str.split(file_2, "/")
             made = group.add(made, project.Row {
                 kind = project.FILE,
-                name = group.get(parts, group.count(parts) - 1),
+                name = str.after_last(file_2, "/"),
                 path = file_2,
                 depth = depth,
                 mark = mark_of(file_2, no)
@@ -126,7 +123,7 @@ Disk = Box {
             out []
         }
         @made = []
-        @ordered = sorted(names)
+        @ordered = str.in_order(names)
         drum (ordered) {
             @name = group.get(ordered, beat)
             ((str.byte(name, 0) == HIDDEN) == no) {
@@ -152,7 +149,7 @@ Disk = Box {
             out []
         }
         @found = []
-        @names_2 = sorted(names)
+        @names_2 = str.in_order(names)
         drum (names_2) {
             @name = group.get(names_2, beat)
             ((str.byte(name, 0) == HIDDEN) == no) {
@@ -232,7 +229,7 @@ Disk = Box {
         (best == ".") {
             out [best, path]
         }
-        out [best, str.slice(path, str.bytes(best) + 1, str.bytes(path))]
+        out [best, str.without_prefix(path, "{best}/")]
     }
 
     skill changes() {
@@ -477,39 +474,6 @@ Disk = Box {
 
     skill write(path, lines) {
         out file.write(path, str.join(lines, "\n"))
-    }
-
-    skill before(left, right) {
-        @count = str.bytes(left)
-        (str.bytes(right) < count) {
-            count = str.bytes(right)
-        }
-        drum (count) {
-            @a = str.byte(left, beat)
-            @b = str.byte(right, beat)
-            (a < b) {
-                out yes
-            }
-            (a > b) {
-                out no
-            }
-        }
-        out (str.bytes(left) < str.bytes(right))
-    }
-
-    skill sorted(names) {
-        @made = []
-        drum (names) {
-            @item = group.get(names, beat)
-            @at = 0
-            drum (made) {
-                (before(group.get(made, beat), item) == yes) {
-                    at = beat + 1
-                }
-            }
-            made = group.concat(group.add(group.slice(made, 0, at), item), group.slice(made, at, group.count(made)))
-        }
-        out made
     }
 
     skill is_folder(path) {

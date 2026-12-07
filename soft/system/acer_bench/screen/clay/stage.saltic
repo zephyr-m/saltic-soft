@@ -91,7 +91,7 @@ StageOwner = Box {
                     right = screen.width - 1
                 }
                 (right >= left) {
-                    gop_ops.gop_fill(screen, left, y, right - left + 1, 1, color)
+                    graphics_ops.gfx_fill(screen, left, y, right - left + 1, 1, color)
                 }
             }
         }
@@ -124,7 +124,7 @@ StageOwner = Box {
         @season_ops = season.SeasonOwner {}
         @dice_ops = dice.DiceOwner {}
         drum (screen.height) {
-            gop_ops.gop_fill(screen, 0, beat, screen.width, 1, paint_stage(screen, season_ops.mix_season(world.top, world.low, beat * 100 / screen.height)))
+            graphics_ops.gfx_fill(screen, 0, beat, screen.width, 1, paint_stage(screen, season_ops.mix_season(world.top, world.low, beat * 100 / screen.height)))
         }
         @luck = Dice {
             state = world.seed + 3
@@ -148,7 +148,8 @@ StageOwner = Box {
         (group.count(back.accel) == 0) {
             out -1
         }
-        out intel_gpu_ops.frames(group.get(back.accel, 0))
+        @hand = group.get(back.accel, 0)
+        out intel_gpu_ops.frames(hand.gpu)
     }
 
     skill moment(base) {
@@ -177,7 +178,8 @@ StageOwner = Box {
         @back = gop_ops.buffer_like(base, front)
         @painter = []
         (group.count(back.accel) > 0) {
-            @made = intel_gpu_ops.painter(group.get(back.accel, 0), base) rescue |err| { none }
+            @hand = group.get(back.accel, 0)
+            @made = intel_gpu_ops.painter(hand.gpu, base) rescue |err| { none }
             (made) |made| {
                 painter = [made]
             }
@@ -282,7 +284,8 @@ StageOwner = Box {
                 cast_ops.collect_cast(set, painter, camera, group.get(bodies, beat))
             }
             at = mark(stage, 1, at)
-            @tails = intel_gpu_ops.tails(group.get(back.accel, 0))
+            @hand = group.get(back.accel, 0)
+            @tails = intel_gpu_ops.tails(hand.gpu)
             @drawn = render_ops.triangles(painter, intel_gpu.Surface {
                 at = back.frame,
                 pitch = back.stride * graphics.PIXEL_BYTES,

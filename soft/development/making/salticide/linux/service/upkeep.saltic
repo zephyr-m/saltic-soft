@@ -1,0 +1,87 @@
+-- upkeep — уход за окном SalticIDE: сверка с диском и строка под путь (ребёнок main,
+-- 08.12.2026: main перерос 512 строк).
+--
+-- Upkeep — хозяин, без полей:
+--     refreshed(view, files, voice) -> yes, если что-то поменялось (правки, полоски,
+--         глоссарий) и экран надо перерисовать
+--     spoken_view(view, voice) -> yes, если глоссарий русского вида поменялся (voice.reload)
+--     flat_text(items) -> группа групп строкой, для сравнения
+--     rowed(targets, path) -> цель-строка дерева, под которой лежит path (самая длинная)
+
+use core.str
+use core.group
+use tarantul.uiengine.jtml
+use soft.development.making.salticide.components.project
+use soft.development.making.salticide.components.status
+
+Upkeep = Box {
+    skill flat_text(items) {
+        @made = ""
+        drum (items) {
+            @entry = group.get(items, beat)
+            drum (entry) {
+                @value = group.get(entry, beat)
+                made = "{made}{value}|"
+            }
+            made = "{made}\n"
+        }
+        out made
+    }
+
+    skill spoken_view(view, voice) {
+        ((view.pane.russian == no) ○ (view.pane.glossed == no)) {
+            out no
+        }
+        ((view.pane.named == view.pane.active) == no) {
+            view.pane.named = view.pane.active
+            voice.want(view.pane_names(), view.pane.words)
+        }
+        (voice.reload() == yes) {
+            voice.taught(view.pane.words)
+            out yes
+        }
+        out no
+    }
+
+    skill refreshed(view, files, voice) {
+        @heard = spoken_view(view, voice)
+        @was = flat_text(files.changed)
+        @rows = files.rows()
+        @stripes = files.stripes(view.pane.active, group.count(view.pane.lines))
+        @moved = ((was == flat_text(files.changed)) ○ (flat_text(view.pane.stripes) == flat_text(stripes))) == no
+        (moved == yes) {
+            view.files(rows)
+            view.pane.stripes = stripes
+            view.pane.striped = view.pane.active
+        }
+        (view.foot.mode == status.CHANGES) {
+            view.review.files = files.changed
+            view.review.pairs = files.pairs(view.review.chosen)
+            out yes
+        }
+        out (moved == yes) ○○ (heard == yes)
+    }
+
+    skill rowed(targets, path) {
+        @best = jtml.TargetSlot {}
+        (path == "") {
+            out best
+        }
+        @longest = 0
+        drum (targets) {
+            @target = group.get(targets, beat)
+            @row = ""
+            (str.starts_with(target.id, project.FILE) == yes) {
+                row = str.without_prefix(target.id, project.FILE)
+            }
+            (str.starts_with(target.id, project.FOLDER) == yes) {
+                row = str.without_prefix(target.id, project.FOLDER)
+            }
+            ((str.bytes(row) > longest) ○ ((row == path) ○○ (str.starts_with(path, "{row}/") == yes))) {
+                longest = str.bytes(row)
+                best = target
+            }
+        }
+        out best
+    }
+}

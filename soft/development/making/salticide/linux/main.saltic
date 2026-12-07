@@ -22,13 +22,9 @@
 -- program() — вход; у Linux: face(path) -> Typeface из файла; drawn() -> runtime
 --     нарисованной страницы (свои canvas, view, palette); pressed(touch)
 --     -> yes, если щелчок что-то поменял (в слое меню — ему; дерево — здесь,
---     остальное — page);
---     note(text) — строка в журнал со временем; refreshed() -> yes, если за
---     REFRESH мс правки git (точки дерева, полоски открытого файла) поменялись —
---     так видно правки агента без щелчков; в «правках» колонки перечитываются
---     всегда; flat_text(items) — группа групп строкой, для сравнения;
---     spoken_view() -> yes, если глоссарий русского вида поменялся (voice — linux/parrot:
---     незнакомые имена открытого файла — в очередь перевода)
+--     note(text) — строка в журнал со временем; сверка с диском (refreshed, spoken_view,
+--     flat_text) и rowed — service/upkeep (upkeep_ops); просьбы страницы (view.wanted) —
+--     service/wishes (wishes_ops)
 
 use core.bytes
 use core.group
@@ -49,6 +45,8 @@ use soft.development.making.salticide.linux.mailbox
 use soft.development.making.salticide.linux.marks
 use soft.development.making.salticide.linux.agents
 use soft.development.making.salticide.linux.parrot
+use soft.development.making.salticide.linux.service.wishes
+use soft.development.making.salticide.linux.service.upkeep
 use tarantul.luciola.focus
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.jtml
@@ -108,7 +106,9 @@ Linux = Box {
     themes_ops = Themes {},
     pen = Marks {},
     crowd = Agents {},
-    following = ""
+    following = "",
+    wishes_ops = Wishes {},
+    upkeep_ops = Upkeep {}
 
     skill start() {
         @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
@@ -280,71 +280,12 @@ Linux = Box {
         ((view.wanted == "") == no) {
             changed = yes
         }
-        pick {
-            (view.wanted == "quit") {
-                closing = yes
-            }
-            (view.wanted == "new") {
-                view.offer(files.project_places())
-            }
-            (view.wanted == "open") {
-                @start = memo.here()
-                view.seek(start, files.folders_in(start))
-            }
-            (view.wanted == "browse") {
-                view.chooser.entries = files.folders_in(view.chooser.place)
-            }
-            (view.wanted == "search") {
-                view.hunt(files.everything("."))
-                aim.id = ""
-            }
-            (view.wanted == "found") {
-                @found = view.finder.chosen
-                @text = files.read(found)
-                view.open(found, text.lines, text.whole)
-                aim.id = "{editor.TAB}{found}"
-            }
-            (view.wanted == "review") {
-                files.changed = files.changes()
-                view.review.files = files.changed
-                view.review.repos = files.repos()
-                ((view.review.chosen == "") ○ (group.count(files.changed) > 0)) {
-                    view.review.chosen = group.get(group.get(files.changed, 0), 0)
-                }
-                view.review.pairs = files.pairs(view.review.chosen)
-                view.files(files.rows())
-            }
-            (view.wanted == "language") {
-                (voice.folder == "") {
-                    voice.ready(memo.home())
-                }
-                pick {
-                    (voice.present == no) {
-                        view.told("русский вид: нет глоссария ~/.local/share/salticide/psittacus/glossary.txt")
-                    }
-                    {
-                        view.language()
-                        voice.reload()
-                        voice.taught(view.pane.words)
-                        view.pane.named = ""
-                    }
-                }
-            }
-            (view.wanted == "reach") {
-                @line = view.review.aimed
-                (line == 0) {
-                    line = 1
-                }
-                @text = files.read(view.review.chosen)
-                view.reach(view.review.chosen, text.lines, text.whole, line, 0)
-                view.foot.mode = status.CODE
-                aim.id = "{editor.TAB}{view.review.chosen}"
-            }
-            (view.wanted == "reopen") {
-                @moved = memo.move(view.chooser.chosen)
-                note(moved)
-                closing = yes
-            }
+        @wish = wishes_ops.granted(view, files, memo, voice, aim)
+        (group.get(wish, 0) == yes) {
+            closing = yes
+        }
+        ((group.get(wish, 1) == "") == no) {
+            note(group.get(wish, 1))
         }
         view.wanted = ""
         (view.drifting(time.now()) == yes) {
@@ -352,7 +293,7 @@ Linux = Box {
         }
         ((time.now() - fresh > REFRESH) ○○ (time.now() < fresh)) {
             fresh = time.now()
-            (refreshed() == yes) {
+            (upkeep_ops.refreshed(view, files, voice) == yes) {
                 changed = yes
             }
         }
@@ -384,53 +325,6 @@ Linux = Box {
         }
         time.sleep(16)
         out yes
-    }
-
-    skill flat_text(items) {
-        @made = ""
-        drum (items) {
-            @entry = group.get(items, beat)
-            drum (entry) {
-                @value = group.get(entry, beat)
-                made = "{made}{value}|"
-            }
-            made = "{made}\n"
-        }
-        out made
-    }
-
-    skill spoken_view() {
-        ((view.pane.russian == no) ○ (view.pane.glossed == no)) {
-            out no
-        }
-        ((view.pane.named == view.pane.active) == no) {
-            view.pane.named = view.pane.active
-            voice.want(view.pane_names(), view.pane.words)
-        }
-        (voice.reload() == yes) {
-            voice.taught(view.pane.words)
-            out yes
-        }
-        out no
-    }
-
-    skill refreshed() {
-        @heard = spoken_view()
-        @was = flat_text(files.changed)
-        @rows = files.rows()
-        @stripes = files.stripes(view.pane.active, group.count(view.pane.lines))
-        @moved = ((was == flat_text(files.changed)) ○ (flat_text(view.pane.stripes) == flat_text(stripes))) == no
-        (moved == yes) {
-            view.files(rows)
-            view.pane.stripes = stripes
-            view.pane.striped = view.pane.active
-        }
-        (view.foot.mode == status.CHANGES) {
-            view.review.files = files.changed
-            view.review.pairs = files.pairs(view.review.chosen)
-            out yes
-        }
-        out (moved == yes) ○○ (heard == yes)
     }
 
     skill face(path) {
@@ -466,7 +360,7 @@ Linux = Box {
         @taken = []
         drum (crowd.crowd) {
             @agent = group.get(crowd.crowd, beat)
-            @row = rowed(mounted.targets, crowd.spot(agent))
+            @row = upkeep_ops.rowed(mounted.targets, crowd.spot(agent))
             ((row.id == "") == no) {
                 @seated = 0
                 drum (taken) {
@@ -479,29 +373,6 @@ Linux = Box {
             }
         }
         out mounted
-    }
-
-    skill rowed(targets, path) {
-        @best = jtml.TargetSlot {}
-        (path == "") {
-            out best
-        }
-        @longest = 0
-        drum (targets) {
-            @target = group.get(targets, beat)
-            @row = ""
-            (str.starts_with(target.id, project.FILE) == yes) {
-                row = str.slice(target.id, str.bytes(project.FILE), str.bytes(target.id))
-            }
-            (str.starts_with(target.id, project.FOLDER) == yes) {
-                row = str.slice(target.id, str.bytes(project.FOLDER), str.bytes(target.id))
-            }
-            ((str.bytes(row) > longest) ○ ((row == path) ○○ (str.starts_with(path, "{row}/") == yes))) {
-                longest = str.bytes(row)
-                best = target
-            }
-        }
-        out best
     }
 
     skill note(text) {
@@ -588,12 +459,12 @@ Linux = Box {
             out view.click(touch)
         }
         (str.starts_with(touch.id, project.FOLDER) == yes) {
-            files.toggle(str.slice(touch.id, str.bytes(project.FOLDER), str.bytes(touch.id)))
+            files.toggle(str.without_prefix(touch.id, project.FOLDER))
             view.files(files.rows())
             out yes
         }
         (str.starts_with(touch.id, project.FILE) == yes) {
-            @path = str.slice(touch.id, str.bytes(project.FILE), str.bytes(touch.id))
+            @path = str.without_prefix(touch.id, project.FILE)
             @text = files.read(path)
             view.open(path, text.lines, text.whole)
             out yes

@@ -1,0 +1,150 @@
+-- looking — как Claude смотрит доску по сети (ребёнок main, 08.12.2026: main перерос
+-- 512 строк): ответы на list / show / items / events / messages и отметка «Claude
+-- смотрит …» на экране Acer (экран следует за чтением, если клавиши тихи CALM тактов).
+--
+-- Looking { board_ops, answers_ops } — хозяин:
+--     listing / showing / itemizing / happening / talking(desk, session, parts) -> answers.Said
+--     seen_board(desk, session, from) / seen_task(desk, session, number, what) — экран
+--         за чтением: note сессии, открытая задача и курсор, если тихо
+-- CALM — тактов тишины без клавиш, после которых экран идёт за чтением
+
+use core.group
+use craft.text.parse
+use craft.protocols.mrpc
+use soft.work.tasks.board
+use soft.work.tasks.uefi.answers
+
+CALM = 2500
+
+Looking = Box {
+    board_ops = board.BoardOwner {},
+    answers_ops = Answers {}
+
+    skill itemizing(desk, session, parts) {
+        @mrpc_ops = Mrpc {}
+        @number = answers_ops.asked_number(desk, parts) rescue |err| {
+            out answers_ops.told("как: tasks items <номер> [с]; нет такой задачи")
+        }
+        seen_task(desk, session, number, "пункты")
+        @list = board_ops.items_of(desk, number)
+        @pages = []
+        @text = "№{number}, пункты:"
+        drum (list) {
+            @item = group.get(list, beat)
+            pages = group.add(pages, mrpc_ops.object_value([answers_ops.number_field("item", beat + 1), mrpc_ops.field("done", mrpc_ops.flag_value(group.get(item, 0))), answers_ops.text_field("text", group.get(item, 1)), answers_ops.text_field("time", group.get(item, 2))]))
+            @what = group.get(item, 1)
+            text = "{text}\n{what}"
+        }
+        out answers_ops.pages_of(number, pages, "items", parts, text)
+    }
+
+    skill happening(desk, session, parts) {
+        @mrpc_ops = Mrpc {}
+        @number = answers_ops.asked_number(desk, parts) rescue |err| {
+            out answers_ops.told("как: tasks events <номер> [с]; нет такой задачи")
+        }
+        seen_task(desk, session, number, "события")
+        @pages = []
+        @text = "№{number}, события:"
+        @entries = board_ops.events_of(desk, number)
+        drum (entries) {
+            @entry = group.get(entries, beat)
+            pages = group.add(pages, mrpc_ops.object_value([answers_ops.text_field("time", group.get(entry, 0)), answers_ops.text_field("text", group.get(entry, 1))]))
+            @when = group.get(entry, 0)
+            @what = group.get(entry, 1)
+            text = "{text}\n{when} {what}"
+        }
+        out answers_ops.pages_of(number, pages, "events", parts, text)
+    }
+
+    skill talking(desk, session, parts) {
+        @mrpc_ops = Mrpc {}
+        @number = answers_ops.asked_number(desk, parts) rescue |err| {
+            out answers_ops.told("как: tasks messages <номер> [с]; нет такой задачи")
+        }
+        seen_task(desk, session, number, "сообщения")
+        @said = board_ops.messages_of(desk, number)
+        @pages = []
+        @text = "№{number}, сообщения:"
+        drum (said) {
+            @line = group.get(said, beat)
+            pages = group.add(pages, mrpc_ops.object_value([answers_ops.number_field("message", beat + 1), answers_ops.text_field("time", group.get(line, 0)), answers_ops.text_field("author", group.get(line, 1)), answers_ops.text_field("text", group.get(line, 2))]))
+            @when = group.get(line, 0)
+            @who = group.get(line, 1)
+            @what = group.get(line, 2)
+            text = "{text}\n{when} {who}: {what}"
+        }
+        out answers_ops.pages_of(number, pages, "messages", parts, text)
+    }
+
+    skill seen_board(desk, session, from) {
+        @first = from + 1
+        session.note = "Claude смотрит доску с №{first}"
+        (session.idle < CALM) {
+            out none
+        }
+        desk.opened = 0
+        (first <= group.count(desk.names)) {
+            desk.selected = first
+        }
+        out none
+    }
+
+    skill seen_task(desk, session, number, what) {
+        session.note = "Claude смотрит №{number}: {what}"
+        (session.idle < CALM) {
+            out none
+        }
+        (number < 1) {
+            out none
+        }
+        (number > group.count(desk.names)) {
+            out none
+        }
+        desk.selected = number
+        (desk.opened == number) {
+            out none
+        }
+        desk.opened = number
+        desk.cursor = 0
+        out none
+    }
+
+    skill listing(desk, session, parts) {
+        @parse_ops = Parse {}
+        @pages = []
+        drum (desk.names) {
+            pages = group.add(pages, answers_ops.summary(desk, beat + 1))
+        }
+        @from = 0
+        (group.count(parts) > 2) {
+            from = parse_ops.parse_size(group.get(parts, 2))
+        }
+        seen_board(desk, session, from)
+        out answers.Said {
+            text = board_ops.board_text(desk),
+            pages = pages,
+            from = from
+        }
+    }
+
+    skill showing(desk, session, parts) {
+        @parse_ops = Parse {}
+        (group.count(parts) < 3) {
+            out answers_ops.told("как: tasks show <номер>")
+        }
+        @number = parse_ops.parse_size(group.get(parts, 2))
+        (number < 1) {
+            out answers_ops.told("нет задачи №{number}")
+        }
+        (number > group.count(desk.names)) {
+            out answers_ops.told("нет задачи №{number}")
+        }
+        seen_task(desk, session, number, "задача")
+        @name = group.get(desk.names, number - 1)
+        out answers.Said {
+            text = "№{number}. {name}",
+            fields = answers_ops.full(desk, number)
+        }
+    }
+}

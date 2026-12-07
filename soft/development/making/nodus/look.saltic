@@ -20,14 +20,14 @@
 --     строка внизу; холст — тот же буфер со сдвигом на LIST (canvas_of);
 --     skin — палитра UIEngine со шрифтами (atoms)
 -- page(graph, view, status, programs) -> текст JTML жителей кадра
--- Внутри: rect / disc / rounded — заливки с обрезкой; label — текст, только
--- если целиком на экране; segment — линия толщиной 2; curve — связь; grid —
+-- Внутри: заливки и линии (rect, disc, rounded, segment, curve) — у strokes.Strokes
+-- (strokes_ops); label — текст TTF (аварийно Spleen), только если целиком на экране; grid —
 -- точки сетки; rings / ring — кольца под всем остальным, от большего к
 -- меньшему (окружность и подпись сверху); fit — текст по буквам (UTF-8) до ширины карточки, хвост —
 -- «...»; dots — «экран»: горящие точки горчичные, погашенные —
 -- цвета рамки; trace — кривая по точкам графика (масштаб — от меньшей до
 -- большей); card(node, chosen, zoom, place) — житель узла в точке [x, y]; shown_look(node) — текст
--- значения; inside(screen, node, sx, sy, palette, zoom) — кривая или «экран»
+-- значения; card_inside(screen, node, sx, sy, palette, zoom) — кривая или «экран»
 -- поверх карточки; programs_list — список программ жителем
 
 use core.str
@@ -35,8 +35,9 @@ use core.group
 use tarantul.firmware.firmware
 use tarantul.graphics.graphics
 use tarantul.lettering.geometry
-use tarantul.lettering.lettering
 use soft.development.making.nodus.graph
+use soft.development.making.nodus.paint.strokes
+use soft.system.acer_bench.screen.captions
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
 use tarantul.uiengine.jtml.calls
@@ -51,8 +52,7 @@ LIST_ROW = 24
 GRID = 24
 RADIUS = 8
 PORT = 5
-STEPS = 24
-NEAR = 40
+RING_SIZE = 13
 
 Palette = Box {
     back = 0,
@@ -80,11 +80,12 @@ Look = Box {
     firmware_ops = Firmware {},
     graphics_ops = Graphics {},
     geometry_ops = Geometry {},
-    lettering_ops = Lettering {},
     atoms_ops = Atoms {},
+    captions_ops = Captions {},
     jtml_ops = Jtml {},
     calls_ops = Calls {},
-    read_ops = Read {}
+    read_ops = Read {},
+    strokes_ops = Strokes {}
 
     skill palette(screen) {
         out Palette {
@@ -103,71 +104,17 @@ Look = Box {
         }
     }
 
-    skill rect(screen, x, y, width, height, color) {
-        @left = x
-        @top = y
-        @right = x + width
-        @bottom = y + height
-        (left < 0) {
-            left = 0
-        }
-        (top < 0) {
-            top = 0
-        }
-        (right > screen.width) {
-            right = screen.width
-        }
-        (bottom > screen.height) {
-            bottom = screen.height
-        }
-        (right <= left) {
-            out none
-        }
-        (bottom <= top) {
-            out none
-        }
-        out graphics_ops.gfx_fill(screen, left, top, right - left, bottom - top, color)
-    }
-
-    skill disc(screen, cx, cy, r, color) {
-        drum (2 * r + 1) {
-            @dy = beat - r
-            @half = num.root(r * r - dy * dy)
-            rect(screen, cx - half, cy + dy, 2 * half + 1, 1, color)
-        }
-        out none
-    }
-
-    skill rounded(screen, x, y, width, height, r, color) {
-        drum (height) {
-            @row = beat
-            @inset = 0
-            @dy = 0
-            (row < r) {
-                dy = r - row
-            }
-            (row >= height - r) {
-                dy = row - (height - r - 1)
-            }
-            (dy > 0) {
-                inset = r - num.root(r * r - dy * dy)
-            }
-            rect(screen, x + inset, y + row, width - 2 * inset, 1, color)
-        }
-        out none
-    }
-
-    skill label(screen, face, x, y, text, ink) {
+    skill label(screen, skin, x, y, text, ink) {
         (x < 0) {
             out none
         }
         (y < 0) {
             out none
         }
-        (y + face.height > screen.height - BAR) {
+        (y + captions_ops.caption_high(skin, RING_SIZE) > screen.height - BAR) {
             out none
         }
-        out lettering_ops.paint_text(screen, face, x, y, text, ink)
+        out captions_ops.caption_paint(screen, skin, x, y, text, RING_SIZE, ink)
     }
 
     skill fit(text, letters) {
@@ -192,41 +139,6 @@ Look = Box {
         out text
     }
 
-    skill segment(screen, x0, y0, x1, y1, color) {
-        @dx = x1 - x0
-        @dy = y1 - y0
-        @steps = num.root(dx * dx + dy * dy) + 1
-        drum (steps + 1) {
-            rect(screen, x0 + dx * beat / steps, y0 + dy * beat / steps, 2, 2, color)
-        }
-        out none
-    }
-
-    skill curve(screen, x0, y0, x3, y3, color) {
-        @pull = (x3 - x0) / 2
-        (pull < 0) {
-            pull = -pull
-        }
-        (pull < NEAR) {
-            pull = NEAR
-        }
-        @x1 = x0 + pull
-        @x2 = x3 - pull
-        @cube = STEPS * STEPS * STEPS
-        @px = x0
-        @py = y0
-        drum (STEPS) {
-            @t = beat + 1
-            @u = STEPS - t
-            @x = (u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3) / cube
-            @y = (u * u * u * y0 + 3 * u * u * t * y0 + 3 * u * t * t * y3 + t * t * t * y3) / cube
-            segment(screen, px, py, x, y, color)
-            px = x
-            py = y
-        }
-        out none
-    }
-
     skill grid(screen, view, color) {
         @step = spot(view, GRID)
         (step < 8) {
@@ -237,7 +149,7 @@ Look = Box {
         drum ((screen.height - BAR) / step + 1) {
             @y = first_y + beat * step
             drum (screen.width / step + 1) {
-                rect(screen, first_x + beat * step, y, 2, 2, color)
+                strokes_ops.rect(screen, first_x + beat * step, y, 2, 2, color)
             }
         }
         out none
@@ -250,7 +162,7 @@ Look = Box {
             @step = (beat + 1) * 4
             @angle = (step * geometry.TURN * 2 / width) % geometry.TURN
             @ny = y + height / 2 - geometry_ops.sine(angle) * (height / 2 - 4) / geometry.ONE
-            segment(screen, px, py, x + step, ny, color)
+            strokes_ops.segment(screen, px, py, x + step, ny, color)
             px = x + step
             py = ny
         }
@@ -281,7 +193,7 @@ Look = Box {
                 (group.get(row, beat) == 1) {
                     ink = palette.chosen
                 }
-                rect(screen, x + beat * cell, top, cell - 1, cell - 1, ink)
+                strokes_ops.rect(screen, x + beat * cell, top, cell - 1, cell - 1, ink)
             }
         }
         out none
@@ -309,7 +221,7 @@ Look = Box {
             @n = beat + 1
             @nx = x + n * width / steps_of(count)
             @ny = y + height - 4 - (group.get(points, n) - low) * (height - 8) / span
-            segment(screen, px, py, nx, ny, color)
+            strokes_ops.segment(screen, px, py, nx, ny, color)
             px = nx
             py = ny
         }
@@ -410,7 +322,7 @@ Look = Box {
         out calls_ops.jtml_call("node-card", [["id", calls_ops.quoted("")], ["x", "{x}"], ["y", "{y}"], ["width", "{width}"], ["rim", calls_ops.quoted(rim)], ["border", "{border}"], ["header", "{top}"], ["head", calls_ops.listed(head)], ["rows", calls_ops.listed(rows)], ["footer", bottom]])
     }
 
-    skill inside(screen, node, sx, sy, palette, zoom) {
+    skill card_inside(screen, node, sx, sy, palette, zoom) {
         @graph_ops = graph.GraphOwner {}
         @width = node.width * zoom / 100
         @body = sy + (graph.HEADER + graph_ops.rows(node) * graph.ROW + 4) * zoom / 100
@@ -468,7 +380,7 @@ Look = Box {
         out calls_ops.jtml_call("nodus-deck", [["list", programs_list(programs)], ["cards", calls_ops.listed(cards)], ["bar", bar]])
     }
 
-    skill ring(screen, node, view, palette, chosen) {
+    skill ring(screen, node, view, palette, skin, chosen) {
         @r = spot(view, node.width) / 2
         @cx = spot(view, node.x) + view.x + r
         @cy = spot(view, node.y) + view.y + r
@@ -476,21 +388,21 @@ Look = Box {
         (chosen == yes) {
             rim = palette.chosen
         }
-        disc(screen, cx, cy, r, rim)
-        disc(screen, cx, cy, r - 2, palette.back)
+        strokes_ops.disc(screen, cx, cy, r, rim)
+        strokes_ops.disc(screen, cx, cy, r - 2, palette.back)
         @title = node.title
         @ink = palette.label
         (chosen == yes) {
             ink = palette.chosen
         }
-        label(screen, lettering.FACE_SMALL, cx - str.count(title) * 4, cy - r + 10, title, ink)
+        label(screen, skin, cx - captions_ops.caption_width(skin, title, RING_SIZE) / 2, cy - r + 10, title, ink)
         (str.bytes(node.value) > 0) {
-            label(screen, lettering.FACE_SMALL, cx - str.count(node.value) * 4, cy - r + 28, node.value, palette.hint)
+            label(screen, skin, cx - captions_ops.caption_width(skin, node.value, RING_SIZE) / 2, cy - r + 28, node.value, palette.hint)
         }
         out none
     }
 
-    skill rings(screen, nodes, view, palette) {
+    skill rings(screen, nodes, view, palette, skin) {
         @left = []
         drum (nodes) {
             @node = group.get(nodes, beat)
@@ -509,7 +421,7 @@ Look = Box {
                 }
             }
             @index = group.get(left, widest)
-            ring(screen, group.get(nodes, index), view, palette, (index == view.chosen))
+            ring(screen, group.get(nodes, index), view, palette, skin, (index == view.chosen))
             left = group.concat(group.slice(left, 0, widest), group.slice(left, widest + 1, group.count(left)))
         }
         out none
@@ -517,10 +429,10 @@ Look = Box {
 
     skill draw_look(base, whole_screen, nodes_graph, view, palette, skin, status, programs) {
         @screen = canvas_of(base, whole_screen)
-        rect(whole_screen, 0, 0, whole_screen.width, whole_screen.height, palette.back)
+        strokes_ops.rect(whole_screen, 0, 0, whole_screen.width, whole_screen.height, palette.back)
         grid(screen, view, palette.dot)
         @nodes = nodes_graph.nodes
-        rings(screen, nodes, view, palette)
+        rings(screen, nodes, view, palette, skin)
         drum (nodes_graph.links) {
             @link = group.get(nodes_graph.links, beat)
             ((link.from < group.count(nodes)) ○ (link.to < group.count(nodes))) {
@@ -532,7 +444,7 @@ Look = Box {
         drum (nodes) {
             @node = group.get(nodes, beat)
             ((node.kind == graph.RING) == no) {
-                inside(screen, node, spot(view, node.x) + view.x, spot(view, node.y) + view.y, palette, view.zoom)
+                card_inside(screen, node, spot(view, node.x) + view.x, spot(view, node.y) + view.y, palette, view.zoom)
             }
         }
         out none
@@ -540,7 +452,7 @@ Look = Box {
 
     skill joint(screen, from, to, link, view, palette) {
         @graph_ops = graph.GraphOwner {}
-        out curve(screen, spot(view, from.x + from.width) + view.x, spot(view, from.y + graph_ops.port_y(from, link.exit)) + view.y, spot(view, to.x) + view.x, spot(view, to.y + graph_ops.port_y(to, link.entry)) + view.y, palette.link)
+        out strokes_ops.curve(screen, spot(view, from.x + from.width) + view.x, spot(view, from.y + graph_ops.port_y(from, link.exit)) + view.y, spot(view, to.x) + view.x, spot(view, to.y + graph_ops.port_y(to, link.entry)) + view.y, palette.link)
     }
 
     skill spot(view, value) {

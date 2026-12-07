@@ -37,10 +37,7 @@ Search = Box {
 
     skill typed(text) {
         (text == "⌫") {
-            @letters = str.letters(query)
-            (group.count(letters) > 0) {
-                query = str.join(group.slice(letters, 0, group.count(letters) - 1), "")
-            }
+            query = str.without_last(query)
             out none
         }
         (text == "\n") {
@@ -66,7 +63,7 @@ Search = Box {
 
     skill routed(id) {
         (str.starts_with(id, FOUND) == yes) {
-            chosen = str.slice(id, str.bytes(FOUND), str.bytes(id))
+            chosen = str.without_prefix(id, FOUND)
             open = no
             out FOUND
         }

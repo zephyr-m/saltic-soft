@@ -1,0 +1,87 @@
+-- wishes — просьбы страницы к окну SalticIDE: что страница попросила (view.wanted) —
+-- выйти, открыть проект, найти, посмотреть правки, включить русский вид (ребёнок
+-- main, 08.12.2026: main перерос 512 строк).
+--
+-- Wishes — хозяин, без полей:
+--     granted(view, files, memo, voice, aim) -> [закрыться, строка журнала]: исполняет
+--         view.wanted (quit, new, open, browse, search, found, review, language,
+--         reach, reopen); закрыться — yes для quit и reopen; строка журнала — "" или
+--         что записать (reopen — ответ memo.move)
+
+use core.group
+use soft.development.making.salticide.components.editor
+use soft.development.making.salticide.components.status
+
+Wishes = Box {
+    skill granted(view, files, memo, voice, aim) {
+        @closing = no
+        @said = ""
+        pick {
+            (view.wanted == "quit") {
+                closing = yes
+            }
+            (view.wanted == "new") {
+                view.offer(files.project_places())
+            }
+            (view.wanted == "open") {
+                @start = memo.here()
+                view.seek(start, files.folders_in(start))
+            }
+            (view.wanted == "browse") {
+                view.chooser.entries = files.folders_in(view.chooser.place)
+            }
+            (view.wanted == "search") {
+                view.hunt(files.everything("."))
+                aim.id = ""
+            }
+            (view.wanted == "found") {
+                @found = view.finder.chosen
+                @text = files.read(found)
+                view.open(found, text.lines, text.whole)
+                aim.id = "{editor.TAB}{found}"
+            }
+            (view.wanted == "review") {
+                files.changed = files.changes()
+                view.review.files = files.changed
+                view.review.repos = files.repos()
+                ((view.review.chosen == "") ○ (group.count(files.changed) > 0)) {
+                    view.review.chosen = group.get(group.get(files.changed, 0), 0)
+                }
+                view.review.pairs = files.pairs(view.review.chosen)
+                view.files(files.rows())
+            }
+            (view.wanted == "language") {
+                (voice.folder == "") {
+                    voice.ready(memo.home())
+                }
+                pick {
+                    (voice.present == no) {
+                        view.told("русский вид: нет глоссария ~/.local/share/salticide/psittacus/glossary.txt")
+                    }
+                    {
+                        view.language()
+                        voice.reload()
+                        voice.taught(view.pane.words)
+                        view.pane.named = ""
+                    }
+                }
+            }
+            (view.wanted == "reach") {
+                @line = view.review.aimed
+                (line == 0) {
+                    line = 1
+                }
+                @text = files.read(view.review.chosen)
+                view.reach(view.review.chosen, text.lines, text.whole, line, 0)
+                view.foot.mode = status.CODE
+                aim.id = "{editor.TAB}{view.review.chosen}"
+            }
+            (view.wanted == "reopen") {
+                @moved = memo.move(view.chooser.chosen)
+                said = moved
+                closing = yes
+            }
+        }
+        out [closing, said]
+    }
+}

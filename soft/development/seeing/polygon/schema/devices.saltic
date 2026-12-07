@@ -52,7 +52,7 @@ Devices = Box {
         drum (str.bytes(text)) {
             @code = str.byte(text, beat)
             @digit = no
-            ((code >= 48) ○ (code <= 57)) {
+            (str.is_digit_code(code) == yes) {
                 digit = yes
             }
             pick {

@@ -9,8 +9,7 @@ use core.str
 use core.group
 use core.time
 use core.arena
-use tarantul.fonts.spleen
-use tarantul.ink.font
+use tarantul.lettering.lettering
 use tarantul.ssd1306.ssd1306
 
 SINE = [0, 12, 25, 37, 49, 60, 71, 81, 90, 98, 106, 112, 117, 122, 125, 126, 127, 126, 125, 122, 117, 112, 106, 98, 90, 81, 71, 60, 49, 37, 25, 12, 0, -12, -25, -37, -49, -60, -71, -81, -90, -98, -106, -112, -117, -122, -125, -126, -127, -126, -125, -122, -117, -112, -106, -98, -90, -81, -71, -60, -49, -37, -25, -12]
@@ -24,7 +23,7 @@ DEPTH = 60
 SECOND = 160000000
 Esp32 = Box {
     ssd1306_ops = Ssd1306 {},
-    font_ops = Font {}
+    lettering_ops = Lettering {}
 
     skill dot(x, y) {
         (x < 0) {
@@ -72,18 +71,14 @@ Esp32 = Box {
     }
 
     skill text(page, words) {
-        @at = 0
         @column = page * 128
-        drum (str.bytes(words)) {
-            (at < str.bytes(words)) {
-                @code = font_ops.font_decode(words, at)
-                @glyph = group.get(spleen.GLYPHS_5X8, font_ops.font_glyph_index(code.value))
-                drum (5) {
-                    arena.store8(column + beat, ssd1306_ops.column(glyph, beat))
-                }
-                column = column + 6
-                at = at + code.width
+        @letters_2 = str.letters(words)
+        drum (letters_2) {
+            @glyph = lettering_ops.letter_glyph(lettering.FACE_MICRO, group.get(letters_2, beat))
+            drum (5) {
+                arena.store8(column + beat, ssd1306_ops.column(glyph, beat))
             }
+            column = column + 6
         }
         out none
     }

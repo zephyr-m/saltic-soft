@@ -56,19 +56,7 @@ Syntax = Box {
                 out SPACE
             }
         }
-        (byte >= 128) {
-            out WORD
-        }
-        (byte == 95) {
-            out WORD
-        }
-        ((byte >= 48) ○ (byte <= 57)) {
-            out WORD
-        }
-        ((byte >= 65) ○ (byte <= 90)) {
-            out WORD
-        }
-        ((byte >= 97) ○ (byte <= 122)) {
+        (str.is_name(byte) == yes) {
             out WORD
         }
         out OTHER
@@ -191,7 +179,7 @@ Syntax = Box {
                     @piece = group.get(pieces_2, beat)
                     @part = group.get(piece, 0)
                     (str.starts_with(part, "@") == yes) {
-                        scope.vars = group.add(scope.vars, str.slice(part, 1, str.bytes(part)))
+                        scope.vars = group.add(scope.vars, str.without_prefix(part, "@"))
                     }
                 }
                 @bar = 0
@@ -256,11 +244,7 @@ Syntax = Box {
     }
 
     skill capital(word) {
-        @first = str.byte(word, 0)
-        ((first >= 65) ○ (first <= 90)) {
-            out yes
-        }
-        out no
+        out str.is_upper(str.code_of(word))
     }
 
     skill shouting(word) {
@@ -396,12 +380,7 @@ Syntax = Box {
     }
 
     skill line_syntax(text, number, info) {
-        @trimmed = 0
-        drum (str.bytes(text)) {
-            ((trimmed == beat) ○ (str.byte(text, beat) == 32)) {
-                trimmed = beat + 1
-            }
-        }
+        @trimmed = str.indent(text)
         (str.starts_at(text, "--", trimmed) == yes) {
             out [piece(str.slice(text, 0, trimmed), ""), piece(str.slice(text, trimmed, str.bytes(text)), "comment")]
         }

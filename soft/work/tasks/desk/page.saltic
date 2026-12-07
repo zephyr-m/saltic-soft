@@ -68,7 +68,7 @@ Page = Box {
 
     skill tail(id, prefix) {
         @parse_ops = Parse {}
-        out parse_ops.parse_size(str.slice(id, str.bytes(prefix), str.bytes(id)))
+        out parse_ops.parse_size(str.without_prefix(id, prefix))
     }
 
     skill act(desk, look, id) {

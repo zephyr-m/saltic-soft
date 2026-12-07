@@ -13,6 +13,7 @@
 
 use core.group
 use soft.development.seeing.check_board.board
+use soft.development.seeing.check_board.probe
 
 SHELF = [["собирает stage-1", "stage1"], ["stage-1 собирает stage-2", "stage2"], ["собирает stage-3 (rv64)", "stage3 rv64"], ["собирает stage-3 (x86-64)", "stage3 x86-64"], ["собирает stage-3 (rv32i", "stage3 rv32i"], ["собирает stage-3 (arm64)", "stage3 arm64"], ["проверяю fixed point", "fixed point"], ["bootstrap refresh: saltic-", "на полку"]]
 TOOLS = ["limits", "tests", "refresh", "refresh-qemu", "x86-encoder-golden", "arm64-encoder-golden", "esp32", "esp32-toolchain"]
@@ -25,7 +26,7 @@ Lineup = Box {
         @result = []
         drum (pairs) {
             @pair = group.get(pairs, beat)
-            result = group.add(result, board.Step {
+            result = group.add(result, probe.Step {
                 name = group.get(pair, 1),
                 marker = group.get(pair, 0)
             })

@@ -23,6 +23,7 @@
 -- кадры в секунду; её место помечено «навсегда», фигуры её не задевают.
 -- Табличка рисуется в свой холст (страницы прошивки) и ложится на экран
 -- готовой (gop.put) — без мигания пустого прямоугольника.
+-- Буквы таблички — TTF из палитры sides.skin (агент грузит шрифты), аварийно — Spleen.
 --
 -- program() — сцена до Esc или quit; фигуры — в wire/solids, рисунок — в wire/painter
 
@@ -38,7 +39,9 @@ use soft.system.acer_bench.network.reply
 use soft.system.acer_bench.network.remote
 use soft.graphics.wire.solids
 use soft.graphics.wire.painter
-use tarantul.lettering.lettering
+use soft.system.acer_bench.screen.captions
+use soft.system.acer_bench.screen.sides
+use tarantul.uiengine.draw.atoms
 use soft.system.acer_bench.storage.notes
 use craft.text.parse
 use core.num
@@ -57,6 +60,7 @@ PANEL_WIDTH = 330
 PANEL_LINES = 5
 PANEL_LINE = 18
 PANEL_MARGIN = 12
+PANEL_SIZE = 14
 SCAN_UP = 1
 SCAN_DOWN = 2
 SCAN_RIGHT = 3
@@ -94,6 +98,7 @@ Stage = Box {
     ink = 0,
     cache = painter.Cache {},
     panel = graphics.Screen {},
+    skin = atoms.Palette {},
     link = none
 }
 Wire = Box {
@@ -103,7 +108,8 @@ Wire = Box {
     painter_ops = Painter {},
     uefi_ops = Uefi {},
     gop_ops = Gop {},
-    lettering_ops = Lettering {}
+    graphics_ops = Graphics {},
+    captions_ops = Captions {}
 
     skill load_view(base, scene) {
         @parse_ops = Parse {}
@@ -174,7 +180,7 @@ Wire = Box {
         scene.panel = joined
         @left = screen.width - PANEL_WIDTH
         @height = panel_height()
-        gop_ops.gop_fill(panel, 0, 0, PANEL_WIDTH, height, background)
+        graphics_ops.gfx_fill(panel, 0, 0, PANEL_WIDTH, height, background)
         drum (height) {
             @row = beat * screen.stride
             drum (PANEL_WIDTH) {
@@ -186,7 +192,7 @@ Wire = Box {
             (beat == 0) {
                 color = stage.chosen_ink
             }
-            lettering_ops.paint_text(panel, lettering.FACE_SMALL, PANEL_MARGIN, PANEL_MARGIN + beat * PANEL_LINE, group.get(lines, beat), color)
+            captions_ops.caption_paint(panel, stage.skin, PANEL_MARGIN, PANEL_MARGIN + beat * PANEL_LINE, group.get(lines, beat), PANEL_SIZE, color)
         }
         out gop_ops.gop_put(stage.base, panel, screen, left)
     }
@@ -361,6 +367,7 @@ program() {
     @solids_ops = Solids {}
     @wire_tool = Wire {}
     @paint_tool = Painter {}
+    @sides_ops = Sides {}
     @base = firmware_ops.guest_base()
     uefi_ops.forget_keys(base)
     @screen = gop_ops.gop_open(base)
@@ -382,6 +389,7 @@ program() {
         screen = screen,
         stamps = stamps,
         panel = panel,
+        skin = sides_ops.skin(base),
         shapes = shapes,
         scene = scene,
         shades = paint_tool.make_shades(screen),

@@ -1,0 +1,127 @@
+-- probe — разбор ответа PROBE пульта доски (ребёнок board, 08.12.2026: board перерос
+-- 512 строк): строка журнала ветки в ok / bad / шаги / код, время от отсчёта.
+--
+-- Step { name, marker, seen, since } — случай; since — мс, когда пульт его увидел
+-- Probe — хозяин, без полей:
+--     since(moment) -> мс от moment (сутки по кругу)
+--     number(text) -> число из цифр текста (нецифры пропускает)
+--     from_probe(branch, fields, launched) — строка PROBE в ветку: ok, bad, last, случаи или
+--         шаги (scan), код и время (took — только если launched = yes)
+--     scan(branch) — шаги самосборки, кодировщиков и платы по строкам журнала
+-- DAY — мс в сутках; CASES / CASE — метки списка случаев и текущего случая в журнале
+
+use core.str
+use core.time
+use core.group
+use io.file
+
+DAY = 86400000
+CASES = "случаи: "
+CASE = "случай: "
+
+Step = Box {
+    name = "",
+    marker = "",
+    seen = no,
+    since = 0
+}
+
+Probe = Box {
+    skill since(moment) {
+        @gone = time.now() - moment
+        (gone < 0) {
+            gone = gone + DAY
+        }
+        out gone
+    }
+
+    skill number(text) {
+        @value = 0
+        drum (str.bytes(text)) {
+            @digit = str.byte(text, beat) - 48
+            ((digit >= 0) ○ (digit < 10)) {
+                value = value * 10 + digit
+            }
+        }
+        out value
+    }
+
+    skill from_probe(branch, fields, launched) {
+        (group.get(fields, 1) == "0") {
+            out none
+        }
+        (branch.since < 0) {
+            branch.since = time.now()
+        }
+        @count = group.count(fields)
+        (count < 8) {
+            out none
+        }
+        branch.ok = number(group.get(fields, 2))
+        branch.bad = number(group.get(fields, 3))
+        branch.last = str.join(group.slice(fields, 7, count), " ")
+        pick {
+            (branch.cases == yes) {
+                @listed = group.get(fields, 5)
+                ((group.count(branch.steps) == 0) ○ (str.starts_with(listed, CASES) == yes)) {
+                    @cases_2 = str.spaced(str.without_prefix(listed, CASES))
+                    drum (cases_2) {
+                        @case = group.get(cases_2, beat)
+                        branch.steps = group.add(branch.steps, Step {
+                            name = case,
+                            marker = "{CASE}{case}"
+                        })
+                    }
+                }
+                @current = group.get(fields, 6)
+                @reached = -1
+                drum (branch.steps) {
+                    @item = group.get(branch.steps, beat)
+                    (item.marker == current) {
+                        reached = beat
+                    }
+                }
+                drum (reached + 1) {
+                    @item = group.get(branch.steps, beat)
+                    (item.seen == no) {
+                        item.seen = yes
+                        item.since = time.now()
+                    }
+                }
+            }
+            (branch.cases == no) {
+                scan(branch)
+            }
+        }
+        @code = group.get(fields, 4)
+        (str.bytes(code) > 0) {
+            branch.code = number(code)
+            branch.done = yes
+            (launched == yes) {
+                branch.took = since(branch.since)
+            }
+        }
+        out none
+    }
+
+    skill scan(branch) {
+        (group.count(branch.steps) == 0) {
+            out none
+        }
+        @text = file.read(branch.log) rescue |err| {
+            out none
+        }
+        @lines_2 = str.filled_lines(text)
+        drum (lines_2) {
+            @line = group.get(lines_2, beat)
+            drum (branch.steps) {
+                @step = group.get(branch.steps, beat)
+                ((step.seen == no) ○ (str.contains(line, step.marker) == yes)) {
+                    step.seen = yes
+                    step.since = time.now()
+                }
+            }
+        }
+        out none
+    }
+}

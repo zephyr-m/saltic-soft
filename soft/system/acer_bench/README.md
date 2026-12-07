@@ -17,7 +17,7 @@ Saltic на ноутбуке без Linux: программа собираетс
 | `screen/` | экран стенда: боковые панели (`sides`), системная панель (`system_panel`), маскот (`spider`), «Пластилин» (`clay` — сцена, сетки, свет) |
 | `storage/` | `notes` — заметки на диске, `disk` — разметка с нуля: защитный MBR, GPT |
 | `network/` | связь программ со стендом: `mrpc` (mRPC/1.0), `netlog` (журнал по сети), `remote` (сеть, пока агент ждёт), `reply` (завершить программу ответом), `shot` (снимок экрана), `stream` |
-| `uiengine/` | старый движок интерфейса (canvas, fonts, icons, shapes) — в архив, когда программы Acer переедут на JTML |
+| `uiengine/` | старый движок интерфейса: остались `canvas` и `shapes` — в архив, когда программы Acer переедут на JTML; запечённый Noto Sans (`fonts`, `icons`, `tools`) заменён TTF и пакетом `icons`, лежит в saltic-archive/soft/text-tails-2026-12-08 |
 
 Где теперь то, что раньше лежало здесь:
 
@@ -29,7 +29,7 @@ Saltic на ноутбуке без Linux: программа собираетс
 | экран GOP и задний буфер | пакет `gop`; холст — библиотека `graphics` |
 | файлы через прошивку, `load_file` | пакет `files`; сеть (кадры, ARP, IPv4, DHCP) — пакет `net` |
 | драйверы: RTL8111, Wi-Fi QCA9377, USB, камера, мышь, видеокарта Intel | пакеты `rtl8111`, `qca9377`, `usb`, `camera`, `pointer`, `intel_gpu` |
-| буквы Spleen, глифы | библиотека `lettering` (`glyphs.py` — там же), шрифты — `fonts` |
+| аварийные буквы Spleen (шрифт без файла) | библиотека `lettering` (глифы — прямо из `fonts/spleen`), надписи — `screen/captions`: TTF из палитры, без шрифтов — Spleen |
 | Python-инструменты (`say`, `listen`, `shot`, `snippet`, `upload`, мост MCP) и сниппеты | `soft/development/acer/host/` |
 | сборка образа флешки и запуск в QEMU | `workbench/hosts/uefi/build.saltic`, `run.saltic` |
 | план и сделанное стенда | `PLAN.md`, `DONE.md` рядом |

@@ -223,7 +223,7 @@ CheckBoard = Box {
         (str.starts_with(id, page.CELL) == no) {
             out no
         }
-        @pieces = str.split(str.slice(id, str.bytes(page.CELL), str.bytes(id)), "-")
+        @pieces = str.split(str.without_prefix(id, page.CELL), "-")
         @head = group.get(pieces, 0)
         (head == "p") {
             out no

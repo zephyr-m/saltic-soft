@@ -2,13 +2,14 @@
 -- «say …» через remote; свои — набор латиницей с клавиатуры, Enter шлёт
 -- последнему собеседнику на порт 5557; Esc — назад в агент (reply.home).
 --
--- Message { bytes, mine } / Chat { messages, typed, peer, quit, sent }
--- wrap_chat(bytes, limit, face) -> [[байты]] по словам в ширину limit
--- bubble_height(message, face) -> высота / draw_bubble(screen, message, bottom, face)
+-- Message { text, mine } / Chat { messages, typed, peer, quit, sent, skin } — skin: палитра
+--     sides.skin(base), текст пишет captions (TTF, без шрифтов — Spleen)
+-- wrap_chat(text, limit, skin) -> [строки] по словам в ширину limit
+-- bubble_height(message, skin) -> высота / draw_bubble(screen, message, bottom, skin)
 -- draw_messages / draw_input / draw_header(screen, chat) — части экрана
 -- hear(chat, screen, packets) — принять «say …» / send_chat(chat, screen, link)
 -- type_key(chat, screen, link, key) — клавиша в поле ввода
--- complain(screen, stage, problem) — красная строка ошибки
+-- complain(screen, skin, stage, problem) — красная строка ошибки
 -- listen_step / step(chat, screen[, base], link) — один круг цикла
 -- program() — вход
 
@@ -23,7 +24,10 @@ use soft.system.acer_bench.network.reply
 use soft.system.acer_bench.network.remote
 use soft.system.acer_bench.uiengine.canvas
 use soft.system.acer_bench.uiengine.shapes
-use soft.system.acer_bench.uiengine.fonts
+use soft.system.acer_bench.screen.captions
+use soft.system.acer_bench.screen.sides
+use tarantul.uiengine.draw.atoms
+use craft.text.utf8
 
 HEADER = 64
 INPUT = 44
@@ -34,13 +38,15 @@ BUBBLE_WIDTH = 520
 HOST_PORT = 5557
 SAY = "say "
 PAUSE = 5000
+TEXT_SIZE = 14
+HEADING_SIZE = 18
 SCAN_ESCAPE = 23
 ENTER = 13
 BACKSPACE = 8
 SPACE = 32
 
 Message = Box {
-    bytes = [],
+    text = "",
     mine = no
 }
 
@@ -49,67 +55,57 @@ Chat = Box {
     typed = "",
     peer = none,
     quit = no,
-    sent = 0
+    sent = 0,
+    skin = atoms.Palette {}
 }
 ChatOwner = Box {
     remote_ops = remote.RemoteOwner {},
     canvas_ops = Canvas {},
-    fonts_ops = Fonts {},
+    captions_ops = Captions {},
+    utf8_ops = Utf8 {},
     shapes_ops = Shapes {},
     uefi_ops = Uefi {},
     gop_ops = Gop {},
+    graphics_ops = Graphics {},
     net_ops = Net {}
 
-    skill wrap_chat(bytes, limit, face) {
+    skill wrap_chat(text, limit, skin) {
         @lines = []
-        @line = []
-        @word = []
-        drum (group.count(bytes) + 1) {
-            @ended = (beat == group.count(bytes))
-            @code = SPACE
-            (ended == no) {
-                code = group.get(bytes, beat)
+        @line = ""
+        @words = str.split(text, " ")
+        drum (words) {
+            @word = group.get(words, beat)
+            @joined = word
+            ((line == "") == no) {
+                joined = "{line} {word}"
             }
             pick {
-                (code == SPACE) {
-                    @joined = word
-                    (group.count(line) > 0) {
-                        joined = group.concat(group.add(line, SPACE), word)
-                    }
-                    pick {
-                        (fonts_ops.measure_bytes(joined, face) > limit) {
-                            (group.count(line) > 0) {
-                                lines = group.add(lines, line)
-                            }
-                            line = word
-                        }
-                        {
-                            line = joined
-                        }
-                    }
-                    word = []
+                (((line == "") == no) ○ (captions_ops.caption_width(skin, joined, TEXT_SIZE) > limit)) {
+                    lines = group.add(lines, line)
+                    line = word
                 }
                 {
-                    word = group.add(word, code)
+                    line = joined
                 }
             }
         }
-        (group.count(line) > 0) {
+        ((line == "") == no) {
             lines = group.add(lines, line)
         }
         out lines
     }
 
-    skill bubble_height(message, face) {
-        out group.count(wrap_chat(message.bytes, BUBBLE_WIDTH - 2 * BUBBLE_PADDING, face)) * face.line + 2 * BUBBLE_PADDING
+    skill bubble_height(message, skin) {
+        out group.count(wrap_chat(message.text, BUBBLE_WIDTH - 2 * BUBBLE_PADDING, skin)) * captions_ops.caption_high(skin, TEXT_SIZE) + 2 * BUBBLE_PADDING
     }
 
-    skill draw_bubble(screen, message, bottom, face) {
-        @lines = wrap_chat(message.bytes, BUBBLE_WIDTH - 2 * BUBBLE_PADDING, face)
-        @height = group.count(lines) * face.line + 2 * BUBBLE_PADDING
+    skill draw_bubble(screen, message, bottom, skin) {
+        @lines = wrap_chat(message.text, BUBBLE_WIDTH - 2 * BUBBLE_PADDING, skin)
+        @line_high = captions_ops.caption_high(skin, TEXT_SIZE)
+        @height = group.count(lines) * line_high + 2 * BUBBLE_PADDING
         @wide = 0
         drum (lines) {
-            @size = fonts_ops.measure_bytes(beat, face)
+            @size = captions_ops.caption_width(skin, group.get(lines, beat), TEXT_SIZE)
             (size > wide) {
                 wide = size
             }
@@ -126,24 +122,23 @@ ChatOwner = Box {
         @top = bottom - height
         shapes_ops.rounded(screen, x, top, wide, height, 12, fill, canvas.PAPER)
         drum (lines) {
-            fonts_ops.draw_bytes(screen, x + BUBBLE_PADDING, top + BUBBLE_PADDING + beat * face.line, group.get(lines, beat), ink, face)
+            captions_ops.caption_paint(screen, skin, x + BUBBLE_PADDING, top + BUBBLE_PADDING + beat * line_high, group.get(lines, beat), TEXT_SIZE, canvas_ops.paint(screen, ink))
         }
         out height
     }
 
     skill draw_messages(screen, chat) {
-        @face = fonts.REGULAR
         @floor = screen.height - INPUT - 2 * MARGIN
-        gop_ops.gop_fill(screen, 0, HEADER, screen.width, floor - HEADER + 8, canvas_ops.paint(screen, canvas.PAPER))
+        graphics_ops.gfx_fill(screen, 0, HEADER, screen.width, floor - HEADER + 8, canvas_ops.paint(screen, canvas.PAPER))
         @bottom = floor
         @count = group.count(chat.messages)
         drum (count) {
             @message = group.get(chat.messages, count - 1 - beat)
-            @height = bubble_height(message, face)
+            @height = bubble_height(message, chat.skin)
             (bottom - height < HEADER + MARGIN) {
                 out none
             }
-            draw_bubble(screen, message, bottom, face)
+            draw_bubble(screen, message, bottom, chat.skin)
             bottom = bottom - height - BUBBLE_GAP
         }
         out none
@@ -152,35 +147,35 @@ ChatOwner = Box {
     skill draw_input(screen, chat) {
         @top = screen.height - INPUT - MARGIN
         @width = screen.width - 2 * MARGIN
-        gop_ops.gop_fill(screen, 0, top - 4, screen.width, INPUT + 8, canvas_ops.paint(screen, canvas.PAPER))
+        graphics_ops.gfx_fill(screen, 0, top - 4, screen.width, INPUT + 8, canvas_ops.paint(screen, canvas.PAPER))
         shapes_ops.framed_box(screen, MARGIN, top, width, INPUT, 10, canvas.Look {
             fill = canvas.WHITE,
             edge = canvas.ZINC_200,
             framed = yes
         }, canvas.PAPER)
-        @face = fonts.REGULAR
-        @text_top = top + (INPUT - face.line) / 2
+        @line_high = captions_ops.caption_high(chat.skin, TEXT_SIZE)
+        @text_top = top + (INPUT - line_high) / 2
         @pen = MARGIN + 14
         pick {
             (chat.typed == "") {
-                fonts_ops.draw_text(screen, pen, text_top, "Напишите сообщение латиницей…  Enter — отправить, Esc — выход", canvas.ZINC_500, face)
+                captions_ops.caption_paint(screen, chat.skin, pen, text_top, "Напишите сообщение латиницей…  Enter — отправить, Esc — выход", TEXT_SIZE, canvas_ops.paint(screen, canvas.ZINC_500))
             }
             {
-                pen = fonts_ops.draw_text(screen, pen, text_top, chat.typed, canvas.ZINC_900, face)
+                pen = captions_ops.caption_paint(screen, chat.skin, pen, text_top, chat.typed, TEXT_SIZE, canvas_ops.paint(screen, canvas.ZINC_900))
             }
         }
-        gop_ops.gop_fill(screen, pen + 1, text_top + 2, 2, face.line - 4, canvas_ops.paint(screen, canvas.ZINC_900))
+        graphics_ops.gfx_fill(screen, pen + 1, text_top + 2, 2, line_high - 4, canvas_ops.paint(screen, canvas.ZINC_900))
         out none
     }
 
     skill draw_header(screen, chat) {
-        gop_ops.gop_fill(screen, 0, 0, screen.width, HEADER, canvas_ops.paint(screen, canvas.PAPER))
-        fonts_ops.draw_text(screen, MARGIN, 18, "Чат с Claude", canvas.ZINC_900, fonts.HEADING)
+        graphics_ops.gfx_fill(screen, 0, 0, screen.width, HEADER, canvas_ops.paint(screen, canvas.PAPER))
+        captions_ops.heading_paint(screen, chat.skin, MARGIN, 18, "Чат с Claude", HEADING_SIZE, canvas_ops.paint(screen, canvas.ZINC_900))
         @status = "провод 10.0.0.1 ↔ 10.0.0.2, ждём первого сообщения Claude"
         (chat.peer) |peer| {
             status = "провод 10.0.0.1 ↔ 10.0.0.2, Claude на связи"
         }
-        fonts_ops.draw_text(screen, MARGIN + 150, 22, status, canvas.ZINC_500, fonts.REGULAR)
+        captions_ops.caption_paint(screen, chat.skin, MARGIN + 150, 22, status, TEXT_SIZE, canvas_ops.paint(screen, canvas.ZINC_500))
         out shapes_ops.hairline(screen, 0, HEADER - 1, screen.width, canvas.ZINC_200)
     }
 
@@ -190,7 +185,7 @@ ChatOwner = Box {
             (str.starts_with(packet.text, SAY) == yes) {
                 chat.peer = packet
                 chat.messages = group.add(chat.messages, Message {
-                    bytes = group.slice(packet.payload, str.bytes(SAY), group.count(packet.payload))
+                    text = str.without_prefix(packet.text, SAY)
                 })
                 draw_header(screen, chat)
                 draw_messages(screen, chat)
@@ -203,13 +198,12 @@ ChatOwner = Box {
         (chat.typed == "") {
             out none
         }
-        @bytes = fonts_ops.bytes_of(chat.typed)
         chat.messages = group.add(chat.messages, Message {
-            bytes = bytes,
+            text = chat.typed,
             mine = yes
         })
         (chat.peer) |peer| {
-            remote_ops.send_to(link, peer, HOST_PORT, bytes)
+            remote_ops.send_to(link, peer, HOST_PORT, utf8_ops.encode(chat.typed))
         }
         chat.sent = chat.sent + 1
         chat.typed = ""
@@ -231,7 +225,7 @@ ChatOwner = Box {
             }
             (key.char == BACKSPACE) {
                 (str.bytes(chat.typed) > 0) {
-                    chat.typed = str.slice(chat.typed, 0, str.bytes(chat.typed) - 1)
+                    chat.typed = str.without_last(chat.typed)
                 }
                 out draw_input(screen, chat)
             }
@@ -246,19 +240,19 @@ ChatOwner = Box {
         out draw_input(screen, chat)
     }
 
-    skill complain(screen, stage, problem) {
-        gop_ops.gop_fill(screen, 700, 8, screen.width - 700, 48, canvas_ops.paint(screen, canvas.PAPER))
-        fonts_ops.draw_text(screen, 700, 22, "ошибка ({stage}): {problem}", canvas.RED_500, fonts.MEDIUM)
+    skill complain(screen, skin, stage, problem) {
+        graphics_ops.gfx_fill(screen, 700, 8, screen.width - 700, 48, canvas_ops.paint(screen, canvas.PAPER))
+        captions_ops.caption_paint(screen, skin, 700, 22, "ошибка ({stage}): {problem}", TEXT_SIZE, canvas_ops.paint(screen, canvas.RED_500))
         out none
     }
 
     skill listen_step(chat, screen, link) {
         @packets = remote_ops.serve(link) rescue |err| {
-            complain(screen, "сеть", err)
+            complain(screen, chat.skin, "сеть", err)
             out none
         }
         hear(chat, screen, packets) rescue |err| {
-            complain(screen, "сообщение", err)
+            complain(screen, chat.skin, "сообщение", err)
             out none
         }
         out none
@@ -272,23 +266,27 @@ ChatOwner = Box {
 
 program() {
     @gop_ops = Gop {}
+    @graphics_ops = Graphics {}
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
     @canvas_ops = Canvas {}
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @chat_tool = ChatOwner {}
+    @sides_ops = Sides {}
     @base = firmware_ops.guest_base()
     @screen = gop_ops.gop_open(base)
     uefi_ops.forget_keys(base)
-    @chat = Chat {}
-    gop_ops.gop_fill(screen, 0, 0, screen.width, screen.height, canvas_ops.paint(screen, canvas.PAPER))
+    @chat = Chat {
+        skin = sides_ops.skin(base)
+    }
+    graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, canvas_ops.paint(screen, canvas.PAPER))
     chat_tool.draw_header(screen, chat)
     chat_tool.draw_input(screen, chat)
     @link = remote_ops.open_remote()
     always {
         chat_tool.step(chat, screen, base, link) rescue |err| {
-            chat_tool.complain(screen, "клавиатура", err)
+            chat_tool.complain(screen, chat.skin, "клавиатура", err)
             none
         }
         (chat.quit == yes) {

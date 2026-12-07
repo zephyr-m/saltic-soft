@@ -35,8 +35,10 @@
 --     clock_text(trace) / set_clock(trace, moment) / level_text(trace)
 
 use core.str
+use core.num
 use core.group
 use core.mem
+use core.time
 use tarantul.firmware.firmware
 use tarantul.firmware.firmware.uefi
 use tarantul.firmware.firmware.clock
@@ -198,9 +200,9 @@ TraceOwner = Box {
     }
 
     skill clock_text(trace) {
-        @hours = clock_ops.two(trace.hour)
-        @minutes = clock_ops.two(trace.minute)
-        @seconds = clock_ops.two(trace.second)
+        @hours = time.two(trace.hour)
+        @minutes = time.two(trace.minute)
+        @seconds = time.two(trace.second)
         out "{hours}:{minutes}:{seconds}"
     }
 
@@ -337,12 +339,12 @@ TraceOwner = Box {
                 out note_trace(trace, base, "rx {via}: IPv4 proto {protocol} {source} -> {target}, {length} bytes")
             }
         }
-        @code = firmware_ops.hex(kind, 4)
+        @code = num.hex_wide(kind, 4)
         out note_trace(trace, base, "rx {via}: other type 0x{code} from {from}, {length} bytes")
     }
 
     skill phy_text(raw) {
-        @hex = firmware_ops.hex(raw, 2)
+        @hex = num.hex_wide(raw, 2)
         @state = rtl8111_ops.link_text(raw)
         out "{state} (PHY status 0x{hex})"
     }
@@ -362,7 +364,7 @@ TraceOwner = Box {
     }
 
     skill counters(trace, card) {
-        @isr = firmware_ops.hex(rtl8111_ops.interrupts(card), 4)
+        @isr = num.hex_wide(rtl8111_ops.interrupts(card), 4)
         @rings = rtl8111_ops.rtl_rings(card)
         @sent = card.sent_bytes
         @got = card.received_bytes

@@ -78,7 +78,7 @@ Packages = Box {
                 (str.bytes(query) == 0) {
                     out no
                 }
-                query = str.slice(query, 0, str.bytes(query) - 1)
+                query = str.without_last(query)
                 out yes
             }
             (text == "\t") {
@@ -91,11 +91,11 @@ Packages = Box {
 
     skill choose(id) {
         (str.starts_with(id, GROUP) == yes) {
-            fold(str.slice(id, str.bytes(GROUP), str.bytes(id)))
+            fold(str.without_prefix(id, GROUP))
             out yes
         }
         (str.starts_with(id, PACKAGE) == yes) {
-            unfold(str.slice(id, str.bytes(PACKAGE), str.bytes(id)))
+            unfold(str.without_prefix(id, PACKAGE))
             out yes
         }
         out no

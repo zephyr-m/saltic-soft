@@ -35,12 +35,7 @@ Letter = Box {
         (group.count(lines) == 0) {
             out ""
         }
-        @first = str.letters(group.get(lines, 0))
-        (group.count(first) <= SHORT) {
-            out str.join(first, "")
-        }
-        @cut = str.join(group.slice(first, 0, SHORT), "")
-        out "{cut}…"
+        out str.clipped(group.get(lines, 0), SHORT, "…")
     }
 
     skill row(id, chosen) {

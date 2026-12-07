@@ -68,10 +68,7 @@ Wizard = Box {
             out no
         }
         (text == "⌫") {
-            @letters = str.letters(draft)
-            (group.count(letters) > 0) {
-                draft = str.join(group.slice(letters, 0, group.count(letters) - 1), "")
-            }
+            draft = str.without_last(draft)
             out no
         }
         draft = str.concat(draft, text)
@@ -80,7 +77,7 @@ Wizard = Box {
 
     skill guide(id) {
         (str.starts_with(id, KIND) == yes) {
-            kind = str.slice(id, str.bytes(KIND), str.bytes(id))
+            kind = str.without_prefix(id, KIND)
             out KIND
         }
         pick {

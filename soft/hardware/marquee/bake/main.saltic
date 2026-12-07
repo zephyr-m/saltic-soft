@@ -37,7 +37,7 @@ Bake = Box {
         @width = GAP
         @parts = str.letters(TEXT)
         drum (parts) {
-            @glyph = raster_ops.raster_render(font, raster_ops.code_of(group.get(parts, beat)), SIZE)
+            @glyph = raster_ops.raster_render(font, str.code_of(group.get(parts, beat)), SIZE)
             glyphs = group.add(glyphs, glyph)
             width = width + glyph.advance
         }

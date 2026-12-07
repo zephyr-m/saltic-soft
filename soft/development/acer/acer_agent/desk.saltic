@@ -15,6 +15,7 @@ use tarantul.rtl8111.rtl8111
 use tarantul.net.net
 use tarantul.firmware.firmware.uefi
 use tarantul.gop.gop
+use tarantul.graphics.graphics
 use soft.development.acer.acer_agent.feed
 use craft.protocols.mrpc.data
 use soft.system.acer_bench.screen.sides
@@ -68,6 +69,7 @@ Desk = Box {
     arena_map_ops = arena_map.ArenaMap {},
     uefi_ops = Uefi {},
     gop_ops = Gop {},
+    graphics_ops = Graphics {},
     net_ops = Net {},
     rtl8111_ops = Rtl8111 {}
 
@@ -135,7 +137,7 @@ Desk = Box {
 
     skill clear_screen(agent) {
         @screen = gop_ops.gop_open(agent.card.base)
-        gop_ops.gop_fill(screen, 0, 0, screen.width, screen.height, feed_ops.paper(screen))
+        graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, feed_ops.paper(screen))
         feed_ops.draw_header(agent, VERSION, "10.0.0.2:5555")
         agent.line = 0
         agent.cursor = feed.TOP

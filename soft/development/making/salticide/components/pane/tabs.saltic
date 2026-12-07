@@ -1,0 +1,50 @@
+-- tabs — вкладки и приветствие редактора SalticIDE (ребёнок editor, 08.12.2026:
+-- editor перерос 512 строк). Какая вкладка активна и правлен ли файл — параметрами.
+--
+-- Tabs { calls_ops, looks_ops } — хозяин:
+--     tab(path, active, dirty, tab_prefix, close_prefix) -> житель вкладки: id —
+--         tab_prefix и путь, крестик — close_prefix и путь; активная — с точкой при
+--         правках; значок и цвет — как в дереве (project.look)
+--     greeting() -> [житель с приветствием] — когда файлов нет
+-- WELCOME — строки приветствия
+
+use core.str
+use core.group
+use tarantul.uiengine.jtml.calls
+use soft.development.making.salticide.components.project
+
+WELCOME = ["Открой файл в дереве слева — он появится во вкладке.", "Колесо над деревом листает файлы, над кодом — код.", "Правки пишутся на диск сразу, крестик на вкладке закрывает файл; меню «Файл» — другая папка."]
+
+Tabs = Box {
+    calls_ops = Calls {},
+    looks_ops = Project {}
+
+    skill tab(path, active, dirty, tab_prefix, close_prefix) {
+        @name = str.after_last(path, "/")
+        @kind = "tab"
+        @other = "lab-tab-file"
+        (path == active) {
+            kind = "tab-active"
+            other = "lab-tab-file-active"
+            (dirty == yes) {
+                name = "● {name}"
+            }
+        }
+        @base = [["id", calls_ops.quoted("{tab_prefix}{path}")], ["text", calls_ops.quoted(name)], ["close", calls_ops.quoted("{close_prefix}{path}")]]
+        (str.ends_with(path, project.NATIVE) == yes) {
+            out calls_ops.jtml_call(kind, base)
+        }
+        @seen = looks_ops.look(path)
+        out calls_ops.jtml_call(other, group.concat(base, [["icon", calls_ops.quoted(group.get(seen, 1))], ["tint", calls_ops.quoted(group.get(seen, 2))]]))
+    }
+
+    skill greeting() {
+        @rows = [calls_ops.jtml_call("headline", [["text", calls_ops.quoted("SalticIDE")]])]
+        drum (WELCOME) {
+            @entry = group.get(WELCOME, beat)
+            rows = group.add(rows, calls_ops.jtml_call("hint", [["text", calls_ops.quoted(entry)]]))
+        }
+        @inside = calls_ops.jtml_join(rows)
+        out ["\{\"box\": \{\"padding\": [24, 24, 24, 24], \"gap\": 10, \"children\": [{inside}]\}\}"]
+    }
+}

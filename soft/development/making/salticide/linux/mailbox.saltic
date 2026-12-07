@@ -80,7 +80,7 @@ Mailbox = Box {
         @made = 0
         drum (str.bytes(digits)) {
             @ch = str.byte(digits, beat)
-            ((ch >= 48) ○ (ch <= 57)) {
+            (str.is_digit_code(ch) == yes) {
                 made = made * 10 + ch - 48
             }
         }

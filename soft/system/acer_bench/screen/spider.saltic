@@ -5,16 +5,19 @@
 -- paint_spider(screen, left, top, scale) — паучок без 4 пустых верхних рядов в любой
 --     Screen (видеопамять или задний буфер); 40 × 26 точек по scale
 -- draw_at(base, left, top, scale) — то же прямо на экран
--- draw(base) — паучок справа вверху на светлой карточке с подписью
+-- draw(base) — паучок справа вверху на светлой карточке с подписью (TTF из sides.skin,
+--     без шрифтов — аварийный Spleen)
 
 use core.str
 use core.group
 use tarantul.firmware.firmware
 use tarantul.graphics.graphics
 use tarantul.gop.gop
-use tarantul.lettering.lettering
+use soft.system.acer_bench.screen.captions
+use soft.system.acer_bench.screen.sides
 
 SCALE = 7
+CAPTION_SIZE = 22
 SPIDER = [
     "........................................",
     "........................................",
@@ -51,7 +54,8 @@ SPIDER = [
 Spider = Box {
     gop_ops = Gop {},
     graphics_ops = Graphics {},
-    lettering_ops = Lettering {}
+    captions_ops = Captions {},
+    sides_ops = Sides {}
 
     skill paint_color(screen, mark) {
         pick {
@@ -85,7 +89,7 @@ Spider = Box {
             drum (str.bytes(row)) {
                 @mark = str.get(row, beat)
                 ((mark == ".") == no) {
-                    gop_ops.gop_fill(screen, left + beat * scale, y, scale, scale, paint_color(screen, mark))
+                    graphics_ops.gfx_fill(screen, left + beat * scale, y, scale, scale, paint_color(screen, mark))
                 }
             }
         }
@@ -97,19 +101,19 @@ Spider = Box {
         @width = str.bytes(group.get(SPIDER, 0)) * SCALE
         @left = screen.width - width - 60
         @top = 110
-        gop_ops.gop_fill(screen, left - 20, top - 10, width + 40, group.count(SPIDER) * SCALE + 70, graphics_ops.color(screen, 250, 250, 250))
+        graphics_ops.gfx_fill(screen, left - 20, top - 10, width + 40, group.count(SPIDER) * SCALE + 70, graphics_ops.color(screen, 250, 250, 250))
         drum (SPIDER) {
             @row = group.get(SPIDER, beat)
             @y = top + beat * SCALE
             drum (str.bytes(row)) {
                 @mark = str.get(row, beat)
                 ((mark == ".") == no) {
-                    gop_ops.gop_fill(screen, left + beat * SCALE, y, SCALE, SCALE, paint_color(screen, mark))
+                    graphics_ops.gfx_fill(screen, left + beat * SCALE, y, SCALE, SCALE, paint_color(screen, mark))
                 }
             }
         }
         @caption_top = top + group.count(SPIDER) * SCALE + 16
-        lettering_ops.paint_text(screen, lettering.FACE_TEXT, left + 8, caption_top, "паучок-скакун Saltic", graphics_ops.color(screen, 24, 24, 27))
+        captions_ops.caption_paint(screen, sides_ops.skin(base), left + 8, caption_top, "паучок-скакун Saltic", CAPTION_SIZE, graphics_ops.color(screen, 24, 24, 27))
         out none
     }
 }

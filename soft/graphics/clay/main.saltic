@@ -29,7 +29,8 @@ use soft.system.acer_bench.screen.clay.forms
 use soft.system.acer_bench.screen.clay.stage
 use soft.system.acer_bench.screen.clay.season
 use soft.system.acer_bench.uiengine.canvas
-use soft.system.acer_bench.uiengine.fonts
+use soft.system.acer_bench.screen.captions
+use soft.system.acer_bench.screen.sides
 
 LIFT = 380
 LIFT_STEP = 40
@@ -51,6 +52,7 @@ HZ = 60
 WRAP = 4294967296
 MOST_STEP = 4
 SLOW = 3
+NOTE_SIZE = 14
 
 Orbit = Box {
     angle = 0,
@@ -73,7 +75,8 @@ Clay = Box {
     remote_ops = remote.RemoteOwner {},
     forms_ops = Forms {},
     stage_ops = stage.StageOwner {},
-    fonts_ops = Fonts {},
+    captions_ops = Captions {},
+    sides_ops = Sides {},
     uefi_ops = Uefi {},
     gop_ops = Gop {},
     graphics_ops = Graphics {}
@@ -226,12 +229,8 @@ Clay = Box {
 
     skill broken(set, orbit, base, link, problem) {
         @front = set.front
-        gop_ops.gop_fill(front, 0, 0, front.width, 40, graphics_ops.color(front, 20, 22, 28))
-        fonts_ops.draw_text(front, 16, 12, "Пластилин упал: {problem} · Esc — выход", canvas.Rgb {
-            red = 250,
-            green = 204,
-            blue = 21
-        }, fonts.SMALL)
+        graphics_ops.gfx_fill(front, 0, 0, front.width, 40, graphics_ops.color(front, 20, 22, 28))
+        captions_ops.caption_paint(front, sides_ops.skin(base), 16, 12, "Пластилин упал: {problem} · Esc — выход", NOTE_SIZE, graphics_ops.color(front, 250, 204, 21))
         remote_ops.tell(link, "пластилин упал: {problem}")
         always {
             remote_ops.serve(link)
@@ -249,7 +248,9 @@ program() {
     @gop_ops = Gop {}
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
-    @fonts_ops = Fonts {}
+    @captions_ops = Captions {}
+    @sides_ops = Sides {}
+    @canvas_ops = Canvas {}
     @stage_ops = stage.StageOwner {}
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
@@ -258,7 +259,7 @@ program() {
     @front = gop_ops.gop_open(base)
     uefi_ops.forget_keys(base)
     @link = remote_ops.open_remote()
-    fonts_ops.draw_text(front, 16, 12, "Пластилин: леплю полянку…", canvas.ZINC_900, fonts.REGULAR)
+    captions_ops.caption_paint(front, sides_ops.skin(base), 16, 12, "Пластилин: леплю полянку…", NOTE_SIZE, canvas_ops.paint(front, canvas.ZINC_900))
     @set = stage_ops.open_stage(base, front)
     @sky = set.sky
     @back = set.back

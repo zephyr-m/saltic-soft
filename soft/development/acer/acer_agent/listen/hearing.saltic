@@ -1,0 +1,183 @@
+-- hearing — слух агента: разбор принятого кадра и ответ на команду (ребёнок main,
+-- 08.12.2026: main перерос 512 строк).
+-- Hearing — хозяин (commands_ops, feed_ops, inputs_ops, programs_ops, trace_ops, journal_ops,
+--     shot_ops, desk_ops, replies_ops, uefi_ops, net_ops, traffic_ops):
+-- handle(agent, bytes) -> agent — ARP или UDP по портам
+-- answer(agent, bytes) -> agent — UDP-команда или кусок shot; команда и ответ —
+--     ещё и в netlog, панель внизу экрана; не mRPC и не команда из реестра —
+--     мусор (так стучатся чужие устройства в сети), молча мимо
+-- open_program(agent) — открыть выбранную на полке программу
+-- wait_second(base) / countdown(agent, seconds) — отсчёт перед перезагрузкой
+-- PORT — порт команд (5555); SHOT_PREFIX — начало куска снимка; SECOND_WAIT — шагов ожидания секунды
+
+use core.str
+use core.group
+use tarantul.firmware.firmware.uefi
+use tarantul.qca9377.qca9377.traffic
+use tarantul.net.net
+use soft.system.acer_bench.network.shot
+use soft.system.acer_bench.network.netlog.journal
+use craft.text.parse
+use craft.protocols.mrpc
+use soft.development.acer.acer_agent.feed
+use soft.development.acer.acer_agent.programs
+use soft.development.acer.acer_agent.commands
+use soft.development.acer.acer_agent.inputs
+use soft.development.acer.acer_agent.trace
+use soft.development.acer.acer_agent.desk
+use soft.development.acer.acer_agent.replies
+
+PORT = 5555
+SECOND_WAIT = 50000000
+SHOT_PREFIX = "shot-part "
+
+Hearing = Box {
+    commands_ops = Commands {},
+    feed_ops = Feed {},
+    inputs_ops = Inputs {},
+    programs_ops = Programs {},
+    trace_ops = trace.TraceOwner {},
+    journal_ops = Journal {},
+    shot_ops = Shot {},
+    desk_ops = Desk {},
+    replies_ops = Replies {},
+    uefi_ops = Uefi {},
+    net_ops = Net {},
+    traffic_ops = Traffic {}
+
+    skill open_program(agent) {
+        (group.count(agent.names) == 0) {
+            out none
+        }
+        @name = group.get(agent.names, agent.chosen)
+        agent.expected = 0
+        desk_ops.take_bay(agent, agent.limit)
+        @size = programs_ops.load_programs(agent.card.base, name, agent.bay, agent.limit)
+        desk_ops.trim_bay(agent, size)
+        agent.expected = size
+        agent.received = size
+        agent.spent = no
+        feed_ops.show_command(agent, "клавиатура", feed_ops.text_bytes_feed("открываю {name}", 64))
+        @result = replies_ops.launch(agent)
+        out feed_ops.show_reply(agent, feed_ops.text_bytes_feed(result, 200))
+    }
+
+
+    skill wait_second(base) {
+        @first = uefi_ops.uefi_now(base)
+        drum (SECOND_WAIT) {
+            @moment = uefi_ops.uefi_now(base)
+            ((moment.second == first.second) == no) {
+                out none
+            }
+        }
+        out none
+    }
+
+    skill countdown(agent, seconds) {
+        drum (seconds) {
+            @left = seconds - beat
+            feed_ops.banner(agent.card.base, agent.trace.skin, "перезагрузка через {left}...")
+            wait_second(agent.card.base)
+        }
+        feed_ops.banner(agent.card.base, agent.trace.skin, "перезагружаюсь")
+        out none
+    }
+
+    skill answer(agent, bytes) {
+        @parse_ops = Parse {}
+        @mrpc_ops = Mrpc {}
+        @packet = net_ops.udp(bytes)
+        (str.starts_with(packet.text, SHOT_PREFIX) == yes) {
+            (agent.via == "wifi") {
+                @piece = shot_ops.chunk_frame(agent.wifi.mac, agent.wifi.ip, agent.card.base, agent.shot_bytes, packet, parse_ops.parse_size(str.without_prefix(packet.text, SHOT_PREFIX)))
+                (piece) |piece| {
+                    inputs_ops.transmit(agent, piece)
+                }
+                out agent
+            }
+            shot_ops.send_chunk(agent.card, agent.shot_bytes, packet, parse_ops.parse_size(str.without_prefix(packet.text, SHOT_PREFIX)))
+            out agent
+        }
+        (mrpc_ops.is_request(packet.payload) == no) {
+            @first = group.get(str.split(packet.text, " "), 0)
+            (commands_ops.known(first) == no) {
+                out trace_ops.note_trace(agent.trace, agent.card.base, "udp 5555: not mRPC, not a command - ignored")
+            }
+        }
+        ((packet.text == "shot") == no) {
+            desk_ops.wake(agent)
+        }
+        @who = net_ops.ip_text(packet.from_ip)
+        @command = packet.text
+        desk_ops.log(agent, "command from {who}: {command}")
+        @asked = journal_ops.cut_journal(journal_ops.first_line(packet.payload), 80)
+        trace_ops.note_trace(agent.trace, agent.card.base, "cmd from {who}: {asked}")
+        feed_ops.show_command(agent, who, packet.payload)
+        trace_ops.ask_trace(agent.trace, agent.card.base, packet.payload)
+        @reply_bytes = []
+        (mrpc_ops.is_request(packet.payload) == yes) {
+            reply_bytes = replies_ops.mrpc_reply(agent, packet)
+        }
+        (mrpc_ops.is_request(packet.payload) == no) {
+            @said = replies_ops.execute(agent, command, packet.payload) rescue |err| { "ошибка: {err}" }
+            reply_bytes = feed_ops.text_bytes_feed(said, desk.REPLY_LIMIT)
+            (group.count(agent.output) > 0) {
+                reply_bytes = group.concat(group.add(reply_bytes, 10), agent.output)
+            }
+            agent.output = []
+            (group.count(reply_bytes) > desk.REPLY_LIMIT) {
+                reply_bytes = group.slice(reply_bytes, 0, desk.REPLY_LIMIT)
+            }
+        }
+        feed_ops.show_reply(agent, reply_bytes)
+        trace_ops.say_trace(agent.trace, agent.card.base, reply_bytes)
+        @frame = net_ops.udp_frame_bytes(inputs_ops.our_mac(agent), inputs_ops.my_ip(agent), packet.from_mac, packet.from_ip, PORT, packet.from_port, reply_bytes)
+        @sent = inputs_ops.transmit(agent, frame) rescue |err| { "NOT sent ({err})" }
+        @size = group.count(reply_bytes)
+        desk_ops.log(agent, "  replied {sent} bytes")
+        trace_ops.urgent(agent.trace, agent.card.base, "reply to {who}: {size} bytes payload, transmit {sent}")
+        agent.commands = agent.commands + 1
+        ((agent.opening == "") == no) {
+            agent.opening = ""
+            open_program(agent) rescue |err| { feed_ops.show_reply(agent, feed_ops.text_bytes_feed("не открылась: {err}", 200)) }
+        }
+        (agent.restart == yes) {
+            countdown(agent, desk.COUNTDOWN) rescue |err| { none }
+            uefi_ops.restart(agent.card.base)
+        }
+        out agent
+    }
+
+    skill handle(agent, bytes) {
+        agent.frames = agent.frames + 1
+        trace_ops.frame(agent.trace, agent.card.base, bytes, agent.via)
+        (agent.via == "wifi") {
+            traffic_ops.answer_arp(agent.wifi, agent.wifi.point, bytes)
+            (net_ops.is_udp_to(bytes, PORT) == yes) {
+                out answer(agent, bytes)
+            }
+            (net_ops.is_udp_to(bytes, desk.DATA_PORT) == yes) {
+                out desk_ops.store_chunk(agent, bytes)
+            }
+            out agent
+        }
+        (net_ops.is_arp_request_for(bytes, desk.MY_IP) == yes) {
+            @asker = net_ops.ip_text(net_ops.slice_bytes(bytes, 28, 4))
+            @told = inputs_ops.transmit(agent, net_ops.arp_reply(agent.card.mac, desk.MY_IP, bytes)) rescue |err| {
+                out trace_ops.urgent(agent.trace, agent.card.base, "arp: reply to {asker} NOT sent ({err})")
+            }
+            agent.arp = agent.arp + 1
+            desk_ops.log(agent, "arp: told {asker} that 10.0.0.2 is us")
+            trace_ops.note_trace(agent.trace, agent.card.base, "arp: reply to {asker} sent, {told} bytes")
+            out agent
+        }
+        (net_ops.is_udp_to(bytes, PORT) == yes) {
+            out answer(agent, bytes)
+        }
+        (net_ops.is_udp_to(bytes, desk.DATA_PORT) == yes) {
+            out desk_ops.store_chunk(agent, bytes)
+        }
+        out agent
+    }
+}

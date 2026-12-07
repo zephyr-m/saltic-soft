@@ -18,25 +18,17 @@
 -- choose(id) -> yes, если id — пункт меню уровня (LEVEL и номер)
 -- scroll(steps) — на STEP точек за шаг; sized(palette) — высота содержимого
 -- jtml() -> текст JTML экрана
--- Внутри: context(text, param) ->
---     [вид, ключ]; sample(text, param) -> значение JTML; params(text) ->
---     параметры; uses(text) -> [жители внутри]; atoms_in(text) -> рисующих атомов
---     (text, field, slider и box с видом из VISUAL; box-полка — не атом);
---     card(index) — карточка; content() — содержимое уровня; side() — меню
+-- Внутри: card(index) — карточка; content() — содержимое уровня; side() — меню;
+--     образцы параметров, жители, атомы — у samples.Samples (samples_ops)
 use core.str
 use core.group
 use tarantul.uiengine.library
 use tarantul.uiengine.jtml.read
 use tarantul.uiengine.jtml.calls
-use tarantul.uiengine.jtml.reader
 use tarantul.uiengine.jtml.measure
 use tarantul.uiengine.draw.atoms
+use soft.development.making.jtmlview.samples
 
-COLORS = ["fill", "tone", "edge", "ink", "fade"]
-NUMBERS = [["width", "160"], ["height", "28"], ["size", "13"], ["gap", "8"], ["padding", "8"], ["radius", "8"], ["grow", "0"], ["border", "1"], ["leading", "0"], ["shadow", "4"], ["inset", "2"], ["level", "40"], ["least", "0"], ["most", "100"]]
-GUESSES = [["fill", "80"], ["small", "12"], ["indent", "12"], ["header", "28"], ["footer", "30"], ["offset", "10"], ["lead", "-20"], ["wide", "120"], ["x", "0"], ["y", "0"]]
-ENUMS = [["justify", "start"], ["align", "center"], ["corners", "all"], ["flow", "row"], ["cut", "yes"], ["mono", "yes"], ["caps", "yes"], ["weight", "bold"]]
-VISUAL = ["fill", "edge", "radius", "shadow", "inset", "icon", "ink", "tone", "border", "corners", "fade"]
 LEVEL = "level-"
 STEP = 80
 COLUMNS = 3
@@ -58,7 +50,7 @@ ATOM_SAMPLES = [["box", "\{\"box\": \{\"fill\": \"well\", \"edge\": \"line\", \"
 
 
 Gallery = Box {
-    gallery_ops = GalleryOwner {},
+    samples_ops = Samples {},
     level = 2,
     offset = 0,
     wide = 1336,
@@ -74,7 +66,7 @@ Gallery = Box {
         (str.starts_with(id, LEVEL) == no) {
             out no
         }
-        level = gallery_ops.parse_level(str.slice(id, str.bytes(LEVEL), str.bytes(id)))
+        level = samples_ops.parse_level(str.without_prefix(id, LEVEL))
         offset = 0
         out yes
     }
@@ -103,11 +95,11 @@ Gallery = Box {
     skill card(index) {
         @name = group.get(library.NAMES, index)
         @text = library_ops.library_find(name)
-        @names = gallery_ops.params(text)
+        @names = samples_ops.params(text)
         @pairs = []
         drum (names) {
             @name_2 = group.get(names, beat)
-            pairs = group.add(pairs, [name_2, gallery_ops.sample(text, name_2)])
+            pairs = group.add(pairs, [name_2, samples_ops.sample(text, name_2)])
         }
         @made = calls_ops.jtml_call(name, pairs)
         @inside = made
@@ -117,7 +109,7 @@ Gallery = Box {
             list = "без параметров"
         }
         @marks = []
-        @useds = gallery_ops.uses(text)
+        @useds = samples_ops.uses(text)
         drum (useds) {
             @used = group.get(useds, beat)
             @tone = "quiet"
@@ -128,7 +120,7 @@ Gallery = Box {
             }
             marks = group.add(marks, calls_ops.jtml_call("badge", [["text", calls_ops.quoted(used)], ["tone", calls_ops.quoted(tone)]]))
         }
-        @raw = gallery_ops.atoms_in(text)
+        @raw = samples_ops.atoms_in(text)
         marks = group.add(marks, calls_ops.jtml_call("badge", [["text", calls_ops.quoted("атомов {raw}")], ["tone", calls_ops.quoted("quiet")]]))
         @padded = str.find(text, "\"padding\"", 0)
         @nested = str.find(text, "\"children\"", 0)
@@ -190,7 +182,7 @@ Gallery = Box {
             (number == level) {
                 kind = "file-row-current"
             }
-            @many = gallery_ops.level_count(number)
+            @many = samples_ops.level_count(number)
             @name = "уровень {number} · {many}"
             (number == 1) {
                 name = "атомы · 5"
@@ -207,224 +199,5 @@ Gallery = Box {
         @hint = calls_ops.jtml_call("label", [["text", calls_ops.quoted("метки — из каких жителей собран (цвет — их уровень), «атомов» — сколько сырых")]])
         @head = calls_ops.jtml_call("strip", [["gap", "12"], ["children", calls_ops.listed([title, count, hint])]])
         out calls_ops.jtml_call("viewer-deck", [["side", side()], ["head", head], ["content", content()], ["offset", "{offset}"], ["wide", "{wide}"]])
-    }
-}
-
-GalleryOwner = Box {
-    calls_ops = Calls {},
-    reader_ops = Reader {}
-
-    skill key_before(head) {
-        @left = str.trimmed(head)
-        (str.ends_with(left, ":") == no) {
-            out ""
-        }
-        @parts = str.split(str.slice(left, 0, str.bytes(left) - 1), "\"")
-        out group.get(parts, group.count(parts) - 1)
-    }
-
-    skill context(text, param) {
-        @at = str.find(text, "\"\{{param}\}\"", 0)
-        (at < 0) {
-            out ["text", ""]
-        }
-        @head = str.trimmed(str.slice(text, 0, at))
-        (str.ends_with(head, ":") == yes) {
-            out ["value", key_before(head)]
-        }
-        (str.ends_with(head, "[") == yes) {
-            (key_before(str.slice(head, 0, str.bytes(head) - 1)) == "at") {
-                out ["value", "at"]
-            }
-            out ["list", ""]
-        }
-        (str.ends_with(head, ",") == yes) {
-            @open = -1
-            drum (str.bytes(head)) {
-                (str.byte(head, beat) == 91) {
-                    open = beat
-                }
-                (str.byte(head, beat) == 93) {
-                    open = -1
-                }
-            }
-            ((open >= 0) ○ (key_before(str.slice(head, 0, open)) == "at")) {
-                out ["value", "at"]
-            }
-            out ["list", ""]
-        }
-        out ["text", ""]
-    }
-
-    skill number_of(name, fallback) {
-        drum (NUMBERS) {
-            @number = group.get(NUMBERS, beat)
-            (group.get(number, 0) == name) {
-                out group.get(number, 1)
-            }
-        }
-        drum (GUESSES) {
-            @guess = group.get(GUESSES, beat)
-            (group.get(guess, 0) == name) {
-                out group.get(guess, 1)
-            }
-        }
-        out fallback
-    }
-
-    skill sample(text, param) {
-        @where = context(text, param)
-        @kind = group.get(where, 0)
-        @key = group.get(where, 1)
-        pick {
-            (kind == "list") {
-                out calls_ops.listed([calls_ops.jtml_call("label", [["text", calls_ops.quoted("образец")]])])
-            }
-            (kind == "value") {
-                (group.contains(COLORS, key) == yes) {
-                    pick {
-                        (key == "fill") {
-                            ((param == "fill") ○ (str.find(text, "\"width\": \"\{fill\}\"", 0) >= 0)) {
-                                out "80"
-                            }
-                            out calls_ops.quoted("accent_soft")
-                        }
-                        (key == "edge") {
-                            out calls_ops.quoted("accent_rim")
-                        }
-                    }
-                    out calls_ops.quoted("accent")
-                }
-                (key == "icon") {
-                    out calls_ops.quoted("box")
-                }
-                drum (ENUMS) {
-                    @variant = group.get(ENUMS, beat)
-                    (group.get(variant, 0) == key) {
-                        out calls_ops.quoted(group.get(variant, 1))
-                    }
-                }
-                (key == "at") {
-                    out number_of(param, "0")
-                }
-                (group.contains(["width", "height", "size", "gap", "padding", "radius", "grow", "border", "leading", "shadow", "inset", "level", "least", "most"], key) == yes) {
-                    out number_of(param, number_of(key, "8"))
-                }
-                (key == "value") {
-                    out calls_ops.quoted(param)
-                }
-            }
-        }
-        out calls_ops.quoted(param)
-    }
-
-    skill params(text) {
-        @root = reader_ops.read_jtml(text)
-        @found = []
-        drum (root.keys) {
-            (group.get(root.keys, beat) == "component") {
-                @inner = group.get(root.items, beat)
-                drum (inner.keys) {
-                    (group.get(inner.keys, beat) == "params") {
-                        @list = group.get(inner.items, beat)
-                        drum (list.items) {
-                            @item_2 = group.get(list.items, beat)
-                            found = group.add(found, item_2.words)
-                        }
-                    }
-                }
-            }
-        }
-        out found
-    }
-
-    skill parse_level(text) {
-        @value = 0
-        drum (str.bytes(text)) {
-            value = value * 10 + str.byte(text, beat) - 48
-        }
-        out value
-    }
-
-    skill count_of(text, needle) {
-        @size = str.bytes(needle)
-        @found = 0
-        drum (str.bytes(text) - size + 1) {
-            (str.slice(text, beat, beat + size) == needle) {
-                found = found + 1
-            }
-        }
-        out found
-    }
-
-    skill uses(text) {
-        @found = []
-        drum (library.NAMES) {
-            @name = group.get(library.NAMES, beat)
-            (str.find(text, "\"{name}\": \{", 0) >= 0) {
-                found = group.add(found, name)
-            }
-        }
-        out found
-    }
-
-    skill drawing(value) {
-        @found = 0
-        (value.kind == reader.Kind.JTML_ARRAY) {
-            drum (value.items) {
-                @item_2 = group.get(value.items, beat)
-                found = found + drawing(item_2)
-            }
-            out found
-        }
-        ((value.kind == reader.Kind.JTML_OBJECT) == no) {
-            out 0
-        }
-        drum (value.keys) {
-            @key = group.get(value.keys, beat)
-            @inner = group.get(value.items, beat)
-            ((group.contains(["text", "field", "slider", "circle"], key) == yes) ○ (inner.kind == reader.Kind.JTML_OBJECT)) {
-                found = found + 1
-            }
-            (key == "box") {
-                @seen = no
-                (inner.kind == reader.Kind.JTML_OBJECT) {
-                    drum (inner.keys) {
-                        @key_2 = group.get(inner.keys, beat)
-                        (group.contains(VISUAL, key_2) == yes) {
-                            seen = yes
-                        }
-                    }
-                }
-                (seen == yes) {
-                    found = found + 1
-                }
-            }
-            found = found + drawing(inner)
-        }
-        out found
-    }
-
-    skill atoms_in(text) {
-        @root = reader_ops.read_jtml(text)
-        @about = group.get(root.items, 0)
-        @body = none
-        drum (about.keys) {
-            (group.get(about.keys, beat) == "body") {
-                body = group.get(about.items, beat)
-            }
-        }
-        out drawing(body)
-    }
-
-    skill level_count(level) {
-        @found = 0
-        drum (library.LEVELS) {
-            @level_2 = group.get(library.LEVELS, beat)
-            (level_2 == level) {
-                found = found + 1
-            }
-        }
-        out found
     }
 }

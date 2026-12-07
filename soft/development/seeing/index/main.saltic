@@ -72,7 +72,7 @@ Indexer = Box {
 
     skill files(repo) {
         @listed = process.capture(["git", "ls-files", "*.saltic"], repo, [])
-        out group.without(str.lines(listed.output), "")
+        out str.filled_lines(listed.output)
     }
 
     skill all_chunks() {
@@ -102,7 +102,7 @@ Indexer = Box {
         @text = file.read(INDEX) rescue |err| {
             out []
         }
-        out group.without(str.lines(text), "")
+        out str.filled_lines(text)
     }
 
     skill kept(old, path, print) {
@@ -127,7 +127,7 @@ Indexer = Box {
                     moved = from
                 }
                 (from == moved) {
-                    @rest = str.slice(line, str.bytes(from), str.bytes(line))
+                    @rest = str.without_prefix(line, from)
                     found = group.add(found, "{path}{rest}")
                 }
             }
@@ -227,7 +227,7 @@ Indexer = Box {
         (stamp == loaded) {
             out none
         }
-        metas = group.without(str.lines(file.read(METAS)), "")
+        metas = str.filled_lines(file.read(METAS))
         buffer = file.read_bytes(VECTORS)
         finder.opened(file.read(WORDS))
         loaded = stamp
@@ -325,7 +325,7 @@ Indexer = Box {
             (dict.has(texts, key) == yes) {
                 text = dict.get(texts, key)
             }
-            words.added(text)
+            words.indexed(text)
             near.stored_row(packed, row, near.vector_of(group.get(parts, 4)))
         }
         file.write_bytes(VECTORS, packed)
@@ -337,7 +337,7 @@ Indexer = Box {
         @number = 0
         drum (str.bytes(before)) {
             @code = str.byte(before, beat)
-            (((code >= 48) ○ (code <= 57)) == yes) {
+            (str.is_digit_code(code) == yes) {
                 number = number * 10 + code - 48
             }
         }

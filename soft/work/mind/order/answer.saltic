@@ -33,7 +33,7 @@ Answer = Box {
 
     skill atoms(line) {
         @pairs = []
-        @words = group.without(str.split(line, " "), "")
+        @words = str.spaced(line)
         drum (words) {
             @atom = group.get(words, beat)
             (str.starts_with(atom, "at(") == no) {
@@ -63,7 +63,7 @@ Answer = Box {
                 waiting = yes
             }
             (str.starts_with(line, "Optimization:") == yes) {
-                @value = num.from_text(str.trimmed(str.slice(line, 13, str.bytes(line)))) rescue |err| {
+                @value = num.from_text(str.trimmed(str.without_prefix(line, "Optimization:"))) rescue |err| {
                     out broken("clingo: непонятная стоимость «{line}»")
                 }
                 cost = value

@@ -93,13 +93,10 @@ NodeValues = Box {
         (part == 0) {
             out "{sign}{whole}"
         }
-        @digits = num.text(part)
-        drum (3 - str.bytes(digits)) {
-            digits = "0{digits}"
-        }
+        @digits = num.zero_padded(part, 3)
         drum (3) {
             (str.byte(digits, str.bytes(digits) - 1) == 48) {
-                digits = str.slice(digits, 0, str.bytes(digits) - 1)
+                digits = str.without_last(digits)
             }
         }
         out "{sign}{whole}.{digits}"

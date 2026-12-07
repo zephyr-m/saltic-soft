@@ -1,6 +1,6 @@
 -- board — змейка os.apps.snake в буфере Wayland.
 -- Клетка 14 пикселей, поле 32×20. Шапка с «x» закрывает окно.
--- advance двигает модель и дорисовывает только изменившиеся клетки.
+-- advance_game двигает модель и дорисовывает только изменившиеся клетки.
 
 use core.str
 use core.group
@@ -164,7 +164,7 @@ Board = Box {
         out no
     }
 
-    skill advance(session, buffer, width, now) {
+    skill advance_game(session, buffer, width, now) {
         (session.way_keyed == yes) {
             session.way_keyed = no
             @code = session.way_key

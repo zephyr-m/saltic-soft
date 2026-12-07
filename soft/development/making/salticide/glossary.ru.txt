@@ -873,8 +873,6 @@ highs	старшие
 Ssd1306	Ssd1306
 I2c	I2c
 Font	Шрифт
-font_decode	декодировать_шрифт
-font_glyph_index	индекс_глифа
 setup	настроить
 texts	тексты
 first_page	первая_страница

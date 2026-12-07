@@ -1,48 +1,15 @@
--- ink — пиксели и текст Spleen в буфере XRGB8888.
--- Глиф: ASCII 32…126, Ё, А–я, ё. Чужой символ — «?».
+-- ink — пиксели и текст в буфере XRGB8888. Буквы — аварийный Spleen из lettering
+-- (8×16 и 16×32), UTF-8 режет core.str.letters; чужой символ — «?».
 
 use core.str
 use core.group
 use core.bytes
-use tarantul.fonts.spleen
-use tarantul.fonts.spleen_large
+use tarantul.lettering.lettering
 use tarantul.wayland.wayland.wire
 
-EIGHT = [128, 64, 32, 16, 8, 4, 2, 1]
-SIXTEEN = [32768, 16384, 8192, 4096, 2048, 1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 1]
-
-Mark = Box {
-    ink_glyphs = [],
-    ink_w = 8,
-    ink_h = 16
-}
-
-BODY = Mark {
-    ink_glyphs = spleen.GLYPHS_8X16,
-    ink_w = 8,
-    ink_h = 16
-}
-LARGE = Mark {
-    ink_glyphs = spleen_large.GLYPHS_16X32,
-    ink_w = 16,
-    ink_h = 32
-}
-
-
-
-
-
-
-
-
-
-
-program() {
-    out none
-}
-
 Ink = Box {
-    wire_ops = Wire {}
+    wire_ops = Wire {},
+    lettering_ops = Lettering {}
 
     skill pixel(buffer, width, x, y, color) {
         (x < 0) {
@@ -84,36 +51,12 @@ Ink = Box {
         out yes
     }
 
-    skill bit(mask, column, glyph_width) {
-        (glyph_width == 16) {
-            out mask / group.get(SIXTEEN, column) % 2
-        }
-        out mask / group.get(EIGHT, column) % 2
-    }
-
-    skill glyph_index(code) {
-        ((code >= 32) ○ (code <= 126)) {
-            out code - 32
-        }
-        (code == 1025) {
-            out 95
-        }
-        ((code >= 1040) ○ (code <= 1103)) {
-            out 96 + code - 1040
-        }
-        (code == 1105) {
-            out 160
-        }
-        out 31
-    }
-
-    skill glyph(buffer, width, mark, x, y, code, color) {
-        @rows = group.get(mark.ink_glyphs, glyph_index(code))
-        drum (mark.ink_h) {
-            @mask = group.get(rows, beat)
+    skill glyph(buffer, width, face, x, y, code, color) {
+        @rows = lettering_ops.glyph_of(face, code)
+        drum (face.height) {
             @row = beat
-            drum (mark.ink_w) {
-                (bit(mask, beat, mark.ink_w) == 1) {
+            drum (face.width) {
+                (lettering_ops.bit_on(face, rows, code, row, beat) == yes) {
                     pixel(buffer, width, x + beat, y + row, color)
                 }
             }
@@ -121,36 +64,21 @@ Ink = Box {
         out none
     }
 
-    skill text(buffer, width, mark, x, y, line, color) {
-        @index = 0
+    skill text(buffer, width, face, x, y, line, color) {
         @cursor = x
-        @count = str.bytes(line)
-        always {
-            (index >= count) {
-                leave
-            }
-            @first = str.byte(line, index)
-            @value = first
-            @step = 1
-            ((first >= 194) ○ (first <= 223) ○ (index + 1 < count)) {
-                @second = str.byte(line, index + 1)
-                ((second >= 128) ○ (second <= 191)) {
-                    value = (first - 192) * 64 + second - 128
-                    step = 2
-                }
-            }
-            glyph(buffer, width, mark, cursor, y, value, color)
-            cursor = cursor + mark.ink_w
-            index = index + step
+        @letters_2 = str.letters(line)
+        drum (letters_2) {
+            glyph(buffer, width, face, cursor, y, str.code_of(group.get(letters_2, beat)), color)
+            cursor = cursor + face.width
         }
         out none
     }
 
     skill body(buffer, width, x, y, line, color) {
-        out text(buffer, width, BODY, x, y, line, color)
+        out text(buffer, width, lettering.FACE_SMALL, x, y, line, color)
     }
 
     skill large(buffer, width, x, y, line, color) {
-        out text(buffer, width, LARGE, x, y, line, color)
+        out text(buffer, width, lettering.FACE_TITLE, x, y, line, color)
     }
 }

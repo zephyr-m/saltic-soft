@@ -50,7 +50,7 @@ Ruler = Box {
 
     skill choose(home, id) {
         (str.starts_with(id, page.TAB) == yes) {
-            tab = str.slice(id, str.bytes(page.TAB), str.bytes(id))
+            tab = str.without_prefix(id, page.TAB)
             out yes
         }
         @changed = no
@@ -60,25 +60,25 @@ Ruler = Box {
                 changed = yes
             }
             (str.starts_with(id, page.MINUS) == yes) {
-                changed = home.assign(str.slice(id, str.bytes(page.MINUS), str.bytes(id)), -1)
+                changed = home.assign(str.without_prefix(id, page.MINUS), -1)
             }
             (str.starts_with(id, page.PLUS) == yes) {
-                changed = home.assign(str.slice(id, str.bytes(page.PLUS), str.bytes(id)), 1)
+                changed = home.assign(str.without_prefix(id, page.PLUS), 1)
             }
             ((str.starts_with(id, page.EVENT) == yes) ○ (home.card >= 0)) {
                 @teller = Event {}
-                home.note(teller.resolve(home, str.slice(id, str.bytes(page.EVENT), str.bytes(id))))
+                home.note(teller.resolve(home, str.without_prefix(id, page.EVENT)))
                 changed = yes
             }
             (str.starts_with(id, page.BUILD) == yes) {
                 @builder = Building {}
-                @said = builder.start(home, str.slice(id, str.bytes(page.BUILD), str.bytes(id)))
+                @said = builder.start(home, str.without_prefix(id, page.BUILD))
                 home.note(said)
                 changed = yes
             }
             (str.starts_with(id, page.LEARN) == yes) {
                 @thinker = Discovery {}
-                @said = thinker.learn(home, str.slice(id, str.bytes(page.LEARN), str.bytes(id)))
+                @said = thinker.learn(home, str.without_prefix(id, page.LEARN))
                 home.note(said)
                 changed = yes
             }

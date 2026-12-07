@@ -118,11 +118,11 @@ Agents = Box {
         @drive = agent.files
         @guide = agent.aim
         (str.starts_with(touch.id, project.FOLDER) == yes) {
-            drive.toggle(str.slice(touch.id, str.bytes(project.FOLDER), str.bytes(touch.id)))
+            drive.toggle(str.without_prefix(touch.id, project.FOLDER))
             shown.files(drive.rows())
         }
         (str.starts_with(touch.id, project.FILE) == yes) {
-            @path = str.slice(touch.id, str.bytes(project.FILE), str.bytes(touch.id))
+            @path = str.without_prefix(touch.id, project.FILE)
             @text = drive.read(path)
             shown.open(path, text.lines, text.whole)
             guide.id = "{editor.TAB}{path}"
@@ -228,10 +228,10 @@ Agents = Box {
         @shown = agent.view
         @here = guide.held(agent.runtime.targets)
         (str.starts_with(here.id, project.FOLDER) == yes) {
-            out str.slice(here.id, str.bytes(project.FOLDER), str.bytes(here.id))
+            out str.without_prefix(here.id, project.FOLDER)
         }
         (str.starts_with(here.id, project.FILE) == yes) {
-            out str.slice(here.id, str.bytes(project.FILE), str.bytes(here.id))
+            out str.without_prefix(here.id, project.FILE)
         }
         out shown.pane.active
     }

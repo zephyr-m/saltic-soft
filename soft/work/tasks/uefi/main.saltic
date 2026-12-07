@@ -29,10 +29,10 @@
 --
 -- program() — доска; без кабеля — только клавиатура; ответы по сети (COMMANDS, Said) —
 --     ребёнок answers
--- Внутри: dressed — шрифты TTF в палитру; listing / showing / itemizing / happening /
---     talking — list, show, items, events, messages; stamp() -> время; moved(desk,
---     number, column) — событие переезда; seen_board / seen_task — экран за чтением по
---     сети (idle — тактов без клавиш); todo / message — пункты и сообщения; inside —
+-- Внутри: dressed — шрифты TTF в палитру; чтение доски по сети (listing, showing,
+--     itemizing, happening, talking, seen_board, seen_task, CALM) — ребёнок looking;
+--     stamp() -> время; moved(desk, number, column) — событие переезда;
+--     todo / message — пункты и сообщения; item_key —
 --     клавиши задачи; разметка и отправка ответов (told, summary, full, pages_of,
 --     asked_number, paged, answered, spoken) — у answers
 
@@ -56,12 +56,12 @@ use soft.work.tasks.uefi.store
 use soft.work.tasks.task_view
 use tarantul.uiengine.themes
 use soft.work.tasks.uefi.answers
+use soft.work.tasks.uefi.looking
 
 SCAN_ESCAPE = 23
 ENTER = 13
 SPACE = 32
 PAUSE = 2000
-CALM = 2500
 PREFIX = "tasks"
 
 Session = Box {
@@ -86,7 +86,8 @@ Uefi = Box {
     atoms_ops = Atoms {},
     jtml_ops = Jtml {},
     read_ops = Read {},
-    themes_ops = Themes {}
+    themes_ops = Themes {},
+    looking_ops = Looking {}
 
     skill dressed(base, link, session) {
         @screen = session.frames.back
@@ -144,159 +145,31 @@ Uefi = Box {
         out none
     }
 
-    skill itemizing(desk, session, parts) {
-        @mrpc_ops = Mrpc {}
-        @number = answers_ops.asked_number(desk, parts) rescue |err| {
-            out answers_ops.told("как: tasks items <номер> [с]; нет такой задачи")
-        }
-        seen_task(desk, session, number, "пункты")
-        @list = board_ops.items_of(desk, number)
-        @pages = []
-        @text = "№{number}, пункты:"
-        drum (list) {
-            @item = group.get(list, beat)
-            pages = group.add(pages, mrpc_ops.object_value([answers_ops.number_field("item", beat + 1), mrpc_ops.field("done", mrpc_ops.flag_value(group.get(item, 0))), answers_ops.text_field("text", group.get(item, 1)), answers_ops.text_field("time", group.get(item, 2))]))
-            @what = group.get(item, 1)
-            text = "{text}\n{what}"
-        }
-        out answers_ops.pages_of(number, pages, "items", parts, text)
-    }
-
-    skill happening(desk, session, parts) {
-        @mrpc_ops = Mrpc {}
-        @number = answers_ops.asked_number(desk, parts) rescue |err| {
-            out answers_ops.told("как: tasks events <номер> [с]; нет такой задачи")
-        }
-        seen_task(desk, session, number, "события")
-        @pages = []
-        @text = "№{number}, события:"
-        @entries = board_ops.events_of(desk, number)
-        drum (entries) {
-            @entry = group.get(entries, beat)
-            pages = group.add(pages, mrpc_ops.object_value([answers_ops.text_field("time", group.get(entry, 0)), answers_ops.text_field("text", group.get(entry, 1))]))
-            @when = group.get(entry, 0)
-            @what = group.get(entry, 1)
-            text = "{text}\n{when} {what}"
-        }
-        out answers_ops.pages_of(number, pages, "events", parts, text)
-    }
-
-    skill talking(desk, session, parts) {
-        @mrpc_ops = Mrpc {}
-        @number = answers_ops.asked_number(desk, parts) rescue |err| {
-            out answers_ops.told("как: tasks messages <номер> [с]; нет такой задачи")
-        }
-        seen_task(desk, session, number, "сообщения")
-        @said = board_ops.messages_of(desk, number)
-        @pages = []
-        @text = "№{number}, сообщения:"
-        drum (said) {
-            @line = group.get(said, beat)
-            pages = group.add(pages, mrpc_ops.object_value([answers_ops.number_field("message", beat + 1), answers_ops.text_field("time", group.get(line, 0)), answers_ops.text_field("author", group.get(line, 1)), answers_ops.text_field("text", group.get(line, 2))]))
-            @when = group.get(line, 0)
-            @who = group.get(line, 1)
-            @what = group.get(line, 2)
-            text = "{text}\n{when} {who}: {what}"
-        }
-        out answers_ops.pages_of(number, pages, "messages", parts, text)
-    }
-
-    skill seen_board(desk, session, from) {
-        @first = from + 1
-        session.note = "Claude смотрит доску с №{first}"
-        (session.idle < CALM) {
-            out none
-        }
-        desk.opened = 0
-        (first <= group.count(desk.names)) {
-            desk.selected = first
-        }
-        out none
-    }
-
-    skill seen_task(desk, session, number, what) {
-        session.note = "Claude смотрит №{number}: {what}"
-        (session.idle < CALM) {
-            out none
-        }
-        (number < 1) {
-            out none
-        }
-        (number > group.count(desk.names)) {
-            out none
-        }
-        desk.selected = number
-        (desk.opened == number) {
-            out none
-        }
-        desk.opened = number
-        desk.cursor = 0
-        out none
-    }
-
-    skill listing(desk, session, parts) {
-        @parse_ops = Parse {}
-        @pages = []
-        drum (desk.names) {
-            pages = group.add(pages, answers_ops.summary(desk, beat + 1))
-        }
-        @from = 0
-        (group.count(parts) > 2) {
-            from = parse_ops.parse_size(group.get(parts, 2))
-        }
-        seen_board(desk, session, from)
-        out answers.Said {
-            text = board_ops.board_text(desk),
-            pages = pages,
-            from = from
-        }
-    }
-
-    skill showing(desk, session, parts) {
-        @parse_ops = Parse {}
-        (group.count(parts) < 3) {
-            out answers_ops.told("как: tasks show <номер>")
-        }
-        @number = parse_ops.parse_size(group.get(parts, 2))
-        (number < 1) {
-            out answers_ops.told("нет задачи №{number}")
-        }
-        (number > group.count(desk.names)) {
-            out answers_ops.told("нет задачи №{number}")
-        }
-        seen_task(desk, session, number, "задача")
-        @name = group.get(desk.names, number - 1)
-        out answers.Said {
-            text = "№{number}. {name}",
-            fields = answers_ops.full(desk, number)
-        }
-    }
-
     skill command(desk, session, words) {
         @parse_ops = Parse {}
         @parts = str.split(words, " ")
         (group.count(parts) < 2) {
-            out listing(desk, session, parts)
+            out looking_ops.listing(desk, session, parts)
         }
         @verb = group.get(parts, 1)
         pick {
             (verb == "list") {
-                out listing(desk, session, parts)
+                out looking_ops.listing(desk, session, parts)
             }
             (verb == "show") {
-                out showing(desk, session, parts)
+                out looking_ops.showing(desk, session, parts)
             }
             (verb == "messages") {
-                out talking(desk, session, parts)
+                out looking_ops.talking(desk, session, parts)
             }
             (verb == "items") {
-                out itemizing(desk, session, parts)
+                out looking_ops.itemizing(desk, session, parts)
             }
             (verb == "events") {
-                out happening(desk, session, parts)
+                out looking_ops.happening(desk, session, parts)
             }
             (verb == "add") {
-                @name = str.slice(words, str.bytes("tasks add "), str.bytes(words))
+                @name = str.without_prefix(words, "tasks add ")
                 (str.bytes(name) == 0) {
                     out answers_ops.told("как: tasks add <текст>")
                 }
@@ -349,7 +222,7 @@ Uefi = Box {
         @place = board_ops.post(desk, number, now, author, text) rescue |err| {
             out answers_ops.told("нет задачи №{number}")
         }
-        seen_task(desk, session, number, "сообщения")
+        looking_ops.seen_task(desk, session, number, "сообщения")
         session.note = "{author}: сообщение в №{number}"
         out answers.Said {
             text = "в №{number} сообщение {place} от {author}",
@@ -374,7 +247,7 @@ Uefi = Box {
                     out answers_ops.told("нет задачи №{number}")
                 }
                 board_ops.note_event(desk, number, now, "пункт {place} добавлен")
-                seen_task(desk, session, number, "пункты")
+                looking_ops.seen_task(desk, session, number, "пункты")
                 session.note = "Claude: пункт {place} у №{number}"
                 out answers.Said {
                     text = "у №{number} пункт {place}: {text}",
@@ -392,7 +265,7 @@ Uefi = Box {
                     said = "сделан"
                 }
                 board_ops.note_event(desk, number, now, "пункт {item}: {said}")
-                seen_task(desk, session, number, "пункты")
+                looking_ops.seen_task(desk, session, number, "пункты")
                 session.note = "Claude: №{number}, пункт {item} {said}"
                 out answers.Said {
                     text = "№{number}, пункт {item}: {said}",
@@ -429,14 +302,14 @@ Uefi = Box {
 
     skill press(base, desk, session) {
         @key = uefi_ops.poll_key(base, PAUSE)
-        (session.idle < CALM) {
+        (session.idle < looking.CALM) {
             session.idle = session.idle + 1
         }
         (key.ready == yes) {
             session.idle = 0
         }
         (desk.opened > 0) {
-            out inside(desk, session, key)
+            out item_key(desk, session, key)
         }
         ((key.char == SPACE) ○ (desk.holding == no)) {
             board_ops.open_task_board(desk)
@@ -462,7 +335,7 @@ Uefi = Box {
         out board_ops.choose(desk, key.scan)
     }
 
-    skill inside(desk, session, key) {
+    skill item_key(desk, session, key) {
         (key.scan == SCAN_ESCAPE) {
             desk.opened = 0
             session.note = "доска"

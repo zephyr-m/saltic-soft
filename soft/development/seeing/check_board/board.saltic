@@ -10,7 +10,7 @@
 -- сколько [ok] и FAIL], «случаи:», последний «случай:», последняя строка, код.
 -- Пульт не молчит (принцип 1): у каждой идущей ветки видна её последняя строка.
 --
--- Step { name, marker, seen, since } — случай; since — мс, когда пульт его увидел
+-- Step { name, marker, seen, since } — случай (хозяин — probe; since — мс, когда пульт его увидел)
 -- Branch { name, proc, log, cases, steps, done, code, since, took, ok, bad, last } —
 --     ветка или шаг подготовки; ok / bad — строки [ok] и FAIL] её журнала
 -- Board { home, started, launched, expected, asked, pending, mode, ended, driver, prep, field, indexing } —
@@ -29,8 +29,8 @@
 --     phase() -> что идёт словами; running() -> идущие ветки;
 --     spent() -> мс прогона (кончился — замер на конце; -1 — не знаю); finished() -> yes, когда прогон кончился;
 --     tail(branch) -> хвост журнала без [ok]
--- Внутри: since(moment) -> мс от moment; take(branch, fields) — строка PROBE;
---     scan(branch) — шаги самосборки, кодировщиков и платы по строкам журнала
+-- Внутри: since / number / from_probe / scan — разбор строки PROBE и время — probe.Probe
+--     (probe_ops); Step, DAY, CASES — там же
 
 use core.str
 use core.time
@@ -38,6 +38,7 @@ use core.group
 use core.process
 use io.file
 use soft.development.seeing.check_board.lineup
+use soft.development.seeing.check_board.probe
 
 WORK = ".cache/build/workbench"
 EXPECTED = "board-checks"
@@ -47,18 +48,8 @@ QUICK = "quick"
 GLOBAL = "global"
 REFRESH = "refresh"
 RECIPES = [["quick", "quick"], ["global", "global-check"], ["refresh", "bootstrap-refresh"]]
-DAY = 86400000
 TAIL = 10
-CASES = "случаи: "
-CASE = "случай: "
 PROBE = "for f in \"$@\"; do if [ -e \"$f\" ]; then ok=$(grep -ac '\\[ok\\]' \"$f\"); bad=$(grep -ac 'FAIL\\]' \"$f\"); cs=$(grep -a -m1 '^случаи: ' \"$f\"); c=$(grep -a '^случай: ' \"$f\" | tail -n1); l=$(grep -av '^[[:space:]]*$' \"$f\" | tail -n1 | tr '\\t' ' '); code=''; if [ -e \"$f.code\" ]; then code=$(head -c 8 \"$f.code\" | tr -dc '0-9'); fi; printf '%s\\t1\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' \"$f\" \"$ok\" \"$bad\" \"$code\" \"$cs\" \"$c\" \"$l\"; else printf '%s\\t0\\n' \"$f\"; fi; done"
-
-Step = Box {
-    name = "",
-    marker = "",
-    seen = no,
-    since = 0
-}
 
 Branch = Box {
     name = "",
@@ -88,26 +79,8 @@ Board = Box {
     prep = [],
     field = [],
     indexing = "",
-    lineup_ops = Lineup {}
-
-    skill since(moment) {
-        @gone = time.now() - moment
-        (gone < 0) {
-            gone = gone + DAY
-        }
-        out gone
-    }
-
-    skill number(text) {
-        @value = 0
-        drum (str.bytes(text)) {
-            @digit = str.byte(text, beat) - 48
-            ((digit >= 0) ○ (digit < 10)) {
-                value = value * 10 + digit
-            }
-        }
-        out value
-    }
+    lineup_ops = Lineup {},
+    probe_ops = Probe {}
 
     skill lay(root) {
         home = root
@@ -127,7 +100,7 @@ Board = Box {
             log = "{work}/board.log"
         }
         @known = file.read("{work}/{EXPECTED}-{mode}") rescue |err| { "" }
-        expected = number(known)
+        expected = probe_ops.number(known)
         prep = []
         field = []
         pick {
@@ -173,85 +146,6 @@ Board = Box {
         out none
     }
 
-    skill take(branch, fields) {
-        (group.get(fields, 1) == "0") {
-            out none
-        }
-        (branch.since < 0) {
-            branch.since = time.now()
-        }
-        @count = group.count(fields)
-        (count < 8) {
-            out none
-        }
-        branch.ok = number(group.get(fields, 2))
-        branch.bad = number(group.get(fields, 3))
-        branch.last = str.join(group.slice(fields, 7, count), " ")
-        pick {
-            (branch.cases == yes) {
-                @listed = group.get(fields, 5)
-                ((group.count(branch.steps) == 0) ○ (str.starts_with(listed, CASES) == yes)) {
-                    @cases_2 = group.without(str.split(str.slice(listed, str.bytes(CASES), str.bytes(listed)), " "), "")
-                    drum (cases_2) {
-                        @case = group.get(cases_2, beat)
-                        branch.steps = group.add(branch.steps, Step {
-                            name = case,
-                            marker = "{CASE}{case}"
-                        })
-                    }
-                }
-                @current = group.get(fields, 6)
-                @reached = -1
-                drum (branch.steps) {
-                    @item = group.get(branch.steps, beat)
-                    (item.marker == current) {
-                        reached = beat
-                    }
-                }
-                drum (reached + 1) {
-                    @item = group.get(branch.steps, beat)
-                    (item.seen == no) {
-                        item.seen = yes
-                        item.since = time.now()
-                    }
-                }
-            }
-            (branch.cases == no) {
-                scan(branch)
-            }
-        }
-        @code = group.get(fields, 4)
-        (str.bytes(code) > 0) {
-            branch.code = number(code)
-            branch.done = yes
-            (launched == yes) {
-                branch.took = since(branch.since)
-            }
-        }
-        out none
-    }
-
-    skill scan(branch) {
-        (group.count(branch.steps) == 0) {
-            out none
-        }
-        @text = file.read(branch.log) rescue |err| {
-            out none
-        }
-        @lines_2 = group.without(str.lines(text), "")
-        drum (lines_2) {
-            @line = group.get(lines_2, beat)
-            drum (branch.steps) {
-                @step = group.get(branch.steps, beat)
-                ((step.seen == no) ○ (str.contains(line, step.marker) == yes)) {
-                    step.seen = yes
-                    step.since = time.now()
-                }
-            }
-        }
-        out none
-    }
-
     skill ask() {
         (pending == yes) {
             out none
@@ -281,7 +175,7 @@ Board = Box {
         @text = file.read("{home}/{WORK}/{ANSWER}") rescue |err| {
             out no
         }
-        @lines = group.without(str.lines(text), "")
+        @lines = str.filled_lines(text)
         (group.count(lines) == 0) {
             out no
         }
@@ -298,12 +192,12 @@ Board = Box {
             drum (entries) {
                 @entry = group.get(entries, beat)
                 ((entry.done == no) ○ (entry.log == path)) {
-                    take(entry, fields)
+                    probe_ops.from_probe(entry, fields, launched)
                 }
             }
         }
         ((finished() == yes) ○ (launched == yes)) {
-            ended = since(started)
+            ended = probe_ops.since(started)
             @made = checks()
             @total = group.get(made, 0) + group.get(made, 1)
             file.write("{home}/{WORK}/{EXPECTED}-{mode}", "{total}\n") rescue |err| { none }
@@ -367,7 +261,7 @@ Board = Box {
             (later.seen == yes) {
                 @gap = later.since - item.since
                 (gap < 0) {
-                    gap = gap + DAY
+                    gap = gap + probe.DAY
                 }
                 out gap
             }
@@ -375,7 +269,7 @@ Board = Box {
         (branch.done == yes) {
             out -1
         }
-        out since(item.since)
+        out probe_ops.since(item.since)
     }
 
     skill counts() {
@@ -534,7 +428,7 @@ Board = Box {
         (ended >= 0) {
             out ended
         }
-        out since(started)
+        out probe_ops.since(started)
     }
 
     skill tail(branch) {
@@ -542,7 +436,7 @@ Board = Box {
             out []
         }
         @kept = []
-        @lines_2 = group.without(str.lines(text), "")
+        @lines_2 = str.filled_lines(text)
         drum (lines_2) {
             @line = group.get(lines_2, beat)
             (str.contains(line, "[ok]") == no) {

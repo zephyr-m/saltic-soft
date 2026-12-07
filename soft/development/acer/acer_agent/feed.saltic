@@ -17,7 +17,9 @@
 -- draw_progress(agent) — середина заново, когда процент приёма перешагнул
 --     очередные STEP % (agent.bar — показанный процент): перерисовка середины
 --     гладким шрифтом дорогая, на каждый процент заливка шла в шесть раз дольше
--- banner(base, message) — тёмно-красная полоса с текстом внизу середины
+-- banner(base, skin, message) — тёмно-красная полоса с текстом внизу середины; текст —
+--     TTF из палитры skin (trace.skin), а без шрифтов (typed = no: агент не стартовал,
+--     падение до загрузки файлов) — аварийный Spleen
 -- Внутри: quiet(agent) -> yes, если лента молчит; told(agent, bytes, kind)
 
 use core.str
@@ -26,7 +28,7 @@ use tarantul.firmware.firmware.uefi
 use tarantul.firmware.firmware.clock
 use tarantul.graphics.graphics
 use tarantul.gop.gop
-use tarantul.lettering.lettering
+use soft.system.acer_bench.screen.captions
 use soft.development.acer.acer_agent.front
 
 MARGIN = 40
@@ -35,6 +37,7 @@ SHELF_SPACE = 212
 TOP = 92
 REPLY_LINES = 24
 STEP = 10
+BANNER_SIZE = 15
 
 Feed = Box {
     front_ops = Front {},
@@ -42,7 +45,7 @@ Feed = Box {
     uefi_ops = Uefi {},
     gop_ops = Gop {},
     graphics_ops = Graphics {},
-    lettering_ops = Lettering {}
+    captions_ops = Captions {}
 
     skill paper(screen) {
         out graphics_ops.color(screen, 7, 9, 13)
@@ -180,11 +183,11 @@ Feed = Box {
         out front_ops.draw_front(agent)
     }
 
-    skill banner(base, message) {
+    skill banner(base, skin, message) {
         @screen = gop_ops.gop_open(base)
         @top = screen.height - BAR_SPACE - 44
-        gop_ops.gop_fill(screen, 16, top, screen.width - 32, 36, graphics_ops.color(screen, 49, 30, 40))
-        gop_ops.gop_fill(screen, 16, top, 3, 36, graphics_ops.color(screen, 255, 90, 110))
-        out lettering_ops.paint_text(screen, lettering.FACE_SMALL, 30, top + 12, message, graphics_ops.color(screen, 255, 170, 180))
+        graphics_ops.gfx_fill(screen, 16, top, screen.width - 32, 36, graphics_ops.color(screen, 49, 30, 40))
+        graphics_ops.gfx_fill(screen, 16, top, 3, 36, graphics_ops.color(screen, 255, 90, 110))
+        out captions_ops.caption_paint(screen, skin, 30, top + (36 - captions_ops.caption_high(skin, BANNER_SIZE)) / 2, message, BANNER_SIZE, graphics_ops.color(screen, 255, 170, 180))
     }
 }

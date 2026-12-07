@@ -43,12 +43,11 @@ LEAP = 8
 
 Buttons = Box {
     skill tail(id, head) {
-        out str.slice(id, str.bytes(head), str.bytes(id))
+        out str.without_prefix(id, head)
     }
 
     skill base(path) {
-        @parts = str.split(path, "/")
-        out group.get(parts, group.count(parts) - 1)
+        out str.after_last(path, "/")
     }
 
     skill labeled(view, id) {

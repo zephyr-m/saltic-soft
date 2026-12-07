@@ -13,14 +13,14 @@
 --     по репозиторию [имя, файлов, строк, коммитов, за неделю, части], строк
 --     языка по AREAS, процессоры на полке, версия полки, причина сбоя или ""
 --     refresh() — пересчитать; jtml() -> список JTML экрана; home() -> дом языка
---     grouped(number) -> «105 952» — большое число с разрядами; ряды и
---     столбики — layout.Layout (layout_ops.shelf)
+--     ряды и столбики — layout.Layout (layout_ops.shelf)
 -- Внутри: counted(name, root) — репозиторий за один проход; числа из git —
 --     git.Git (git_ops.count); shelf_of(names) — процессоры и версия полки; spread() —
 --     строки по репозиториям; pace() — коммиты за неделю; floors() — пирамида;
 --     code() — язык по частям; длину полосок считает атлас (share-bar, uiengine 39)
 
 use core.str
+use core.num
 use core.group
 use core.process
 use io.file
@@ -53,19 +53,6 @@ Project = Box {
     layout_ops = Layout {},
     git_ops = Git {}
 
-    skill grouped(number) {
-        @text = "{number}"
-        @made = ""
-        @size = str.bytes(text)
-        drum (size) {
-            (((beat == 0) == no) ○ ((size - beat) % 3 == 0)) {
-                made = "{made} "
-            }
-            @digit = str.get(text, beat)
-            made = "{made}{digit}"
-        }
-        out made
-    }
 
     skill home() {
         @found = process.variable("SALTIC_HOME") rescue |err| {
@@ -144,7 +131,7 @@ Project = Box {
                     found = group.add(found, chip)
                 }
                 @raw = str.slice(group.get(parts, 0), str.bytes(PREFIX), str.bytes(group.get(parts, 0)))
-                version = str.join(str.split(raw, "-"), ":")
+                version = str.replaced(raw, "-", ":")
             }
         }
         compilers = found
@@ -175,7 +162,7 @@ Project = Box {
         drum (repos) {
             @repo = group.get(repos, beat)
             @many = group.get(repo, 2)
-            @spaced = grouped(many)
+            @spaced = num.grouped(many)
             rows = group.add(rows, calls_ops.jtml_call("bar-row", [["label", calls_ops.quoted(group.get(repo, 0))], ["value", calls_ops.quoted(spaced)], ["share", "{many}"], ["whole", "0"], ["chart", calls_ops.quoted("repos")], ["tone", calls_ops.quoted("accent_mid")]]))
         }
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("строки по репозиториям")], ["note", calls_ops.quoted("saltic · saltic-registry · saltic-soft")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 4, rows)])]])
@@ -209,7 +196,7 @@ Project = Box {
         }
         @residents = group.count(library.NAMES)
         @targets = group.count(compilers)
-        @spaced = grouped(lines)
+        @spaced = num.grouped(lines)
         @stats = layout_ops.shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("строк Saltic")], ["value", calls_ops.quoted(spaced)], ["tone", calls_ops.quoted("accent")], ["size", "64"], ["note", calls_ops.quoted("в {files} файлах .saltic трёх репозиториев")], ["grow", "2"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("жителей UIEngine")], ["value", calls_ops.quoted("{residents}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("строго по этажам")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("коммитов")], ["value", calls_ops.quoted("{commits}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("за неделю {week}")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("процессоров на полке")], ["value", calls_ops.quoted("{targets}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted(str.join(compilers, ", "))], ["grow", "1"]])])
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Saltic")], ["note", calls_ops.quoted("весь Saltic — язык, реестр и софт")], ["badge", calls_ops.quoted("полка {version}")], ["tone", calls_ops.quoted("mustard")]])
         out calls_ops.listed([head, stats, layout_ops.shelf("row", 14, [spread(), pace()]), layout_ops.shelf("row", 14, [code(), floors()])])

@@ -135,7 +135,7 @@ Changes = Box {
                         @path = group.get(item, 0)
                         @inner = path
                         ((root == ".") == no) {
-                            inner = str.slice(path, str.bytes(root) + 1, str.bytes(path))
+                            inner = str.without_prefix(path, "{root}/")
                         }
                         rows = group.add(rows, entry(item, inner, project.INDENT))
                     }

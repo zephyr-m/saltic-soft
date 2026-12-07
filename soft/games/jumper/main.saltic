@@ -1,6 +1,7 @@
 -- jumper — программа-игра «Паучок-скакун: охота»: паучок бегает и прыгает,
 -- ловит мух, уворачивается от ос; 3 жизни, Enter — ещё раунд, Esc — назад.
 -- Случайность — свой генератор от времени прошивки. Только x86_64-uefi.
+-- Текст — TTF из палитры sides.skin (агент грузит шрифты), без них — аварийный Spleen (captions).
 --
 -- Bug { x, y, speed } / Game { x, y, rise, fly, wasp, score, lives, seed,
 --     dir, running, over, quit }
@@ -26,7 +27,9 @@ use soft.system.acer_bench.screen.spider
 use soft.system.acer_bench.network.remote
 use soft.system.acer_bench.uiengine.canvas
 use soft.system.acer_bench.uiengine.shapes
-use soft.system.acer_bench.uiengine.fonts
+use soft.system.acer_bench.screen.captions
+use soft.system.acer_bench.screen.sides
+use tarantul.uiengine.draw.atoms
 
 SCALE = 2
 SPIDER_TOP = 4
@@ -58,6 +61,8 @@ PAUSE = 4000
 LEAP = 18
 FLOOR = 110
 HUD = 64
+HEADING_SIZE = 18
+TEXT_SIZE = 14
 LIVES = 3
 SCAN_UP = 1
 SCAN_RIGHT = 3
@@ -84,13 +89,15 @@ Game = Box {
     dir = 0,
     running = 0,
     over = no,
-    quit = no
+    quit = no,
+    skin = atoms.Palette {}
 }
 Jumper = Box {
     remote_ops = remote.RemoteOwner {},
     spider_ops = Spider {},
     canvas_ops = Canvas {},
-    fonts_ops = Fonts {},
+    captions_ops = Captions {},
+    sides_ops = Sides {},
     shapes_ops = Shapes {},
     uefi_ops = Uefi {},
     gop_ops = Gop {},
@@ -126,7 +133,7 @@ Jumper = Box {
             drum (str.bytes(row)) {
                 @mark = str.get(row, beat)
                 ((mark == ".") == no) {
-                    gop_ops.gop_fill(screen, x + beat * scale, top, scale, scale, mark_color(screen, mark))
+                    graphics_ops.gfx_fill(screen, x + beat * scale, top, scale, scale, mark_color(screen, mark))
                 }
             }
         }
@@ -134,7 +141,7 @@ Jumper = Box {
     }
 
     skill clear_box(screen, x, y, width, height) {
-        out gop_ops.gop_fill(screen, x, y, width, height, canvas_ops.paint(screen, canvas.PAPER))
+        out graphics_ops.gfx_fill(screen, x, y, width, height, canvas_ops.paint(screen, canvas.PAPER))
     }
 
     skill ground(screen) {
@@ -143,13 +150,12 @@ Jumper = Box {
 
     skill draw_hud(screen, game) {
         clear_box(screen, 0, 0, screen.width, HUD)
-        fonts_ops.draw_text(screen, 24, 16, "Паучок-скакун: охота", canvas.ZINC_900, fonts.HEADING)
+        captions_ops.heading_paint(screen, game.skin, 24, 16, "Паучок-скакун: охота", HEADING_SIZE, canvas.ZINC_900)
         @score = game.score
         @lives = game.lives
-        @face = fonts.MEDIUM
-        fonts_ops.draw_text(screen, 320, 20, "Мух: {score}", canvas.ZINC_900, face)
-        fonts_ops.draw_text(screen, 420, 20, "Жизни: {lives}", canvas.RED_500, face)
-        fonts_ops.draw_text(screen, screen.width - 420, 20, "← → бег, ↑ или пробел — прыжок, Esc — выход", canvas.ZINC_500, fonts.REGULAR)
+        captions_ops.caption_paint(screen, game.skin, 320, 20, "Мух: {score}", TEXT_SIZE, canvas.ZINC_900)
+        captions_ops.caption_paint(screen, game.skin, 420, 20, "Жизни: {lives}", TEXT_SIZE, canvas.RED_500)
+        captions_ops.caption_paint(screen, game.skin, screen.width - 420, 20, "← → бег, ↑ или пробел — прыжок, Esc — выход", TEXT_SIZE, canvas.ZINC_500)
         shapes_ops.hairline(screen, 0, HUD - 1, screen.width, canvas.ZINC_200)
         out none
     }
@@ -330,15 +336,16 @@ Jumper = Box {
             framed = yes
         }, canvas.PAPER)
         @score = game.score
-        fonts_ops.draw_text(screen, x + 24, y + 24, "Игра окончена", canvas.ZINC_900, fonts.HEADING)
-        fonts_ops.draw_text(screen, x + 24, y + 60, "Поймано мух: {score}", canvas.ZINC_900, fonts.REGULAR)
-        fonts_ops.draw_text(screen, x + 24, y + 100, "Enter — ещё раз, Esc — выход", canvas.ZINC_500, fonts.REGULAR)
+        captions_ops.heading_paint(screen, game.skin, x + 24, y + 24, "Игра окончена", HEADING_SIZE, canvas.ZINC_900)
+        captions_ops.caption_paint(screen, game.skin, x + 24, y + 60, "Поймано мух: {score}", TEXT_SIZE, canvas.ZINC_900)
+        captions_ops.caption_paint(screen, game.skin, x + 24, y + 100, "Enter — ещё раз, Esc — выход", TEXT_SIZE, canvas.ZINC_500)
         out none
     }
 
     skill play(screen, base, seed, link) {
         @game = Game {
-            seed = seed
+            seed = seed,
+            skin = sides_ops.skin(base)
         }
         game.y = ground(screen) - SPIDER_HEIGHT
         game.fly = new_fly(game, screen)

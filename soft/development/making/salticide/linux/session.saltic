@@ -113,7 +113,7 @@ Session = Box {
     }
 
     skill stored(tail) {
-        @key = str.join(str.split(root, "/"), "_")
+        @key = str.replaced(root, "/", "_")
         out "{base}/{OPEN}/{key}{tail}"
     }
 

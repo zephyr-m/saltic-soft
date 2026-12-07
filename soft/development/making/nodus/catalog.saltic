@@ -38,7 +38,7 @@ CatalogOwner = Box {
 
     skill plain(text) {
         (str.starts_with(text, "=") == yes) {
-            out str.slice(text, 1, str.bytes(text))
+            out str.without_prefix(text, "=")
         }
         out text
     }
@@ -79,7 +79,7 @@ CatalogOwner = Box {
         @lines = []
         drum (catalog.entries) {
             @entry = group.get(catalog.entries, beat)
-            @name = str.join(str.split(entry.name, "|"), "/")
+            @name = str.replaced(entry.name, "|", "/")
             lines = group.add(lines, "program|{entry.file}|={name}")
         }
         lines = group.add(lines, "open|{catalog.open}")
@@ -88,10 +88,7 @@ CatalogOwner = Box {
     }
 
     skill file_name(number) {
-        @digits = num.text(number)
-        drum (3 - str.bytes(digits)) {
-            digits = "0{digits}"
-        }
+        @digits = num.zero_padded(number, 3)
         out "N{digits}.TXT"
     }
 

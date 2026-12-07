@@ -12,7 +12,7 @@
 --     named(name) -> программа по имени; ProgramMissing
 --     read_program(category, name, folder) -> item.Item
 --     entry_text(path) -> текст входа или ""; with_platform, about_of,
---     platform_of, packages_of, sorted (по байтам), str_before — внутри
+--     platform_of, packages_of — внутри
 -- SIDES — подпапки платформ, где ищется вход
 
 use io.file
@@ -27,14 +27,14 @@ Catalog = Box {
 
     skill scan(root) {
         programs = []
-        @categorys = sorted(file.list(root))
+        @categorys = str.in_order(file.list(root))
         drum (categorys) {
             @category = group.get(categorys, beat)
             @shelf = "{root}/{category}"
             @names = file.list(shelf) rescue |err| {
                 []
             }
-            @names_2 = sorted(names)
+            @names_2 = str.in_order(names)
             drum (names_2) {
                 @name = group.get(names_2, beat)
                 @folder = "{shelf}/{name}"
@@ -64,7 +64,7 @@ Catalog = Box {
             @files = file.list(where) rescue |err| {
                 []
             }
-            @file_2s = sorted(files)
+            @file_2s = str.in_order(files)
             drum (file_2s) {
                 @file_2 = group.get(file_2s, beat)
                 @text = entry_text("{where}/{file_2}")
@@ -131,10 +131,7 @@ Catalog = Box {
             (str.starts_with(line_2, "--") == no) {
                 out lines
             }
-            @line = str.slice(line_2, 2, str.bytes(line_2))
-            (str.starts_with(line, " ") == yes) {
-                line = str.slice(line, 1, str.bytes(line))
-            }
+            @line = str.without_prefix(str.without_prefix(line_2, "--"), " ")
             (str.bytes(line) == 0) {
                 out lines
             }
@@ -184,7 +181,7 @@ Catalog = Box {
         drum (lines_2) {
             @line = group.get(lines_2, beat)
             (str.starts_with(line, head) == yes) {
-                @rest = str.slice(line, str.bytes(head), str.bytes(line))
+                @rest = str.without_prefix(line, head)
                 @parts = str.split(rest, ".")
                 @package = group.get(parts, 0)
                 (group.contains(names, package) == no) {
@@ -240,45 +237,5 @@ Catalog = Box {
             }
         }
         out error.ProgramMissing
-    }
-
-    skill sorted(names) {
-        @result = []
-        drum (names) {
-            @name = group.get(names, beat)
-            @placed = []
-            @done = no
-            drum (result) {
-                @entry = group.get(result, beat)
-                ((done == no) ○ (str_before(name, entry) == yes)) {
-                    placed = group.add(placed, name)
-                    done = yes
-                }
-                placed = group.add(placed, entry)
-            }
-            (done == no) {
-                placed = group.add(placed, name)
-            }
-            result = placed
-        }
-        out result
-    }
-
-    skill str_before(left, right) {
-        @count = str.bytes(left)
-        (str.bytes(right) < count) {
-            count = str.bytes(right)
-        }
-        drum (count) {
-            @a = str.byte(left, beat)
-            @b = str.byte(right, beat)
-            (a < b) {
-                out yes
-            }
-            (a > b) {
-                out no
-            }
-        }
-        out (str.bytes(left) < str.bytes(right))
     }
 }

@@ -5,6 +5,7 @@
 -- Replies — хозяин (desk_ops — Desk): begin_upload, launch, keep_program, drop_program, open_by_word, memory_dump, prepare_disk, install_image, time_reply, show_code, device_list, draw_test, home_state, print_line, restart_later, keep_file_command, key_reply, execute, mrpc_reply
 
 use core.str
+use core.num
 use core.group
 use tarantul.firmware.firmware
 use tarantul.firmware.firmware.pci
@@ -205,7 +206,7 @@ Replies = Box {
                 @where = firmware_ops.phys_text(firmware_ops.add(at, beat))
                 row = "{where}:"
             }
-            @value = firmware_ops.hex(firmware_ops.read8(at, agent.card.base, beat), 2)
+            @value = num.hex_wide(firmware_ops.read8(at, agent.card.base, beat), 2)
             row = "{row} {value}"
         }
         dump = group.add(dump, row)
@@ -266,11 +267,11 @@ Replies = Box {
         @gray = graphics_ops.color(screen, 161, 161, 170)
         @left = (screen.width - 400) / 2
         @top = (screen.height - 260) / 2
-        gop_ops.gop_fill(screen, left - 4, top - 4, 408, 208, graphics_ops.color(screen, 250, 250, 250))
-        gop_ops.gop_fill(screen, left, top, 400, 200, gray)
-        gop_ops.gop_fill(screen, left, top + 220, 120, 40, graphics_ops.color(screen, 239, 68, 68))
-        gop_ops.gop_fill(screen, left + 140, top + 220, 120, 40, graphics_ops.color(screen, 34, 197, 94))
-        gop_ops.gop_fill(screen, left + 280, top + 220, 120, 40, graphics_ops.color(screen, 59, 130, 246))
+        graphics_ops.gfx_fill(screen, left - 4, top - 4, 408, 208, graphics_ops.color(screen, 250, 250, 250))
+        graphics_ops.gfx_fill(screen, left, top, 400, 200, gray)
+        graphics_ops.gfx_fill(screen, left, top + 220, 120, 40, graphics_ops.color(screen, 239, 68, 68))
+        graphics_ops.gfx_fill(screen, left + 140, top + 220, 120, 40, graphics_ops.color(screen, 34, 197, 94))
+        graphics_ops.gfx_fill(screen, left + 280, top + 220, 120, 40, graphics_ops.color(screen, 59, 130, 246))
         @width = screen.width
         @height = screen.height
         @stride = screen.stride

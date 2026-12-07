@@ -74,10 +74,7 @@ Terminal = Box {
     skill frame(desk) {
         @colony_ops = Colony {}
         @model = desk.model
-        @bar = ""
-        drum (colony.BOARD_COLUMNS + 2) {
-            bar = "{bar}="
-        }
+        @bar = str.repeat("=", colony.BOARD_COLUMNS + 2)
         bar = "{bar}{bar}"
         @lines = [bar]
         @mark = escape("7m")

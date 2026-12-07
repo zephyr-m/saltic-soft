@@ -364,7 +364,7 @@ Page = Box {
             }
         }
         (str.starts_with(touch.id, menu.NAME) == yes) {
-            @name = str.slice(touch.id, str.bytes(menu.NAME), str.bytes(touch.id))
+            @name = str.without_prefix(touch.id, menu.NAME)
             ((name == was) == no) {
                 menus.unfold(name, touch.x - touch.inner_x)
             }
@@ -397,24 +397,24 @@ Page = Box {
             out yes
         }
         (str.starts_with(touch.id, status.MODE) == yes) {
-            foot.mode = str.slice(touch.id, str.bytes(status.MODE), str.bytes(touch.id))
+            foot.mode = str.without_prefix(touch.id, status.MODE)
             (foot.mode == status.CHANGES) {
                 wanted = "review"
             }
             out yes
         }
         (str.starts_with(touch.id, changes.REPO) == yes) {
-            review.fold_repo(str.slice(touch.id, str.bytes(changes.REPO), str.bytes(touch.id)))
+            review.fold_repo(str.without_prefix(touch.id, changes.REPO))
             out yes
         }
         (str.starts_with(touch.id, changes.PICK) == yes) {
-            review.chosen = str.slice(touch.id, str.bytes(changes.PICK), str.bytes(touch.id))
+            review.chosen = str.without_prefix(touch.id, changes.PICK)
             review.first = 0
             wanted = "review"
             out yes
         }
         (str.starts_with(touch.id, changes.LINE) == yes) {
-            review.aimed = parse_ops.parse_size(str.slice(touch.id, str.bytes(changes.LINE), str.bytes(touch.id)))
+            review.aimed = parse_ops.parse_size(str.without_prefix(touch.id, changes.LINE))
             wanted = "reach"
             out yes
         }
@@ -423,7 +423,7 @@ Page = Box {
             out yes
         }
         (str.starts_with(touch.id, builds.AIM) == yes) {
-            builder.target = str.slice(touch.id, str.bytes(builds.AIM), str.bytes(touch.id))
+            builder.target = str.without_prefix(touch.id, builds.AIM)
             out yes
         }
         (touch.id == builds.RUN) {
@@ -431,11 +431,11 @@ Page = Box {
             out yes
         }
         (str.starts_with(touch.id, editor.CLOSE) == yes) {
-            close(str.slice(touch.id, str.bytes(editor.CLOSE), str.bytes(touch.id)))
+            close(str.without_prefix(touch.id, editor.CLOSE))
             out yes
         }
         (str.starts_with(touch.id, editor.TAB) == yes) {
-            show(str.slice(touch.id, str.bytes(editor.TAB), str.bytes(touch.id)))
+            show(str.without_prefix(touch.id, editor.TAB))
             out yes
         }
         (touch.id == editor.TRACK) {

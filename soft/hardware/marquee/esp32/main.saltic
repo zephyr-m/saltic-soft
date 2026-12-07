@@ -13,8 +13,7 @@ use core.str
 use core.group
 use core.time
 use core.arena
-use tarantul.fonts.spleen
-use tarantul.ink.font
+use tarantul.lettering.lettering
 use tarantul.ssd1306.ssd1306
 use soft.hardware.marquee.esp32.strip
 
@@ -24,7 +23,7 @@ SECOND = 160000000
 
 Esp32 = Box {
     ssd1306_ops = Ssd1306 {},
-    font_ops = Font {}
+    lettering_ops = Lettering {}
 
     skill strip_column(shift, x) {
         @at = (x + shift) % strip.WIDTH * 4
@@ -38,18 +37,14 @@ Esp32 = Box {
         drum (32) {
             arena.store32(page * 128 + beat * 4, 0)
         }
-        @at = 0
         @where = page * 128
-        drum (str.bytes(words)) {
-            (at < str.bytes(words)) {
-                @code = font_ops.font_decode(words, at)
-                @glyph = group.get(spleen.GLYPHS_5X8, font_ops.font_glyph_index(code.value))
-                drum (5) {
-                    arena.store8(where + beat, ssd1306_ops.column(glyph, beat))
-                }
-                where = where + 6
-                at = at + code.width
+        @letters_2 = str.letters(words)
+        drum (letters_2) {
+            @glyph = lettering_ops.letter_glyph(lettering.FACE_MICRO, group.get(letters_2, beat))
+            drum (5) {
+                arena.store8(where + beat, ssd1306_ops.column(glyph, beat))
             }
+            where = where + 6
         }
         out ssd1306_ops.region(page, page, 0, 127)
     }
