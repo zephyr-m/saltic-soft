@@ -28,11 +28,11 @@
 -- visible(camera, body, quad, seen) -> углы на экране или none (спиной, сзади)
 -- collect(painter, camera, body) / collect_ground(…) — как draw / ground, но
 --     грани не красит, а складывает треугольниками для видеокарты
---     (intel_gpu/render.add_quad); рисует потом render.triangles
+--     (intel_gpu/sketch.add_quad); рисует потом gen9/render.triangles
 
 use core.group
 use tarantul.graphics.graphics
-use tarantul.intel_gpu.intel_gpu.render
+use tarantul.intel_gpu.intel_gpu.sketch
 use core.num
 
 UNIT = 1024
@@ -88,7 +88,7 @@ Camera = Box {
 }
 
 Mesh = Box {
-    render_ops = Render {},
+    sketch_ops = Sketch {},
     graphics_ops = Graphics {}
 
     skill unit(x, y, z) {
@@ -314,9 +314,9 @@ Mesh = Box {
             out none
         }
         (group.count(body.colors) > 0) {
-            out render_ops.add_smooth(painter, corners, [group.get(body.colors, quad.a), group.get(body.colors, quad.b), group.get(body.colors, quad.c), group.get(body.colors, quad.d)], camera.width, camera.height)
+            out sketch_ops.add_smooth(painter, corners, [group.get(body.colors, quad.a), group.get(body.colors, quad.b), group.get(body.colors, quad.c), group.get(body.colors, quad.d)], camera.width, camera.height)
         }
-        out render_ops.add_quad(painter, corners, quad.color, camera.width, camera.height)
+        out sketch_ops.add_quad(painter, corners, quad.color, camera.width, camera.height)
     }
 
     skill collect(painter, camera, body) {

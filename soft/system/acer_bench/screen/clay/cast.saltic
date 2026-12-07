@@ -24,7 +24,7 @@ use core.mem
 use tarantul.firmware.firmware
 use tarantul.firmware.firmware.uefi
 use soft.system.acer_bench.screen.clay.mesh
-use tarantul.intel_gpu.intel_gpu.render
+use tarantul.intel_gpu.intel_gpu.sketch
 use core.num
 use core.usize
 use core.address
@@ -67,7 +67,7 @@ CastOwner = Box {
     mesh_ops = Mesh {},
     firmware_ops = Firmware {},
     uefi_ops = Uefi {},
-    render_ops = Render {}
+    sketch_ops = Sketch {}
 
     skill open_cast(base) {
         @place = uefi_ops.pages_in_window(base, PAGES)
@@ -222,9 +222,9 @@ CastOwner = Box {
             out mesh_ops.fill_quad(sink, corners, get(cast, word + 10))
         }
         (body.colored == yes) {
-            out render_ops.add_smooth(sink, corners, [color_of(cast, body, get(cast, word)), color_of(cast, body, get(cast, word + 1)), color_of(cast, body, get(cast, word + 2)), color_of(cast, body, get(cast, word + 3))], camera.width, camera.height)
+            out sketch_ops.add_smooth(sink, corners, [color_of(cast, body, get(cast, word)), color_of(cast, body, get(cast, word + 1)), color_of(cast, body, get(cast, word + 2)), color_of(cast, body, get(cast, word + 3))], camera.width, camera.height)
         }
-        out render_ops.add_quad(sink, corners, get(cast, word + 10), camera.width, camera.height)
+        out sketch_ops.add_quad(sink, corners, get(cast, word + 10), camera.width, camera.height)
     }
 
     skill body_pass(cast, sink, camera, row, gpu) {

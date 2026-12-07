@@ -8,7 +8,7 @@
 -- Stage { front, sky, back, camera, cast, seed, season, faces, painter, baked,
 --     worst_*, stall_* } — сцена лежит слепком в своих страницах (clay/cast;
 --     костыль: долгий Box держал бы каждую старую полянку в куче); season —
---     номер в season.SEASONS; painter — [intel_gpu/render.Painter], если буфер
+--     номер в season.SEASONS; painter — [intel_gpu Painter], если буфер
 --     размечен для видеокарты, иначе грани рисует процессор; baked — секунд на
 --     постройку; worst_sky, _collect, _gpu, _screen — самые долгие части кадра в
 --     обновлениях экрана; stall_* — последний долгий кадр видеокарты и их число
@@ -34,7 +34,8 @@ use soft.system.acer_bench.screen.clay.scene
 use soft.system.acer_bench.screen.clay.dice
 use soft.system.acer_bench.screen.clay.season
 use tarantul.intel_gpu.intel_gpu
-use tarantul.intel_gpu.intel_gpu.render
+use tarantul.intel_gpu.intel_gpu.gen9.render
+use tarantul.intel_gpu.intel_gpu.sketch
 use core.num
 
 RADIUS = 760
@@ -67,6 +68,7 @@ StageOwner = Box {
     gop_ops = Gop {},
     intel_gpu_ops = intel_gpu.IntelGpu {},
     render_ops = Render {},
+    sketch_ops = Sketch {},
     graphics_ops = Graphics {},
     geometry_ops = Geometry {}
 
@@ -175,7 +177,7 @@ StageOwner = Box {
         @back = gop_ops.buffer_like(base, front)
         @painter = []
         (group.count(back.accel) > 0) {
-            @made = render_ops.painter(group.get(back.accel, 0), base) rescue |err| { none }
+            @made = intel_gpu_ops.painter(group.get(back.accel, 0), base) rescue |err| { none }
             (made) |made| {
                 painter = [made]
             }
@@ -271,7 +273,7 @@ StageOwner = Box {
         }
         (gpu_ok == yes) {
             @painter = group.get(stage.painter, 0)
-            render_ops.begin(painter)
+            sketch_ops.begin(painter)
             cast_ops.ground_collect(set, painter, camera, scene.CELLS)
             drum (flats) {
                 cast_ops.collect_cast(set, painter, camera, group.get(flats, beat))
@@ -281,7 +283,7 @@ StageOwner = Box {
             }
             at = mark(stage, 1, at)
             @tails = intel_gpu_ops.tails(group.get(back.accel, 0))
-            @drawn = render_ops.triangles(painter, render.Surface {
+            @drawn = render_ops.triangles(painter, intel_gpu.Surface {
                 at = back.frame,
                 pitch = back.stride * graphics.PIXEL_BYTES,
                 width = back.width,
