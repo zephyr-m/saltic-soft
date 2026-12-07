@@ -1,0 +1,68 @@
+-- arrows — проверки стрелок порядка (mind/drawing) без окна: концы — на рамках кусков
+-- с зазором GAP (вдоль, по диагонали), наехавшие куски — без стрелки; стрелок шагов —
+-- (кусков с номером − 1), плюс тонкие after; встают в дерево сразу после кусков;
+-- толщина — в масштабе холста.
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла; sample() -> доска: три куска с номерами (третий —
+--     после первого) и готовый; targets(sheet) -> цели piece-N рамками 100 × 60 в ряд
+
+use core.group
+use craft.mantis
+use tarantul.uiengine.jtml
+use soft.work.mind.board
+use soft.work.mind.drawing
+
+Checks = Box {
+    skill sample() {
+        @sheet = Board {}
+        @one = sheet.piece_of(1, 0, 0, "один", [sheet.row_of("а", no, 0)])
+        one.step = 1
+        @two = sheet.piece_of(2, 0, 0, "два", [sheet.row_of("б", no, 0)])
+        two.step = 2
+        @three = sheet.piece_of(3, 0, 0, "три", [sheet.row_of("в", no, 0)])
+        three.step = 3
+        three.after = [1]
+        @done = sheet.piece_of(4, 0, 0, "готов", [sheet.row_of("г", yes, 0)])
+        sheet.pieces = [one, two, done, three]
+        out sheet
+    }
+
+    skill targets(sheet) {
+        @found = []
+        drum (sheet.pieces) {
+            found = group.add(found, jtml.TargetSlot {
+                id = "piece-{beat}",
+                x = beat * 300,
+                y = beat * 40,
+                width = 100,
+                height = 60
+            })
+        }
+        out found
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    @painter = Drawing {}
+    exam.equal("вдоль: от правой рамки к левой, зазор 6", painter.spanned([0, 0, 100, 50], [300, 0, 100, 50]), [106, 25, 294, 25])
+    exam.equal("диагональ: из угла рамки в угол", painter.spanned([0, 0, 100, 100], [300, 300, 100, 100]), [106, 106, 294, 294])
+    exam.equal("наехали — стрелки нет", painter.spanned([0, 0, 100, 100], [50, 0, 100, 100]), [])
+    @sheet = checks.sample()
+    @tree = painter.page(sheet, 1400, 900)
+    @before = group.count(tree.children)
+    exam.equal("стрелок: шагов 3 − 1 и одна after", painter.arrowed(sheet, tree, checks.targets(sheet)), 3)
+    exam.equal("в дереве: куски, стрелки, номера", group.count(tree.children), before + 3)
+    @first = group.get(tree.children, 4)
+    exam.equal("стрелка шага: толщина в масштабе 100", "{first.border} {first.tone} {first.head}", "2 accent end")
+    @thin = group.get(tree.children, 6)
+    exam.equal("стрелка after: тонкая, тон quiet", "{thin.border} {thin.tone}", "1 quiet")
+    sheet.notch = 9
+    @wide = painter.page(sheet, 1400, 900)
+    painter.arrowed(sheet, wide, checks.targets(sheet))
+    @big = group.get(wide.children, 4)
+    exam.equal("масштаб 200: толщина 4", big.border, 4)
+    out exam.done()
+}

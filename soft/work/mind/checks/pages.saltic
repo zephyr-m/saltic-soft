@@ -1,0 +1,301 @@
+-- pages — проверки страниц и архива Infinity Mind (решение автора 07.12.2026) без окна на
+-- экране, в папках exam.scratch("mind-pages-…"): файл формата 4 переводится в 5 — все куски на
+-- первой странице с прежним видом, архив есть (converted); страницы: новая, своя камера у
+-- каждой, новый кусок — на открытой, круг через файл, порядок и куски экрана — только своей
+-- страницы, битые страницы — BoardBroken (pages, broken); архив и возврат на прежнюю
+-- страницу и место (archive); два писателя с разными новыми страницами одного id — обе на
+-- месте, куски за своей страницей, камера окна не сбита (writers); окно в памяти: меню
+-- страниц слева во всю высоту, холст правее меню, мышь над меню — только меню, щелчки —
+-- страница, ввод имени, «В архив» (window).
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла; place(exam, tail) -> Store в чистой папке;
+--     ids(sheet) -> id кусков, видных на открытой странице; refused(exam, label, text) —
+--     файл text не читается; spot(window, id) -> [x, y, ширина, высота] цели или []
+
+use io.file
+use core.time
+use core.descriptor
+use core.str
+use core.group
+use craft.mantis
+use tarantul.graphics.graphics
+use soft.work.mind
+use soft.work.mind.board
+use soft.work.mind.board.pages
+use soft.work.mind.menu
+use soft.work.mind.menu.side
+use soft.work.mind.store
+use soft.work.mind.store.format
+use soft.work.mind.order
+use soft.work.mind.drawing
+
+WIDE = 1400
+HIGH = 900
+FOUR = "\{\"version\":4,\"next\":3,\"view\":\{\"left\":500,\"top\":-300,\"notch\":4\},\"pieces\":[\{\"id\":1,\"x\":0,\"y\":0,\"title\":\"a\",\"rows\":[]\},\{\"id\":2,\"x\":100,\"y\":0,\"title\":\"b\",\"rows\":[]\}]\}"
+
+Checks = Box {
+    format_ops = Format {}
+
+    skill place(exam, tail) {
+        @folder = exam.scratch("mind-pages-{tail}")
+        file.make_folder(folder) rescue |err| {
+            none
+        }
+        @keeper = Store {
+            folder = folder
+        }
+        (keeper.on_disk() == yes) {
+            file.rename(keeper.where(), str.concat(keeper.where(), ".old"))
+        }
+        out keeper
+    }
+
+    skill ids(sheet) {
+        @found = []
+        @book = sheet.pages
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            (book.shows(piece) == yes) {
+                found = group.add(found, piece.id)
+            }
+        }
+        out found
+    }
+
+    skill refused(exam, label, text) {
+        @keeper = place(exam, "broken")
+        file.write(keeper.where(), text)
+        @kind = "прочитан"
+        keeper.load() rescue |err| {
+            kind = "{err}"
+            none
+        }
+        exam.equal("битый: {label} — ошибка", kind, "BoardBroken")
+        exam.confirms("битый: {label} — причина названа ({keeper.cause})", (str.bytes(keeper.cause) > 0))
+    }
+
+    skill converted(exam) {
+        @keeper = place(exam, "four")
+        file.write(keeper.where(), FOUR)
+        @sheet = keeper.load()
+        @book = sheet.pages
+        exam.equal("4→5: куски на первой странице", ids(sheet), [1, 2])
+        exam.equal("4→5: открыта первая", book.current, pages.FIRST)
+        exam.equal("4→5: имя первой", book.title_of(pages.FIRST), pages.FIRST_NAME)
+        exam.equal("4→5: архив есть", book.title_of(pages.ARCHIVE), pages.ARCHIVE_NAME)
+        exam.equal("4→5: вид окна прежний", "{sheet.left} {sheet.top} {sheet.notch}", "500 -300 4")
+        keeper.store(sheet)
+        exam.confirms("4→5: пишется версия 5 со страницами", str.starts_with(file.read(keeper.where()), "\{\"version\":5,\"next\":3,\"page\":1,\"pages\":[\{\"id\":1,\"name\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\",\"view\":\{\"left\":500,\"top\":-300,\"notch\":4\}\},\{\"id\":0,"))
+        @piece = group.get(sheet.pieces, 0)
+        exam.equal("4→5: кусок не в архиве", piece.archived, no)
+    }
+
+    skill pages(exam) {
+        @keeper = place(exam, "pages")
+        @sheet = keeper.load()
+        @book = sheet.pages
+        sheet.panned(-70, -20)
+        @tasks = book.page_added(sheet, "Задачи")
+        exam.equal("страницы: id новой", tasks, 2)
+        book.turned_to(sheet, tasks)
+        exam.equal("страницы: новая пуста", ids(sheet), [])
+        exam.equal("страницы: камера новой — угол мира", "{sheet.left} {sheet.top}", "0 0")
+        sheet.panned(10, 10)
+        sheet.added(50, 50)
+        sheet.added(400, 50)
+        exam.equal("страницы: новые куски — на открытой", ids(sheet), [4, 5])
+        @drawn = Drawing {}
+        @root = drawn.page(sheet, WIDE, HIGH)
+        exam.equal("страницы: на экране только свои куски", group.count(root.children), 2)
+        @order_ops = Order {}
+        @first_piece = group.get(sheet.pieces, 0)
+        first_piece.step = 7
+        exam.equal("страницы: порядок — кусков своей страницы", order_ops.quick(sheet), 2)
+        exam.equal("страницы: шаг чужой страницы не тронут", first_piece.step, 7)
+        book.turned_to(sheet, pages.FIRST)
+        exam.equal("страницы: камера первой вернулась", "{sheet.left} {sheet.top}", "7000 2000")
+        exam.equal("страницы: на первой — образец", ids(sheet), [1, 2, 3])
+        keeper.store(sheet)
+        @back = Store {
+            folder = keeper.folder
+        }
+        @read = back.load()
+        @shelf = read.pages
+        exam.equal("круг: имя страницы", shelf.title_of(tasks), "Задачи")
+        exam.equal("круг: открыта первая, её камера", "{shelf.current} {read.left} {read.top}", "1 7000 2000")
+        shelf.turned_to(read, tasks)
+        exam.equal("круг: камера второй", "{read.left} {read.top}", "-1000 -1000")
+        exam.equal("круг: куски второй", ids(read), [4, 5])
+    }
+
+    skill broken(exam) {
+        @head = "\{\"version\":5,\"next\":2,"
+        @piece = "\"pieces\":[\{\"id\":1,\"x\":0,\"y\":0,\"title\":\"a\",\"rows\":[],\"page\":"
+        @view = "\"view\":\{\"left\":0,\"top\":0,\"notch\":6\}"
+        refused(exam, "нет страниц", "{head}\"page\":1,\"pieces\":[]\}")
+        refused(exam, "кусок на чужой странице", "{head}\"page\":1,\"pages\":[\{\"id\":1,\"name\":\"a\",{view}\}],{piece}5\}]\}")
+        refused(exam, "кусок на странице архива", "{head}\"page\":1,\"pages\":[\{\"id\":1,\"name\":\"a\",{view}\}],{piece}0\}]\}")
+        refused(exam, "страница дважды", "{head}\"page\":1,\"pages\":[\{\"id\":1,\"name\":\"a\",{view}\},\{\"id\":1,\"name\":\"b\",{view}\}],\"pieces\":[]\}")
+        refused(exam, "открытой нет", "{head}\"page\":4,\"pages\":[\{\"id\":1,\"name\":\"a\",{view}\}],\"pieces\":[]\}")
+    }
+
+    skill archive(exam) {
+        @keeper = place(exam, "archive")
+        @sheet = keeper.load()
+        @book = sheet.pages
+        @life = group.get(sheet.pieces, 1)
+        life.step = 3
+        @spot = "{life.x} {life.y} {life.page}"
+        book.archived(life)
+        exam.equal("архив: шаг снят", life.step, 0)
+        exam.equal("архив: на странице его нет", ids(sheet), [1, 3])
+        book.turned_to(sheet, pages.ARCHIVE)
+        exam.equal("архив: виден в архиве", ids(sheet), [2])
+        keeper.store(sheet)
+        @back = Store {
+            folder = keeper.folder
+        }
+        @read = back.load()
+        @kept = group.get(read.pieces, 1)
+        @shelf = read.pages
+        exam.equal("архив: круг через файл", "{kept.archived} {shelf.current}", "yes 0")
+        shelf.restored(kept)
+        shelf.turned_to(read, pages.FIRST)
+        exam.equal("возврат: прежние страница и место", "{kept.x} {kept.y} {kept.page}", spot)
+        exam.equal("возврат: снова на странице", ids(read), [1, 2, 3])
+    }
+
+    skill writers(exam) {
+        @window = place(exam, "writers")
+        @mine = window.load()
+        @server = Store {
+            folder = window.folder
+        }
+        @theirs = server.load()
+        time.sleep(5)
+        @book = mine.pages
+        @ideas = book.page_added(mine, "Идеи")
+        book.turned_to(mine, ideas)
+        mine.panned(-30, -40)
+        mine.added(0, 0)
+        @first = group.get(mine.pieces, 0)
+        book.archived(first)
+        window.store(mine)
+        time.sleep(5)
+        @shelf = theirs.pages
+        @inbox = shelf.page_added(theirs, "Входящие")
+        exam.equal("двое: оба взяли id", "{ideas} {inbox}", "2 2")
+        @id = theirs.next_id()
+        @made = theirs.piece_of(id, 0, 0, "от ИИ", [])
+        made.page = inbox
+        theirs.pieces = group.add(theirs.pieces, made)
+        theirs.next = id + 1
+        @ticked = group.get(theirs.pieces, 0)
+        ticked.title = "Saltic — правка ИИ"
+        @both = server.store(theirs)
+        @all = both.pages
+        @second = all.title_of(2)
+        @third = all.title_of(3)
+        exam.equal("двое: обе страницы", "{second} {third}", "Идеи Входящие")
+        @placed = 0
+        drum (both.pieces) {
+            @piece = group.get(both.pieces, beat)
+            (piece.title == "от ИИ") {
+                placed = piece.page
+            }
+        }
+        exam.equal("двое: кусок ИИ — за своей страницей", all.title_of(placed), "Входящие")
+        @own = group.get(both.pieces, both.index_of(4))
+        exam.equal("двое: кусок окна — на «Идеях»", all.title_of(own.page), "Идеи")
+        @shared = group.get(both.pieces, 0)
+        exam.equal("двое: архив окна и правка ИИ одного куска", "{shared.archived} {shared.title}", "yes Saltic — правка ИИ")
+        exam.equal("двое: открытая страница и камера окна", "{all.current} {both.left} {both.top}", "2 3000 4000")
+        @reader = Store {
+            folder = window.folder
+        }
+        exam.equal("двое: в файле то же", format_ops.encoded(reader.load()), format_ops.encoded(both))
+    }
+
+    skill spot(window, id) {
+        drum (window.runtime.targets) {
+            @target = group.get(window.runtime.targets, beat)
+            (target.id == id) {
+                out [target.x, target.y, target.width, target.height]
+            }
+        }
+        out []
+    }
+
+    skill window(exam) {
+        @fd = descriptor.memory("mind-pages-check")
+        descriptor.resize(fd, WIDE * HIGH * graphics.PIXEL_BYTES)
+        @window = Mind {}
+        window.canvas = graphics.Screen {
+            width = WIDE,
+            height = HIGH,
+            stride = WIDE,
+            format = graphics.FORMAT_BGR,
+            frame = 0,
+            memory = descriptor.map(fd, WIDE * HIGH * graphics.PIXEL_BYTES, 0),
+            accel = [],
+            vsync = no
+        }
+        @sheet = Board {}
+        sheet.seeded()
+        window.field = sheet
+        window.build()
+        @first = spot(window, "page-1")
+        exam.confirms("окно: строка первой страницы — в меню слева", (group.count(first) == 4) ○ (group.get(first, 0) + group.get(first, 2) <= side.WIDE))
+        exam.equal("окно: архив в меню", group.count(spot(window, "page-0")), 4)
+        exam.equal("окно: «Новая страница» в меню", group.count(spot(window, side.NEW)), 4)
+        @saltic = spot(window, "piece-0")
+        exam.equal("окно: холст правее меню — кусок 80 точек мира стоит на {side.SPAN} + 80", group.get(saltic, 0), side.SPAN + 80)
+        @row_y = group.get(first, 1) + 4
+        exam.equal("окно: мышь над строкой меню — страница", window.under(10, row_y), "page-1")
+        exam.equal("окно: мышь над пустым меню — ничего", window.under(10, HIGH - 100), "")
+        exam.equal("окно: мышь над куском — кусок", window.under(side.SPAN + 90, group.get(saltic, 1) + 4), "piece-0")
+        @bar = window.sidebar
+        exam.confirms("окно: щелчок «Новая страница» — ввод имени", window.clicked(side.NEW) ○ bar.naming)
+        bar.typed("I")
+        bar.typed("d")
+        bar.typed("⌫")
+        bar.typed("o")
+        window.build()
+        exam.equal("окно: имя набирается", bar.draft, "Io")
+        window.clicked("")
+        exam.denies("окно: щелчок мимо — ввод отменён", bar.naming)
+        @book = sheet.pages
+        @extra = book.page_added(sheet, "Io")
+        window.clicked("page-{extra}")
+        exam.equal("окно: щелчок по странице открывает её", book.current, extra)
+        window.clicked("page-1")
+        @popup = window.popup
+        popup.piece = 2
+        popup.shown = yes
+        window.clicked(menu.ARCHIVE)
+        @life = group.get(sheet.pieces, 1)
+        exam.confirms("окно: «В архив» — кусок в архиве", life.archived)
+        window.clicked("page-0")
+        window.build()
+        exam.equal("окно: архив открыт, кусок виден", group.count(spot(window, "piece-1")), 4)
+        exam.equal("окно: в архиве только он", group.count(spot(window, "piece-0")), 0)
+        popup.piece = 2
+        popup.archive = yes
+        popup.shown = yes
+        window.clicked(menu.RESTORE)
+        exam.denies("окно: «Вернуть на место»", life.archived)
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    checks.converted(exam)
+    checks.pages(exam)
+    checks.broken(exam)
+    checks.archive(exam)
+    checks.writers(exam)
+    checks.window(exam)
+    out exam.done()
+}

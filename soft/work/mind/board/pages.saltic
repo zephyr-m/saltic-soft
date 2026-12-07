@@ -1,0 +1,160 @@
+-- pages — страницы холста Infinity Mind (решение автора 07.12.2026, по меню map10): у куска
+-- поле page — id страницы; окно показывает одну страницу, у каждой своё место камеры. Архив
+-- вместо удаления — особая страница ARCHIVE: кусок с archived = yes виден только в архиве,
+-- page у него прежняя — «вернуть» ставит его на прежнюю страницу и место (x, y не трогаются).
+-- Порядок clingo и стрелки — внутри страницы (mind/order, mind/drawing берут shows).
+-- Страницы не удаляются: id новой — наибольший + 1.
+--
+-- Page { id, name, left, top, notch } — страница и место её камеры (как у board: сотые мира,
+--     ступень масштаба)
+-- Pages { records, current } — страницы по порядку (архив — тоже запись), открытая страница
+--     founded(left, top, notch) — нет первой страницы — FIRST с этим видом, нет архива — архив
+--     spot_of(id) -> место записи или −1; title_of(id) -> имя страницы или ""
+--     holds(piece, page) -> yes, если кусок лежит на странице page (в архиве — только архивные);
+--     shows(piece) -> holds на открытой странице
+--     camera_kept(sheet) — вид окна sheet (left, top, notch) — в запись открытой страницы
+--     turned_to(sheet, id) — открыть страницу id: вид прежней запомнен, окну — вид новой
+--     page_added(sheet, name) -> id новой страницы; вид — угол мира 0, 0 и масштаб окна
+--     archived(piece) — кусок в архив (шаг порядка снят); restored(piece) — вернуть
+--     free_id() -> id для новой страницы; duplicate() -> глубокая копия (base слияния)
+-- FIRST, FIRST_NAME — первая страница (все куски формата 4 — на ней); ARCHIVE, ARCHIVE_NAME —
+-- архив
+
+use core.group
+
+FIRST = 1
+FIRST_NAME = "Главная"
+ARCHIVE = 0
+ARCHIVE_NAME = "Архив"
+
+Page = Box {
+    id = 0,
+    name = "",
+    left = 0,
+    top = 0,
+    notch = 0
+}
+
+Pages = Box {
+    records = [],
+    current = FIRST
+
+    skill founded(left, top, notch) {
+        (spot_of(FIRST) < 0) {
+            records = group.add(records, Page {
+                id = FIRST,
+                name = FIRST_NAME,
+                left = left,
+                top = top,
+                notch = notch
+            })
+        }
+        (spot_of(ARCHIVE) < 0) {
+            records = group.add(records, Page {
+                id = ARCHIVE,
+                name = ARCHIVE_NAME,
+                notch = notch
+            })
+        }
+    }
+
+    skill spot_of(id) {
+        drum (records) {
+            @page = group.get(records, beat)
+            (page.id == id) {
+                out beat
+            }
+        }
+        out 0 - 1
+    }
+
+    skill title_of(id) {
+        @spot = spot_of(id)
+        (spot < 0) {
+            out ""
+        }
+        @page = group.get(records, spot)
+        out page.name
+    }
+
+    skill holds(piece, page) {
+        (page == ARCHIVE) {
+            out piece.archived
+        }
+        out (piece.archived == no) ○ (piece.page == page)
+    }
+
+    skill shows(piece) {
+        out holds(piece, current)
+    }
+
+    skill camera_kept(sheet) {
+        @spot = spot_of(current)
+        (spot >= 0) {
+            @page = group.get(records, spot)
+            page.left = sheet.left
+            page.top = sheet.top
+            page.notch = sheet.notch
+        }
+    }
+
+    skill turned_to(sheet, id) {
+        @spot = spot_of(id)
+        (spot < 0) {
+            out none
+        }
+        camera_kept(sheet)
+        current = id
+        @page = group.get(records, spot)
+        sheet.left = page.left
+        sheet.top = page.top
+        sheet.notch = page.notch
+    }
+
+    skill free_id() {
+        @free = FIRST
+        drum (records) {
+            @page = group.get(records, beat)
+            (page.id >= free) {
+                free = page.id + 1
+            }
+        }
+        out free
+    }
+
+    skill page_added(sheet, name) {
+        @id = free_id()
+        records = group.add(records, Page {
+            id = id,
+            name = name,
+            notch = sheet.notch
+        })
+        out id
+    }
+
+    skill archived(piece) {
+        piece.archived = yes
+        piece.step = 0
+    }
+
+    skill restored(piece) {
+        piece.archived = no
+    }
+
+    skill duplicate() {
+        @copy = Pages {
+            current = current
+        }
+        drum (records) {
+            @page = group.get(records, beat)
+            copy.records = group.add(copy.records, Page {
+                id = page.id,
+                name = page.name,
+                left = page.left,
+                top = page.top,
+                notch = page.notch
+            })
+        }
+        out copy
+    }
+}

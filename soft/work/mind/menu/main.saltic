@@ -1,0 +1,110 @@
+-- menu — меню правого клика Infinity Mind (решение автора 04.12.2026, по меню
+-- map10). Над пустым холстом — «Новый кусок здесь», «Расставить порядок» (mind/order,
+-- clingo — 07.12.2026); над куском — ещё «В архив» (07.12.2026: удаления в Mind нет —
+-- кусок уходит в архив, board/pages). В архиве над куском — только «Вернуть на место»
+-- (на прежнюю страницу и место), над пустым — меню нет. Телепорт списком снят 07.12.2026.
+-- Слой поверх холста, не масштабируется; пункт под указателем — menu-row-lit (циан).
+-- Левое меню страниц — menu/side.
+-- Цели касания: menu-new, menu-order, menu-archive, menu-restore.
+--
+-- Menu { shown, x, y, hover, piece, archive } — открыто ли, угол на экране, пункт под
+--     указателем; piece — id куска под указателем при открытии (0 — пусто), archive —
+--     открыт ли архив (их ставит окно до opened)
+--     opened(spot_x, spot_y, wide, high) — открыть у точки, не вылезая за окно wide × high
+--         (пунктов нет — не открывается); closed() — закрыть
+--     hovered(id) -> yes, если пункт под указателем сменился
+--     card() -> текст JTML меню
+-- Внутри: row(id, icon, text) — пункт; items() -> пункты [id, icon, text] для piece и
+--     archive; WIDE — ширина, ROW — высота пункта, EDGE — запас на заголовок и поля
+
+use core.str
+use core.group
+use tarantul.uiengine.jtml.calls
+
+NEW = "menu-new"
+ORDER = "menu-order"
+ARCHIVE = "menu-archive"
+RESTORE = "menu-restore"
+WIDE = 240
+ROW = 38
+EDGE = 48
+
+Menu = Box {
+    shown = no,
+    x = 0,
+    y = 0,
+    hover = "",
+    piece = 0,
+    archive = no,
+    calls_ops = Calls {}
+
+    skill items() {
+        @found = []
+        pick {
+            (archive == yes) {
+                (piece > 0) {
+                    found = group.add(found, [RESTORE, "archive-restore", "Вернуть на место"])
+                }
+            }
+            {
+                found = [[NEW, "sticky-note", "Новый кусок здесь"], [ORDER, "list-ordered", "Расставить порядок"]]
+                (piece > 0) {
+                    found = group.add(found, [ARCHIVE, "archive", "В архив"])
+                }
+            }
+        }
+        out found
+    }
+
+    skill opened(spot_x, spot_y, wide, high) {
+        @count = group.count(items())
+        @tall = count * ROW + EDGE
+        @left = spot_x
+        @top = spot_y
+        (left + WIDE > wide) {
+            left = wide - WIDE
+        }
+        (top + tall > high) {
+            top = high - tall
+        }
+        shown = (count > 0)
+        x = left
+        y = top
+        hover = ""
+    }
+
+    skill closed() {
+        shown = no
+        hover = ""
+    }
+
+    skill hovered(id) {
+        @now = ""
+        (str.starts_with(id, "menu-") == yes) {
+            now = id
+        }
+        (now == hover) {
+            out no
+        }
+        hover = now
+        out yes
+    }
+
+    skill row(id, icon, text) {
+        @name = "menu-row"
+        (id == hover) {
+            name = "menu-row-lit"
+        }
+        out calls_ops.jtml_call(name, [["id", calls_ops.quoted(id)], ["icon", calls_ops.quoted(icon)], ["text", calls_ops.quoted(text)], ["count", calls_ops.quoted("")]])
+    }
+
+    skill card() {
+        @rows = []
+        @listed = items()
+        drum (listed) {
+            @item = group.get(listed, beat)
+            rows = group.add(rows, row(group.get(item, 0), group.get(item, 1), group.get(item, 2)))
+        }
+        out calls_ops.jtml_call("context-menu", [["id", calls_ops.quoted("menu")], ["at", "[{x}, {y}]"], ["width", "{WIDE}"], ["rows", calls_ops.listed(rows)]])
+    }
+}

@@ -20,7 +20,7 @@ use io.file
 use core.bytes
 use core.group
 use core.process
-use core.socket
+use core.time
 use core.str
 use tarantul.icons.icons
 use tarantul.fonts.ttf
@@ -161,7 +161,7 @@ Market = Box {
         (changed == yes) {
             shown()
         }
-        socket.sleep(TICK)
+        time.sleep(TICK)
         out yes
     }
 }

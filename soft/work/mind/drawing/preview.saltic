@@ -1,0 +1,141 @@
+-- preview — масштаб Infinity Mind без пересборки (решение автора 07.12.2026, «как в картах»:
+-- ступень масштаба пересобирала 48 карточек, 100+ мс): на первом шаге холст без меню,
+-- плашки и счётчика рисуется один раз в свой кадр (shot), дальше каждый шаг масштаба и
+-- прокрутка — тот же кадр, растянутый к нынешнему виду доски (graphics.canvas_stretch, к
+-- точке указателя — потому что board.magnified держит её на месте), меню, плашка и счётчик —
+-- поверх как есть; SETTLE мс без шагов — окно делает одну честную пересборку.
+--
+-- Preview { shot, left, top, percent, active, stepped, edge } — shot — кадр холста (своя память
+--     хоста, memfd; размер окна сменился — новый); left, top, percent — вид доски в кадре;
+--     active — масштаб идёт; stepped — когда был последний шаг (time.now); edge — точек слева до холста
+--     preview_taken(canvas, runtime, palette, holst, sheet) — масштаб начался (до magnified):
+--     первые holst детей корня runtime (куски, стрелки, номера) — на shot, вид sheet запомнен
+--     preview_shown(canvas, runtime, palette, sheet, holst) — шаг: кадр, растянутый к виду
+--     sheet (board), остальные дети корня (меню, плашка, счётчик) поверх
+--     preview_slid(canvas, runtime, palette, sheet, holst) — тяга (телефон, 07.12.2026): кадр
+--     сдвинут к виду sheet переносом (graphics.canvas_copy), открывшиеся полосы — фон и сетка
+--     (uiengine regions), остальные дети корня поверх
+--     preview_left() -> мс до пересборки (0 — пора; масштаба нет — −1)
+-- Внутри: preview_rounded(amount, under) -> amount / under до ближайшего целого;
+--     preview_part(runtime, from, to) -> runtime с детьми корня from…to−1 (те же узлы
+--     под новым корнем: временный, в долгие поля не уезжает)
+-- SETTLE — мс тишины до пересборки
+
+use core.group
+use core.descriptor
+use core.time
+use tarantul.graphics.graphics
+use tarantul.uiengine.jtml
+use tarantul.uiengine.draw.fit
+use tarantul.uiengine.draw.atoms
+use tarantul.uiengine.draw.regions
+use soft.work.mind.board
+
+SETTLE = 150
+
+Preview = Box {
+    shot = graphics.Screen {},
+    left = 0,
+    top = 0,
+    percent = 100,
+    active = no,
+    stepped = 0,
+    edge = 0,
+    graphics_ops = Graphics {},
+    regions_ops = Regions {},
+    fit_ops = Fit {},
+    atoms_ops = Atoms {}
+
+    skill preview_part(runtime, from, to) {
+        @root = runtime.root
+        out jtml.Runtime {
+            root = fit_ops.copy_node(root, root.width, root.height, group.slice(root.children, from, to)),
+            width = runtime.width,
+            height = runtime.height
+        }
+    }
+
+    skill preview_rounded(amount, under) {
+        (amount < 0) {
+            out 0 - (0 - amount * 2 + under) / (under * 2)
+        }
+        out (amount * 2 + under) / (under * 2)
+    }
+
+    skill preview_taken(canvas, runtime, palette, holst, sheet) {
+        (((shot.width == canvas.width) ○ (shot.height == canvas.height)) == no) {
+            @area = canvas.width * canvas.height * graphics.PIXEL_BYTES
+            @fd = descriptor.memory("mind-preview")
+            descriptor.resize(fd, area)
+            shot = graphics.Screen {
+                width = canvas.width,
+                height = canvas.height,
+                stride = canvas.width,
+                format = canvas.format,
+                frame = 0,
+                memory = descriptor.map(fd, area, 0),
+                accel = [],
+                vsync = no
+            }
+        }
+        atoms_ops.ui_draw(shot, preview_part(runtime, 0, holst), palette)
+        left = sheet.left
+        top = sheet.top
+        percent = sheet.percent()
+        active = yes
+        stepped = time.now()
+    }
+
+    skill preview_shown(canvas, runtime, palette, sheet, holst) {
+        @root = runtime.root
+        @now = sheet.percent()
+        stepped = time.now()
+        @wide = canvas.width - edge
+        @x = edge + preview_rounded((sheet.left - left) * percent, 100 * board.HUNDRED)
+        @y = preview_rounded((sheet.top - top) * percent, 100 * board.HUNDRED)
+        @across = preview_rounded(wide * percent, now)
+        @down = preview_rounded(canvas.height * percent, now)
+        ((((x < 0) ○○ (y < 0)) ○○ (x + across > shot.width)) ○○ (y + down > shot.height)) {
+            graphics_ops.gfx_fill(canvas, 0, 0, canvas.width, canvas.height, palette.ground)
+        }
+        graphics_ops.canvas_stretch(shot, canvas, [x, y, across, down], [edge, 0, wide, canvas.height])
+        atoms_ops.ui_paint(canvas, preview_part(runtime, holst, group.count(root.children)), palette)
+    }
+
+    skill preview_slid(canvas, runtime, palette, sheet, holst) {
+        @root = runtime.root
+        stepped = time.now()
+        @wide = canvas.width - edge
+        @dx = preview_rounded((left - sheet.left) * percent, 100 * board.HUNDRED)
+        @dy = preview_rounded((top - sheet.top) * percent, 100 * board.HUNDRED)
+        graphics_ops.canvas_copy(shot, canvas, [0, 0, wide, canvas.height], [edge + dx, dy], no)
+        @strips = []
+        (dx > 0) {
+            strips = group.add(strips, [edge, 0, dx, canvas.height])
+        }
+        (dx < 0) {
+            strips = group.add(strips, [edge + wide + dx, 0, 0 - dx, canvas.height])
+        }
+        (dy > 0) {
+            strips = group.add(strips, [edge, 0, wide, dy])
+        }
+        (dy < 0) {
+            strips = group.add(strips, [edge, canvas.height + dy, wide, 0 - dy])
+        }
+        (group.count(strips) > 0) {
+            regions_ops.redraw(canvas, preview_part(runtime, 0, 0), palette, strips)
+        }
+        atoms_ops.ui_paint(canvas, preview_part(runtime, holst, group.count(root.children)), palette)
+    }
+
+    skill preview_left() {
+        (active == no) {
+            out 0 - 1
+        }
+        @since = (time.now() - stepped + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
+        (since >= SETTLE) {
+            out 0
+        }
+        out SETTLE - since
+    }
+}

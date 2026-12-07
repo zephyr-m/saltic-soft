@@ -11,11 +11,11 @@
 -- BIAS — сдвиг хранения
 
 use core.mem
+use core.descriptor
 use core.num
 use core.u32
 use core.group
 use core.usize
-use core.socket
 use core.address
 
 BIAS = 1073741824
@@ -50,14 +50,14 @@ Table = Box {
 
     skill table_of(name, wide, rows) {
         @bytes = wide * rows * 4
-        @fd = socket.memory(name)
+        @fd = descriptor.memory(name)
         (fd < 0) {
             out error.TableFailed
         }
-        (socket.resize(fd, bytes) < 0) {
+        (descriptor.resize(fd, bytes) < 0) {
             out error.TableFailed
         }
-        @place = socket.map(fd, bytes)
+        @place = descriptor.map(fd, bytes, 0)
         (place < 0) {
             out error.TableFailed
         }

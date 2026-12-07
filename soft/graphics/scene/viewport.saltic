@@ -1,15 +1,14 @@
 -- viewport — середина редактора «Сцена»: место, где будет рисовать движок
 -- (честно пустое и так и подписано), на сетке с фонариком; поверх — компас
--- осей, кадры в секунду, нагрузка и бюджет треугольников. Числа — образец.
+-- осей, нагрузка и бюджет треугольников (кадры — общий счётчик окна, main). Числа — образец.
 --
--- Viewport { fps, load, budget, triangles } — кадров в секунду, нагрузка в
+-- Viewport { load, budget, triangles } — нагрузка в
 --     процентах, предел и число треугольников сцены
 -- jtml() -> JTML вьюпорта
 
 use tarantul.uiengine.jtml.calls
 
 Viewport = Box {
-    fps = 60,
     load = 42,
     budget = 50000,
     triangles = 0,
@@ -19,7 +18,6 @@ Viewport = Box {
         @share = triangles * 100 / budget
         @arc = share * 360 / 100
         @spent = calls_ops.jtml_call("progress-ring", [["size", "92"], ["sweep", "{arc}"], ["tone", calls_ops.quoted("accent")], ["value", calls_ops.quoted("{share}%")], ["note", calls_ops.quoted("треугольники")]])
-        @frames = calls_ops.jtml_call("dial", [["size", "104"], ["sweep", "{fps}"], ["tone", calls_ops.quoted("up")], ["value", calls_ops.quoted("{fps}")], ["note", calls_ops.quoted("кадров/с")]])
         @busy = load * 180 / 100
         @heat = calls_ops.jtml_call("dial", [["size", "104"], ["sweep", "{busy}"], ["tone", calls_ops.quoted("mustard")], ["value", calls_ops.quoted("{load}%")], ["note", calls_ops.quoted("нагрузка")]])
         @x = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("x")], ["tone", calls_ops.quoted("down")]])
@@ -29,7 +27,7 @@ Viewport = Box {
         @title = calls_ops.jtml_call("headline", [["text", calls_ops.quoted("здесь рисует движок")]])
         @note = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("вьюпорт пуст: 3D-движка в окне ещё нет, сцена и числа — образец")]])
         @middle = "\{\"box\": \{\"grow\": 1, \"gap\": 8, \"justify\": \"center\", \"align\": \"center\", \"children\": [{title}, {note}]\}\}"
-        @gauges = "\{\"box\": \{\"flow\": \"row\", \"gap\": 18, \"padding\": [14, 16, 14, 16], \"justify\": \"end\", \"align\": \"center\", \"children\": [{compass}, {spent}, {frames}, {heat}]\}\}"
+        @gauges = "\{\"box\": \{\"flow\": \"row\", \"gap\": 18, \"padding\": [14, 16, 14, 16], \"justify\": \"end\", \"align\": \"center\", \"children\": [{compass}, {spent}, {heat}]\}\}"
         out calls_ops.jtml_call("plate", [["tone", calls_ops.quoted("ground")], ["grow", "1"], ["children", calls_ops.listed([gauges, middle])]])
     }
 }

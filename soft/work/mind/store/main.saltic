@@ -1,28 +1,31 @@
 -- store — память холста Infinity Mind (решения автора 07.12.2026): файл
--- soft/work/mind/board.json — источник правды, в git его нет. Пишут двое: окно Mind
--- (путь от корня saltic-soft — программы запускаются в корне, tools/install: Path=)
--- и MCP-сервер mind/serve (folder от SALTIC_HOME). Формат — store/format.
--- Запись атомарно: <имя>.tmp рядом и io.file.rename поверх — половину файла никто
--- не прочтёт. seen — io.file.stamp своей последней записи (временного файла до
--- переименования: rename время не меняет) или чтения; stamp другой — правил чужой.
--- Перед записью чужая правка не затирается: файл перечитывается и сливается
--- (store/merge: base — что хозяин прочёл, его доска, файл). Пределы: stamp — в мс
--- (две записи в одну мс неразличимы), замка нет — чужая запись между чтением и
--- rename (доли мс) теряется.
+-- soft/work/mind/board.json — источник правды, в git его нет. Пишут двое и больше: окно
+-- Mind (путь от корня saltic-soft — программы запускаются в корне, tools/install: Path=)
+-- и MCP-серверы mind/serve (folder от SALTIC_HOME). Формат — store/format.
+-- Запись атомарно: свой временный файл рядом (<имя>.<метка>.tmp, метка — случайная у
+-- каждого Store: общий .tmp двух писателей перемешивал записи) и io.file.rename поверх.
+-- Чужая правка узнаётся по тексту файла: last — текст своей последней записи или
+-- чтения; текст другой — правил чужой (прежний io.file.stamp в мс путал две записи в
+-- одну мс — так окно, листая, затёрло куски сервера). Перед записью файл
+-- перечитывается и, если он чужой, сливается (store/merge: base — что хозяин прочёл,
+-- его доска, файл). Замка нет: перед rename файл читается снова, сменился — слияние
+-- заново (до RETRIES раз); остаётся щель между последним чтением и rename (мкс).
 --
--- Store { folder, name, seen, checked, cause, base } — папка и имя файла; checked —
+-- Store { folder, name, last, tag, checked, cause, base } — папка и имя файла; last —
+--     текст файла после своей записи или чтения; tag — метка временного файла; checked —
 --     time.now() прошлой проверки; cause — причина отказа «путь: почему»; base —
 --     доска последнего чтения или записи
 --     load() -> Board; нет файла — образец Board.seeded(), сразу записан; битый —
 --         BoardBroken (причина — в cause и строкой на экран); File
---     store(sheet) -> Board, что записана (сливается с чужой правкой); BoardBroken; File
+--     store(sheet) -> Board, что записана (сливается с чужой правкой; вид окна — сперва в запись
+--         открытой страницы, board/pages); BoardBroken; File
 --     fresh() -> yes, если файл правил чужой; смотрит не чаще раза в PERIOD мс; File
---     touched() -> yes, если stamp файла не свой (без паузы PERIOD)
+--     touched() -> yes, если текст файла не свой (без паузы PERIOD)
 --     where() -> путь файла; on_disk() -> yes, если файл есть в папке
--- Внутри: file_board() -> Board из файла; BoardBroken; snapshot(sheet) -> своя
---     глубокая копия доски для base (у Box один хозяин — закон памяти 0002: куски
---     хозяина-доски нельзя положить ещё и в base)
--- FOLDER, NAME — где файл от корня saltic-soft; PERIOD — мс между проверками;
+-- Внутри: board_of(source) -> Board из текста; BoardBroken; snapshot(sheet) -> глубокая
+--     копия доски для base (Merge.copied); spare() -> путь своего временного файла
+-- FOLDER, NAME — где файл от корня saltic-soft; PERIOD — мс между проверками; RETRIES —
+-- попыток слить, пока файл меняют;
 -- дети: format — JSON доски, merge — слияние трёх досок
 
 use io
@@ -30,6 +33,8 @@ use io.file
 use core.str
 use core.time
 use core.group
+use core.bytes
+use core.process
 use soft.work.mind.board
 use soft.work.mind.store.format
 use soft.work.mind.store.merge
@@ -37,11 +42,13 @@ use soft.work.mind.store.merge
 FOLDER = "soft/work/mind"
 NAME = "board.json"
 PERIOD = 500
+RETRIES = 8
 
 Store = Box {
     folder = FOLDER,
     name = NAME,
-    seen = [0, 0],
+    last = "",
+    tag = "",
     checked = 0,
     cause = "",
     base = Board {},
@@ -56,8 +63,7 @@ Store = Box {
         out group.contains(file.list(folder), name)
     }
 
-    skill file_board() {
-        @source = file.read(where())
+    skill board_of(source) {
         @sheet = format_ops.decoded(source) rescue |err| {
             cause = str.concat(where(), ": {format_ops.cause}")
             io.show("Infinity Mind: файл холста битый — {cause}")
@@ -67,38 +73,68 @@ Store = Box {
     }
 
     skill snapshot(sheet) {
+        @shelf = sheet.pages
         @copy = Board {
             left = sheet.left,
             top = sheet.top,
-            notch = sheet.notch
+            notch = sheet.notch,
+            next = sheet.next,
+            pages = shelf.duplicate()
         }
         drum (sheet.pieces) {
             @piece = group.get(sheet.pieces, beat)
-            @lines = []
-            drum (piece.rows) {
-                @row = group.get(piece.rows, beat)
-                lines = group.add(lines, copy.row_of(row.text, row.done, row.depth))
-            }
-            copy.pieces = group.add(copy.pieces, copy.piece_of(piece.id, piece.x, piece.y, piece.title, lines))
+            copy.pieces = group.add(copy.pieces, merge_ops.copied(piece, piece.id))
         }
         out copy
     }
 
+    skill spare() {
+        (str.bytes(tag) == 0) {
+            @noise = bytes.new(4)
+            process.random(noise)
+            @mark = ((bytes.get(noise, 0) * 256 + bytes.get(noise, 1)) * 256 + bytes.get(noise, 2)) * 256 + bytes.get(noise, 3)
+            tag = "{mark}"
+        }
+        @path = where()
+        out "{path}.{tag}.tmp"
+    }
+
     skill touched() {
-        @mark = file.stamp(where())
-        @same = (group.get(mark, 0) == group.get(seen, 0)) ○ (group.get(mark, 1) == group.get(seen, 1))
-        out (same == no)
+        (on_disk() == no) {
+            out no
+        }
+        out ((file.read(where()) == last) == no)
     }
 
     skill store(sheet) {
+        @shelf = sheet.pages
+        shelf.founded(sheet.left, sheet.top, sheet.notch)
+        shelf.camera_kept(sheet)
         @written = sheet
-        ((on_disk() == yes) ○ (touched() == yes)) {
-            written = merge_ops.reconciled(base, sheet, file_board())
+        @text = ""
+        @temporary = spare()
+        @settled = no
+        drum (RETRIES) {
+            (settled == no) {
+                @source = ""
+                (on_disk() == yes) {
+                    source = file.read(where())
+                }
+                written = sheet
+                ((str.bytes(source) > 0) ○ ((source == last) == no)) {
+                    written = merge_ops.reconciled(base, sheet, board_of(source))
+                }
+                text = format_ops.encoded(written)
+                file.write(temporary, text)
+                @now = ""
+                (on_disk() == yes) {
+                    now = file.read(where())
+                }
+                settled = (now == source)
+            }
         }
-        @spare = str.concat(where(), ".tmp")
-        file.write(spare, format_ops.encoded(written))
-        seen = file.stamp(spare)
-        file.rename(spare, where())
+        file.rename(temporary, where())
+        last = text
         base = snapshot(written)
         out written
     }
@@ -109,9 +145,9 @@ Store = Box {
             sample.seeded()
             out store(sample)
         }
-        @mark = file.stamp(where())
-        @sheet = file_board()
-        seen = mark
+        @source = file.read(where())
+        @sheet = board_of(source)
+        last = source
         base = snapshot(sheet)
         out sheet
     }

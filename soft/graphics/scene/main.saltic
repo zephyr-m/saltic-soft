@@ -7,16 +7,19 @@
 -- Данные сцены — образец, 3D-движка в окне ещё нет — так и подписано.
 --
 -- Scene { canvas, link, palette, studio, runtime, reader, packet, hold,
---     joined } — окно и всё долгое — его поля (корневой регион пуст);
+--     joined, counter } — окно и всё долгое — его поля (корневой регион пуст); counter —
+--     счётчик кадров (житель frame-counter справа внизу, над строкой состояния): кадр по
+--     частям — текст, разбор, мерка, места, рисунок;
 --     start() — окно, шрифты, первый кадр; NoWindow; step() -> no, когда пора
---     выходить; drawn() — пересобрать и нарисовать
+--     выходить; build() — пересобрать, нарисовать на холсте и записать кадр в счётчик;
+--     drawn() — build() и показать
 -- program() — вход
 -- Внутри (у Scene): face(path) -> Typeface из файла
 
 use io.file
 use core.bytes
 use core.group
-use core.socket
+use core.time
 use tarantul.icons.icons
 use tarantul.fonts.ttf
 use tarantul.wayland.wayland.screen
@@ -29,6 +32,7 @@ use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.themes
 use soft.graphics.scene.editor
 use tarantul.fonts.fonts
+use tarantul.uiengine.library.frames
 
 TITLE = "Сцена"
 WIDE = 1600
@@ -45,6 +49,7 @@ Scene = Box {
     packet = bytes.new(8192),
     hold = bytes.new(4096),
     joined = bytes.new(12288),
+    counter = Frames {},
     screen_ops = Screen {},
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
@@ -55,10 +60,24 @@ Scene = Box {
     themes_ops = Themes {}
 
     skill drawn() {
-        @tree = atoms_ops.fitted(read_ops.sheet_page(studio.jtml()), no, palette)
-        runtime = jtml_ops.mount(canvas, tree)
-        atoms_ops.ui_draw(canvas, runtime, palette)
+        build()
         out screen_ops.present(link)
+    }
+
+    skill build() {
+        @began = time.now()
+        @source = studio.jtml()
+        @written = time.now()
+        @page = read_ops.sheet_page(source)
+        page.children = group.add(page.children, read_ops.sheet_page(counter.frame_jtml(canvas.width - editor.EDGE - frames.WIDE, canvas.height - editor.STATUS - editor.EDGE - frames.HIGH)))
+        @parsed_at = time.now()
+        @tree = atoms_ops.fitted(page, no, palette)
+        @fitted_at = time.now()
+        runtime = jtml_ops.mount(canvas, tree)
+        @mounted_at = time.now()
+        atoms_ops.ui_draw(canvas, runtime, palette)
+        counter.frame_counted([["текст", written - began], ["разбор", parsed_at - written], ["мерка", fitted_at - parsed_at], ["места", mounted_at - fitted_at], ["рисунок", time.now() - mounted_at]])
+        out none
     }
 
     skill start() {
@@ -105,7 +124,7 @@ Scene = Box {
         (changed == yes) {
             drawn()
         }
-        socket.sleep(16)
+        time.sleep(16)
         out yes
     }
 

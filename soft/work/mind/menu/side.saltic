@@ -1,0 +1,143 @@
+-- side — левое меню страниц Infinity Mind (решение автора 07.12.2026, вид — по меню map10):
+-- колонка во всю высоту окна слева (с чертой divider справа), поверх холста, не масштабируется.
+-- Житель side-list (заголовок «Страницы»): страницы по порядку (открытая — menu-row-current,
+-- под указателем — menu-row-lit, справа — сколько кусков), черта divider, «Архив» и «Новая
+-- страница» (как в наброске автора: архив и новая — под чертой).
+-- Щелчок по «Новая страница» — ввод имени в строке меню: знак — typed, «⌫» стирает, Enter —
+-- готово, щелчок мимо — отмена. Ввод окна пока знает только латиницу (tarantul/wayland:
+-- раскладка us, кириллица — когда будет раскладка от композитора).
+-- Цели касания: page-<id> — страница (архив — page-0), page-new — новая страница.
+--
+-- Side { naming, draft, hover } — идёт ли ввод имени, набранное имя, цель под указателем
+--     shelf(sheet, high) -> текст JTML меню для доски sheet и окна высотой high
+--     chosen(id) -> id страницы цели page-<id> или −1
+--     hovered(id) -> yes, если строка под указателем сменилась
+--     typed(text) -> имя новой страницы, когда нажат Enter (ввод кончен), иначе ""
+-- Внутри: entry(id, icon, text, count, open) -> строка меню (open — страница открыта)
+-- PAGE, NEW — цели; WIDE — ширина меню, SPAN — с чертой: холст окна начинается правее;
+-- ERASE, ENTER — знаки набора; CURSOR — после имени
+
+use core.str
+use core.dict
+use core.group
+use craft.text.parse
+use tarantul.uiengine.jtml.calls
+use soft.work.mind.board.pages
+
+PAGE = "page-"
+NEW = "page-new"
+WIDE = 220
+SPAN = WIDE + 1
+ERASE = "⌫"
+ENTER = "\n"
+CURSOR = "|"
+
+Side = Box {
+    naming = no,
+    draft = "",
+    hover = "",
+    calls_ops = Calls {},
+    parse_ops = Parse {}
+
+    skill chosen(id) {
+        ((str.starts_with(id, PAGE) == no) ○○ (id == NEW)) {
+            out 0 - 1
+        }
+        out parse_ops.parse_size(str.slice(id, str.bytes(PAGE), str.bytes(id)))
+    }
+
+    skill hovered(id) {
+        @now = ""
+        (str.starts_with(id, PAGE) == yes) {
+            now = id
+        }
+        (now == hover) {
+            out no
+        }
+        hover = now
+        out yes
+    }
+
+    skill typed(text) {
+        (text == ERASE) {
+            @letters = str.letters(draft)
+            (group.count(letters) > 0) {
+                draft = str.join(group.slice(letters, 0, group.count(letters) - 1), "")
+            }
+            out ""
+        }
+        (text == ENTER) {
+            @name = str.trimmed(draft)
+            naming = no
+            draft = ""
+            out name
+        }
+        draft = str.concat(draft, text)
+        out ""
+    }
+
+    skill entry(id, icon, text, count, open) {
+        @name = "menu-row"
+        (id == hover) {
+            name = "menu-row-lit"
+        }
+        (open == yes) {
+            name = "menu-row-current"
+        }
+        out calls_ops.jtml_call(name, [["id", calls_ops.quoted(id)], ["icon", calls_ops.quoted(icon)], ["text", calls_ops.quoted(text)], ["count", calls_ops.quoted(count)]])
+    }
+
+    skill shelf(sheet, high) {
+        @book = sheet.pages
+        @counts = dict.new()
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            @key = "{piece.page}"
+            (piece.archived == yes) {
+                key = "{pages.ARCHIVE}"
+            }
+            @before = 0
+            (dict.has(counts, key) == yes) {
+                before = dict.get(counts, key)
+            }
+            dict.set(counts, key, before + 1)
+        }
+        @rows = []
+        @hint = ""
+        @line = WIDE - 16
+        @archive = ""
+        drum (book.records) {
+            @page = group.get(book.records, beat)
+            @key = "{page.id}"
+            @count = ""
+            (dict.has(counts, key) == yes) {
+                @many = dict.get(counts, key)
+                count = "{many}"
+            }
+            pick {
+                (page.id == pages.ARCHIVE) {
+                    archive = entry("{PAGE}{page.id}", "archive", page.name, count, (page.id == book.current))
+                }
+                {
+                    rows = group.add(rows, entry("{PAGE}{page.id}", "file-text", page.name, count, (page.id == book.current)))
+                }
+            }
+        }
+        rows = group.add(rows, calls_ops.jtml_call("divider", [["width", "{line}"], ["height", "1"]]))
+        (str.bytes(archive) > 0) {
+            rows = group.add(rows, archive)
+        }
+        pick {
+            (naming == yes) {
+                rows = group.add(rows, calls_ops.jtml_call("menu-row-lit", [["id", calls_ops.quoted(NEW)], ["icon", calls_ops.quoted("pencil-line")], ["text", calls_ops.quoted("{draft}{CURSOR}")], ["count", calls_ops.quoted("")]]))
+                hint = "Enter — готово"
+            }
+            {
+                rows = group.add(rows, entry(NEW, "plus", "Новая страница", "", no))
+            }
+        }
+        @edge = calls_ops.jtml_call("divider", [["width", "1"], ["height", "0"]])
+        @list = calls_ops.jtml_call("side-list", [["title", calls_ops.quoted("Страницы")], ["rows", calls_ops.listed(rows)], ["hint", calls_ops.quoted(hint)], ["width", "{WIDE}"]])
+        out "\{\"box\": \{\"at\": [0, 0], \"height\": {high}, \"flow\": \"row\", \"align\": \"stretch\", \"gap\": 0, \"children\": [{list}, {edge}]\}\}"
+    }
+}

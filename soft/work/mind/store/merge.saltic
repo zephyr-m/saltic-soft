@@ -1,20 +1,32 @@
 -- merge — слияние трёх досок по id кусков (решение автора 07.12.2026: Mind и
 -- MCP пишут один файл и не затирают друг друга). base — что хозяин последним
 -- прочёл или записал, mine — его доска сейчас, theirs — файл, изменённый чужим.
--- Кусок тронут только одним — берётся его правка; тронут обоими — побеждает
--- mine (пишущий последним), целиком куском, без слияния строк. Удалил один —
--- кусок удалён, даже если другой его правил. Новые куски обоих остаются; новый
--- mine с тем же id, что новый theirs, получает следующий свободный id. Вид окна
--- (left, top, notch) — всегда mine. Порядок — как в theirs, новые mine — в конце.
+-- Слияние по полю (решение автора 07.12.2026, после потери кусков 29 и 31): у куска,
+-- что есть у всех трёх, каждое поле (x, y, title, rows целиком, weight, importance,
+-- kind, after, step, page, archived) — из mine, если mine его поменял против base, иначе
+-- из theirs. Удалён тот кусок, что был в base и пропал у mine или в theirs.
+-- Новые куски theirs (нет в base) остаются; новые mine — тоже, с тем же id занятым —
+-- следующий свободный. Куски mine идут в итог копией (у Box один хозяин — закон
+-- памяти 0002, иначе OwnerTaken). next — наибольший из mine и theirs. Порядок — как в
+-- theirs, новые mine — в конце. Страницы (board/pages) — так же по полю (имя, камера) и
+-- открытая страница; новые страницы обеих сторон остаются, новая mine с id, занятым
+-- другой новой страницей с другим именем, получает свободный id — и её куски за ней
+-- (moves); камера окна — с открытой страницы итога.
 --
--- Merge — reconciled(base, mine, theirs) -> Board
--- Внутри: same_piece(a, b) -> yes, если куски равны полями и строками;
---     piece_with(pieces, id) -> группа из одного куска с этим id или []
-
+-- Merge { moves } — moves — пары [id mine, новый id] перенумерованных страниц mine
+--     reconciled(base, mine, theirs) -> Board
+--     copied(piece, id) -> глубокая копия куска с этим id (ею же Store.snapshot)
+-- Внутри: same_rows(a, b) -> yes, если строки равны; blended(before, ours, their) ->
+--     кусок по полю; piece_with(pieces, id) -> группа из одного куска с этим id или [];
+--     pages_blended(before, ours, their) -> Pages по полю; renumbered(page) -> id страницы
+--     после перенумерации
 use core.group
 use soft.work.mind.board
+use soft.work.mind.board.pages
 
 Merge = Box {
+    moves = []
+
     skill piece_with(pieces, id) {
         drum (pieces) {
             @piece = group.get(pieces, beat)
@@ -25,14 +37,13 @@ Merge = Box {
         out []
     }
 
-    skill same_piece(a, b) {
-        @alike = ((a.x == b.x) ○ (a.y == b.y)) ○ ((a.title == b.title) ○ (group.count(a.rows) == group.count(b.rows)))
-        (alike == no) {
+    skill same_rows(a, b) {
+        ((group.count(a) == group.count(b)) == no) {
             out no
         }
-        drum (a.rows) {
-            @left_row = group.get(a.rows, beat)
-            @right_row = group.get(b.rows, beat)
+        drum (a) {
+            @left_row = group.get(a, beat)
+            @right_row = group.get(b, beat)
             @twin = ((left_row.text == right_row.text) ○ (left_row.done == right_row.done)) ○ (left_row.depth == right_row.depth)
             (twin == no) {
                 out no
@@ -41,7 +52,149 @@ Merge = Box {
         out yes
     }
 
+    skill copied(piece, id) {
+        @lines = []
+        drum (piece.rows) {
+            @row = group.get(piece.rows, beat)
+            lines = group.add(lines, board.Row {
+                text = row.text,
+                done = row.done,
+                depth = row.depth
+            })
+        }
+        out board.Piece {
+            id = id,
+            x = piece.x,
+            y = piece.y,
+            title = piece.title,
+            rows = lines,
+            weight = piece.weight,
+            importance = piece.importance,
+            kind = piece.kind,
+            after = group.slice(piece.after, 0, group.count(piece.after)),
+            step = piece.step,
+            page = piece.page,
+            archived = piece.archived
+        }
+    }
+
+    skill blended(before, ours, their) {
+        @made = copied(their, their.id)
+        @own = copied(ours, ours.id)
+        ((ours.x == before.x) == no) {
+            made.x = ours.x
+        }
+        ((ours.y == before.y) == no) {
+            made.y = ours.y
+        }
+        ((ours.title == before.title) == no) {
+            made.title = ours.title
+        }
+        (same_rows(ours.rows, before.rows) == no) {
+            made.rows = own.rows
+        }
+        ((ours.weight == before.weight) == no) {
+            made.weight = ours.weight
+        }
+        ((ours.importance == before.importance) == no) {
+            made.importance = ours.importance
+        }
+        ((ours.kind == before.kind) == no) {
+            made.kind = ours.kind
+        }
+        ((ours.after == before.after) == no) {
+            made.after = own.after
+        }
+        ((ours.step == before.step) == no) {
+            made.step = ours.step
+        }
+        ((ours.page == before.page) == no) {
+            made.page = renumbered(ours.page)
+        }
+        ((ours.archived == before.archived) == no) {
+            made.archived = ours.archived
+        }
+        out made
+    }
+
+    skill renumbered(page) {
+        drum (moves) {
+            @pair = group.get(moves, beat)
+            (group.get(pair, 0) == page) {
+                out group.get(pair, 1)
+            }
+        }
+        out page
+    }
+
+    skill pages_blended(before, ours, their) {
+        @made = Pages {
+            current = their.current
+        }
+        moves = []
+        drum (their.records) {
+            @page = group.get(their.records, beat)
+            @kept = pages.Page {
+                id = page.id,
+                name = page.name,
+                left = page.left,
+                top = page.top,
+                notch = page.notch
+            }
+            @old = before.spot_of(page.id)
+            @own = ours.spot_of(page.id)
+            ((old >= 0) ○ (own >= 0)) {
+                @was = group.get(before.records, old)
+                @mine = group.get(ours.records, own)
+                ((mine.name == was.name) == no) {
+                    kept.name = mine.name
+                }
+                ((mine.left == was.left) == no) {
+                    kept.left = mine.left
+                }
+                ((mine.top == was.top) == no) {
+                    kept.top = mine.top
+                }
+                ((mine.notch == was.notch) == no) {
+                    kept.notch = mine.notch
+                }
+            }
+            made.records = group.add(made.records, kept)
+        }
+        drum (ours.records) {
+            @page = group.get(ours.records, beat)
+            (before.spot_of(page.id) < 0) {
+                @id = page.id
+                @there = made.spot_of(id)
+                ((there >= 0) ○ (id > pages.FIRST)) {
+                    @other = group.get(made.records, there)
+                    ((other.name == page.name) == no) {
+                        id = made.free_id()
+                        moves = group.add(moves, [page.id, id])
+                    }
+                }
+                (made.spot_of(id) < 0) {
+                    made.records = group.add(made.records, pages.Page {
+                        id = id,
+                        name = page.name,
+                        left = page.left,
+                        top = page.top,
+                        notch = page.notch
+                    })
+                }
+            }
+        }
+        ((ours.current == before.current) == no) {
+            made.current = renumbered(ours.current)
+        }
+        (made.spot_of(made.current) < 0) {
+            made.current = pages.FIRST
+        }
+        out made
+    }
+
     skill reconciled(base, mine, theirs) {
+        @shelf = pages_blended(base.pages, mine.pages, theirs.pages)
         @kept = []
         drum (theirs.pieces) {
             @their = group.get(theirs.pieces, beat)
@@ -52,27 +205,36 @@ Merge = Box {
                     kept = group.add(kept, their)
                 }
                 (group.count(ours) > 0) {
-                    @chosen = group.get(ours, 0)
-                    (same_piece(chosen, group.get(before, 0)) == yes) {
-                        chosen = their
-                    }
-                    kept = group.add(kept, chosen)
+                    kept = group.add(kept, blended(group.get(before, 0), group.get(ours, 0), their))
                 }
             }
         }
         @result = Board {
             pieces = kept,
-            left = mine.left,
-            top = mine.top,
-            notch = mine.notch
+            next = mine.next_id(),
+            pages = shelf
+        }
+        @open = group.get(shelf.records, shelf.spot_of(shelf.current))
+        result.left = open.left
+        result.top = open.top
+        result.notch = open.notch
+        @far = theirs.next_id()
+        (far > result.next) {
+            result.next = far
         }
         drum (mine.pieces) {
             @our = group.get(mine.pieces, beat)
             (group.count(piece_with(base.pieces, our.id)) == 0) {
-                (result.index_of(our.id) >= 0) {
-                    our = result.piece_of(result.next_id(), our.x, our.y, our.title, our.rows)
+                @id = our.id
+                (result.index_of(id) >= 0) {
+                    id = result.next_id()
                 }
-                result.pieces = group.add(result.pieces, our)
+                @copy = copied(our, id)
+                copy.page = renumbered(our.page)
+                result.pieces = group.add(result.pieces, copy)
+                (id >= result.next) {
+                    result.next = id + 1
+                }
             }
         }
         out result

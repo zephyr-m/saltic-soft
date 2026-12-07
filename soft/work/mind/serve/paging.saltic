@@ -1,0 +1,153 @@
+-- paging — инструменты MCP страниц и архива холста Mind (решение автора 07.12.2026):
+-- mind_pages — список страниц, mind_page_add — новая, mind_page_name — новое имя (архив не
+-- переименовывается), mind_archive и mind_restore — архив
+-- вместо удаления (удаления в Mind нет): кусок в архиве помнит страницу и место, шаг
+-- порядка снят; возврат — на прежнюю страницу и место (board/pages). Отделены от
+-- serve/tools: у Box не больше 12 навыков (закон 26). Файл — keeper из Tools (тот же Store);
+-- разбор чисел и отказы — у Tools (work), его MindRefused и cause.
+--
+-- Paging — хозяин, без полей
+--     pages_listed(work) -> страницы строками: id, имя, кусков; архив — последней
+--     page_adding(work, arguments) -> «страница N «имя»»; name пустое или занятое — отказ
+--     page_naming(work, arguments) -> «страница N «было» — теперь «стало»»; архив, пустое или
+--         занятое имя — отказ
+--     archiving(work, arguments) -> что стало с куском piece; уже в архиве — отказ
+--     restoring(work, arguments) -> кусок piece после возврата; не в архиве — отказ
+-- Внутри: counted(sheet, page) -> кусков на странице (holds); name_taken(book, name) -> id
+--     страницы с этим именем или −1
+
+use core.str
+use core.group
+use craft.protocols.mcp
+use soft.work.mind.board.pages
+use soft.work.mind.serve.rows
+
+Paging = Box {
+    wire = Mcp {},
+    rows_ops = Rows {}
+
+    skill counted(sheet, page) {
+        @book = sheet.pages
+        @count = 0
+        drum (sheet.pieces) {
+            (book.holds(group.get(sheet.pieces, beat), page) == yes) {
+                count = count + 1
+            }
+        }
+        out count
+    }
+
+    skill pages_listed(work) {
+        @keeper = work.keeper
+        @sheet = keeper.load()
+        @book = sheet.pages
+        @lines = []
+        @archive = ""
+        drum (book.records) {
+            @page = group.get(book.records, beat)
+            @count = counted(sheet, page.id)
+            @line = "страница {page.id} «{page.name}» · кусков {count}"
+            pick {
+                (page.id == pages.ARCHIVE) {
+                    archive = "{line} (архив)"
+                }
+                {
+                    lines = group.add(lines, line)
+                }
+            }
+        }
+        out str.join(group.add(lines, archive), "\n")
+    }
+
+    skill page_adding(work, arguments) {
+        @name = str.trimmed(wire.words(arguments, "name"))
+        (str.bytes(name) == 0) {
+            out work.rejected("нет аргумента «name»")
+        }
+        @keeper = work.keeper
+        @sheet = keeper.load()
+        @book = sheet.pages
+        @taken = name_taken(book, name)
+        (taken >= 0) {
+            out work.rejected("страница «{name}» уже есть: id {taken}")
+        }
+        @id = book.page_added(sheet, name)
+        @written = keeper.store(sheet)
+        @kept = written.pages
+        @title = kept.title_of(id)
+        out "страница {id} «{title}»"
+    }
+
+    skill name_taken(book, name) {
+        drum (book.records) {
+            @page = group.get(book.records, beat)
+            (page.name == name) {
+                out page.id
+            }
+        }
+        out 0 - 1
+    }
+
+    skill page_naming(work, arguments) {
+        @name = str.trimmed(wire.words(arguments, "name"))
+        (str.bytes(name) == 0) {
+            out work.rejected("нет аргумента «name»")
+        }
+        @keeper = work.keeper
+        @sheet = keeper.load()
+        @book = sheet.pages
+        @id = work.chosen_page(sheet, arguments)
+        (id < 0) {
+            out work.rejected("нет аргумента «page»")
+        }
+        (id == pages.ARCHIVE) {
+            out work.rejected("архив не переименовывается")
+        }
+        @taken = name_taken(book, name)
+        ((taken >= 0) ○ ((taken == id) == no)) {
+            out work.rejected("страница «{name}» уже есть: id {taken}")
+        }
+        @page = group.get(book.records, book.spot_of(id))
+        @was = page.name
+        page.name = name
+        @written = keeper.store(sheet)
+        @kept = written.pages
+        @title = kept.title_of(id)
+        out "страница {id} «{was}» — теперь «{title}»"
+    }
+
+    skill archiving(work, arguments) {
+        @keeper = work.keeper
+        @sheet = keeper.load()
+        @index = work.target(sheet, arguments)
+        @piece = group.get(sheet.pieces, index)
+        @book = sheet.pages
+        book.archived(piece)
+        @written = keeper.store(sheet)
+        @kept = written.pages
+        @name = kept.title_of(piece.page)
+        out "кусок {piece.id} «{piece.title}» — в архиве; помнит страницу «{name}» и место (вернуть — mind_restore)"
+    }
+
+    skill restoring(work, arguments) {
+        @keeper = work.keeper
+        @sheet = keeper.load()
+        @id = work.whole(arguments, "piece")
+        @index = sheet.index_of(id)
+        (index < 0) {
+            out work.rejected("нет куска {id} (список — mind_list)")
+        }
+        @piece = group.get(sheet.pieces, index)
+        (piece.archived == no) {
+            out work.rejected("кусок {id} не в архиве")
+        }
+        @book = sheet.pages
+        book.restored(piece)
+        @written = keeper.store(sheet)
+        @kept = written.pages
+        @name = kept.title_of(piece.page)
+        @back = group.get(written.pieces, written.index_of(id))
+        @shown = rows_ops.shown(back)
+        out "вернулся на страницу «{name}»:\n{shown}"
+    }
+}

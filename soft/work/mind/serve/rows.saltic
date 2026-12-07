@@ -2,12 +2,12 @@
 -- или «[x] текст», впереди по два пробела на ступень глубины; пустые строки
 -- пропускаются. Координаты — в точках мира (в файле — сотые, board.HUNDRED).
 -- Кусок в ответе:
---   кусок 3 «Saltic» · x 80, y 80
+--   кусок 3 «Saltic» · x 80, y 80 · 2 ч, важность 3, живое · после 1 · шаг 2
 --     1. [ ] Логос: развёртка
 --     2.   [x] три кольца-оси
 --
 -- Rows { cause } — cause — причина отказа rows_of
---     shown(piece) -> текст куска с номерами строк (с 1)
+--     shown(piece) -> текст куска с номерами строк (с 1); поля порядка — order.about, шаг — если есть
 --     rows_of(text) -> группа board.Row; RowsRefused (причина — в cause)
 -- Внутри: row_line(row) -> строка «  [x] текст» без номера
 -- BOX_OPEN / BOX_DONE — метки строки; STEP — пробелов на ступень
@@ -15,13 +15,15 @@
 use core.str
 use core.group
 use soft.work.mind.board
+use soft.work.mind.order
 
 BOX_OPEN = "[ ] "
 BOX_DONE = "[x] "
 STEP = 2
 
 Rows = Box {
-    cause = ""
+    cause = "",
+    order_ops = Order {}
 
     skill row_line(row) {
         @mark = BOX_OPEN
@@ -38,7 +40,12 @@ Rows = Box {
     skill shown(piece) {
         @x = piece.x / board.HUNDRED
         @y = piece.y / board.HUNDRED
-        @lines = ["кусок {piece.id} «{piece.title}» · x {x}, y {y}"]
+        @traits = order_ops.about(piece)
+        @head = "кусок {piece.id} «{piece.title}» · x {x}, y {y} · {traits}"
+        (piece.step > 0) {
+            head = "{head} · шаг {piece.step}"
+        }
+        @lines = [head]
         drum (piece.rows) {
             @number = beat + 1
             @line = row_line(group.get(piece.rows, beat))

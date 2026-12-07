@@ -20,7 +20,6 @@
 use io.file
 use core.bytes
 use core.group
-use core.socket
 use core.time
 use tarantul.icons.icons
 use tarantul.fonts.ttf
@@ -167,7 +166,7 @@ Gems = Box {
         (dirty == yes) {
             shown()
         }
-        socket.sleep(TICK)
+        time.sleep(TICK)
         out yes
     }
 }

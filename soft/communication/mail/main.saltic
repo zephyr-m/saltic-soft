@@ -16,7 +16,7 @@
 use io.file
 use core.bytes
 use core.group
-use core.socket
+use core.time
 use tarantul.icons.icons
 use tarantul.fonts.ttf
 use tarantul.wayland.wayland.screen
@@ -105,7 +105,7 @@ Mail = Box {
         (changed == yes) {
             drawn()
         }
-        socket.sleep(16)
+        time.sleep(16)
         out yes
     }
 

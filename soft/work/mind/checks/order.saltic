@@ -1,0 +1,189 @@
+-- order — проверки порядка кусков (mind/order) без запуска clingo: мгновенный порядок
+-- (Смит) на шести кусках совпадает с оптимумом clingo (SAVED — живой вывод clingo на
+-- тех же фактах FACTS, 07.12.2026: семь ответов, последний — оптимум 39), готовый
+-- кусок — шаг 0; факты доводки; вывод clingo строками (answer): решений, стоимость,
+-- первая стоимость, оптимум доказан или нет, UNSATISFIABLE; доводка меняет только первые
+-- WINDOW шагов; круг в after — причина называет круг, а не стоящих за ним; кусок после
+-- себя; нечего доводить; 2000 сгенерированных кусков — время мгновенного порядка
+-- (печатается) и все after соблюдены.
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла; sample() -> доска из шести кусков (шестой готов);
+--     refused(exam, label, solver, sheet, cause) — quick отказал с этой причиной;
+--     steps(sheet) -> шаги кусков по порядку pieces; many(exam, solver) — 2000 кусков
+
+use io
+use core.str
+use core.dict
+use core.time
+use core.group
+use craft.mantis
+use soft.work.mind.board
+use soft.work.mind.order
+use soft.work.mind.order.answer
+
+FACTS = "task(1,3,3,live).\ntask(2,2,1,live).\ntask(3,1,2,live).\ntask(4,1,2,basement).\ntask(5,1,3,basement).\nbefore(3,2)."
+SAVED = ["clingo version 5.8.0", "Reading from soft/work/mind/order.lp ...", "Solving...", "Answer: 1 (Time: 0.002s)", "at(4,3) at(5,4) at(3,1) at(2,2) at(1,5)", "Optimization: 57", "Answer: 2 (Time: 0.002s)", "at(4,4) at(5,3) at(3,1) at(2,2) at(1,5)", "Optimization: 56", "Answer: 3 (Time: 0.002s)", "at(4,2) at(5,3) at(3,1) at(2,4) at(1,5)", "Optimization: 44", "Answer: 4 (Time: 0.002s)", "at(4,3) at(5,2) at(3,1) at(2,4) at(1,5)", "Optimization: 43", "Answer: 5 (Time: 0.002s)", "at(5,1) at(4,3) at(3,2) at(2,4) at(1,5)", "Optimization: 42", "Answer: 6 (Time: 0.002s)", "at(4,1) at(5,3) at(3,2) at(1,4) at(2,5)", "Optimization: 41", "Answer: 7 (Time: 0.002s)", "at(5,1) at(4,3) at(3,2) at(1,4) at(2,5)", "Optimization: 39", "OPTIMUM FOUND", "", "Models       : 7", "  Optimum    : yes", "Optimization : 39", "Calls        : 1", "Time         : 0.003s (Solving: 0.00s 1st Model: 0.00s Unsat: 0.00s)", "CPU Time     : 0.003s"]
+UNSAT = ["clingo version 5.8.0", "Reading from soft/work/mind/order.lp ...", "Solving...", "UNSATISFIABLE", "", "Models       : 0", "Calls        : 1"]
+MANY = 2000
+
+Checks = Box {
+    skill sample() {
+        @sheet = Board {}
+        @saltic = sheet.piece_of(1, 0, 0, "Saltic", [sheet.row_of("вид шаром", no, 0), sheet.row_of("Тессеракт", yes, 0)])
+        saltic.weight = 3
+        saltic.importance = 3
+        @life = sheet.piece_of(2, 0, 0, "Жизнь", [sheet.row_of("фильтр", no, 0)])
+        life.weight = 2
+        life.importance = 1
+        life.after = [3, 6]
+        @dust = sheet.piece_of(4, 0, 0, "Подвал: уборка", [sheet.row_of("пыль", no, 0)])
+        dust.kind = board.BASEMENT
+        @pipe = sheet.piece_of(5, 0, 0, "Подвал: язык", [sheet.row_of("sigpipe", no, 0)])
+        pipe.kind = board.BASEMENT
+        pipe.importance = 3
+        @done = sheet.piece_of(6, 0, 0, "Готово", [sheet.row_of("всё", yes, 0), sheet.row_of("и это", yes, 1)])
+        done.step = 6
+        sheet.pieces = [saltic, life, sheet.piece_of(3, 0, 0, "Infinity Mind", []), dust, pipe, done]
+        out sheet
+    }
+
+    skill refused(exam, label, solver, sheet, cause) {
+        @kind = "принят"
+        solver.quick(sheet) rescue |err| {
+            kind = "{err}"
+            none
+        }
+        exam.equal("{label} — ошибка", kind, "OrderRefused")
+        exam.equal("{label} — причина", solver.cause, cause)
+        out none
+    }
+
+    skill steps(sheet) {
+        @found = []
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            found = group.add(found, piece.step)
+        }
+        out found
+    }
+
+    skill many(exam, solver) {
+        @sheet = Board {}
+        @made = []
+        drum (MANY) {
+            @id = beat + 1
+            @piece = sheet.piece_of(id, 0, 0, "кусок {id}", [sheet.row_of("строка", no, 0)])
+            piece.weight = beat % 7 + 1
+            piece.importance = beat % 3 + 1
+            ((beat % 4) == 0) {
+                piece.kind = board.BASEMENT
+            }
+            ((beat % 10) == 5) {
+                piece.after = [id - 1]
+            }
+            (((beat % 13) == 0) ○ (id > 7)) {
+                piece.after = group.add(piece.after, id - 7)
+            }
+            made = group.add(made, piece)
+        }
+        sheet.pieces = made
+        @began = time.now()
+        @count = solver.quick(sheet)
+        @spent = (time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
+        io.show("мгновенный порядок: {count} кусков за {spent} мс")
+        @spots = dict.new()
+        @total = 0
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            dict.set(spots, "{piece.id}", piece.step)
+            total = total + piece.step
+        }
+        @broken = 0
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            drum (piece.after) {
+                @first = group.get(piece.after, beat)
+                ((dict.get(spots, "{first}") < piece.step) == no) {
+                    broken = broken + 1
+                }
+            }
+        }
+        exam.equal("2000 кусков: все в порядке", count, MANY)
+        exam.equal("2000 кусков: шаги 1…2000 без повторов (сумма)", total, MANY * (MANY + 1) / 2)
+        exam.equal("2000 кусков: нарушенных after", broken, 0)
+        out none
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    @solver = Order {}
+    @sheet = checks.sample()
+    @done = group.get(sheet.pieces, 5)
+    @empty = group.get(sheet.pieces, 2)
+    exam.confirms("готов: все строки с галочкой", solver.ready(done))
+    exam.denies("готов: без строк — не готов", solver.ready(empty))
+    exam.equal("поля текстом", solver.about(group.get(sheet.pieces, 1)), "2 ч, важность 1, живое · после 3, 6")
+    exam.equal("Смит: кусков в порядке", solver.quick(sheet), 5)
+    exam.equal("Смит: шаги 1…6 = оптимум clingo 5, 3, 4, 1, 2 (готовый — 0)", checks.steps(sheet), [4, 5, 2, 3, 1, 0])
+    exam.equal("факты доводки: готовый не входит, after на готовый — без факта", solver.facts(sheet), FACTS)
+    @heard = Answer {}
+    @fresh = 0
+    drum (SAVED) {
+        (heard.heard(group.get(SAVED, beat)) == yes) {
+            fresh = fresh + 1
+        }
+    }
+    exam.equal("ответ строками: новых лучших", fresh, 7)
+    exam.equal("ответ: решений, стоимость, первая", "{heard.answers} {heard.cost} {heard.was}", "7 39 57")
+    exam.confirms("ответ: оптимум доказан", heard.proven)
+    exam.equal("ответ: лучшее", heard.best, [[5, 1], [4, 3], [3, 2], [1, 4], [2, 5]])
+    @short = Answer {}
+    short.read("clingo version 5.8.0\nAnswer: 1\nat(1,1) at(2,2)\nOptimization: 50\n")
+    exam.denies("без OPTIMUM FOUND — не доказан", short.proven)
+    @none_found = Answer {}
+    none_found.read(str.join(UNSAT, "\n"))
+    exam.confirms("UNSATISFIABLE — замечен", none_found.unsat)
+    @broken = Answer {}
+    @kind = "принят"
+    broken.read("Answer: 1\nfoo(1)\n") rescue |err| {
+        kind = "{err}"
+        none
+    }
+    exam.equal("непонятный атом — ошибка и причина", "{kind}: {broken.cause}", "AnswerBroken: clingo: непонятный атом «foo(1)»")
+    @swapped = Answer {}
+    swapped.read("Answer: 1\nat(1,1) at(5,4)\n")
+    solver.polished(sheet, swapped)
+    exam.equal("доводка: меняет шаги из ответа", checks.steps(sheet), [1, 5, 2, 3, 4, 0])
+    @looped = checks.sample()
+    @first = group.get(looped.pieces, 0)
+    first.after = [2]
+    @behind = group.get(looped.pieces, 2)
+    behind.after = [1]
+    @after_loop = group.get(looped.pieces, 4)
+    after_loop.after = [1]
+    checks.refused(exam, "круг", solver, looped, "зависимости по кругу: 1 «Saltic», 2 «Жизнь», 3 «Infinity Mind»")
+    @lonely = checks.sample()
+    @alone = group.get(lonely.pieces, 3)
+    alone.after = [4]
+    checks.refused(exam, "после себя", solver, lonely, "зависимости по кругу: 4 «Подвал: уборка»")
+    @finished = Board {}
+    @last = finished.piece_of(6, 0, 0, "Готово", [finished.row_of("всё", yes, 0)])
+    last.step = 6
+    finished.pieces = [last]
+    exam.confirms("нечего доводить", str.ends_with(solver.arranged(finished, 5), "доводить нечего"))
+    exam.equal("нечего доводить — шаг снят", last.step, 0)
+    @lost = Order {
+        rules = "/нет/order.lp"
+    }
+    @why = "принят"
+    lost.arranged(checks.sample(), 5) rescue |err| {
+        why = lost.cause
+        none
+    }
+    exam.equal("нет правил — причина, clingo не зовётся", why, "нет правил порядка /нет/order.lp")
+    checks.many(exam, solver)
+    out exam.done()
+}

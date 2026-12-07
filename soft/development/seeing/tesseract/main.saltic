@@ -9,14 +9,14 @@
 -- крестики клеток; полный кадр рисуется за кадром и ложится целиком, когда
 -- кнопки отпущены и прошло SETTLE тихих кругов. Спим только без кадра.
 -- Наведение на клетку в покое — только подсветка и карточка (relit), не
--- весь мир. Справа внизу — график кадров (meter).
+-- весь мир. Справа внизу — общий счётчик кадров (pulse, житель frame-counter): части —
+-- «мир» (полный кадр), «дельта» (движение) или «подсветка», «показ» и «счётчик».
 -- Черновик того же вида в браузере — docs/site/private/TESSERACT.html языка.
 --
 -- program() — вход; TITLE, WIDE, HIGH — окно; SETTLE — тихих кругов до полного кадра
 
 use core.bytes
 use core.group
-use core.socket
 use core.time
 use io.file
 use tarantul.fonts.fonts
@@ -138,18 +138,24 @@ program() {
         }
         (changed == yes) {
             @start = time.now()
+            @kind = "мир"
+            (picture.rough == yes) {
+                kind = "дельта"
+            }
             picture.painted()
+            @painted_at = time.now()
             screen_ops.present(link)
-            picture.framed(start)
+            picture.framed([[kind, painted_at - start], ["показ", time.now() - painted_at]])
         }
         (((changed == no) ○ (relit == yes))) {
             @begun = time.now()
             picture.relit()
+            @relit_at = time.now()
             screen_ops.present(link)
-            picture.framed(begun)
+            picture.framed([["подсветка", relit_at - begun], ["показ", time.now() - relit_at]])
         }
         ((changed == no) ○ (relit == no)) {
-            socket.sleep(16)
+            time.sleep(16)
         }
     }
     out none

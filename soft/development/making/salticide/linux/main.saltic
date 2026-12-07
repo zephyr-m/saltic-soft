@@ -32,7 +32,6 @@
 
 use core.bytes
 use core.group
-use core.socket
 use io.file
 use tarantul.icons.icons
 use tarantul.fonts.ttf
@@ -383,7 +382,7 @@ Linux = Box {
                 note(sent)
             }
         }
-        socket.sleep(16)
+        time.sleep(16)
         out yes
     }
 

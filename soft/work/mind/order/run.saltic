@@ -1,0 +1,159 @@
+-- run — доводка первых шагов порядка clingo в фоне окна Mind (решение автора 07.12.2026):
+-- окно не замерзает — вывод читается из трубы на ходу (core.process.lines + socket.poll
+-- с ожиданием 0), каждое новое лучшее решение сразу отдаётся окну (order/answer).
+-- Плашку в правом нижнем углу рисует order/plate: «Порядок · ищу 12 с» /
+-- «решений: 7» / «стоимость: 412 (была 980)» и кнопка «Взять лучшее сейчас»; итог —
+-- «первые 25 — оптимум доказан», «взято лучшее за N с» или «clingo кончил за N с,
+-- оптимум не доказан»; отказ — его причина. Процентов нет: их честно не знает никто.
+-- Временно, до process.kill (дыра ядра записана): «взять лучшее» — перестать читать и
+-- закрыть свой конец трубы; clingo сам кончится — на первой записи в трубу (SIGPIPE) или
+-- по --time-limit, а его pid не собирается (wait ждал бы) — зомби до выхода Mind.
+--
+-- Run { pid, pipe, rest, running, shown, began, ended, size, taken, voiced, told,
+--     failure, answer } — процесс и труба; rest — недочитанная строка; shown — плашка
+--     видна; began / ended — мс начала, секунд до конца; size — кусков в доводке;
+--     voiced — clingo заговорил; told — секунда на плашке; failure — причина отказа
+--     begun(rules, facts, size, limit) — запустить; failed(why) — плашка с отказом
+--     pumped() -> yes, если что-то пришло (новое лучшее или конец); taken() — взять
+--     лучшее сейчас; closed() — убрать плашку (только когда не ищет)
+--     second_turned() -> yes, если на плашке сменилась секунда
+-- Внутри: seconds() -> секунд с начала; ended_with(why) — конец с причиной или без
+-- TAKE — цель кнопки «Взять лучшее сейчас»; READS — чтений трубы за кадр
+
+use core.str
+use core.descriptor
+use core.time
+use core.group
+use core.process
+use soft.work.mind.order.answer
+
+TAKE = "order-take"
+READS = 16
+
+Run = Box {
+    pid = 0,
+    pipe = -1,
+    rest = "",
+    running = no,
+    shown = no,
+    began = 0,
+    ended = 0,
+    size = 0,
+    taken = no,
+    voiced = no,
+    told = -1,
+    failure = "",
+    answer = Answer {}
+
+    skill seconds() {
+        out ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS) / 1000
+    }
+
+    skill failed(why) {
+        answer = Answer {}
+        failure = why
+        shown = yes
+        running = no
+        out none
+    }
+
+    skill begun(rules, facts, size_now, limit) {
+        answer = Answer {}
+        rest = ""
+        taken = no
+        voiced = no
+        failure = ""
+        shown = yes
+        size = size_now
+        began = time.now()
+        told = -1
+        @script = "clingo --time-limit={limit} '{rules}' - <<< '{facts}'"
+        @talk = process.lines(["nix-shell", "-p", "clingo", "--run", script], "", []) rescue |err| {
+            out failed("clingo не найден: нет nix-shell ({err})")
+        }
+        @stream = talk.stream
+        pid = stream.pid
+        pipe = stream.pipe
+        running = yes
+        out none
+    }
+
+    skill ended_with(why) {
+        running = no
+        ended = seconds()
+        failure = why
+        out none
+    }
+
+    skill pumped() {
+        @fresh = no
+        @open = running
+        drum (READS) {
+            (open == yes) {
+                open = descriptor.poll(pipe, 0)
+            }
+            (open == yes) {
+                @chunk = process.read_output(pipe)
+                pick {
+                    (str.bytes(chunk) == 0) {
+                        process.close_output(pipe)
+                        @code = process.wait(pid)
+                        open = no
+                        fresh = yes
+                        @why = ""
+                        (voiced == no) {
+                            why = "clingo не найден: nix-shell -p clingo — код {code}"
+                        }
+                        ((voiced == yes) ○ (answer.answers == 0)) {
+                            why = "clingo не нашёл ни одного порядка"
+                        }
+                        ended_with(why)
+                    }
+                    {
+                        @parts = str.split(str.concat(rest, chunk), "\n")
+                        @last = group.count(parts) - 1
+                        rest = group.get(parts, last)
+                        drum (last) {
+                            @line = group.get(parts, beat)
+                            (str.starts_with(line, "clingo version") == yes) {
+                                voiced = yes
+                            }
+                            (answer.heard(line) == yes) {
+                                fresh = yes
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        out fresh
+    }
+
+    skill taken() {
+        (running == yes) {
+            process.close_output(pipe)
+            taken = yes
+            ended_with("")
+        }
+        out none
+    }
+
+    skill closed() {
+        (running == no) {
+            shown = no
+        }
+        out none
+    }
+
+    skill second_turned() {
+        (running == no) {
+            out no
+        }
+        @now = seconds()
+        (now == told) {
+            out no
+        }
+        told = now
+        out yes
+    }
+}

@@ -1,0 +1,91 @@
+-- answer — вывод clingo по строке (Infinity Mind, 07.12.2026): одно чтение и для
+-- окна (строки приходят на ходу из трубы, order/run), и для MCP (весь текст разом).
+-- «Answer: N» — следующая строка — at(id,позиция) …: это новое лучшее решение
+-- (clingo с #minimize печатает только улучшения); «Optimization: N» — его стоимость,
+-- первая — was; «OPTIMUM FOUND» — оптимум доказан; «UNSATISFIABLE» — решения нет
+-- (зависимости по кругу).
+--
+-- Answer { answers, cost, was, best, proven, unsat, waiting, cause } — решений, стоимость
+--     последнего и первого, best — пары [id, позиция] последнего, waiting — следующая
+--     строка — атомы; cause — причина отказа
+--     heard(line) -> yes, если пришло новое лучшее решение; AnswerBroken — непонятный атом
+--     read(output) — весь текст разом; AnswerBroken
+-- Внутри: atoms(line) -> пары [id, позиция]; broken(why) — AnswerBroken с причиной
+
+use core.str
+use core.num
+use core.group
+
+Answer = Box {
+    answers = 0,
+    cost = 0,
+    was = 0,
+    best = [],
+    proven = no,
+    unsat = no,
+    waiting = no,
+    cause = ""
+
+    skill broken(why) {
+        cause = why
+        out error.AnswerBroken
+    }
+
+    skill atoms(line) {
+        @pairs = []
+        @words = group.without(str.split(line, " "), "")
+        drum (words) {
+            @atom = group.get(words, beat)
+            (str.starts_with(atom, "at(") == no) {
+                out broken("clingo: непонятный атом «{atom}»")
+            }
+            @inside = str.split(str.slice(atom, 3, str.bytes(atom) - 1), ",")
+            @id = num.from_text(group.get(inside, 0)) rescue |err| {
+                out broken("clingo: непонятный атом «{atom}»")
+            }
+            @spot = num.from_text(group.get(inside, 1)) rescue |err| {
+                out broken("clingo: непонятный атом «{atom}»")
+            }
+            pairs = group.add(pairs, [id, spot])
+        }
+        out pairs
+    }
+
+    skill heard(line) {
+        (waiting == yes) {
+            waiting = no
+            best = atoms(line)
+            out yes
+        }
+        pick {
+            (str.starts_with(line, "Answer:") == yes) {
+                answers = answers + 1
+                waiting = yes
+            }
+            (str.starts_with(line, "Optimization:") == yes) {
+                @value = num.from_text(str.trimmed(str.slice(line, 13, str.bytes(line)))) rescue |err| {
+                    out broken("clingo: непонятная стоимость «{line}»")
+                }
+                cost = value
+                (was == 0) {
+                    was = cost
+                }
+            }
+            (str.starts_with(line, "OPTIMUM FOUND") == yes) {
+                proven = yes
+            }
+            (str.starts_with(line, "UNSATISFIABLE") == yes) {
+                unsat = yes
+            }
+        }
+        out no
+    }
+
+    skill read(output) {
+        @lines = str.lines(output)
+        drum (lines) {
+            heard(group.get(lines, beat))
+        }
+        out none
+    }
+}

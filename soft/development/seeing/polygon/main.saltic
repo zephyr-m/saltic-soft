@@ -20,7 +20,7 @@
 --     подсказка над наведённым
 use core.bytes
 use core.group
-use core.socket
+use core.time
 use io.file
 use tarantul.icons.icons
 use tarantul.fonts.ttf
@@ -186,7 +186,7 @@ Polygon = Box {
         (shown == yes) {
             screen_ops.present(link)
         }
-        socket.sleep(16)
+        time.sleep(16)
         out yes
     }
 }

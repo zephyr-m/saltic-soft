@@ -1,0 +1,129 @@
+-- queue — инструменты порядка MCP холста Mind (решение автора 07.12.2026): поля
+-- порядка куска (mind_traits) и порядок решателем clingo (mind_order — тот же
+-- mind/order, что у окна). Отделены от serve/tools: у Box не больше 12 навыков
+-- (закон 26). Файл — keeper из Tools (тот же Store); разбор чисел, место куска, страница и
+-- отказы — у Tools (work), его MindRefused и cause. Аргументы — строки: weight — часы (целое
+-- ≥ 1), importance — 1…3, kind — basement или live, after — id кусков через запятую (только
+-- той же страницы и не из архива: порядок — внутри страницы), «-» — очистить. Нет аргумента —
+-- поле не меняется. mind_order — порядок страницы page (id или имя; без неё — открытой в окне).
+--
+-- Queue { order_ops } — order_ops — mind/order (rules ставит serve.planted)
+--     marking(work, keeper, arguments) -> текст куска после правки полей
+--     ordering(work, keeper, arguments) -> итог и порядок текстом (Order.arranged, Order.chain);
+--         seconds — сколько ждать доводку clingo (нет — SECONDS); step пишется в файл
+-- Внутри: firsts(work, sheet, piece, words) -> группа id для after из текста
+-- CLEAR — after, который очищает список; SECONDS — доводка clingo по умолчанию
+
+use core.str
+use core.num
+use core.group
+use soft.work.mind.board
+use soft.work.mind.board.pages
+use soft.work.mind.order
+use craft.protocols.mcp
+
+CLEAR = "-"
+SECONDS = 30
+
+Queue = Box {
+    order_ops = Order {},
+    wire = Mcp {}
+
+    skill firsts(work, sheet, piece, words) {
+        @ids = []
+        (words == CLEAR) {
+            out ids
+        }
+        @parts = str.split(words, ",")
+        drum (parts) {
+            @word = str.trimmed(group.get(parts, beat))
+            @id = num.from_text(word) rescue |err| {
+                out work.rejected("after: «{word}» — не id куска")
+            }
+            (id == piece.id) {
+                out work.rejected("after: кусок {id} не может идти после себя")
+            }
+            (sheet.index_of(id) < 0) {
+                out work.rejected("after: нет куска {id} (список — mind_list)")
+            }
+            @first = group.get(sheet.pieces, sheet.index_of(id))
+            (first.archived == yes) {
+                out work.rejected("after: кусок {id} в архиве")
+            }
+            ((first.page == piece.page) == no) {
+                out work.rejected("after: кусок {id} на другой странице — порядок внутри страницы")
+            }
+            ids = group.add(ids, id)
+        }
+        out ids
+    }
+
+    skill marking(work, keeper, arguments) {
+        @weight = wire.words(arguments, "weight")
+        @importance = wire.words(arguments, "importance")
+        @kind = wire.words(arguments, "kind")
+        @after = wire.words(arguments, "after")
+        @given = str.bytes(weight) + str.bytes(importance) + str.bytes(kind) + str.bytes(after)
+        (given == 0) {
+            out work.rejected("нет полей: нужно weight, importance, kind или after")
+        }
+        @sheet = keeper.load()
+        @index = work.target(sheet, arguments)
+        @piece = group.get(sheet.pieces, index)
+        (str.bytes(weight) > 0) {
+            piece.weight = work.whole(arguments, "weight")
+            (piece.weight < 1) {
+                out work.rejected("weight {piece.weight}: нужен 1 час и больше")
+            }
+        }
+        (str.bytes(importance) > 0) {
+            piece.importance = work.whole(arguments, "importance")
+            ((piece.importance < board.LEAST) ○○ (piece.importance > board.MOST)) {
+                out work.rejected("importance {piece.importance}: нужно 1, 2 или 3")
+            }
+        }
+        (str.bytes(kind) > 0) {
+            (((kind == board.BASEMENT) ○○ (kind == board.LIVE)) == no) {
+                out work.rejected("kind «{kind}»: нужно basement или live")
+            }
+            piece.kind = kind
+        }
+        (str.bytes(after) > 0) {
+            piece.after = firsts(work, sheet, piece, after)
+        }
+        out work.saved(sheet, piece.id)
+    }
+
+    skill ordering(work, keeper, arguments) {
+        @seconds = SECONDS
+        (str.bytes(wire.words(arguments, "seconds")) > 0) {
+            seconds = work.whole(arguments, "seconds")
+            (seconds < 1) {
+                out work.rejected("seconds {seconds}: нужна 1 секунда и больше")
+            }
+        }
+        @sheet = keeper.load()
+        @book = sheet.pages
+        @open = book.current
+        @page = work.chosen_page(sheet, arguments)
+        (page == pages.ARCHIVE) {
+            out work.rejected("в архиве порядка нет")
+        }
+        (page < 0) {
+            page = open
+        }
+        book.current = page
+        @said = order_ops.arranged(sheet, seconds) rescue |err| {
+            out work.rejected(order_ops.cause)
+        }
+        book.current = open
+        @written = keeper.store(sheet)
+        @kept = written.pages
+        @now = kept.current
+        kept.current = page
+        @chain = order_ops.chain(written)
+        kept.current = now
+        @name = kept.title_of(page)
+        out "страница «{name}»: {said}\n{chain}"
+    }
+}

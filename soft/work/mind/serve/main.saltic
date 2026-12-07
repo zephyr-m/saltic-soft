@@ -3,12 +3,14 @@
 -- craft.protocols.mcp, как у поиска index: строка JSON-RPC на вводе — строка ответа.
 -- Файл — SALTIC_HOME/../saltic-soft/soft/work/mind/board.json (софт — сосед языка,
 -- как REPOS у index); нет SALTIC_HOME — от текущей папки, как у окна.
--- Инструменты — mind_list, mind_find, mind_add, mind_rows, mind_tick, mind_move,
--- mind_remove (работа — serve/tools, текст кусков — serve/rows). Отказ инструмента —
--- ответ с isError и причиной; ошибка JSON-RPC — только «нет метода».
+-- Инструменты — mind_list, mind_find, mind_add, mind_rows, mind_tick, mind_move (работа —
+-- serve/tools, текст кусков — serve/rows), mind_traits и mind_order (поля порядка и порядок
+-- clingo — serve/queue), mind_pages, mind_page_add, mind_page_name, mind_archive, mind_restore (страницы и
+-- архив вместо удаления — serve/paging). Отказ инструмента — ответ с isError и причиной;
+-- ошибка JSON-RPC — только «нет метода».
 --
 -- program() — слушать stdin до конца ввода
--- Serve { work } — work — serve/tools
+-- Serve { work, queue, paging } — work — serve/tools, queue — serve/queue, paging — serve/paging
 --     answered(line) -> строка ответа или «» (уведомление, ответа нет)
 --     listening() — цикл: строка на вводе — ответ на вывод
 -- Внутри: catalog() -> описания инструментов; chosen(asked) -> текст инструмента;
@@ -22,18 +24,27 @@ use core.process
 use craft.protocols.mcp
 use soft.work.mind.store
 use soft.work.mind.serve.tools
+use soft.work.mind.serve.queue
+use soft.work.mind.serve.paging
+use soft.work.mind.order
 
 HOME_KEY = "SALTIC_HOME"
 SOFT = "/../saltic-soft/"
 NAME = "saltic-mind"
-RELEASE = "1.0"
-ABOUT_LIST = "Холст Infinity Mind: все куски — id, место (x, y в точках мира) и строки с номерами: «[ ] текст» — не сделано, «[x]» — сделано, отступ по 2 пробела — глубина. id куска постоянный."
-ABOUT_FIND = "Найти куски и строки, где есть text (без учёта регистра, латиница и кириллица)."
-ABOUT_ADD = "Новый кусок: title — заголовок; rows — строки по одной на линию «[ ] текст» / «[x] текст», 2 пробела отступа — ступень глубины (можно пусто). Место: x и y (точки мира) или near — id куска, справа от него; без места — справа от последнего куска. Ответ — кусок с его id."
+RELEASE = "1.1"
+ABOUT_LIST = "Холст Infinity Mind: куски страницы page (id или имя; без page — все страницы, кроме архива, у куска — подпись страницы; архив — page 0) — id, место (x, y в точках мира) и строки с номерами: «[ ] текст» — не сделано, «[x]» — сделано, отступ по 2 пробела — глубина; в строке куска — поля порядка (часы, важность, род — живое или подвал, после — id) и шаг, если порядок расставлен (mind_order). id куска постоянный."
+ABOUT_FIND = "Найти куски и строки, где есть text (без учёта регистра, латиница и кириллица); page — только на этой странице (id или имя), без page — на всех, кроме архива."
+ABOUT_ADD = "Новый кусок на странице page (id или имя; без page — страница куска near или первая): title — заголовок; rows — строки по одной на линию «[ ] текст» / «[x] текст», 2 пробела отступа — ступень глубины (можно пусто). Место: x и y (точки мира) или near — id куска, справа от него; без места — справа от последнего куска страницы. Ответ — кусок с его id."
 ABOUT_ROWS = "Строки куска piece (id): action add — вставить rows (формат как в mind_add) перед строкой row (номер с 1) или в конец без row; edit — заменить строку row одной строкой из rows; remove — удалить строку row."
 ABOUT_TICK = "Галочка строки: piece — id куска, row — номер строки с 1, done — yes (сделано) или no."
 ABOUT_MOVE = "Переставить кусок piece (id) в точку x, y мира (целые, можно отрицательные)."
-ABOUT_REMOVE = "Удалить кусок piece (id) целиком."
+ABOUT_ARCHIVE = "Убрать кусок piece (id) в архив — удаления в Mind нет: кусок помнит страницу и место, шаг порядка снимается; вернуть — mind_restore."
+ABOUT_RESTORE = "Вернуть кусок piece (id) из архива на прежнюю страницу и место."
+ABOUT_PAGES = "Страницы холста: id, имя, сколько кусков; архив — последней строкой."
+ABOUT_PAGE_ADD = "Новая страница с именем name (имя не повторяется). Ответ — её id."
+ABOUT_PAGE_NAME = "Переименовать страницу page (id или имя) в name (имя не повторяется; архив не переименовывается)."
+ABOUT_TRAITS = "Поля порядка куска piece (id): weight — часы (целое от 1), importance — 1, 2 или 3 (3 — важнее), kind — basement (подвал: уборка, язык) или live (живое), after — id кусков той же страницы через запятую, после которых он обязан идти («-» — очистить). Нет аргумента — поле не меняется."
+ABOUT_ORDER = "Расставить порядок незаконченных кусков страницы page (id или имя; без page — открытой в окне Mind): сразу мгновенный (правило Смита: важность / вес, after соблюдается, два подвала подряд — по возможности нет) — номер шага (step) у каждого; потом решатель clingo доводит первые 25 шагов (правила soft/work/mind/order.lp), ждёт до seconds секунд (по умолчанию 30). Ответ — порядок текстом и пометка, доказан ли оптимум. Зависимости по кругу или нет clingo — отказ с причиной."
 
 Reading = Box {
     ended = no
@@ -41,6 +52,8 @@ Reading = Box {
 
 Serve = Box {
     work = Tools {},
+    queue = Queue {},
+    paging = Paging {},
     wire = Mcp {}
 
     skill planted() {
@@ -48,17 +61,18 @@ Serve = Box {
             out none
         }
         work.keeper.folder = "{home}{SOFT}{store.FOLDER}"
+        queue.order_ops.rules = "{home}{SOFT}{store.FOLDER}/{order.RULES}"
         out none
     }
 
     skill catalog() {
-        out [wire.tool("mind_list", ABOUT_LIST, wire.shape([], [])), wire.tool("mind_find", ABOUT_FIND, wire.shape(["text"], ["text"])), wire.tool("mind_add", ABOUT_ADD, wire.shape(["title", "rows", "x", "y", "near"], ["title"])), wire.tool("mind_rows", ABOUT_ROWS, wire.shape(["piece", "action", "row", "rows"], ["piece", "action"])), wire.tool("mind_tick", ABOUT_TICK, wire.shape(["piece", "row", "done"], ["piece", "row", "done"])), wire.tool("mind_move", ABOUT_MOVE, wire.shape(["piece", "x", "y"], ["piece", "x", "y"])), wire.tool("mind_remove", ABOUT_REMOVE, wire.shape(["piece"], ["piece"]))]
+        out [wire.tool("mind_list", ABOUT_LIST, wire.shape(["page"], [])), wire.tool("mind_find", ABOUT_FIND, wire.shape(["text", "page"], ["text"])), wire.tool("mind_add", ABOUT_ADD, wire.shape(["title", "rows", "page", "x", "y", "near"], ["title"])), wire.tool("mind_rows", ABOUT_ROWS, wire.shape(["piece", "action", "row", "rows"], ["piece", "action"])), wire.tool("mind_tick", ABOUT_TICK, wire.shape(["piece", "row", "done"], ["piece", "row", "done"])), wire.tool("mind_move", ABOUT_MOVE, wire.shape(["piece", "x", "y"], ["piece", "x", "y"])), wire.tool("mind_archive", ABOUT_ARCHIVE, wire.shape(["piece"], ["piece"])), wire.tool("mind_restore", ABOUT_RESTORE, wire.shape(["piece"], ["piece"])), wire.tool("mind_pages", ABOUT_PAGES, wire.shape([], [])), wire.tool("mind_page_add", ABOUT_PAGE_ADD, wire.shape(["name"], ["name"])), wire.tool("mind_page_name", ABOUT_PAGE_NAME, wire.shape(["page", "name"], ["page", "name"])), wire.tool("mind_traits", ABOUT_TRAITS, wire.shape(["piece", "weight", "importance", "kind", "after"], ["piece"])), wire.tool("mind_order", ABOUT_ORDER, wire.shape(["page", "seconds"], []))]
     }
 
     skill chosen(asked) {
         pick {
             (asked.tool == "mind_list") {
-                out work.listing()
+                out work.listing(asked.arguments)
             }
             (asked.tool == "mind_find") {
                 out work.finding(asked.arguments)
@@ -75,8 +89,26 @@ Serve = Box {
             (asked.tool == "mind_move") {
                 out work.moving(asked.arguments)
             }
-            (asked.tool == "mind_remove") {
-                out work.removing(asked.arguments)
+            (asked.tool == "mind_archive") {
+                out paging.archiving(work, asked.arguments)
+            }
+            (asked.tool == "mind_restore") {
+                out paging.restoring(work, asked.arguments)
+            }
+            (asked.tool == "mind_pages") {
+                out paging.pages_listed(work)
+            }
+            (asked.tool == "mind_page_add") {
+                out paging.page_adding(work, asked.arguments)
+            }
+            (asked.tool == "mind_page_name") {
+                out paging.page_naming(work, asked.arguments)
+            }
+            (asked.tool == "mind_traits") {
+                out queue.marking(work, work.keeper, asked.arguments)
+            }
+            (asked.tool == "mind_order") {
+                out queue.ordering(work, work.keeper, asked.arguments)
             }
         }
         out work.rejected("нет инструмента «{asked.tool}»")

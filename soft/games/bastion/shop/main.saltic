@@ -28,7 +28,7 @@ MASTER_GAP = 1000
 WORTH = 1000000
 
 Shop = Box {
-    tower_ops = tower.TowerOwner {}
+    tower_ops = tower.Tower {}
 
     skill tend(realm, ms) {
         realm.master_wait = realm.master_wait - ms

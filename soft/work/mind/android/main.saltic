@@ -1,0 +1,417 @@
+-- mind/android — Infinity Mind на телефоне (APK, `just android mind`; решения автора 07.12.2026):
+-- холст, номера шагов и стрелки — те же mind/board, mind/drawing, mind/store, что у окна. Экран
+-- — окно Android целиком (cpu.firmware: 0 — пиксели, 1 / 2 — размер, 3 — шаг строки, 12 —
+-- плотность, 13…16 — безопасная область, 17 — пальцев, 18… — их x, y; 4 / 5, 6 — касание), всё
+-- своё — в безопасной области. Видимый размер меню и счётчика — scale = плотность × 100 / MDPI;
+-- холст — самая крупная ступень board.ZOOMS, где кусок с полями EDGE входит в ширину. Открыта
+-- первая страница, камера — на кусок первого шага (board.jumped).
+-- Жесты — словарь input/gestures, как у окна (пальцы в ядро событий кладёт input/hand; тап между
+-- кадрами — по счёту касаний 6, точка 4 / 5): DRAG — холст, PINCH — ступень масштаба к середине,
+-- LONG — меню окна (mind/menu: «В архив», «Новый кусок», «Расставить порядок» — мгновенный, Смит,
+-- без clingo), CLICK по строке — галочка, по меню — пункт. Галочка и меню пишутся сразу, тяга и
+-- щипок — когда пальцы подняты (store, атомарно). Счётчик кадров (uiengine library/frames) — в
+-- правом нижнем углу области. В покое — ни одного кадра (закон автора 07.12.2026): ждёт байт в
+-- трубе платформы (firmware 32, core.socket.poll; палец лежит — до TICK_EVERY мс, ради LONG).
+-- Тяга и щипок без пересборки: снимок сдвигается или растягивается (mind/drawing/preview, общее с
+-- окном), SETTLE мс тишины — пересборка. Сменилось — весь экран, показ cpu.repaint с куском счётчика,
+-- затем один кадр — счётчик с ценой прошлого (кусок 28…31). Холст — копия board.json; её, шрифты
+-- и значки кладёт adb push в FILES (пути — как в saltic-soft).
+--
+-- Phone { field, keeper, palette, runtime, reader, hand, kernel, touches, popup, counter, scale,
+--     area, counted_at, unsaved, owed, counter_due, nudges, rebuild, preview, window } — доска,
+--     файл, палитра, раскладка; жесты, пальцы, ядро, счёт касаний; меню, счётчик; scale — проценты
+--     видимого размера; area — безопасная область; counted_at — место счётчика в дереве; owed —
+--     кусок следующего кадра; counter_due — кадр счётчику; nudges — байты трубы; rebuild — нужна
+--     пересборка (не только тяга); preview — снимок тяги; window — окно кадра
+--     open() — доска, страница, камера, первый кадр; step() — ждать события, жесты, запись, кадр
+-- Внутри: whole() -> окно у телефона; inner() -> область window; area_now() -> [left, top,
+--     right, bottom]; dressed(screen) — палитра (шрифты и значки из FILES); present() — показ;
+--     focused(wide, high) — страница и камера; built() — дерево; felt(now) -> жесты кадра;
+--     acted(gesture) -> yes, если кадр сменился; chosen(id) — пункт меню
+-- FILES — папка приложения; MDPI — плотность масштаба 100; EDGE, SLOP — поля и сдвиг до тяги, точки
+-- при 100; IDLE, TICK_EVERY — мс ожидания; WAKE — кусок firmware с трубой; NUDGES — байт за чтение
+
+use io
+use core.descriptor
+use core.cpu
+use core.bytes
+use core.group
+use core.time
+use io.file
+use tarantul.icons.icons
+use tarantul.fonts.ttf
+use tarantul.fonts.fonts
+use tarantul.graphics.graphics
+use tarantul.uiengine.jtml
+use tarantul.uiengine.jtml.read
+use tarantul.uiengine.draw.atoms
+use tarantul.uiengine.draw.typeface
+use tarantul.uiengine.draw.zoom
+use tarantul.uiengine.themes
+use tarantul.uiengine.library.frames
+use soft.work.mind.board
+use soft.work.mind.board.pages
+use soft.work.mind.drawing
+use soft.work.mind.drawing.preview
+use soft.work.mind.store
+use soft.work.mind.menu
+use soft.work.mind.order
+use tarantul.input.events
+use tarantul.input.gestures
+use tarantul.input.hand
+use tarantul.uiengine.draw.regions
+
+FILES = "/sdcard/Android/data/dev.saltic.mind/files"
+MDPI = 160
+EDGE = 12
+SLOP = 8
+IDLE = 60000
+TICK_EVERY = 50
+WAKE = 32
+NUDGES = 64
+
+Phone = Box {
+    field = Board {},
+    keeper = Store {
+        folder = FILES
+    },
+    palette = atoms.Palette {},
+    runtime = jtml.Runtime {},
+    reader = gestures.Reader {},
+    hand = Hand {},
+    kernel = events.Core {},
+    touches = 0,
+    popup = Menu {},
+    counter = Frames {},
+    scale = 100,
+    area = [0, 0, 0, 0],
+    counted_at = 0,
+    unsaved = no,
+    owed = [],
+    counter_due = no,
+    rebuild = no,
+    preview = Preview {},
+    window = graphics.Screen {},
+    nudges = bytes.new(NUDGES),
+    drawing_ops = Drawing {},
+    order_ops = Order {},
+    graphics_ops = Graphics {},
+    ttf_ops = Ttf {},
+    icons_ops = icons.IconSet {},
+    atoms_ops = Atoms {},
+    typeface_ops = typeface.Typefaces {},
+    jtml_ops = Jtml {},
+    read_ops = Read {},
+    zoom_ops = Zoom {},
+    regions_ops = Regions {},
+    themes_ops = Themes {}
+
+    skill whole() {
+        out graphics.Screen {
+            width = cpu.firmware(1),
+            height = cpu.firmware(2),
+            stride = cpu.firmware(3),
+            format = graphics.FORMAT_RGB,
+            memory = cpu.firmware(0),
+            vsync = no
+        }
+    }
+
+    skill area_now() {
+        (cpu.firmware(15) == 0) {
+            out [0, 0, cpu.firmware(1), cpu.firmware(2)]
+        }
+        out [cpu.firmware(13), cpu.firmware(14), cpu.firmware(15), cpu.firmware(16)]
+    }
+
+    skill inner() {
+        @left = group.get(area, 0)
+        @top = group.get(area, 1)
+        out graphics.Screen {
+            width = group.get(area, 2) - left,
+            height = group.get(area, 3) - top,
+            stride = window.stride,
+            format = window.format,
+            memory = window.memory + (top * window.stride + left) * graphics.PIXEL_BYTES,
+            vsync = no
+        }
+    }
+
+    skill dressed(screen) {
+        @paths = [fonts.REGULAR, fonts.BOLD, fonts.MONO]
+        @faces = []
+        drum (paths) {
+            @path = group.get(paths, beat)
+            faces = group.add(faces, typeface_ops.from_bytes(file.read_bytes("{FILES}/{path}")))
+        }
+        @sheet = file.read_bytes("{FILES}/{icons.SHEET}")
+        @faced = atoms_ops.with_faces(themes_ops.theme_named("soft", screen), group.get(faces, 0), group.get(faces, 1), group.get(faces, 2))
+        palette = atoms_ops.with_icons(faced, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+    }
+
+    skill present() {
+        @canvas = inner()
+        @left = (canvas.width * 100 / scale - frames.WIDE - EDGE) * scale / 100
+        @top = (canvas.height * 100 / scale - frames.HIGH - EDGE) * scale / 100
+        cpu.repaint(group.get(area, 0) + left, group.get(area, 1) + top, frames.WIDE * scale / 100, frames.HIGH * scale / 100)
+        @owed_x = cpu.firmware(28) - group.get(area, 0)
+        @owed_y = cpu.firmware(29) - group.get(area, 1)
+        owed = [owed_x, owed_y, cpu.firmware(30) - group.get(area, 0) - owed_x, cpu.firmware(31) - group.get(area, 1) - owed_y]
+    }
+
+    skill focused(wide, high) {
+        @book = field.pages
+        @first = pages.ARCHIVE
+        drum (book.records) {
+            @page = group.get(book.records, beat)
+            ((first == pages.ARCHIVE) ○ ((page.id == pages.ARCHIVE) == no)) {
+                first = page.id
+            }
+        }
+        book.turned_to(field, first)
+        drum (board.ZOOMS) {
+            (board.WIDTH * group.get(board.ZOOMS, beat) / 100 + EDGE * 2 * scale / 100 <= wide) {
+                field.notch = beat
+            }
+        }
+        @spot = 0 - 1
+        @least = 0
+        drum (field.pieces) {
+            @piece = group.get(field.pieces, beat)
+            (((book.shows(piece) == yes) ○ (piece.step > 0)) ○ ((spot < 0) ○○ (piece.step < least))) {
+                spot = beat
+                least = piece.step
+            }
+        }
+        (spot >= 0) {
+            field.jumped(spot, wide, high)
+        }
+    }
+
+    skill built() {
+        @canvas = inner()
+        @root = drawing_ops.page(field, canvas.width, canvas.height)
+        @left = canvas.width * 100 / scale - frames.WIDE - EDGE
+        @top = canvas.height * 100 / scale - frames.HIGH - EDGE
+        root.children = group.add(root.children, zoom_ops.zoomed(read_ops.sheet_page(counter.frame_jtml(left, top)), scale))
+        @spot = group.count(root.children) - 1
+        (popup.shown == yes) {
+            root.children = group.add(root.children, zoom_ops.zoomed(read_ops.sheet_page(popup.card()), scale))
+        }
+        @tree = atoms_ops.fitted(root, no, palette)
+        runtime = jtml_ops.mount(canvas, tree)
+        @arrows = drawing_ops.arrowed(field, tree, runtime.targets)
+        counted_at = spot + arrows
+        (arrows > 0) {
+            runtime = jtml_ops.mount(canvas, tree)
+        }
+    }
+
+    skill open() {
+        window = whole()
+        @screen = window
+        area = area_now()
+        scale = cpu.firmware(12) * 100 / MDPI
+        (scale < 100) {
+            scale = 100
+        }
+        reader.slop = SLOP * scale / 100
+        touches = cpu.firmware(6)
+        field = keeper.load()
+        dressed(screen)
+        @canvas = inner()
+        focused(canvas.width, canvas.height)
+        built()
+        @density = cpu.firmware(12)
+        @left = group.get(area, 0)
+        @top = group.get(area, 1)
+        @right = group.get(area, 2)
+        @bottom = group.get(area, 3)
+        io.show("mind: экран {screen.width}×{screen.height}, плотность {density}, область {left} {top} {right} {bottom}, масштаб {scale}")
+        graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, palette.ground)
+        atoms_ops.ui_draw(canvas, runtime, palette)
+        present()
+    }
+
+    skill felt(now) {
+        @left = group.get(area, 0)
+        @top = group.get(area, 1)
+        @spots = []
+        drum (cpu.firmware(17)) {
+            spots = group.add(spots, [cpu.firmware(18 + beat * 2) - left, cpu.firmware(19 + beat * 2) - top])
+        }
+        @touched = cpu.firmware(6)
+        ((((touched == touches) == no) ○ (group.count(spots) == 0)) ○ (hand.lying == 0)) {
+            kernel = hand.placed(kernel, [[cpu.firmware(4) - left, cpu.firmware(5) - top]], now)
+        }
+        touches = touched
+        kernel = hand.placed(kernel, spots, now)
+        @drained = reader.drain(kernel)
+        kernel = drained.core
+        out drained.gestures
+    }
+
+    skill chosen(id) {
+        popup.closed()
+        @book = field.pages
+        @index = field.index_of(popup.piece)
+        pick {
+            (id == menu.NEW) {
+                field.added(popup.x * scale / 100, popup.y * scale / 100)
+            }
+            (id == menu.ORDER) {
+                order_ops.quick(field) rescue |err| {
+                    io.show("mind: порядок — отказ: {order_ops.cause}")
+                }
+            }
+            ((id == menu.ARCHIVE) ○ (index >= 0)) {
+                book.archived(group.get(field.pieces, index))
+            }
+            ((id == menu.RESTORE) ○ (index >= 0)) {
+                book.restored(group.get(field.pieces, index))
+            }
+        }
+        field = keeper.store(field)
+    }
+
+    skill acted(gesture) {
+        @wide = group.get(area, 2) - group.get(area, 0)
+        @high = group.get(area, 3) - group.get(area, 1)
+        @book = field.pages
+        pick {
+            (gesture.kind == gestures.Kind.DRAG) {
+                (preview.active == no) {
+                    preview.preview_taken(inner(), runtime, palette, counted_at, field)
+                }
+                field.panned(gesture.dx, gesture.dy)
+                unsaved = yes
+            }
+            (gesture.kind == gestures.Kind.PINCH) {
+                (preview.active == no) {
+                    preview.preview_taken(inner(), runtime, palette, counted_at, field)
+                }
+                field.magnified(gesture.amount, gesture.x, gesture.y)
+                unsaved = yes
+            }
+            (gesture.kind == gestures.Kind.LONG) {
+                popup.piece = 0
+                @hit = field.owner(drawing_ops.target_under(runtime.targets, gesture.x, gesture.y))
+                (hit >= 0) {
+                    @aimed = group.get(field.pieces, hit)
+                    popup.piece = aimed.id
+                }
+                popup.archive = (book.current == pages.ARCHIVE)
+                popup.opened(gesture.x * 100 / scale, gesture.y * 100 / scale, wide * 100 / scale, high * 100 / scale)
+            }
+            ((gesture.kind == gestures.Kind.CLICK) == no) {
+                out no
+            }
+            (popup.shown == yes) {
+                chosen(drawing_ops.target_under(runtime.targets, gesture.x, gesture.y))
+            }
+            ((book.current == pages.ARCHIVE) ○○ (field.ticked(drawing_ops.row_under(runtime.targets, gesture.x, gesture.y)) == no)) {
+                out no
+            }
+            {
+                field = keeper.store(field)
+            }
+        }
+        out yes
+    }
+
+    skill step() {
+        @wait = IDLE
+        (hand.lying > 0) {
+            wait = TICK_EVERY
+        }
+        (preview.active == yes) {
+            wait = preview.preview_left()
+        }
+        (counter_due == yes) {
+            wait = 0
+        }
+        (descriptor.poll(cpu.firmware(WAKE), wait) == yes) {
+            descriptor.read(cpu.firmware(WAKE), nudges)
+        }
+        window = whole()
+        @began = time.now()
+        @changed = no
+        @now_area = area_now()
+        drum (now_area) {
+            ((group.get(now_area, beat) == group.get(area, beat)) == no) {
+                changed = yes
+                rebuild = yes
+            }
+        }
+        area = now_area
+        @signs = felt(began)
+        drum (signs) {
+            @gesture = group.get(signs, beat)
+            (acted(gesture) == yes) {
+                changed = yes
+                rebuild = (rebuild ○○ (((gesture.kind == gestures.Kind.DRAG) ○○ (gesture.kind == gestures.Kind.PINCH)) == no))
+            }
+        }
+        ((unsaved == yes) ○ (hand.lying == 0)) {
+            field = keeper.store(field)
+            unsaved = no
+        }
+        (preview.preview_left() == 0) {
+            changed = yes
+            rebuild = yes
+        }
+        ((changed == yes) ○ (rebuild == no)) {
+            @slid_at = time.now()
+            @sliding = inner()
+            @counter_left = sliding.width * 100 / scale - frames.WIDE - EDGE
+            @counter_top = sliding.height * 100 / scale - frames.HIGH - EDGE
+            @slid_root = runtime.root
+            slid_root.children = group.replaced(slid_root.children, counted_at, atoms_ops.fitted(zoom_ops.zoomed(read_ops.sheet_page(counter.frame_jtml(counter_left, counter_top)), scale), no, palette))
+            pick {
+                (field.percent() == preview.percent) {
+                    preview.preview_slid(sliding, runtime, palette, field, counted_at)
+                }
+                {
+                    preview.preview_shown(sliding, runtime, palette, field, counted_at)
+                }
+            }
+            present()
+            counter.frame_counted([["жесты", slid_at - began], ["сдвиг", time.now() - slid_at]])
+            out none
+        }
+        (changed == yes) {
+            preview.active = no
+            rebuild = no
+            built()
+            @drawn_at = time.now()
+            @screen = window
+            graphics_ops.gfx_fill(screen, 0, 0, screen.width, group.get(area, 1), palette.ground)
+            graphics_ops.gfx_fill(screen, 0, group.get(area, 3), screen.width, screen.height - group.get(area, 3), palette.ground)
+            atoms_ops.ui_draw(inner(), runtime, palette)
+            present()
+            counter.frame_counted([["жесты", drawn_at - began], ["рисунок", time.now() - drawn_at]])
+            counter_due = yes
+            out none
+        }
+        (counter_due == no) {
+            out none
+        }
+        counter_due = no
+        @canvas = inner()
+        @left = canvas.width * 100 / scale - frames.WIDE - EDGE
+        @top = canvas.height * 100 / scale - frames.HIGH - EDGE
+        @root = runtime.root
+        root.children = group.replaced(root.children, counted_at, atoms_ops.fitted(zoom_ops.zoomed(read_ops.sheet_page(counter.frame_jtml(left, top)), scale), no, palette))
+        regions_ops.redraw(canvas, runtime, palette, [owed])
+        present()
+    }
+}
+
+program() {
+    @phone = Phone {}
+    phone.open()
+    always {
+        phone.step()
+    }
+    out none
+}

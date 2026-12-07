@@ -10,7 +10,7 @@
 
 use core.bytes
 use core.group
-use core.socket
+use core.time
 use io.file
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
@@ -86,7 +86,7 @@ program() {
             }
         }
         screen_ops.pump(link, packet, hold, joined)
-        socket.sleep(50)
+        time.sleep(50)
     }
     out none
 }

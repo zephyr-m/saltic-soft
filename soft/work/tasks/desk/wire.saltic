@@ -14,9 +14,11 @@
 --     текст ответа или ""; parsed(text, id) -> Answer или none (чужой id)
 
 use core.str
+use core.descriptor
 use core.group
 use core.bytes
 use core.socket
+use core.time
 use craft.protocols.data.json
 use craft.protocols.data.json.value
 use craft.protocols.data.json.reader
@@ -79,7 +81,7 @@ Wire = Box {
         @utf8_ops = Utf8 {}
         @room = bytes.new(ROOM)
         drum (TRIES) {
-            @got = socket.read(link.fd, room)
+            @got = descriptor.read(link.fd, room)
             (got > 0) {
                 @text = utf8_ops.decode_char(bytes.to_group(bytes.slice(room, 0, got)), 0, got)
                 (parsed(text, id)) |answer| {
@@ -87,7 +89,7 @@ Wire = Box {
                 }
             }
             (got <= 0) {
-                socket.sleep(WAIT_MS)
+                time.sleep(WAIT_MS)
             }
         }
         out ""
@@ -137,7 +139,7 @@ Wire = Box {
             body = "\{\"cmd\":\"{cmd}\",\"id\":{id},{params}\}"
         }
         @sent = utf8_ops.encode(body)
-        socket.write(link.fd, bytes.from_group(sent), group.count(sent))
+        descriptor.write(link.fd, bytes.from_group(sent), group.count(sent))
         @text = reply_of(link, id)
         (str.bytes(text) == 0) {
             out Answer {

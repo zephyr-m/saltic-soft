@@ -1,15 +1,23 @@
 -- format — формат файла холста (JSON одной строкой), мир — в сотых точки, как в board:
--- {"version":2,"view":{"left":0,"top":0,"notch":6},"pieces":[{"id":1,"x":8000,
--- "y":8000,"title":"Saltic","rows":[{"text":"вид шаром","done":false,"depth":0}]}]}
--- Версия 2 (07.12.2026) добавила куску постоянный id; версия 1 без id ещё
--- читается — id по порядку с 1. Пишется всегда VERSION.
+-- {"version":5,"next":2,"page":1,"pages":[{"id":1,"name":"Главная","view":{"left":0,"top":0,
+-- "notch":6}},{"id":0,"name":"Архив","view":{…}}],"pieces":[{"id":1,"x":8000,"y":8000,
+-- "title":"Saltic","rows":[{"text":"вид шаром","done":false,"depth":0}],"weight":2,
+-- "importance":3,"kind":"live","after":[4],"step":1,"page":1,"archived":false}]}
+-- Версии: 1 — без id (id по порядку с 1); 2 — постоянный id; 3 — поля порядка (их может не
+-- быть — умолчания board); 4 — счётчик id «next» (у 1–3 — наибольший id + 1); 5 (07.12.2026) —
+-- страницы (board/pages): "page" — открытая, "pages" — страницы с местом камеры (архив — id 0),
+-- у куска page и archived (нет — первая страница, не в архиве); у 1–4 вместо страниц "view" —
+-- все куски на первой странице с этим видом. Пишется всегда VERSION, все поля.
 --
 -- Format { cause } — cause — причина последнего отказа (без пути файла)
 --     encoded(sheet) -> текст JSON доски
 --     decoded(source) -> Board; BoardBroken (причина — в cause)
 -- Внутри: broken(why) — BoardBroken с причиной; member_of(item, key, kind) ->
 --     json.Value поля нужного вида; number_of(item, key) -> целое со знаком;
---     piece_from(item) / row_from(item) -> Piece / Row; unique(pieces) — id без повторов
+--     whole_or(item, key, fallback) -> целое поля или fallback, если поля нет;
+--     piece_from(item) / row_from(item) -> Piece / Row; traits_from(item, piece) —
+--     поля порядка и страницы куску; unique(pieces) — id без повторов;
+--     pages_from(top, version, sheet) — страницы и камера доске; pages_value(sheet) -> страницы
 -- VERSION — версия, которую пишем; OLDEST — самая старая, что читаем
 
 use core.num
@@ -20,8 +28,9 @@ use craft.protocols.data.json.value
 use craft.protocols.data.json.reader
 use craft.protocols.data.json.writer
 use soft.work.mind.board
+use soft.work.mind.board.pages
 
-VERSION = 2
+VERSION = 5
 OLDEST = 1
 
 Format = Box {
@@ -59,6 +68,136 @@ Format = Box {
         out number
     }
 
+    skill whole_or(item, key, fallback) {
+        @found = value_ops.get(item, key)
+        (found.found == no) {
+            out fallback
+        }
+        out number_of(item, key)
+    }
+
+    skill traits_from(item, piece) {
+        piece.weight = whole_or(item, "weight", board.WEIGHT)
+        (piece.weight < 1) {
+            out broken("у куска «{piece.title}» вес {piece.weight}, а нужен 1 час и больше")
+        }
+        piece.importance = whole_or(item, "importance", board.IMPORTANCE)
+        ((piece.importance < board.LEAST) ○○ (piece.importance > board.MOST)) {
+            out broken("у куска «{piece.title}» важность {piece.importance} вне {board.LEAST}…{board.MOST}")
+        }
+        piece.step = whole_or(item, "step", 0)
+        (piece.step < 0) {
+            out broken("у куска «{piece.title}» шаг {piece.step}, а нужен 0 и больше")
+        }
+        @kind = value_ops.get(item, "kind")
+        (kind.found == yes) {
+            @said = member_of(item, "kind", json.JsonKind.STRING)
+            piece.kind = text_ops.utf8(said.string)
+        }
+        (((piece.kind == board.BASEMENT) ○○ (piece.kind == board.LIVE)) == no) {
+            out broken("у куска «{piece.title}» род «{piece.kind}»: нужно {board.BASEMENT} или {board.LIVE}")
+        }
+        @after = value_ops.get(item, "after")
+        (after.found == yes) {
+            @list = member_of(item, "after", json.JsonKind.ARRAY)
+            drum (list.items) {
+                @entry = group.get(list.items, beat)
+                ((entry.kind == json.JsonKind.NUMBER) == no) {
+                    out broken("у куска «{piece.title}» в after не число")
+                }
+                @id = num.from_text(entry.number) rescue |err| {
+                    out broken("у куска «{piece.title}» в after не целое: {entry.number}")
+                }
+                (id < 1) {
+                    out broken("у куска «{piece.title}» в after id {id}, а нужен 1 и больше")
+                }
+                piece.after = group.add(piece.after, id)
+            }
+        }
+        piece.page = whole_or(item, "page", pages.FIRST)
+        @shelved = value_ops.get(item, "archived")
+        (shelved.found == yes) {
+            @said = member_of(item, "archived", json.JsonKind.ANSWER)
+            piece.archived = said.answer
+        }
+        out piece
+    }
+
+    skill pages_from(top, version, sheet) {
+        @list = []
+        @shelf = sheet.pages
+        shelf.current = pages.FIRST
+        pick {
+            (version > 4) {
+                @given = member_of(top, "pages", json.JsonKind.ARRAY)
+                list = given.items
+                shelf.current = number_of(top, "page")
+            }
+            {
+                list = [value_ops.object([value_ops.field("id", value_ops.number(pages.FIRST)), value_ops.field("name", value_ops.string(pages.FIRST_NAME)), value_ops.field("view", member_of(top, "view", json.JsonKind.OBJECT))])]
+            }
+        }
+        @last = group.count(board.ZOOMS) - 1
+        drum (list) {
+            @item = group.get(list, beat)
+            @id = number_of(item, "id")
+            @name = member_of(item, "name", json.JsonKind.STRING)
+            @view = member_of(item, "view", json.JsonKind.OBJECT)
+            @notch = number_of(view, "notch")
+            ((notch < 0) ○○ (notch > last)) {
+                out broken("ступень масштаба {notch} вне 0…{last}")
+            }
+            (id < 0) {
+                out broken("у страницы id {id}, а нужен 0 и больше")
+            }
+            (shelf.spot_of(id) >= 0) {
+                out broken("две страницы с id {id}")
+            }
+            shelf.records = group.add(shelf.records, pages.Page {
+                id = id,
+                name = text_ops.utf8(name.string),
+                left = number_of(view, "left"),
+                top = number_of(view, "top"),
+                notch = notch
+            })
+        }
+        @spot = shelf.spot_of(shelf.current)
+        (spot < 0) {
+            out broken("открыта страница {shelf.current}, а её нет")
+        }
+        @open = group.get(shelf.records, spot)
+        sheet.left = open.left
+        sheet.top = open.top
+        sheet.notch = open.notch
+        shelf.founded(0, 0, board.PLAIN)
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            (piece.page == pages.ARCHIVE) {
+                out broken("кусок {piece.id} на странице 0 — это архив: в архив кладёт поле archived")
+            }
+            (shelf.spot_of(piece.page) < 0) {
+                out broken("кусок {piece.id} на странице {piece.page}, а её нет")
+            }
+        }
+        out sheet
+    }
+
+    skill pages_value(sheet) {
+        @shelf = sheet.pages
+        shelf.founded(sheet.left, sheet.top, sheet.notch)
+        @found = []
+        drum (shelf.records) {
+            @page = group.get(shelf.records, beat)
+            @camera = [page.left, page.top, page.notch]
+            (page.id == shelf.current) {
+                camera = [sheet.left, sheet.top, sheet.notch]
+            }
+            @view = value_ops.object([value_ops.field("left", value_ops.number(group.get(camera, 0))), value_ops.field("top", value_ops.number(group.get(camera, 1))), value_ops.field("notch", value_ops.number(group.get(camera, 2)))])
+            found = group.add(found, value_ops.object([value_ops.field("id", value_ops.number(page.id)), value_ops.field("name", value_ops.string(page.name)), value_ops.field("view", view)]))
+        }
+        out value_ops.array(found)
+    }
+
     skill row_from(item) {
         @said = member_of(item, "text", json.JsonKind.STRING)
         @done = member_of(item, "done", json.JsonKind.ANSWER)
@@ -76,12 +215,13 @@ Format = Box {
         drum (list.items) {
             rows = group.add(rows, row_from(group.get(list.items, beat)))
         }
-        out board.Piece {
+        @piece = board.Piece {
             x = number_of(item, "x"),
             y = number_of(item, "y"),
             title = text_ops.utf8(title.string),
             rows = rows
         }
+        out traits_from(item, piece)
     }
 
     skill unique(pieces) {
@@ -110,12 +250,6 @@ Format = Box {
         ((version < OLDEST) ○○ (version > VERSION)) {
             out broken("версия формата {version}, Mind знает {OLDEST}…{VERSION}")
         }
-        @view = member_of(top, "view", json.JsonKind.OBJECT)
-        @notch = number_of(view, "notch")
-        @last = group.count(board.ZOOMS) - 1
-        ((notch < 0) ○○ (notch > last)) {
-            out broken("ступень масштаба {notch} вне 0…{last}")
-        }
         @list = member_of(top, "pieces", json.JsonKind.ARRAY)
         @pieces = []
         drum (list.items) {
@@ -128,12 +262,25 @@ Format = Box {
             pieces = group.add(pieces, piece)
         }
         unique(pieces)
-        out Board {
-            pieces = pieces,
-            left = number_of(view, "left"),
-            top = number_of(view, "top"),
-            notch = notch
+        @counter = 0
+        (version > 3) {
+            counter = number_of(top, "next")
+            (counter < 1) {
+                out broken("счётчик next {counter}, а нужен 1 и больше")
+            }
         }
+        @sheet = Board {
+            pieces = pieces,
+            next = counter
+        }
+        pages_from(top, version, sheet)
+        @free = sheet.next_id()
+        ((version > 3) ○ (free > counter)) {
+            @taken = free - 1
+            out broken("счётчик next {counter}, а id {taken} уже занят")
+        }
+        sheet.next = free
+        out sheet
     }
 
     skill encoded(sheet) {
@@ -145,9 +292,13 @@ Format = Box {
                 @line = group.get(piece.rows, beat)
                 rows = group.add(rows, value_ops.object([value_ops.field("text", value_ops.string(line.text)), value_ops.field("done", value_ops.answer_value(line.done)), value_ops.field("depth", value_ops.number(line.depth))]))
             }
-            pieces = group.add(pieces, value_ops.object([value_ops.field("id", value_ops.number(piece.id)), value_ops.field("x", value_ops.number(piece.x)), value_ops.field("y", value_ops.number(piece.y)), value_ops.field("title", value_ops.string(piece.title)), value_ops.field("rows", value_ops.array(rows))]))
+            @after = []
+            drum (piece.after) {
+                after = group.add(after, value_ops.number(group.get(piece.after, beat)))
+            }
+            pieces = group.add(pieces, value_ops.object([value_ops.field("id", value_ops.number(piece.id)), value_ops.field("x", value_ops.number(piece.x)), value_ops.field("y", value_ops.number(piece.y)), value_ops.field("title", value_ops.string(piece.title)), value_ops.field("rows", value_ops.array(rows)), value_ops.field("weight", value_ops.number(piece.weight)), value_ops.field("importance", value_ops.number(piece.importance)), value_ops.field("kind", value_ops.string(piece.kind)), value_ops.field("after", value_ops.array(after)), value_ops.field("step", value_ops.number(piece.step)), value_ops.field("page", value_ops.number(piece.page)), value_ops.field("archived", value_ops.answer_value(piece.archived))]))
         }
-        @view = value_ops.object([value_ops.field("left", value_ops.number(sheet.left)), value_ops.field("top", value_ops.number(sheet.top)), value_ops.field("notch", value_ops.number(sheet.notch))])
-        out writer_ops.encode(value_ops.object([value_ops.field("version", value_ops.number(VERSION)), value_ops.field("view", view), value_ops.field("pieces", value_ops.array(pieces))]))
+        @leaves = pages_value(sheet)
+        out writer_ops.encode(value_ops.object([value_ops.field("version", value_ops.number(VERSION)), value_ops.field("next", value_ops.number(sheet.next_id())), value_ops.field("page", value_ops.number(sheet.pages.current)), value_ops.field("pages", leaves), value_ops.field("pieces", value_ops.array(pieces))]))
     }
 }

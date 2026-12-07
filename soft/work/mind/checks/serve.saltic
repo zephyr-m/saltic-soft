@@ -1,12 +1,15 @@
 -- serve — проверки MCP-сервера холста без stdio: строки JSON-RPC идут прямо в
 -- Serve.answered, ответ разбирается обратно (JSON-RPC: id, result или error;
 -- у инструмента — текст и isError). Файл — в exam.scratch("mind-serve"), с образца.
--- Проходят initialize, уведомление без ответа, tools/list (7 инструментов), каждый
--- инструмент по разу и отказы: нет куска, нет строки, done не yes/no, строка без
--- «[ ]», нет инструмента, нет метода, битый файл (причина из Store.cause).
+-- Проходят initialize, уведомление без ответа, tools/list (13 инструментов), каждый
+-- инструмент по разу и отказы: нет куска, кусок в архиве, нет строки, done не yes/no, строка
+-- без «[ ]», нет инструмента, нет метода, битый файл (причина из Store.cause); mind_traits —
+-- поля и их отказы, mind_order — без clingo: правила по пути /нет — честный отказ. Страницы и
+-- архив (paged): список, новая, куски на странице, подпись страницы, after внутри страницы,
+-- архив и возврат на прежнее место, новое имя страницы, их отказы.
 --
 -- program() — проверки, итог «пройдено N, провалено M»
--- Checks — хозяин навыков файла; handshake / tools / refusals(exam, server[, path]) — группы
+-- Checks — хозяин навыков файла; handshake / tools / paged / refusals(exam, server[, path]) — группы
 --     проверок (path — файл холста, его портят); asked(server, line) -> json.Value ответа;
 --     said(server, line) -> [текст инструмента, isError]; call(id, tool, arguments) ->
 --     строка tools/call (arguments — готовый текст JSON-объекта)
@@ -56,7 +59,7 @@ Checks = Box {
         @list = asked(server, "\{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"\}")
         @listing = value_ops.get(list, "result")
         @tools = value_ops.get(listing.value, "tools")
-        exam.equal("связь: инструментов", group.count(tools.value.items), 7)
+        exam.equal("связь: инструментов", group.count(tools.value.items), 13)
         @missing = asked(server, "\{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"resources/list\"\}")
         exam.confirms("связь: нет метода — ошибка JSON-RPC", value_ops.has_key(missing, "error"))
         out none
@@ -66,31 +69,75 @@ Checks = Box {
         @listed = said(server, call(10, "mind_list", "\{\}"))
         exam.confirms("list: образец", str.contains(group.get(listed, 0), "кусок 2 «Жизнь» · x 460, y 110"))
         @added = said(server, call(11, "mind_add", "\{\"title\":\"Покупки\",\"rows\":\"[ ] хлеб\\n  [x] молоко\"\}"))
-        exam.equal("add: кусок справа от последнего", group.get(added, 0), "кусок 4 «Покупки» · x 540, y 360\n  1. [ ] хлеб\n  2.   [x] молоко")
+        exam.equal("add: кусок справа от последнего", group.get(added, 0), "кусок 4 «Покупки» · x 540, y 360 · 1 ч, важность 2, живое\n  1. [ ] хлеб\n  2.   [x] молоко")
         @near = said(server, call(12, "mind_add", "\{\"title\":\"Рядом\",\"near\":\"1\"\}"))
-        exam.equal("add: near", group.get(near, 0), "кусок 5 «Рядом» · x 420, y 80")
+        exam.equal("add: near", group.get(near, 0), "кусок 5 «Рядом» · x 420, y 80 · 1 ч, важность 2, живое")
         @found = said(server, call(13, "mind_find", "\{\"text\":\"МОЛОКО\"\}"))
-        exam.equal("find: без регистра", group.get(found, 0), "кусок 4 «Покупки»\n  2. молоко")
+        exam.equal("find: без регистра", group.get(found, 0), "кусок 4 «Покупки» · страница «Главная»\n  2. молоко")
         @rows_added = said(server, call(14, "mind_rows", "\{\"piece\":\"4\",\"action\":\"add\",\"row\":\"1\",\"rows\":\"[ ] сыр\"\}"))
-        exam.equal("rows add: перед строкой 1", group.get(rows_added, 0), "кусок 4 «Покупки» · x 540, y 360\n  1. [ ] сыр\n  2. [ ] хлеб\n  3.   [x] молоко")
+        exam.equal("rows add: перед строкой 1", group.get(rows_added, 0), "кусок 4 «Покупки» · x 540, y 360 · 1 ч, важность 2, живое\n  1. [ ] сыр\n  2. [ ] хлеб\n  3.   [x] молоко")
         @edited = said(server, call(15, "mind_rows", "\{\"piece\":\"4\",\"action\":\"edit\",\"row\":\"2\",\"rows\":\"[x] хлеб чёрный\"\}"))
-        exam.equal("rows edit", group.get(edited, 0), "кусок 4 «Покупки» · x 540, y 360\n  1. [ ] сыр\n  2. [x] хлеб чёрный\n  3.   [x] молоко")
+        exam.equal("rows edit", group.get(edited, 0), "кусок 4 «Покупки» · x 540, y 360 · 1 ч, важность 2, живое\n  1. [ ] сыр\n  2. [x] хлеб чёрный\n  3.   [x] молоко")
         @removed_row = said(server, call(16, "mind_rows", "\{\"piece\":\"4\",\"action\":\"remove\",\"row\":\"3\"\}"))
-        exam.equal("rows remove", group.get(removed_row, 0), "кусок 4 «Покупки» · x 540, y 360\n  1. [ ] сыр\n  2. [x] хлеб чёрный")
+        exam.equal("rows remove", group.get(removed_row, 0), "кусок 4 «Покупки» · x 540, y 360 · 1 ч, важность 2, живое\n  1. [ ] сыр\n  2. [x] хлеб чёрный")
         @ticked = said(server, call(17, "mind_tick", "\{\"piece\":\"4\",\"row\":\"1\",\"done\":\"yes\"\}"))
-        exam.equal("tick", group.get(ticked, 0), "кусок 4 «Покупки» · x 540, y 360\n  1. [x] сыр\n  2. [x] хлеб чёрный")
+        exam.equal("tick", group.get(ticked, 0), "кусок 4 «Покупки» · x 540, y 360 · 1 ч, важность 2, живое\n  1. [x] сыр\n  2. [x] хлеб чёрный")
         @moved = said(server, call(18, "mind_move", "\{\"piece\":\"4\",\"x\":\"-50\",\"y\":\"10\"\}"))
         exam.confirms("move: отрицательный x", str.starts_with(group.get(moved, 0), "кусок 4 «Покупки» · x -50, y 10"))
-        @removed = said(server, call(19, "mind_remove", "\{\"piece\":\"2\"\}"))
-        exam.equal("remove", group.get(removed, 0), "кусок 2 удалён")
+        @removed = said(server, call(19, "mind_archive", "\{\"piece\":\"2\"\}"))
+        exam.equal("archive", group.get(removed, 0), "кусок 2 «Жизнь» — в архиве; помнит страницу «Главная» и место (вернуть — mind_restore)")
         @after = said(server, call(20, "mind_list", "\{\}"))
-        exam.denies("remove: в списке нет", str.contains(group.get(after, 0), "«Жизнь»"))
+        exam.denies("archive: в списке всех страниц нет", str.contains(group.get(after, 0), "«Жизнь»"))
         exam.denies("правки: без isError", group.get(after, 1))
+        @marked = said(server, call(21, "mind_traits", "\{\"piece\":\"4\",\"weight\":\"3\",\"importance\":\"3\",\"kind\":\"basement\",\"after\":\"1, 5\"\}"))
+        exam.equal("traits: все поля", group.get(marked, 0), "кусок 4 «Покупки» · x -50, y 10 · 3 ч, важность 3, подвал · после 1, 5\n  1. [x] сыр\n  2. [x] хлеб чёрный")
+        @cleared = said(server, call(22, "mind_traits", "\{\"piece\":\"4\",\"after\":\"-\"\}"))
+        exam.confirms("traits: «-» очищает after, прочее на месте", str.starts_with(group.get(cleared, 0), "кусок 4 «Покупки» · x -50, y 10 · 3 ч, важность 3, подвал\n"))
+        exam.denies("traits: без isError", group.get(cleared, 1))
         out none
     }
 
+    skill paged(exam, server) {
+        @listed = said(server, call(50, "mind_pages", "\{\}"))
+        exam.equal("pages: список", group.get(listed, 0), "страница 1 «Главная» · кусков 4\nстраница 0 «Архив» · кусков 1 (архив)")
+        @made = said(server, call(51, "mind_page_add", "\{\"name\":\"Входящие\"\}"))
+        exam.equal("page_add: новая", group.get(made, 0), "страница 2 «Входящие»")
+        @fresh = said(server, call(52, "mind_add", "\{\"title\":\"от ИИ\",\"page\":\"Входящие\"\}"))
+        exam.equal("add: на пустую страницу — в начало", group.get(fresh, 0), "кусок 6 «от ИИ» · x 80, y 80 · 1 ч, важность 2, живое")
+        @next = said(server, call(53, "mind_add", "\{\"title\":\"второй\",\"page\":\"2\"\}"))
+        exam.equal("add: справа от последнего на странице", group.get(next, 0), "кусок 7 «второй» · x 420, y 80 · 1 ч, важность 2, живое")
+        @inbox = said(server, call(54, "mind_list", "\{\"page\":\"Входящие\"\}"))
+        exam.confirms("list: страница — свои куски", str.contains(group.get(inbox, 0), "кусок 7 «второй»") ○ (str.contains(group.get(inbox, 0), "«Покупки»") == no))
+        @whole = said(server, call(55, "mind_list", "\{\}"))
+        exam.confirms("list: все страницы — с подписью", str.contains(group.get(whole, 0), "кусок 6 «от ИИ» · x 80, y 80 · 1 ч, важность 2, живое · страница «Входящие»"))
+        @shelved = said(server, call(56, "mind_list", "\{\"page\":\"0\"\}"))
+        exam.confirms("list: архив", str.starts_with(group.get(shelved, 0), "кусок 2 «Жизнь»"))
+        @missed = said(server, call(57, "mind_find", "\{\"text\":\"от ИИ\",\"page\":\"1\"\}"))
+        exam.equal("find: только на странице", group.get(missed, 0), "«от ии» не найдено")
+        @linked = said(server, call(58, "mind_traits", "\{\"piece\":\"7\",\"after\":\"6\"\}"))
+        exam.confirms("traits: after внутри страницы", str.contains(group.get(linked, 0), "· после 6"))
+        @back = said(server, call(59, "mind_restore", "\{\"piece\":\"2\"\}"))
+        exam.confirms("restore: на прежнюю страницу и место", str.starts_with(group.get(back, 0), "вернулся на страницу «Главная»:\nкусок 2 «Жизнь» · x 460, y 110"))
+        @again = said(server, call(60, "mind_archive", "\{\"piece\":\"2\"\}"))
+        exam.denies("archive: снова без isError", group.get(again, 1))
+        @named = said(server, call(68, "mind_page_name", "\{\"page\":\"1\",\"name\":\"Saltic\"\}"))
+        exam.equal("page_name: новое имя", group.get(named, 0), "страница 1 «Главная» — теперь «Saltic»")
+        @renamed = said(server, call(69, "mind_pages", "\{\}"))
+        exam.confirms("page_name: в списке", str.starts_with(group.get(renamed, 0), "страница 1 «Saltic» · кусков 4"))
+        @same = said(server, call(70, "mind_page_name", "\{\"page\":\"Saltic\",\"name\":\"Saltic\"\}"))
+        exam.denies("page_name: то же имя — не отказ", group.get(same, 1))
+        @cases = [["страница дважды", call(61, "mind_page_add", "\{\"name\":\"Входящие\"\}"), "MindRefused: страница «Входящие» уже есть: id 2"], ["страница без имени", call(62, "mind_page_add", "\{\}"), "MindRefused: нет аргумента «name»"], ["нет страницы", call(63, "mind_list", "\{\"page\":\"нет\"\}"), "MindRefused: нет страницы «нет» (список — mind_pages)"], ["в архив не добавить", call(64, "mind_add", "\{\"title\":\"x\",\"page\":\"0\"\}"), "MindRefused: в архив новый кусок не кладётся: сначала mind_add, потом mind_archive"], ["after с чужой страницы", call(65, "mind_traits", "\{\"piece\":\"6\",\"after\":\"4\"\}"), "MindRefused: after: кусок 4 на другой странице — порядок внутри страницы"], ["вернуть не из архива", call(66, "mind_restore", "\{\"piece\":\"4\"\}"), "MindRefused: кусок 4 не в архиве"], ["в архиве порядка нет", call(67, "mind_order", "\{\"page\":\"Архив\"\}"), "MindRefused: в архиве порядка нет"], ["архив не переименовать", call(71, "mind_page_name", "\{\"page\":\"0\",\"name\":\"Свалка\"\}"), "MindRefused: архив не переименовывается"], ["имя занято", call(72, "mind_page_name", "\{\"page\":\"2\",\"name\":\"Saltic\"\}"), "MindRefused: страница «Saltic» уже есть: id 1"], ["переименовать без страницы", call(73, "mind_page_name", "\{\"name\":\"x\"\}"), "MindRefused: нет аргумента «page»"]]
+        drum (cases) {
+            @case = group.get(cases, beat)
+            @answer = said(server, group.get(case, 1))
+            @label = group.get(case, 0)
+            exam.equal("страницы: {label}", group.get(answer, 0), group.get(case, 2))
+            exam.confirms("страницы: {label} — isError", group.get(answer, 1))
+        }
+    }
+
     skill refusals(exam, server, path) {
-        @cases = [["нет куска", call(30, "mind_tick", "\{\"piece\":\"2\",\"row\":\"1\",\"done\":\"yes\"\}"), "MindRefused: нет куска 2 (список — mind_list)"], ["нет строки", call(31, "mind_tick", "\{\"piece\":\"4\",\"row\":\"9\",\"done\":\"yes\"\}"), "MindRefused: нет строки 9: у куска 4 строк 2"], ["done", call(32, "mind_tick", "\{\"piece\":\"4\",\"row\":\"1\",\"done\":\"maybe\"\}"), "MindRefused: done «maybe»: нужно yes или no"], ["строка без метки", call(33, "mind_add", "\{\"title\":\"x\",\"rows\":\"хлеб\"\}"), "MindRefused: строка 1 «хлеб»: нужно «[ ] текст» или «[x] текст»"], ["не число", call(34, "mind_move", "\{\"piece\":\"4\",\"x\":\"сто\",\"y\":\"1\"\}"), "MindRefused: аргумент «x» — не целое число: «сто»"], ["action", call(35, "mind_rows", "\{\"piece\":\"4\",\"action\":\"swap\"\}"), "MindRefused: action «swap»: нужно add, edit или remove"], ["нет инструмента", call(36, "mind_fly", "\{\}"), "MindRefused: нет инструмента «mind_fly»"]]
+        @cases = [["нет куска", call(30, "mind_tick", "\{\"piece\":\"99\",\"row\":\"1\",\"done\":\"yes\"\}"), "MindRefused: нет куска 99 (список — mind_list)"], ["кусок в архиве", call(38, "mind_tick", "\{\"piece\":\"2\",\"row\":\"1\",\"done\":\"yes\"\}"), "MindRefused: кусок 2 в архиве (вернуть — mind_restore)"], ["нет строки", call(31, "mind_tick", "\{\"piece\":\"4\",\"row\":\"9\",\"done\":\"yes\"\}"), "MindRefused: нет строки 9: у куска 4 строк 2"], ["done", call(32, "mind_tick", "\{\"piece\":\"4\",\"row\":\"1\",\"done\":\"maybe\"\}"), "MindRefused: done «maybe»: нужно yes или no"], ["строка без метки", call(33, "mind_add", "\{\"title\":\"x\",\"rows\":\"хлеб\"\}"), "MindRefused: строка 1 «хлеб»: нужно «[ ] текст» или «[x] текст»"], ["не число", call(34, "mind_move", "\{\"piece\":\"4\",\"x\":\"сто\",\"y\":\"1\"\}"), "MindRefused: аргумент «x» — не целое число: «сто»"], ["action", call(35, "mind_rows", "\{\"piece\":\"4\",\"action\":\"swap\"\}"), "MindRefused: action «swap»: нужно add, edit или remove"], ["нет инструмента", call(36, "mind_fly", "\{\}"), "MindRefused: нет инструмента «mind_fly»"], ["вес 0", call(40, "mind_traits", "\{\"piece\":\"4\",\"weight\":\"0\"\}"), "MindRefused: weight 0: нужен 1 час и больше"], ["важность 5", call(41, "mind_traits", "\{\"piece\":\"4\",\"importance\":\"5\"\}"), "MindRefused: importance 5: нужно 1, 2 или 3"], ["род", call(42, "mind_traits", "\{\"piece\":\"4\",\"kind\":\"cellar\"\}"), "MindRefused: kind «cellar»: нужно basement или live"], ["после себя", call(43, "mind_traits", "\{\"piece\":\"4\",\"after\":\"4\"\}"), "MindRefused: after: кусок 4 не может идти после себя"], ["after на нет", call(44, "mind_traits", "\{\"piece\":\"4\",\"after\":\"99\"\}"), "MindRefused: after: нет куска 99 (список — mind_list)"], ["after на архив", call(47, "mind_traits", "\{\"piece\":\"4\",\"after\":\"2\"\}"), "MindRefused: after: кусок 2 в архиве"], ["нет полей", call(45, "mind_traits", "\{\"piece\":\"4\"\}"), "MindRefused: нет полей: нужно weight, importance, kind или after"], ["нет правил порядка", call(46, "mind_order", "\{\}"), "MindRefused: нет правил порядка /нет/order.lp"]]
         drum (cases) {
             @case = group.get(cases, beat)
             @answer = said(server, group.get(case, 1))
@@ -115,6 +162,7 @@ program() {
         none
     }
     server.work.keeper.folder = folder
+    server.queue.order_ops.rules = "/нет/order.lp"
     @spot = Store {
         folder = folder
     }
@@ -123,6 +171,7 @@ program() {
     }
     checks.handshake(exam, server)
     checks.tools(exam, server)
+    checks.paged(exam, server)
     checks.refusals(exam, server, spot.where())
     out exam.done()
 }

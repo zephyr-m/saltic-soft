@@ -9,7 +9,8 @@
 --     pressed(label) — клавиша зажата; released(label) — отпущена;
 --     flashed(label) — разовое (колесо): сразу тает
 --     faded() -> yes, если что-то таяло (кадр надо перерисовать)
---     tray(wide, high) -> текст JTML слоя призраков или "" — призраков нет
+--     tray(left, wide, high) -> текст JTML слоя призраков (полоса от left шириной wide, низ
+--         окна высотой high) или "" — призраков нет
 -- Внутри: found(label) -> номер плашки или −1; put(label, held) — зажать или добавить
 -- FADE — кадров таяния (~0,75 с); MOST — плашек разом; LIFT — от низа окна
 
@@ -102,7 +103,7 @@ Ghosts = Box {
         out fading
     }
 
-    skill tray(wide, high) {
+    skill tray(left, wide, high) {
         (group.count(shown) == 0) {
             out ""
         }
@@ -116,6 +117,6 @@ Ghosts = Box {
             keys = group.add(keys, calls_ops.jtml_call("key-ghost", [["text", calls_ops.quoted(ghost.label)], ["ink", calls_ops.quoted("ink@{share}")], ["plate", calls_ops.quoted("raise@{share}")], ["rim", calls_ops.quoted("line@{share}")]]))
         }
         @y = high - LIFT
-        out calls_ops.jtml_call("key-ghosts", [["at", "[0, {y}]"], ["width", "{wide}"], ["keys", calls_ops.listed(keys)]])
+        out calls_ops.jtml_call("key-ghosts", [["at", "[{left}, {y}]"], ["width", "{wide}"], ["keys", calls_ops.listed(keys)]])
     }
 }

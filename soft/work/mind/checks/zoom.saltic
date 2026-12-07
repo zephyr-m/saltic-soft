@@ -1,0 +1,146 @@
+-- zoom — масштаб без пересборки (mind/drawing/preview, решение автора 07.12.2026) без окна,
+-- холст WIDE × HIGH в памяти хоста (memfd), доска seeded: шаги масштаба колесом и прокрутка
+-- — растянутый готовый кадр, к/с во время шагов — в имени проверки; кадр тянется к точке
+-- указателя (в кадр-снимок кладётся узор «точка = x + y × 2048»: после шага под указателем —
+-- та же точка снимка, правее на 200 — точка снимка на 200 × старый / новый масштаб); после
+-- паузы — пересборка, кадр точка в точку как полный build() (угол счётчика кадров не
+-- сравнивается: в нём время кадра).
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks { window, shown, model } — окно; shown — его кадр, model — эталон (полный build)
+--     screen_of(name) -> graphics.Screen на новом memfd; parted() -> «нет» или первая разная
+--     точка «x y»; patterned(shot) — узор в снимок; spot(x, y) -> [x, y] точки снимка, что
+--     легла в (x, y) окна
+-- WIDE, HIGH — окно; SPARE — запас вокруг угла счётчика; STEPS — шагов масштаба в замере
+
+use core.mem
+use core.descriptor
+use core.num
+use core.u32
+use core.usize
+use core.address
+use core.group
+use core.time
+use craft.mantis
+use tarantul.graphics.graphics
+use tarantul.uiengine.library.frames
+use soft.work.mind
+use soft.work.mind.board
+use soft.work.mind.menu.side
+use soft.work.mind.order.plate
+
+WIDE = 1400
+HIGH = 900
+SPARE = 24
+STEPS = 6
+
+Checks = Box {
+    window = Mind {},
+    shown = graphics.Screen {},
+    model = graphics.Screen {}
+
+    skill screen_of(name) {
+        @fd = descriptor.memory(name)
+        descriptor.resize(fd, WIDE * HIGH * graphics.PIXEL_BYTES)
+        out graphics.Screen {
+            width = WIDE,
+            height = HIGH,
+            stride = WIDE,
+            format = graphics.FORMAT_BGR,
+            frame = 0,
+            memory = descriptor.map(fd, WIDE * HIGH * graphics.PIXEL_BYTES, 0),
+            accel = [],
+            vsync = no
+        }
+    }
+
+    skill parted() {
+        @ours = address.from(shown.memory)
+        @theirs = address.from(model.memory)
+        @left = WIDE - frames.WIDE - plate.EDGE - SPARE
+        @top = HIGH - frames.HIGH - plate.EDGE - SPARE
+        drum (HIGH) {
+            @y = beat
+            @wide = WIDE
+            (y >= top) {
+                wide = left
+            }
+            drum (wide) {
+                @at = usize.from((y * WIDE + beat) * graphics.PIXEL_BYTES)
+                ((num.from(mem.load32(ours, at)) == num.from(mem.load32(theirs, at))) == no) {
+                    out "{beat} {y}"
+                }
+            }
+        }
+        out "нет"
+    }
+
+    skill patterned(shot) {
+        @base = address.from(shot.memory)
+        drum (HIGH) {
+            @y = beat
+            drum (WIDE) {
+                mem.store32(base, usize.from((y * WIDE + beat) * graphics.PIXEL_BYTES), u32.from(beat + y * 2048))
+            }
+        }
+    }
+
+    skill spot(x, y) {
+        @value = num.from(mem.load32(address.from(shown.memory), usize.from((y * WIDE + x) * graphics.PIXEL_BYTES)))
+        out [value % 2048, value / 2048]
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    checks.shown = checks.screen_of("mind-zoom-shown")
+    checks.model = checks.screen_of("mind-zoom-model")
+    @window = checks.window
+    window.canvas = checks.shown
+    window.dress()
+    @sheet = Board {}
+    sheet.seeded()
+    window.field = sheet
+    window.build()
+    @lens = window.lens
+    @began = time.now()
+    lens.preview_taken(window.canvas, window.runtime, window.palette, window.holst, sheet)
+    @taken = time.now() - began
+    began = time.now()
+    drum (STEPS) {
+        sheet.magnified(1, 700 - side.SPAN, 300)
+        lens.preview_shown(window.canvas, window.runtime, window.palette, sheet, window.holst)
+    }
+    sheet.panned(0, -48)
+    lens.preview_shown(window.canvas, window.runtime, window.palette, sheet, window.holst)
+    sheet.magnified(-3, 700 - side.SPAN, 300)
+    lens.preview_shown(window.canvas, window.runtime, window.palette, sheet, window.holst)
+    @each = (time.now() - began) * 10 / (STEPS + 2)
+    @rate = 10000 / (each + 1)
+    exam.confirms("шаг масштаба — растянутый кадр: {each} / 10 мс, {rate} к/с (снимок — {taken} мс один раз)", (rate >= 20))
+    exam.confirms("масштаб идёт — пересборка ждёт паузы", (lens.preview_left() > 0))
+    window.build()
+    exam.equal("после пересборки масштаба нет", lens.active, no)
+    window.canvas = checks.model
+    window.build()
+    window.canvas = checks.shown
+    exam.equal("пауза — кадр точка в точку как полный build() (первая разная точка)", checks.parted(), "нет")
+
+    lens.preview_taken(window.canvas, window.runtime, window.palette, window.holst, sheet)
+    checks.patterned(lens.shot)
+    @was = sheet.percent()
+    sheet.magnified(1, 700 - side.SPAN, 300)
+    @now = sheet.percent()
+    lens.preview_shown(window.canvas, window.runtime, window.palette, sheet, window.holst)
+    @under = checks.spot(700, 300)
+    @aside = checks.spot(900, 300)
+    @off_x = group.get(under, 0) - 700
+    @off_y = group.get(under, 1) - 300
+    exam.confirms("к указателю: под ним та же точка снимка (сдвиг {off_x}, {off_y})", ((off_x * off_x <= 1) ○ (off_y * off_y <= 1)))
+    @expected = 700 + 200 * was / now
+    @landed = group.get(aside, 0)
+    @drift = landed - expected
+    exam.confirms("правее на 200 — {was} / {now} масштаба (снимок {landed}, ждали {expected})", (drift * drift <= 1))
+    out exam.done()
+}

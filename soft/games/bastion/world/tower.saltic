@@ -4,7 +4,7 @@
 --     tone() / title() / icon() -> вид; reach() / power() / pause() -> радиус,
 --     урон, перезарядка без улучшений; splashes() / chills() -> бьёт ли по
 --     соседям, замедляет ли; code() -> 0, 1, 2
--- tower_of(code, column, row, level) -> Tower по коду вида
+--     tower_of(code, across, down, rank) -> новая башня по коду вида на клетке
 
 Tower = Box {
     column = 0,
@@ -96,24 +96,22 @@ Tower = Box {
         }
         out number
     }
-}
 
-TowerOwner = Box {
-    skill tower_of(code, column, row, level) {
-        @kind = Tower.Kind.ARCHER
+    skill tower_of(code, across, down, rank) {
+        @chosen = Kind.ARCHER
         pick {
             (code == 1) {
-                kind = Tower.Kind.CANNON
+                chosen = Kind.CANNON
             }
             (code == 2) {
-                kind = Tower.Kind.FROST
+                chosen = Kind.FROST
             }
         }
         out Tower {
-            column = column,
-            row = row,
-            kind = kind,
-            level = level
+            column = across,
+            row = down,
+            kind = chosen,
+            level = rank
         }
     }
 }

@@ -19,7 +19,6 @@
 use io.file
 use core.bytes
 use core.group
-use core.socket
 use core.time
 use tarantul.fonts.fonts
 use tarantul.wayland.wayland.screen
@@ -190,7 +189,7 @@ Serpent = Box {
             }
         }
         drawn()
-        socket.sleep(TICK)
+        time.sleep(TICK)
         out yes
     }
 }

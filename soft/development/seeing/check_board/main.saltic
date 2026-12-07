@@ -11,17 +11,18 @@
 --
 -- CheckBoard { canvas, link, palette, runtime, checks, reader, packet, hold,
 --     joined, first, picked, tick, read_at, spun_at, shown, target, pace,
---     counted_at, log, voice, spots_before, parts, whole, cost, frames, fps_at, log_asked, log_pending, heard, went, ended } — log — журнал справа (page.Log); voice —
+--     counted_at, log, voice, spots_before, parts, whole, counter, log_asked, log_pending, heard, went, ended } — log — журнал справа (page.Log); voice —
 --     звуки (sound), heard — что пульт уже озвучил [клеток ok, провалов,
 --     шагов подготовки, зелёных веток], went / ended — взлёт и итог уже прозвучали; cheque — чек картинкой в конце своего прогона (receipt); shown / target — проверки на счётчике и на деле в тысячных,
 --     pace — тысячных за мс; open() — окно, шрифты, доска,
 --     первый кадр; NoWindow; step() -> no, когда окно закрыто
 -- program() — вход
 -- Внутри: face(path) -> Typeface из файла; build() — пересобрать кадр;
---     cost — мс последнего кадра, по стадиям — в log.stages и в STAGES;
+--     counter — счётчик кадров (frames.Frames, житель frame-counter справа внизу над журналом):
+--     кадр по частям — текст JTML, разбор, мерка, места, сверка, рисунок;
 --     кадр рисует только изменившееся (regions: spots_before — узлы прошлого
 --     кадра, parts — куски, whole — весь экран); show() — показать куски;
---     пока что-то идёт, кадр рисуется на каждом обороте, без пауз; frames / fps_at — кадров в текущей секунде (график к/с); log_asked / log_pending — хвост журнала в фоне; pulse_seen — последнее «ещё идёт», что прозвучало (hear_pulse);
+--     пока что-то идёт, кадр рисуется на каждом обороте, без пауз; в покое — ни одного кадра (счётчик показывает последний); log_asked / log_pending — хвост журнала в фоне; pulse_seen — последнее «ещё идёт», что прозвучало (hear_pulse);
 --     click(id) — щелчок по цели; listen() — озвучить новое с прошлого
 --     чтения (только свой прогон); fresh_log() / ask_log() / take_log() — хвост журнала вкладки по фильтру в
 --     фоне, окно его не ждёт; count() — новая цель счётчика и его
@@ -33,7 +34,6 @@ use core.str
 use core.time
 use core.bytes
 use core.group
-use core.socket
 use core.process
 use io.file
 use tarantul.icons.icons
@@ -47,6 +47,7 @@ use tarantul.uiengine.jtml.read
 use tarantul.uiengine.draw.atoms
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.themes
+use tarantul.uiengine.library.frames
 use soft.development.seeing.check_board.board
 use soft.development.seeing.check_board.page
 use soft.development.seeing.check_board.sound
@@ -58,7 +59,6 @@ WIDE = 1920
 HIGH = 1020
 TURN = 800
 READ = 1000
-STAGES = ".cache/check-board/frame-stages.txt"
 TAIL_ANSWER = "../saltic/.cache/build/workbench/board-tail.txt"
 DAY = 86400000
 PROGRESS = "/home/zephyr/.cache/saltic-index/progress"
@@ -87,9 +87,7 @@ CheckBoard = Box {
     spots_before = [],
     parts = [],
     whole = yes,
-    cost = 0,
-    frames = 0,
-    fps_at = 0,
+    counter = Frames {},
     log_asked = 0,
     log_pending = no,
     pulse_seen = "",
@@ -140,6 +138,7 @@ CheckBoard = Box {
         @source = page_ops.jtml(checks, first, picked, tick, shown / 1000, log, voice.on)
         @written = time.now()
         @parsed = read_ops.sheet_page(source)
+        parsed.children = group.add(parsed.children, read_ops.sheet_page(counter.frame_jtml(canvas.width - page.MARGIN - frames.WIDE, canvas.height - page.MARGIN - frames.HIGH)))
         @read_at_ms = time.now()
         @tree = atoms_ops.fitted(parsed, no, palette)
         @fitted_at = time.now()
@@ -161,19 +160,7 @@ CheckBoard = Box {
             }
         }
         whole = no
-        @drawn_at = time.now()
-        cost = gone(began)
-        log.cost = cost
-        log.stages = [written - began, read_at_ms - written, fitted_at - read_at_ms, mounted_at - fitted_at, compared_at - mounted_at, drawn_at - compared_at]
-        @painted = 0
-        drum (parts) {
-            @part = group.get(parts, beat)
-            painted = painted + group.get(part, 2) * group.get(part, 3)
-        }
-        log.painted = (painted * 100) / (canvas.width * canvas.height)
-        @size = str.bytes(source)
-        file.write(STAGES, "текст {log.stages}\nбайт JTML {size}\n") rescue |err| { none }
-        frames = frames + 1
+        counter.frame_counted([["текст", written - began], ["разбор", read_at_ms - written], ["мерка", fitted_at - read_at_ms], ["места", mounted_at - fitted_at], ["сверка", compared_at - mounted_at], ["рисунок", time.now() - compared_at]])
         out none
     }
 
@@ -493,16 +480,6 @@ CheckBoard = Box {
         (take_log() == yes) {
             changed = yes
         }
-        (gone(fps_at) >= 1000) {
-            fps_at = time.now()
-            log.fps = group.add(log.fps, frames)
-            @kept = group.count(log.fps)
-            (kept > page.FPS_SECONDS) {
-                log.fps = group.slice(log.fps, kept - page.FPS_SECONDS, kept)
-            }
-            frames = 0
-            changed = yes
-        }
         @frame = gone(spun_at)
         spun_at = time.now()
         (glide(frame) == yes) {
@@ -517,7 +494,7 @@ CheckBoard = Box {
             show()
             out yes
         }
-        socket.sleep(16)
+        time.sleep(16)
         out yes
     }
 }

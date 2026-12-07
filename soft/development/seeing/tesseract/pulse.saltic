@@ -1,0 +1,61 @@
+-- pulse — счётчик кадров Tesseract (решение автора 07.12.2026: общий житель frame-counter
+-- вместо своего графика): Tesseract рисует точки сам, а счётчик — UIEngine, тема soft, на
+-- своём холсте panel frames.WIDE × frames.HIGH; окно кладёт panel в правый нижний угол.
+-- Кадр счётчика пишет общий frames.Frames; рисунок самого жителя — своя часть кадра.
+--
+-- Pulse { panel, palette, runtime, counter, spent } — panel — холст жителя; palette — тема
+--     soft со шрифтами; counter — frames.Frames; spent — мс на рисунок жителя в этом кадре
+--     readied(screen) — холст в своей памяти и тема, до первого кадра
+--     painted() — житель с числами прошлого кадра на panel
+--     framed(measured) — записать кадр: measured — [[имя, мс], …], первая часть — рисунок
+--     кадра вместе с жителем (из неё вычитается spent), в конце — часть «счётчик»
+
+use core.group
+use core.time
+use io.file
+use tarantul.fonts.fonts
+use tarantul.uiengine.jtml
+use tarantul.uiengine.jtml.read
+use tarantul.uiengine.draw.atoms
+use tarantul.uiengine.draw.typeface
+use tarantul.uiengine.themes
+use tarantul.uiengine.library.frames
+use tarantul.graphics.graphics
+use soft.development.seeing.tesseract.trace
+
+Pulse = Box {
+    panel = graphics.Screen {},
+    palette = atoms.Palette {},
+    runtime = jtml.Runtime {},
+    counter = Frames {},
+    spent = 0,
+    trace_ops = Trace {},
+    read_ops = Read {},
+    jtml_ops = Jtml {},
+    atoms_ops = Atoms {},
+    themes_ops = Themes {},
+    typeface_ops = typeface.Typefaces {}
+
+    skill readied(screen) {
+        panel = trace_ops.canvas_of("tesseract-pulse", frames.WIDE, frames.HIGH, screen.format)
+        @regular = typeface_ops.from_bytes(file.read_bytes(fonts.REGULAR))
+        @bold = typeface_ops.from_bytes(file.read_bytes(fonts.BOLD))
+        @mono = typeface_ops.from_bytes(file.read_bytes(fonts.MONO))
+        palette = atoms_ops.with_faces(themes_ops.theme_named("soft", panel), regular, bold, mono)
+    }
+
+    skill painted() {
+        @began = time.now()
+        @tree = atoms_ops.fitted(read_ops.sheet_page(counter.frame_jtml(0, 0)), no, palette)
+        runtime = jtml_ops.mount(panel, tree)
+        atoms_ops.ui_draw(panel, runtime, palette)
+        spent = time.now() - began
+    }
+
+    skill framed(measured) {
+        @first = group.get(measured, 0)
+        @rest = group.slice(measured, 1, group.count(measured))
+        @own = [group.get(first, 0), group.get(first, 1) - spent]
+        counter.frame_counted(group.add(group.concat([own], rest), ["счётчик", spent]))
+    }
+}

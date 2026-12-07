@@ -22,7 +22,6 @@ use io
 use io.file
 use core.bytes
 use core.group
-use core.socket
 use core.time
 use tarantul.icons.icons
 use tarantul.fonts.ttf
@@ -190,7 +189,7 @@ Bastion = Box {
                 painted()
             }
         }
-        socket.sleep(TICK)
+        time.sleep(TICK)
         out yes
     }
 }

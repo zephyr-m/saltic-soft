@@ -1,16 +1,20 @@
 -- tools — работа инструментов MCP холста Mind. Каждая правка: прочитать файл
 -- (Store.load), поправить доску, записать (Store.store — атомарно, со слиянием,
 -- если окно Mind успело записать своё). Кусок зовётся постоянным id (board),
--- строка — номером с 1. Все аргументы — строки (mcp.shape знает только строки):
--- числа — десятичные, со знаком; done — yes или no. Ответ — текст куска (serve/rows).
+-- строка — номером с 1, страница (board/pages) — id или именем. Все аргументы — строки
+-- (mcp.shape знает только строки): числа — десятичные, со знаком; done — yes или no.
+-- Ответ — текст куска (serve/rows). Кусок в архиве не правится — сначала mind_restore.
 -- Отказ — MindRefused, причина — в cause; битый файл — причина из Store.cause.
 --
 -- Tools { keeper, cause } — keeper — файл холста; cause — причина последнего отказа
---     listing() / finding(arguments) -> текст: все куски / куски и строки с text
---     adding / rowing / ticking / moving / removing(arguments) -> текст правки
+--     listing(arguments) -> куски страницы page; без page — все, кроме архива, с подписью
+--         страницы; finding(arguments) -> куски и строки с text (page — так же)
+--     adding / rowing / ticking / moving(arguments) -> текст правки; adding — на страницу
+--         page, без неё — near или первая страница
 -- Внутри: rejected(why) — MindRefused с причиной; whole(arguments, name) -> целое
---     из аргумента; target(sheet, arguments) -> место куска из аргумента piece;
---     saved(sheet, id) -> текст куска id после записи
+--     из аргумента; target(sheet, arguments) -> место куска из аргумента piece (не в архиве);
+--     saved(sheet, id) -> текст куска id после записи; chosen_page(sheet, arguments) ->
+--     id страницы из аргумента page или −1 — его нет
 -- GAP — точек между кусками у нового куска «рядом»; START — место первого куска
 
 use core.str
@@ -18,6 +22,7 @@ use core.num
 use core.group
 use craft.protocols.mcp
 use soft.work.mind.board
+use soft.work.mind.board.pages
 use soft.work.mind.store
 use soft.work.mind.serve.rows
 
@@ -52,6 +57,10 @@ Tools = Box {
         (index < 0) {
             out rejected("нет куска {id} (список — mind_list)")
         }
+        @piece = group.get(sheet.pieces, index)
+        (piece.archived == yes) {
+            out rejected("кусок {id} в архиве (вернуть — mind_restore)")
+        }
         out index
     }
 
@@ -64,14 +73,48 @@ Tools = Box {
         out rows_ops.shown(group.get(written.pieces, index))
     }
 
-    skill listing() {
+    skill chosen_page(sheet, arguments) {
+        @word = str.trimmed(wire.words(arguments, "page"))
+        (str.bytes(word) == 0) {
+            out 0 - 1
+        }
+        @book = sheet.pages
+        drum (book.records) {
+            @page = group.get(book.records, beat)
+            ((page.name == word) ○○ ("{page.id}" == word)) {
+                out page.id
+            }
+        }
+        out rejected("нет страницы «{word}» (список — mind_pages)")
+    }
+
+    skill listing(arguments) {
         @sheet = keeper.load()
+        @page = chosen_page(sheet, arguments)
+        @book = sheet.pages
         @shown = []
         drum (sheet.pieces) {
-            shown = group.add(shown, rows_ops.shown(group.get(sheet.pieces, beat)))
+            @piece = group.get(sheet.pieces, beat)
+            pick {
+                (page < 0) {
+                    (piece.archived == no) {
+                        @lines = str.lines(rows_ops.shown(piece))
+                        @name = book.title_of(piece.page)
+                        @head = group.get(lines, 0)
+                        shown = group.add(shown, str.join(group.replaced(lines, 0, "{head} · страница «{name}»"), "\n"))
+                    }
+                }
+                (book.holds(piece, page) == yes) {
+                    shown = group.add(shown, rows_ops.shown(piece))
+                }
+            }
         }
         (group.count(shown) == 0) {
-            out "холст пуст"
+            (page < 0) {
+                out "холст пуст"
+            }
+            @name = book.title_of(page)
+            out "на странице «{name}» кусков нет"
         }
         out str.join(shown, "\n\n")
     }
@@ -82,9 +125,15 @@ Tools = Box {
             out rejected("нет аргумента «text»")
         }
         @sheet = keeper.load()
+        @page = chosen_page(sheet, arguments)
+        @book = sheet.pages
         @shown = []
         drum (sheet.pieces) {
             @piece = group.get(sheet.pieces, beat)
+            @looked = (piece.archived == no)
+            (page >= 0) {
+                looked = book.holds(piece, page)
+            }
             @lines = []
             drum (piece.rows) {
                 @row = group.get(piece.rows, beat)
@@ -93,8 +142,14 @@ Tools = Box {
                     lines = group.add(lines, "  {number}. {row.text}")
                 }
             }
-            ((str.contains(str.lower(piece.title), asked) == yes) ○○ (group.count(lines) > 0)) {
-                shown = group.add(shown, str.join(group.concat(["кусок {piece.id} «{piece.title}»"], lines), "\n"))
+            @hit = (str.contains(str.lower(piece.title), asked) == yes) ○○ (group.count(lines) > 0)
+            ((looked == yes) ○ (hit == yes)) {
+                @head = "кусок {piece.id} «{piece.title}»"
+                (page < 0) {
+                    @name = book.title_of(piece.page)
+                    head = "{head} · страница «{name}»"
+                }
+                shown = group.add(shown, str.join(group.concat([head], lines), "\n"))
             }
         }
         (group.count(shown) == 0) {
@@ -112,6 +167,15 @@ Tools = Box {
             out rejected(rows_ops.cause)
         }
         @sheet = keeper.load()
+        @book = sheet.pages
+        @given = chosen_page(sheet, arguments)
+        (given == pages.ARCHIVE) {
+            out rejected("в архив новый кусок не кладётся: сначала mind_add, потом mind_archive")
+        }
+        @page = given
+        (page < 0) {
+            page = pages.FIRST
+        }
         @x = START * board.HUNDRED
         @y = START * board.HUNDRED
         @near = wire.words(arguments, "near")
@@ -127,9 +191,17 @@ Tools = Box {
                 (beside < 0) {
                     out rejected("near: нет куска {near} (список — mind_list)")
                 }
+                @neighbour = group.get(sheet.pieces, beside)
+                (given < 0) {
+                    page = neighbour.page
+                }
             }
-            (group.count(sheet.pieces) > 0) {
-                beside = group.count(sheet.pieces) - 1
+            {
+                drum (sheet.pieces) {
+                    (book.holds(group.get(sheet.pieces, beat), page) == yes) {
+                        beside = beat
+                    }
+                }
             }
         }
         (beside >= 0) {
@@ -137,9 +209,13 @@ Tools = Box {
             x = neighbour.x + (board.WIDTH + GAP) * board.HUNDRED
             y = neighbour.y
         }
-        sheet.pieces = group.add(sheet.pieces, sheet.piece_of(sheet.next_id(), x, y, title, made))
+        @id = sheet.next_id()
+        @piece = sheet.piece_of(id, x, y, title, made)
+        piece.page = page
+        sheet.pieces = group.add(sheet.pieces, piece)
+        sheet.next = id + 1
         @written = keeper.store(sheet)
-        out rows_ops.shown(group.get(written.pieces, group.count(written.pieces) - 1))
+        out rows_ops.shown(group.get(written.pieces, written.index_of(id)))
     }
 
     skill rowing(arguments) {
@@ -191,7 +267,7 @@ Tools = Box {
                 }
             }
         }
-        sheet.pieces = group.replaced(sheet.pieces, index, sheet.piece_of(piece.id, piece.x, piece.y, piece.title, body))
+        piece.rows = body
         out saved(sheet, piece.id)
     }
 
@@ -210,8 +286,7 @@ Tools = Box {
             out rejected("done «{done}»: нужно yes или no")
         }
         @row = group.get(piece.rows, at)
-        @body = group.replaced(piece.rows, at, sheet.row_of(row.text, (done == "yes"), row.depth))
-        sheet.pieces = group.replaced(sheet.pieces, index, sheet.piece_of(piece.id, piece.x, piece.y, piece.title, body))
+        row.done = (done == "yes")
         out saved(sheet, piece.id)
     }
 
@@ -219,18 +294,8 @@ Tools = Box {
         @sheet = keeper.load()
         @index = target(sheet, arguments)
         @piece = group.get(sheet.pieces, index)
-        @x = whole(arguments, "x") * board.HUNDRED
-        @y = whole(arguments, "y") * board.HUNDRED
-        sheet.pieces = group.replaced(sheet.pieces, index, sheet.piece_of(piece.id, x, y, piece.title, piece.rows))
-        out saved(sheet, piece.id)
-    }
-
-    skill removing(arguments) {
-        @sheet = keeper.load()
-        @index = target(sheet, arguments)
-        @piece = group.get(sheet.pieces, index)
-        @count = group.count(sheet.pieces)
-        sheet.pieces = group.concat(group.slice(sheet.pieces, 0, index), group.slice(sheet.pieces, index + 1, count))
+        piece.x = whole(arguments, "x") * board.HUNDRED
+        piece.y = whole(arguments, "y") * board.HUNDRED
         out saved(sheet, piece.id)
     }
 }

@@ -28,11 +28,11 @@
 --     крестика; LINE, DOT — виды штриха; STROKES — штрихов в банке
 
 use core.mem
+use core.descriptor
 use core.num
 use core.u32
 use core.usize
 use core.group
-use core.socket
 use core.address
 use tarantul.graphics.graphics
 use soft.development.seeing.tesseract.table
@@ -205,14 +205,14 @@ Trace = Box {
 
     skill canvas_of(name, width, height, format) {
         @bytes = width * height * graphics.PIXEL_BYTES
-        @fd = socket.memory(name)
+        @fd = descriptor.memory(name)
         (fd < 0) {
             out error.CanvasFailed
         }
-        (socket.resize(fd, bytes) < 0) {
+        (descriptor.resize(fd, bytes) < 0) {
             out error.CanvasFailed
         }
-        @memory = socket.map(fd, bytes)
+        @memory = descriptor.map(fd, bytes, 0)
         (memory < 0) {
             out error.CanvasFailed
         }

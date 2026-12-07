@@ -1,0 +1,66 @@
+-- counter — проверка счётчика кадров «Сцены» (решение автора 07.12.2026: общий житель
+-- frame-counter вместо своих образцов к/с и времени кадра) без окна: кадр build() на холсте
+-- WIDE × HIGH в памяти хоста (memfd); после раскладки счётчик — последний ребёнок корня,
+-- справа внизу над строкой состояния (editor.EDGE, editor.STATUS); кадр записан по пяти частям,
+-- второй — в историю. Сцена — образец (world.sample), как в окне.
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла: last_spot(window) -> место последнего ребёнка корня после
+--     раскладки: jtml.Placement; spoken(place) -> «x y ширина высота»
+
+use core.group
+use core.descriptor
+use craft.mantis
+use tarantul.graphics.graphics
+use tarantul.uiengine.jtml
+use tarantul.uiengine.library.frames
+use soft.graphics.scene
+use soft.graphics.scene.editor
+
+WIDE = 1600
+HIGH = 1000
+
+Checks = Box {
+    jtml_ops = Jtml {}
+
+    skill last_spot(window) {
+        @places = jtml_ops.children_layout(window.runtime.root, 0, 0, WIDE, HIGH)
+        out group.get(places, group.count(places) - 1)
+    }
+
+    skill spoken(place) {
+        out "{place.x} {place.y} {place.width} {place.height}"
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    @fd = descriptor.memory("scene-counter-check")
+    descriptor.resize(fd, WIDE * HIGH * graphics.PIXEL_BYTES)
+    @window = scene.Scene {}
+    window.canvas = graphics.Screen {
+        width = WIDE,
+        height = HIGH,
+        stride = WIDE,
+        format = graphics.FORMAT_BGR,
+        frame = 0,
+        memory = descriptor.map(fd, WIDE * HIGH * graphics.PIXEL_BYTES, 0),
+        accel = [],
+        vsync = no
+    }
+    @studio = window.studio
+    @world = studio.world
+    world.sample()
+    window.build()
+    @x = WIDE - editor.EDGE - frames.WIDE
+    @y = HIGH - editor.STATUS - editor.EDGE - frames.HIGH
+    exam.equal("счётчик — справа внизу, над строкой состояния", checks.spoken(checks.last_spot(window)), "{x} {y} {frames.WIDE} {frames.HIGH}")
+    exam.equal("кадр записан по пяти частям", group.count(window.counter.parts), 5)
+    exam.equal("первая часть — текст JTML", group.get(group.get(window.counter.parts, 0), 0), "текст")
+    window.build()
+    @counter = window.counter
+    exam.equal("второй кадр — в истории", group.count(counter.history()), 2)
+    exam.equal("счётчик остался в углу", checks.spoken(checks.last_spot(window)), "{x} {y} {frames.WIDE} {frames.HIGH}")
+    out exam.done()
+}

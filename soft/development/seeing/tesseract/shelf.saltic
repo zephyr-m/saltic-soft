@@ -12,7 +12,7 @@
 --     loaded() — прочитать каталог
 --     count_at(index) -> пакетов в клетке; seed_at(index) -> семени в клетке;
 --     names_at(index) -> имена или ""
---     listed(root, list, seed) — список каталога «имя путь» строками; seed — yes у семени
+--     cataloged(root, list, seed) — кирпичи списка каталога «имя путь» по клеткам; seed — yes у семени
 --     placed(name, path, seed) — кирпич из паспорта в свою клетку
 --     found_in(dimension, item, key) -> номер значения поля key в скелете или −1
 --     words_of(row) -> слова строки
@@ -54,7 +54,7 @@ Shelf = Box {
         @root = REGISTRY
         drum (LISTS) {
             @list = group.get(LISTS, beat)
-            listed(root, group.get(list, 0), group.get(list, 1))
+            cataloged(root, group.get(list, 0), group.get(list, 1))
         }
     }
 
@@ -86,7 +86,7 @@ Shelf = Box {
         out kept
     }
 
-    skill listed(root, list, seed) {
+    skill cataloged(root, list, seed) {
         @catalog = file.read("{root}/{list}") rescue |err| {
             out none
         }

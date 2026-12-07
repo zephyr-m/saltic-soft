@@ -1,18 +1,24 @@
 -- editor — страница редактора «Сцена»: держит сцену, вьюпорт, таймлайн и
 -- журнал и ставит их по местам: сверху — шапка с режимами, слева —
 -- инструменты и дерево сцены, в середине — вьюпорт и таймлайн, справа —
--- инспектор выбранного объекта, снизу — журнал, сводка кадра и строка
+-- инспектор выбранного объекта, снизу — журнал, сводка и место счётчика кадров (житель
+-- frame-counter, его ставит окно — main) и строка
 -- состояния. Своего вида нет — только жители; данные — образец.
 --
 -- Editor { world, view, tape, notes } — сцена, вьюпорт, таймлайн, журнал
 -- jtml() -> JTML всего окна; choose(id) -> yes, если щелчок что-то поменял
 -- Внутри: shelf(flow, gap, grow, items) — ряд или столбик; head() — шапка
+-- EDGE — поля и промежутки рабочей части; STATUS — высота строки состояния
 
 use tarantul.uiengine.jtml.calls
 use soft.graphics.scene.scene
 use soft.graphics.scene.viewport
 use soft.graphics.scene.timeline
 use soft.graphics.scene.journal
+use tarantul.uiengine.library.frames
+
+EDGE = 12
+STATUS = 28
 
 Editor = Box {
     world = Scene {},
@@ -44,11 +50,12 @@ Editor = Box {
         view.triangles = triangles
         @middle = shelf("column", 12, 1, [view.jtml(), tape.jtml()])
         @body = shelf("row", 12, 1, [left, middle, world.inspector()])
-        @bottom = shelf("row", 12, 0, [notes.jtml(), notes.summary(triangles)])
+        @counter_spot = calls_ops.jtml_call("gap", [["width", "{frames.WIDE}"], ["height", "{frames.HIGH}"], ["grow", "0"]])
+        @bottom = shelf("row", EDGE, 0, [notes.jtml(), notes.summary(triangles), counter_spot])
         @tool = world.tool
         @mode = world.mode
-        @status = calls_ops.jtml_call("status-bar", [["text", calls_ops.quoted("инструмент: {tool} · режим: {mode} · {triangles} треугольников · образец: движка ещё нет")], ["height", "28"]])
-        @work = "\{\"box\": \{\"grow\": 1, \"gap\": 12, \"padding\": [12, 12, 12, 12], \"children\": [{body}, {bottom}]\}\}"
+        @status = calls_ops.jtml_call("status-bar", [["text", calls_ops.quoted("инструмент: {tool} · режим: {mode} · {triangles} треугольников · образец: движка ещё нет")], ["height", "{STATUS}"]])
+        @work = "\{\"box\": \{\"grow\": 1, \"gap\": {EDGE}, \"padding\": [{EDGE}, {EDGE}, {EDGE}, {EDGE}], \"children\": [{body}, {bottom}]\}\}"
         @top = head()
         out "\{\"box\": \{\"fill\": \"ground\", \"gap\": 0, \"grow\": 1, \"children\": [{top}, {work}, {status}]\}\}"
     }

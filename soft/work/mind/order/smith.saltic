@@ -1,0 +1,108 @@
+-- smith — мгновенный порядок кусков на Saltic, без clingo (решение автора 07.12.2026:
+-- «тысячи задач — не считать как кляча»): правило Смита с зависимостями. Из кусков,
+-- у которых все after (среди незаконченных) уже стоят, берётся тот, у кого больше
+-- важность / вес (сравнение крест-накрест, без дробей); равны — меньший вес, потом
+-- меньший id. Два подвала подряд: если последний поставленный — подвал и лучший — тоже
+-- подвал, а среди готовых есть живой L, то L встаёт раньше, когда так дороже не больше,
+-- чем на штраф: вес(L) × важность(B) − вес(B) × важность(L) < STRAIN (обмен соседей:
+-- столько стоит пустить L вперёд, штраф за два подвала — STRAIN, как в order.lp).
+-- Никто не готов, а куски остались — зависимости по кругу: Looped (причину с именами
+-- называет Order.looped).
+-- Время — O(n² + связи): на каждом шаге — проход по всем кускам.
+--
+-- Smith — хозяин, без полей
+--     ranked(pieces) -> те же куски по порядку; Looped
+-- Внутри: better(a, b) -> yes, если a раньше b по Смиту; spot(ids, id) -> место id или −1
+-- STRAIN — штраф двух подвалов подряд
+
+use core.dict
+use core.group
+use soft.work.mind.board
+
+STRAIN = 5
+
+Smith = Box {
+    skill better(a, b) {
+        @mine = a.importance * b.weight
+        @theirs = b.importance * a.weight
+        (mine == theirs) {
+            (a.weight == b.weight) {
+                out (a.id < b.id)
+            }
+            out (a.weight < b.weight)
+        }
+        out (mine > theirs)
+    }
+
+    skill ranked(pieces) {
+        @count = group.count(pieces)
+        @places = dict.new()
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            dict.set(places, "{piece.id}", beat)
+        }
+        @need = []
+        @leads = []
+        drum (pieces) {
+            need = group.add(need, 0)
+            leads = group.add(leads, [])
+        }
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            @mine = beat
+            drum (piece.after) {
+                @first_id = group.get(piece.after, beat)
+                @key = "{first_id}"
+                (dict.has(places, key) == yes) {
+                    @first = dict.get(places, key)
+                    need = group.replaced(need, mine, group.get(need, mine) + 1)
+                    leads = group.replaced(leads, first, group.add(group.get(leads, first), mine))
+                }
+            }
+        }
+        @placed = []
+        drum (pieces) {
+            placed = group.add(placed, no)
+        }
+        @order = []
+        @last = -1
+        drum (count) {
+            @best = -1
+            @live = -1
+            drum (pieces) {
+                ((group.get(placed, beat) == no) ○ (group.get(need, beat) == 0)) {
+                    @piece = group.get(pieces, beat)
+                    ((best < 0) ○○ (better(piece, group.get(pieces, (best + count) % count)) == yes)) {
+                        best = beat
+                    }
+                    ((piece.kind == board.LIVE) ○ ((live < 0) ○○ (better(piece, group.get(pieces, (live + count) % count)) == yes))) {
+                        live = beat
+                    }
+                }
+            }
+            (best >= 0) {
+                @chosen = best
+                @top = group.get(pieces, best)
+                ((last >= 0) ○ ((live >= 0) ○ (top.kind == board.BASEMENT))) {
+                    @before = group.get(pieces, last)
+                    @other = group.get(pieces, live)
+                    ((before.kind == board.BASEMENT) ○ (other.weight * top.importance - top.weight * other.importance < STRAIN)) {
+                        chosen = live
+                    }
+                }
+                placed = group.replaced(placed, chosen, yes)
+                order = group.add(order, group.get(pieces, chosen))
+                last = chosen
+                @next = group.get(leads, chosen)
+                drum (next) {
+                    @later = group.get(next, beat)
+                    need = group.replaced(need, later, group.get(need, later) - 1)
+                }
+            }
+        }
+        (group.count(order) < count) {
+            out error.Looped
+        }
+        out order
+    }
+}

@@ -1,0 +1,67 @@
+-- plate — плашка порядка в правом нижнем углу окна Mind, над счётчиком кадров (решение автора 07.12.2026):
+-- прикреплена к окну, не к холсту, не масштабируется. Пока clingo ищет — «Порядок» /
+-- «ищу 12 с» / «решений: 7» / «стоимость: 412 (была 980)» и кнопка «Взять лучшее
+-- сейчас» (цель run.TAKE); потом итог: «первые 25 — оптимум доказан», «взято лучшее
+-- за N с», «clingo кончил за N с, оптимум не доказан» или причина отказа. Жители:
+-- sheet, words, hint, button (кнопка без id — в box с id).
+--
+-- Plate — framed(solver, wide, high) -> текст JTML плашки (solver — order/run) или "",
+--     если плашка не видна; high — низ места под плашку (в Mind — верх счётчика кадров)
+-- WIDE, HIGH — плашка; EDGE — отступ от края окна
+
+use core.str
+use core.group
+use tarantul.uiengine.jtml.calls
+use soft.work.mind.order.run
+
+WIDE = 300
+HIGH = 170
+EDGE = 16
+
+Plate = Box {
+    calls_ops = Calls {}
+
+    skill framed(solver, wide, high) {
+        (solver.shown == no) {
+            out ""
+        }
+        @lines = []
+        @spent = solver.seconds()
+        @ended = solver.ended
+        @size = solver.size
+        @found = solver.answer
+        pick {
+            (str.bytes(solver.failure) > 0) {
+                lines = [solver.failure]
+            }
+            (solver.running == yes) {
+                lines = ["ищу {spent} с"]
+            }
+            (solver.taken == yes) {
+                lines = ["взято лучшее за {ended} с"]
+            }
+            (found.proven == yes) {
+                lines = ["первые {size} — оптимум доказан"]
+            }
+            {
+                lines = ["clingo кончил за {ended} с, оптимум не доказан"]
+            }
+        }
+        (found.answers > 0) {
+            lines = group.add(lines, "решений: {found.answers}")
+            lines = group.add(lines, "стоимость: {found.cost} (была {found.was})")
+        }
+        @rows = [calls_ops.jtml_call("words", [["text", calls_ops.quoted("Порядок")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])]
+        drum (lines) {
+            rows = group.add(rows, calls_ops.jtml_call("hint", [["text", calls_ops.quoted(group.get(lines, beat))]]))
+        }
+        (solver.running == yes) {
+            @button = calls_ops.jtml_call("button", [["text", calls_ops.quoted("Взять лучшее сейчас")], ["fill", calls_ops.quoted("accent")], ["tone", calls_ops.quoted("ground")]])
+            rows = group.add(rows, "\{\"box\": \{\"id\": \"{run.TAKE}\", \"gap\": 0, \"children\": [{button}]\}\}")
+        }
+        @inside = calls_ops.listed(rows)
+        @x = wide - WIDE - EDGE
+        @y = high - HIGH - EDGE
+        out "\{\"box\": \{\"at\": [{x}, {y}], \"width\": {WIDE}, \"gap\": 0, \"children\": [\{\"sheet\": \{\"radius\": 14, \"width\": {WIDE}, \"grow\": 0, \"children\": [\{\"box\": \{\"padding\": [12, 14, 12, 14], \"gap\": 6, \"children\": {inside}\}\}]\}\}]\}\}"
+    }
+}

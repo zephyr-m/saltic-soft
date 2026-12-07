@@ -1,0 +1,264 @@
+-- order — порядок кусков холста (решения автора 07.12.2026), в два этапа: сразу —
+-- мгновенный порядок на Saltic (order/smith, правило Смита с зависимостями) — номер
+-- у каждого незаконченного куска; потом clingo доводит только первые WINDOW шагов
+-- (правила order.lp через пары, предел времени): окно Mind — в фоне с плашкой
+-- (order/run), MCP — ждёт до seconds (arranged). Готовый кусок (строки есть, и все с
+-- галочкой) в порядок не входит, его step — 0. Факты доводки: task(id, вес, важность,
+-- род). и before(a, b). среди первых WINDOW (их after целиком среди них: порядок
+-- мгновенный, зависимости соблюдены). clingo в PATH нет — nix-shell -p clingo --run,
+-- как workbench/check/esp32; факты — на ввод через bash «<<<». Круг в after — отказ с
+-- кусками круга. Кусок не двигается — меняется только step.
+-- Порядок — внутри открытой страницы (board/pages shows, 07.12.2026): куски других страниц и
+-- архива не трогаются; after на кусок вне страницы порядок не держит (как на готовый).
+--
+-- Order { rules, cause } — rules — путь order.lp (от корня saltic-soft); cause —
+--     причина отказа (доводку в фоне держит окно — order/run, её плашку — order/plate)
+--     quick(sheet) -> кусков в порядке; step всем сразу (Смит); OrderRefused
+--     started(sheet, solver) — окно: мгновенный порядок и доводка в фоне (отказ — на плашку)
+--     polishing(sheet, solver) -> yes, если доводка что-то принесла (step первых обновлены)
+--     arranged(sheet, seconds) -> текст для MCP: мгновенный порядок и доводка до seconds
+--     chain(sheet) -> порядок текстом по step; about(piece) -> поля порядка текстом
+-- Внутри: rejected(why); ready(piece) -> yes, если кусок готов; facts(sheet) -> факты
+--     первых WINDOW ("" — доводить нечего); solved(facts, seconds) -> вывод clingo;
+--     polished(sheet, found) — step первых из лучшего ответа; looped(sheet) -> причина
+-- RULES — правила рядом с board.json; WINDOW — шагов доводки; LIMIT — секунд доводки в окне
+
+use core.str
+use core.time
+use core.group
+use core.process
+use io.file
+use soft.work.mind.board
+use soft.work.mind.store
+use soft.work.mind.order.smith
+use soft.work.mind.order.answer
+
+RULES = "order.lp"
+WINDOW = 25
+LIMIT = 60
+
+Order = Box {
+    rules = "{store.FOLDER}/{RULES}",
+    cause = "",
+    smith_ops = Smith {}
+
+    skill rejected(why) {
+        cause = why
+        out error.OrderRefused
+    }
+
+    skill ready(piece) {
+        (group.count(piece.rows) == 0) {
+            out no
+        }
+        drum (piece.rows) {
+            @row = group.get(piece.rows, beat)
+            (row.done == no) {
+                out no
+            }
+        }
+        out yes
+    }
+
+    skill about(piece) {
+        @kind = "живое"
+        (piece.kind == board.BASEMENT) {
+            kind = "подвал"
+        }
+        @line = "{piece.weight} ч, важность {piece.importance}, {kind}"
+        (group.count(piece.after) > 0) {
+            @ids = []
+            drum (piece.after) {
+                @id = group.get(piece.after, beat)
+                ids = group.add(ids, "{id}")
+            }
+            @joined = str.join(ids, ", ")
+            line = "{line} · после {joined}"
+        }
+        out line
+    }
+
+
+    skill quick(sheet) {
+        @shelf = sheet.pages
+        @waiting = []
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            (shelf.shows(piece) == yes) {
+                piece.step = 0
+                (ready(piece) == no) {
+                    waiting = group.add(waiting, piece)
+                }
+            }
+        }
+        @ordered = smith_ops.ranked(waiting) rescue |err| {
+            out rejected(looped(sheet))
+        }
+        drum (ordered) {
+            @piece = group.get(ordered, beat)
+            piece.step = beat + 1
+        }
+        out group.count(ordered)
+    }
+
+    skill facts(sheet) {
+        @shelf = sheet.pages
+        @lines = []
+        @ids = []
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            (((piece.step > 0) ○ (piece.step <= WINDOW)) ○ (shelf.shows(piece) == yes)) {
+                lines = group.add(lines, "task({piece.id},{piece.weight},{piece.importance},{piece.kind}).")
+                ids = group.add(ids, piece.id)
+            }
+        }
+        (group.count(ids) < 2) {
+            out ""
+        }
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            (group.contains(ids, piece.id) == yes) {
+                drum (piece.after) {
+                    @first = group.get(piece.after, beat)
+                    (group.contains(ids, first) == yes) {
+                        lines = group.add(lines, "before({first},{piece.id}).")
+                    }
+                }
+            }
+        }
+        out str.join(lines, "\n")
+    }
+
+    skill polished(sheet, found) {
+        drum (found.best) {
+            @pair = group.get(found.best, beat)
+            @index = sheet.index_of(group.get(pair, 0))
+            (index >= 0) {
+                @piece = group.get(sheet.pieces, index)
+                ((piece.step > 0) ○ (piece.step <= WINDOW)) {
+                    piece.step = group.get(pair, 1)
+                }
+            }
+        }
+        out none
+    }
+
+    skill solved(facts, seconds) {
+        @text = file.read(rules) rescue |err| {
+            out rejected("нет правил порядка {rules}")
+        }
+        @script = "clingo --time-limit={seconds} '{rules}' - <<< '{facts}'"
+        @ran = process.capture(["nix-shell", "-p", "clingo", "--run", script], "", []) rescue |err| {
+            out rejected("clingo не найден: нет nix-shell ({err})")
+        }
+        (str.contains(ran.output, "clingo version") == no) {
+            out rejected("clingo не найден: nix-shell -p clingo — код {ran.code}")
+        }
+        out ran.output
+    }
+
+    skill started(sheet, solver) {
+        quick(sheet) rescue |err| {
+            out solver.failed(cause)
+        }
+        @facts = facts(sheet)
+        (str.bytes(facts) == 0) {
+            out solver.failed("мгновенный порядок готов, доводить нечего")
+        }
+        @text = file.read(rules) rescue |err| {
+            out solver.failed("нет правил порядка {rules}")
+        }
+        out solver.begun(rules, facts, WINDOW, LIMIT)
+    }
+
+    skill polishing(sheet, solver) {
+        (solver.pumped() == no) {
+            out no
+        }
+        polished(sheet, solver.answer)
+        out yes
+    }
+
+    skill arranged(sheet, seconds) {
+        @began = time.now()
+        @count = quick(sheet)
+        @spent = (time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
+        @head = "мгновенный порядок: кусков {count} за {spent} мс"
+        @facts = facts(sheet)
+        (str.bytes(facts) == 0) {
+            out "{head}; доводить нечего"
+        }
+        @heard = Answer {}
+        @output = solved(facts, seconds)
+        heard.read(output) rescue |err| {
+            out rejected(heard.cause)
+        }
+        (heard.answers == 0) {
+            out "{head}; clingo за {seconds} с не нашёл ни одного порядка — номера мгновенные"
+        }
+        polished(sheet, heard)
+        (heard.proven == yes) {
+            out "{head}; первые {WINDOW} — оптимум clingo доказан (стоимость {heard.cost}, была {heard.was})"
+        }
+        out "{head}; первые {WINDOW} — лучшее clingo за {seconds} с, оптимум не доказан (стоимость {heard.cost}, была {heard.was})"
+    }
+
+    skill looped(sheet) {
+        @shelf = sheet.pages
+        @left = []
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            ((ready(piece) == no) ○ (shelf.shows(piece) == yes)) {
+                left = group.add(left, piece)
+            }
+        }
+        drum (group.count(left)) {
+            @kept = []
+            drum (left) {
+                @piece = group.get(left, beat)
+                @waits = no
+                @leads = no
+                drum (left) {
+                    @other = group.get(left, beat)
+                    (group.contains(piece.after, other.id) == yes) {
+                        waits = yes
+                    }
+                    (group.contains(other.after, piece.id) == yes) {
+                        leads = yes
+                    }
+                }
+                ((waits == yes) ○ (leads == yes)) {
+                    kept = group.add(kept, piece)
+                }
+            }
+            left = kept
+        }
+        @names = []
+        drum (left) {
+            @piece = group.get(left, beat)
+            names = group.add(names, "{piece.id} «{piece.title}»")
+        }
+        @joined = str.join(names, ", ")
+        out "зависимости по кругу: {joined}"
+    }
+
+
+    skill chain(sheet) {
+        @shelf = sheet.pages
+        @lines = []
+        drum (group.count(sheet.pieces)) {
+            @wanted = beat + 1
+            drum (sheet.pieces) {
+                @piece = group.get(sheet.pieces, beat)
+                ((piece.step == wanted) ○ (shelf.shows(piece) == yes)) {
+                    @traits = about(piece)
+                    lines = group.add(lines, "{wanted}. кусок {piece.id} «{piece.title}» · {traits}")
+                }
+            }
+        }
+        (group.count(lines) == 0) {
+            out "порядка нет: незаконченных кусков нет"
+        }
+        out str.join(lines, "\n")
+    }
+}

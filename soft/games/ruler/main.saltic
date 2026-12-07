@@ -18,7 +18,6 @@ use core.str
 use core.bytes
 use core.group
 use core.time
-use core.socket
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
 use tarantul.wayland.wayland.screen
@@ -146,7 +145,7 @@ program() {
                 }
             }
         }
-        socket.sleep(PAUSE)
+        time.sleep(PAUSE)
     }
     out none
 }

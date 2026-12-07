@@ -28,15 +28,20 @@ entries: _dirs (tarantul "get")
     {{compiler}} {{saltic}}/workbench/check/global/entries.saltic .cache/build/tools/entries-check 268435456 x86_64
     SALTIC_ENTRIES="soft/*.saltic tools/*.saltic" .cache/build/tools/entries-check
 
-# Проверки программ (soft/**/checks/*.saltic): собрать и прогнать каждую
+# Проверки программ (soft/**/checks/*.saltic): собрать и прогнать каждую;
+# у каждой своя чистая временная папка SALTIC_SCRATCH (exam.scratch), чтобы
+# прошлый прогон не подмешивал свои файлы
 checks: _dirs (tarantul "get")
     #!/usr/bin/env bash
     set -euo pipefail
+    run="$PWD/.cache/build/tests/run"
+    rm -rf "$run"
     for f in $(git ls-files 'soft/*/checks/*.saltic'); do
         name=$(echo "$f" | tr '/' '_' | sed 's/\.saltic$//')
         echo "== $f"
         {{compiler}} "$f" ".cache/build/tools/$name" 1073741824 x86_64 > ".cache/build/tools/$name.log" 2>&1 || { tail -5 ".cache/build/tools/$name.log"; exit 1; }
-        ".cache/build/tools/$name"
+        mkdir -p "$run/$name"
+        SALTIC_SCRATCH="$run/$name" ".cache/build/tools/$name"
     done
 
 # Поставить программу на ноут: бинарник в ~/.local/bin, иконка, визитка в меню

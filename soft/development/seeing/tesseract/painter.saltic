@@ -3,22 +3,22 @@
 -- осей, шапку и карточку клетки под указателем. Мир — тысячные доли единицы,
 -- цвет — только по смыслу (docs/standards/biome/0018-design.md языка).
 --
--- Painter { canvas, screen, back, clean, panel, delta, tracing, shape, eye, words,
+-- Painter { canvas, screen, back, clean, delta, tracing, shape, eye, words,
 --     digits, spots, taken, hovering, hover_x/y/z, lit_x/y/w/h, rough, pulse } —
 --     canvas — куда рисуют части; screen — окно; back — кадр за кадром; clean —
---     полный кадр без подсветки и карточки; panel — холст графика; delta —
+--     полный кадр без подсветки и карточки; delta —
 --     trace.Trace; tracing — экран держит кадр движения; shape, eye — скелет и
 --     камера; words / digits — шрифты; spots — table.Table [x, y, по X, Y, Z]
 --     клеток кадра; taken — table.Table мест подписей; hovering, hover_x/y/z —
 --     клетка под указателем; lit_* — рамка подсветки на экране (lit_w 0 — нет);
---     rough — yes в движении; pulse — meter.Meter. За кадр — ни одной новой группы
+--     rough — yes в движении; pulse — счётчик кадров (pulse.Pulse, житель frame-counter; он один заводит группы за кадр)
 --     prepared() — холсты, таблицы и места «навсегда» после того, как дан canvas
 --     painted() — кадр: в покое полный за кадром, в движении — traced() дельтой
 --     traced() — рамки плит и крестики клеток сплошными цветами через delta
 --     highlighted() — подсветка и карточка; relit() — только они: старое место и
 --     карточка из clean, новое поверх, на экран — лишь эти куски
 --     hovered(x, y) -> yes, если под указателем другая клетка
---     framed(start) — кадр, начатый в start, — в график
+--     framed(measured) — кадр в счётчик: measured — [[имя, мс], …], первая — рисунок (pulse.framed)
 --     axis_spread(axis, index) / axis_step(axis) -> место значения и шаг сетки
 --     box_seen(x, y, z, hx, hy, hz) -> 8 углов: низ 0–3, верх 4–7; box_lines(corners,
 --     value, alpha) — 12 рёбер; side_labels(axis, base) — подписи оси вдоль ребра
@@ -37,7 +37,8 @@ use tarantul.graphics.graphics
 use tarantul.uiengine.draw.typeface
 use soft.development.seeing.tesseract.skeleton
 use soft.development.seeing.tesseract.camera
-use soft.development.seeing.tesseract.meter
+use soft.development.seeing.tesseract.pulse
+use tarantul.uiengine.library.frames
 use soft.development.seeing.tesseract.trace
 use soft.development.seeing.tesseract.table
 use soft.development.seeing.tesseract.shelf
@@ -58,7 +59,6 @@ Painter = Box {
     screen = graphics.Screen {},
     back = graphics.Screen {},
     clean = graphics.Screen {},
-    panel = graphics.Screen {},
     delta = Trace {},
     tracing = no,
     shape = Skeleton {},
@@ -76,7 +76,7 @@ Painter = Box {
     lit_w = 0,
     lit_h = 0,
     rough = no,
-    pulse = Meter {},
+    pulse = Pulse {},
     bricks = Shelf {},
     table_ops = Table {},
     trace_ops = Trace {},
@@ -286,10 +286,10 @@ Painter = Box {
         trace_ops.copied(back, screen, old_x, old_y, old_w, old_h)
         trace_ops.copied(back, screen, lit_x, lit_y, lit_w, lit_h)
         trace_ops.copied(back, screen, card_x, 16, CARD_WIDE, CARD_HIGH)
-        @meter_x = screen.width - 16 - meter.WIDE
-        @meter_y = screen.height - 16 - meter.HIGH
-        pulse.drawn(panel, digits)
-        trace_ops.put_trace(panel, screen, meter_x, meter_y)
+        @corner_x = screen.width - 16 - frames.WIDE
+        @corner_y = screen.height - 16 - frames.HIGH
+        pulse.painted()
+        trace_ops.put_trace(pulse.panel, screen, corner_x, corner_y)
     }
 
     skill side_labels(axis, base) {
@@ -501,20 +501,19 @@ Painter = Box {
         bricks.loaded()
         back = trace_ops.canvas_of("tesseract-back", screen.width, screen.height, screen.format)
         clean = trace_ops.canvas_of("tesseract-clean", screen.width, screen.height, screen.format)
-        panel = trace_ops.canvas_of("tesseract-meter", meter.WIDE, meter.HIGH, screen.format)
         delta.marks = trace_ops.canvas_of("tesseract-marks", screen.width, screen.height, screen.format)
         spots = table_ops.table_of("tesseract-spots", 5, 4096)
         taken = table_ops.table_of("tesseract-taken", 4, 256)
         delta.banked("tesseract-strokes")
-        pulse.readied()
+        pulse.readied(screen)
         delta.kept(16, 16, 430, TITLE_HIGH)
-        delta.kept(screen.width - 16 - meter.WIDE, screen.height - 16 - meter.HIGH, meter.WIDE, meter.HIGH)
+        delta.kept(screen.width - 16 - frames.WIDE, screen.height - 16 - frames.HIGH, frames.WIDE, frames.HIGH)
     }
 
     skill painted() {
         @ground = rgb(7, 9, 13)
-        @meter_x = screen.width - 16 - meter.WIDE
-        @meter_y = screen.height - 16 - meter.HIGH
+        @corner_x = screen.width - 16 - frames.WIDE
+        @corner_y = screen.height - 16 - frames.HIGH
         (rough == no) {
             canvas = trace_ops.view_of(back)
             graphics_ops.gfx_fill(back, 0, 0, back.width, back.height, ground)
@@ -522,8 +521,8 @@ Painter = Box {
             cells_drawn()
             labels_drawn()
             title_drawn()
-            pulse.drawn(panel, digits)
-            trace_ops.put_trace(panel, back, meter_x, meter_y)
+            pulse.painted()
+            trace_ops.put_trace(pulse.panel, back, corner_x, corner_y)
             trace_ops.put_trace(back, clean, 0, 0)
             highlighted()
             trace_ops.put_trace(back, screen, 0, 0)
@@ -541,8 +540,8 @@ Painter = Box {
         delta.began()
         traced()
         delta.finished(ground)
-        pulse.drawn(panel, digits)
-        trace_ops.put_trace(panel, delta.canvas, meter_x, meter_y)
+        pulse.painted()
+        trace_ops.put_trace(pulse.panel, delta.canvas, corner_x, corner_y)
         (start == yes) {
             trace_ops.put_trace(back, screen, 0, 0)
             delta.canvas = trace_ops.view_of(screen)
@@ -600,7 +599,7 @@ Painter = Box {
         }
     }
 
-    skill framed(start) {
-        pulse.finished(start)
+    skill framed(measured) {
+        pulse.framed(measured)
     }
 }

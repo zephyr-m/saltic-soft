@@ -1,0 +1,155 @@
+-- glow — свет за мышью без окна на экране (07.12.2026, «чёрный квадрат под мышкой»): кадр
+-- после частичной перерисовки glowed() — точка в точку тот же, что полный build() с тем же
+-- светом (окно в памяти — memfd). Корень дыры: без света (указатель вне окна) сетка
+-- точек горит вся, со светом — только у фонаря; вход и выход указателя меняют весь экран, а
+-- glowed рисовал лишь два пятна — на месте фонаря оставался тёмный квадрат среди полной
+-- сетки. Серия: вход, холст, меню, граница меню, края окна, выход и снова вход, прокрутка,
+-- масштаб, другая страница, архив. Угол счётчика кадров не сравнивается: в нём время кадра.
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks { window, shown, model } — окно; shown — кадр окна (свет), model — эталон (полный
+--     build), оба — graphics.Screen на memfd
+--     screen_of(name) -> graphics.Screen на новом memfd; aimed(x, y) — указатель в окне в x, y,
+--     свет и glowed; away() — указатель ушёл; matched(exam, label) — эталон полным build() и
+--     сверка; parted() -> «нет» или первая разная точка «x y»
+-- WIDE, HIGH — окно; SPARE — запас вокруг угла счётчика
+
+use core.mem
+use core.descriptor
+use core.num
+use core.usize
+use core.address
+use core.group
+use craft.mantis
+use tarantul.graphics.graphics
+use tarantul.uiengine.library.frames
+use soft.work.mind
+use soft.work.mind.board
+use soft.work.mind.board.pages
+use soft.work.mind.order.plate
+
+WIDE = 1400
+HIGH = 900
+SPARE = 24
+
+Checks = Box {
+    window = Mind {},
+    shown = graphics.Screen {},
+    model = graphics.Screen {}
+
+    skill screen_of(name) {
+        @fd = descriptor.memory(name)
+        descriptor.resize(fd, WIDE * HIGH * graphics.PIXEL_BYTES)
+        out graphics.Screen {
+            width = WIDE,
+            height = HIGH,
+            stride = WIDE,
+            format = graphics.FORMAT_BGR,
+            frame = 0,
+            memory = descriptor.map(fd, WIDE * HIGH * graphics.PIXEL_BYTES, 0),
+            accel = [],
+            vsync = no
+        }
+    }
+
+    skill aimed(x, y) {
+        @link = window.link
+        link.way_inside = yes
+        link.way_pointer_x = x
+        link.way_pointer_y = y
+        window.link = link
+        (window.follow() == yes) {
+            window.glowed()
+        }
+    }
+
+    skill away() {
+        @link = window.link
+        link.way_inside = no
+        window.link = link
+        (window.follow() == yes) {
+            window.glowed()
+        }
+    }
+
+    skill parted() {
+        @ours = address.from(shown.memory)
+        @theirs = address.from(model.memory)
+        @left = WIDE - frames.WIDE - plate.EDGE - SPARE
+        @top = HIGH - frames.HIGH - plate.EDGE - SPARE
+        drum (HIGH) {
+            @y = beat
+            @wide = WIDE
+            (y >= top) {
+                wide = left
+            }
+            drum (wide) {
+                @at = usize.from((y * WIDE + beat) * graphics.PIXEL_BYTES)
+                ((num.from(mem.load32(ours, at)) == num.from(mem.load32(theirs, at))) == no) {
+                    out "{beat} {y}"
+                }
+            }
+        }
+        out "нет"
+    }
+
+    skill matched(exam, label) {
+        window.canvas = model
+        window.build()
+        window.canvas = shown
+        exam.equal("свет: {label} — кадр как полный (первая разная точка)", parted(), "нет")
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    checks.shown = checks.screen_of("mind-glow-shown")
+    checks.model = checks.screen_of("mind-glow-model")
+    @window = checks.window
+    window.canvas = checks.shown
+    window.dress()
+    @sheet = Board {}
+    sheet.seeded()
+    window.field = sheet
+    window.build()
+    checks.matched(exam, "без указателя")
+    checks.aimed(600, 150)
+    checks.matched(exam, "вход на холст")
+    checks.aimed(640, 420)
+    checks.matched(exam, "по холсту")
+    checks.aimed(100, 60)
+    checks.matched(exam, "над меню")
+    checks.aimed(215, 140)
+    checks.aimed(230, 140)
+    checks.matched(exam, "через границу меню")
+    checks.aimed(4, 896)
+    checks.matched(exam, "левый нижний край")
+    checks.aimed(1396, 3)
+    checks.matched(exam, "правый верхний край")
+    checks.away()
+    checks.matched(exam, "указатель ушёл")
+    checks.aimed(700, 300)
+    checks.matched(exam, "снова вошёл")
+    sheet.panned(0, -144)
+    window.build()
+    checks.aimed(720, 320)
+    checks.matched(exam, "после прокрутки")
+    sheet.magnified(2, 600, 300)
+    window.build()
+    checks.aimed(500, 500)
+    checks.matched(exam, "после масштаба")
+    @book = sheet.pages
+    book.turned_to(sheet, book.page_added(sheet, "Задачи"))
+    sheet.added(300, 200)
+    window.build()
+    checks.aimed(420, 260)
+    checks.matched(exam, "другая страница")
+    book.archived(group.get(sheet.pieces, 0))
+    book.turned_to(sheet, pages.ARCHIVE)
+    window.build()
+    checks.aimed(300, 100)
+    checks.aimed(260, 90)
+    checks.matched(exam, "архив")
+    out exam.done()
+}

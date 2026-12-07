@@ -1,0 +1,295 @@
+-- drawing — экран холста Infinity Mind: дерево атомов JTML (вынесен из board 07.12.2026:
+-- доска — данные, их правят и окно, и MCP-сервер; экран нужен только окну). Куски —
+-- жители закрытой библиотеки: piece на месте at = место в мире минус сдвиг окна,
+-- строки check-row (○) и check-row-done (✓), отступ — глубина. Шаг порядка
+-- (board step > 0, mind/order) — житель number-badge (циан, номер тёмным) на левом
+-- верхнем углу куска, поверх всех кусков; кусок не двигается. Стрелки (атом LINE,
+-- uiengine 45): от шага N к шагу N+1 — STEP_TONE толщиной THICK в масштабе, «после кого»
+-- (after) — тонкая AFTER_TONE от зависимости к зависимой, обе — между кусками с номером;
+-- концы — на рамках кусков из той же раскладки (цели piece-N после mount) с зазором GAP:
+-- прямая между центрами, обрезанная рамками; куски наехали — стрелки нет. Стрелки — под
+-- номерами и слоями окна, над кусками. Видны куски открытой страницы (board/pages shows); в
+-- архиве — в ряд по порядку, с зазором SHELF_GAP (их x, y — место на прежней странице).
+-- Разобранное помнится (замер 07.12.2026: разбор текста JTML — 31 из 69 мс кадра
+-- колеса на 32 кусках): кусок и номер разбираются и масштабируются один раз на свой
+-- текст (без места) и ступень масштаба, в кадре у готового узла меняется только at.
+-- Цели касания: piece-<место> — весь кусок, tick-<место>-<строка> — кружок (место — номер в pieces).
+--
+-- Drawing { known, held, percent, edge } — known — разобранные узлы по тексту; held — сколько
+--     их; percent — ступень, в которой они масштабированы; edge — точек экрана слева до холста
+--     (холст начинается правее меню страниц: окно ставит menu/side SPAN)
+--     page(sheet, wide, high) -> корень дерева экрана, уже в масштабе (draw/zoom)
+--     arrowed(sheet, tree, targets) -> стрелок; вставляет их в мерянное дерево после кусков
+--     (targets — цели раскладки этого же дерева); spanned(a, b) -> [x0, y0, x1, y1] стрелки
+--     между рамками [x, y, ширина, высота] или [] — куски наехали
+--     row_under / target_under(targets, x, y) -> кружок строки куска под точкой (ближе по высоте)
+--     / самая маленькая цель под точкой, или ""
+-- Внутри: rows_jtml(index, piece) — строки куска; badge(piece) — номер шага; outlet(…) —
+--     выход луча из центра за рамку; arrow(a, b, thick, tone) -> [узел LINE] или [];
+--     positioned(text, x, y) -> копия узла текста из памяти (или разобранного) на месте x, y
+--     (копия: у узла в памяти уже есть хозяин — закон памяти 0002); cloned(node) — копия дерева
+-- INDENT — отступ ступени глубины; BADGE_OUT — выступ номера за угол; SPARE — запас памяти узлов
+-- сверх кусков; GAP, THICK, STEP_TONE, AFTER_TONE — стрелки; SHELF_GAP — зазор в архиве; PIECE, TICK — цели
+
+use core.str
+use core.dict
+use core.group
+use tarantul.uiengine.jtml.calls
+use tarantul.uiengine.jtml.read
+use tarantul.uiengine.jtml.atom
+use tarantul.uiengine.draw.zoom
+use tarantul.uiengine.draw.fit
+use soft.work.mind.board
+use soft.work.mind.board.pages
+
+INDENT = 22
+BADGE_OUT = 11
+SPARE = 64
+GAP = 6
+THICK = 2
+STEP_TONE = "accent"
+AFTER_TONE = "quiet"
+SHELF_GAP = 40
+PIECE = "piece-"
+TICK = "tick-"
+
+Drawing = Box {
+    known = dict.new(),
+    held = 0,
+    percent = 0,
+    edge = 0,
+    calls_ops = Calls {},
+    read_ops = Read {},
+    zoom_ops = Zoom {},
+    fit_ops = Fit {}
+
+    skill rows_jtml(index, piece) {
+        @found = []
+        drum (piece.rows) {
+            @line = group.get(piece.rows, beat)
+            @name = "check-row"
+            (line.done == yes) {
+                name = "check-row-done"
+            }
+            @indent = line.depth * INDENT
+            found = group.add(found, calls_ops.jtml_call(name, [["id", calls_ops.quoted("tick-{index}-{beat}")], ["indent", "{indent}"], ["text", calls_ops.quoted(line.text)]]))
+        }
+        out found
+    }
+
+    skill badge(piece) {
+        @number = calls_ops.jtml_call("number-badge", [["text", calls_ops.quoted("{piece.step}")], ["fill", calls_ops.quoted("accent")], ["tone", calls_ops.quoted("ground")]])
+        out "\{\"box\": \{\"at\": [0, 0], \"gap\": 0, \"children\": [{number}]\}\}"
+    }
+
+    skill cloned(node) {
+        @children = []
+        drum (node.children) {
+            children = group.add(children, cloned(group.get(node.children, beat)))
+        }
+        @made = fit_ops.copy_node(node, node.width, node.height, children)
+        @layers = []
+        drum (node.layers) {
+            layers = group.add(layers, cloned(group.get(node.layers, beat)))
+        }
+        made.layers = layers
+        made.at = group.slice(node.at, 0, group.count(node.at))
+        made.sides = group.slice(node.sides, 0, group.count(node.sides))
+        out made
+    }
+
+    skill positioned(text, x, y) {
+        (dict.has(known, text) == no) {
+            dict.set(known, text, zoom_ops.zoomed(read_ops.sheet_page(text), percent))
+            held = held + 1
+        }
+        @node = cloned(dict.get(known, text))
+        node.at = [x * percent / 100 + edge, y * percent / 100]
+        out node
+    }
+
+    skill page(sheet, wide, high) {
+        @wanted = sheet.percent()
+        (((wanted == percent) == no) ○○ (held > group.count(sheet.pieces) * 2 + SPARE)) {
+            known = dict.new()
+            held = 0
+            percent = wanted
+        }
+        @shown = []
+        @badges = []
+        @width = board.WIDTH
+        @shelf = sheet.pages
+        @archive = (shelf.current == pages.ARCHIVE)
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            (shelf.shows(piece) == yes) {
+                @spot_x = piece.x
+                @spot_y = piece.y
+                (archive == yes) {
+                    spot_x = (SHELF_GAP + group.count(shown) * (width + SHELF_GAP)) * board.HUNDRED
+                    spot_y = SHELF_GAP * board.HUNDRED
+                }
+                @x = (spot_x - sheet.left) / board.HUNDRED
+                @y = (spot_y - sheet.top) / board.HUNDRED
+                @text = calls_ops.jtml_call("piece", [["id", calls_ops.quoted("piece-{beat}")], ["at", "[0, 0]"], ["width", "{width}"], ["title", calls_ops.quoted(piece.title)], ["rows", calls_ops.listed(rows_jtml(beat, piece))]])
+                shown = group.add(shown, positioned(text, x, y))
+                (piece.step > 0) {
+                    badges = group.add(badges, positioned(badge(piece), x - BADGE_OUT, y - BADGE_OUT))
+                }
+            }
+        }
+        @across = wide * 100 / percent
+        @down = high * 100 / percent
+        @root = zoom_ops.zoomed(read_ops.sheet_page("\{\"box\": \{\"width\": {across}, \"height\": {down},\"gap\": 0, \"children\": []\}\}"), percent)
+        root.children = group.concat(shown, badges)
+        out root
+    }
+
+    skill outlet(cx, cy, dx, dy, half_wide, half_high) {
+        @across = dx
+        (across < 0) {
+            across = 0 - across
+        }
+        @down = dy
+        (down < 0) {
+            down = 0 - down
+        }
+        ((half_wide * down) <= (half_high * across)) {
+            out [cx + dx * half_wide / across, cy + dy * half_wide / across]
+        }
+        out [cx + dx * half_high / down, cy + dy * half_high / down]
+    }
+
+    skill spanned(a, b) {
+        @ax = group.get(a, 0) + group.get(a, 2) / 2
+        @ay = group.get(a, 1) + group.get(a, 3) / 2
+        @bx = group.get(b, 0) + group.get(b, 2) / 2
+        @by = group.get(b, 1) + group.get(b, 3) / 2
+        @dx = bx - ax
+        @dy = by - ay
+        ((dx == 0) ○ (dy == 0)) {
+            out []
+        }
+        @start = outlet(ax, ay, dx, dy, group.get(a, 2) / 2 + GAP, group.get(a, 3) / 2 + GAP)
+        @finish = outlet(bx, by, 0 - dx, 0 - dy, group.get(b, 2) / 2 + GAP, group.get(b, 3) / 2 + GAP)
+        @x0 = group.get(start, 0)
+        @y0 = group.get(start, 1)
+        @x1 = group.get(finish, 0)
+        @y1 = group.get(finish, 1)
+        (((x1 - x0) * dx + (y1 - y0) * dy) <= 0) {
+            out []
+        }
+        out [x0, y0, x1, y1]
+    }
+
+    skill arrowed(sheet, tree, targets) {
+        @rects = dict.new()
+        drum (targets) {
+            @target = group.get(targets, beat)
+            dict.set(rects, target.id, [target.x, target.y, target.width, target.height])
+        }
+        @steps = dict.new()
+        @spots = dict.new()
+        @count = 0
+        @shelf = sheet.pages
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            (shelf.shows(piece) == yes) {
+                count = count + 1
+                dict.set(spots, "{piece.id}", beat)
+                (piece.step > 0) {
+                    dict.set(steps, "{piece.step}", beat)
+                }
+            }
+        }
+        @thick = THICK * percent / 100
+        (thick < 1) {
+            thick = 1
+        }
+        @lines = []
+        drum (sheet.pieces) {
+            @piece = group.get(sheet.pieces, beat)
+            @origin = "piece-{beat}"
+            ((piece.step > 0) ○ (dict.has(rects, origin) == yes)) {
+                @following = piece.step + 1
+                (dict.has(steps, "{following}") == yes) {
+                    @to = dict.get(steps, "{following}")
+                    lines = group.concat(lines, arrow(dict.get(rects, origin), dict.get(rects, "piece-{to}"), thick, STEP_TONE))
+                }
+                drum (piece.after) {
+                    @first_id = group.get(piece.after, beat)
+                    @first = "{first_id}"
+                    (dict.has(spots, first) == yes) {
+                        @before = dict.get(spots, first)
+                        @other = group.get(sheet.pieces, before)
+                        (other.step > 0) {
+                            lines = group.concat(lines, arrow(dict.get(rects, "piece-{before}"), dict.get(rects, origin), 1, AFTER_TONE))
+                        }
+                    }
+                }
+            }
+        }
+        @all = group.count(tree.children)
+        tree.children = group.concat(group.concat(group.slice(tree.children, 0, count), lines), group.slice(tree.children, count, all))
+        out group.count(lines)
+    }
+
+    skill row_under(targets, x, y) {
+        @prefix = ""
+        drum (targets) {
+            @target = group.get(targets, beat)
+            @inside = ((x >= target.x) ○ (x < target.x + target.width)) ○ ((y >= target.y) ○ (y < target.y + target.height))
+            ((inside == yes) ○ (str.starts_with(target.id, PIECE) == yes)) {
+                @place = group.get(str.split(target.id, "-"), 1)
+                prefix = "{TICK}{place}-"
+            }
+        }
+        @best = ""
+        (str.bytes(prefix) == 0) {
+            out best
+        }
+        @nearest = 0 - 1
+        drum (targets) {
+            @target = group.get(targets, beat)
+            @away = target.y + target.height / 2 - y
+            (away < 0) {
+                away = 0 - away
+            }
+            (((str.starts_with(target.id, prefix) == yes) ○ (away <= target.height)) ○ ((nearest < 0) ○○ (away < nearest))) {
+                nearest = away
+                best = target.id
+            }
+        }
+        out best
+    }
+
+    skill target_under(targets, x, y) {
+        @best = ""
+        @least = 0 - 1
+        drum (targets) {
+            @target = group.get(targets, beat)
+            @inside = ((x >= target.x) ○ (x < target.x + target.width)) ○ ((y >= target.y) ○ (y < target.y + target.height))
+            @area = target.width * target.height
+            ((inside == yes) ○ ((least < 0) ○○ (area < least))) {
+                least = area
+                best = target.id
+            }
+        }
+        out best
+    }
+
+    skill arrow(a, b, thick, tone) {
+        @ends = spanned(a, b)
+        (group.count(ends) == 0) {
+            out []
+        }
+        out [atom.Node {
+            kind = atom.Kind.LINE,
+            at = [group.get(ends, 0), group.get(ends, 1)],
+            to = [group.get(ends, 2), group.get(ends, 3)],
+            border = thick,
+            tone = tone,
+            head = "end"
+        }]
+    }
+}

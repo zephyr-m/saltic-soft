@@ -1,0 +1,189 @@
+-- android — проверки Mind на телефоне без телефона, в памяти. Попадание: тап по строке куска
+-- (drawing.row_under) — кружок ближайшей по высоте строки, мимо строк и куска — пусто;
+-- target_under — самая маленькая цель. Камера (Phone.focused): первая страница, самая крупная
+-- ступень, где кусок с полями входит в ширину, кусок первого шага. Путь пальцев: Hand и Reader
+-- (input) — тяга пальцем двигает камеру. Жесты на доске (Phone.acted): DRAG — камера, PINCH —
+-- ступень, CLICK — галочка с записью, LONG — меню, CLICK по «В архив» — кусок в архиве (сами
+-- жесты из кадров пальцев проверяет input/checks/gestures).
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла; targets() -> кусок piece-0 рамкой 300 × 200 и кружки двух
+--     строк tick-0-0, tick-0-1 высотой 20 на y 40 и 70; sample() -> доска: кусок шага 2,
+--     кусок шага 1 правее, архивный без шага; открыт архив; phone() -> Phone с доской sample
+--     (сперва записана в FILE и прочитана через Store), областью 406 × 904
+--     и окном в памяти
+-- FOLDER, FILE — куда Phone пишет доску в проверке
+
+use core.group
+use core.descriptor
+use craft.mantis
+use tarantul.uiengine.jtml
+use soft.work.mind.board
+use soft.work.mind.board.pages
+use soft.work.mind.drawing
+use io.file
+use soft.work.mind.store
+use soft.work.mind.store.format
+use soft.work.mind.menu
+use soft.work.mind.android
+use tarantul.input.events
+use tarantul.input.gestures
+use tarantul.input.hand
+use tarantul.graphics.graphics
+
+FOLDER = ".cache/build/tools"
+FILE = "mind-android-check.json"
+
+Checks = Box {
+    skill targets() {
+        @found = [jtml.TargetSlot {
+            id = "piece-0",
+            width = 300,
+            height = 200
+        }]
+        drum (2) {
+            found = group.add(found, jtml.TargetSlot {
+                id = "tick-0-{beat}",
+                x = 10,
+                y = 40 + beat * 30,
+                width = 20,
+                height = 20
+            })
+        }
+        out found
+    }
+
+    skill sample() {
+        @sheet = Board {}
+        @later = sheet.piece_of(1, 0, 0, "второй", [sheet.row_of("а", no, 0), sheet.row_of("б", no, 0)])
+        later.step = 2
+        @first = sheet.piece_of(2, 100000, 0, "первый", [sheet.row_of("в", no, 0)])
+        first.step = 1
+        @shelved = sheet.piece_of(3, 0, 0, "в архиве", [sheet.row_of("г", no, 0)])
+        shelved.archived = yes
+        sheet.pieces = [later, first, shelved]
+        @book = sheet.pages
+        book.founded(0, 0, 0)
+        book.current = pages.ARCHIVE
+        out sheet
+    }
+
+    skill phone() {
+        @format_ops = Format {}
+        @keeper = Store {
+            folder = FOLDER,
+            name = FILE
+        }
+        file.write(keeper.where(), format_ops.encoded(sample()))
+        @size = 406 * 904 * graphics.PIXEL_BYTES
+        @fd = descriptor.memory("mind-android-check")
+        descriptor.resize(fd, size)
+        out android.Phone {
+            field = keeper.load(),
+            area = [0, 0, 406, 904],
+            keeper = keeper,
+            window = graphics.Screen {
+                width = 406,
+                height = 904,
+                stride = 406,
+                format = graphics.FORMAT_RGB,
+                frame = 0,
+                memory = descriptor.map(fd, size, 0),
+                accel = [],
+                vsync = no
+            }
+        }
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    @painter = Drawing {}
+    exam.equal("тап в текст второй строки — её кружок", painter.row_under(checks.targets(), 200, 75), "tick-0-1")
+    exam.equal("тап между строками — ближняя по высоте", painter.row_under(checks.targets(), 200, 58), "tick-0-0")
+    exam.equal("тап в заголовок — мимо строк", painter.row_under(checks.targets(), 200, 10), "")
+    exam.equal("тап мимо куска — пусто", painter.row_under(checks.targets(), 400, 75), "")
+    exam.equal("цель под точкой — самая маленькая", painter.target_under(checks.targets(), 15, 45), "tick-0-0")
+    @phone = checks.phone()
+    phone.focused(406, 904)
+    @field = phone.field
+    @book = field.pages
+    exam.equal("открыта первая страница", book.current, pages.FIRST)
+    exam.equal("масштаб 125: кусок 375 и поля 24 входят в 406", field.percent(), 125)
+    exam.equal("камера на куске шага 1: посередине и на трети сверху", [field.left, field.top], [98760, 0 - 24080])
+    @path_phone = checks.phone()
+    @path_sheet = path_phone.field
+    @path_book = path_sheet.pages
+    path_book.current = pages.FIRST
+    @path_left = path_sheet.left
+    @path_hand = Hand {}
+    @path_reader = gestures.Reader {}
+    @kernel = events.Core {}
+    kernel = path_hand.placed(kernel, [[100, 100]], 10)
+    kernel = path_hand.placed(kernel, [[160, 100]], 20)
+    @drained = path_reader.drain(kernel)
+    drum (drained.gestures) {
+        path_phone.acted(group.get(drained.gestures, beat))
+    }
+    exam.equal("палец протянут на 60 через Hand и Reader — камера на 60 точек мира", path_sheet.left, path_left - 6000)
+    @board_phone = checks.phone()
+    @sheet = board_phone.field
+    @shelf = sheet.pages
+    shelf.current = pages.FIRST
+    @left = sheet.left
+    board_phone.acted(gestures.Gesture {
+        kind = gestures.Kind.DRAG,
+        dx = 30
+    })
+    exam.equal("тяга на 30 точек — камера на 30 точек мира", sheet.left, left - 3000)
+    @notch = sheet.notch
+    board_phone.acted(gestures.Gesture {
+        kind = gestures.Kind.PINCH,
+        amount = 1
+    })
+    exam.equal("щипок — ступень крупнее", sheet.notch, notch + 1)
+    @runtime = board_phone.runtime
+    runtime.targets = checks.targets()
+    board_phone.acted(gestures.Gesture {
+        kind = gestures.Kind.CLICK,
+        x = 200,
+        y = 75
+    })
+    @written = board_phone.field
+    @piece = group.get(written.pieces, 0)
+    @row = group.get(piece.rows, 1)
+    exam.equal("тап по строке — галочка", row.done, yes)
+    @check_keeper = Store {
+        folder = FOLDER,
+        name = FILE
+    }
+    @read = check_keeper.load()
+    @read_piece = group.get(read.pieces, 0)
+    @read_row = group.get(read_piece.rows, 1)
+    exam.equal("галочка записана в файл", read_row.done, yes)
+    board_phone.acted(gestures.Gesture {
+        kind = gestures.Kind.LONG,
+        x = 100,
+        y = 100
+    })
+    @popup = board_phone.popup
+    exam.equal("долгое нажатие на кусок — меню куска", [popup.shown, popup.piece], [yes, 1])
+    runtime = board_phone.runtime
+    runtime.targets = [jtml.TargetSlot {
+        id = menu.ARCHIVE,
+        x = 300,
+        y = 300,
+        width = 200,
+        height = 40
+    }]
+    board_phone.acted(gestures.Gesture {
+        kind = gestures.Kind.CLICK,
+        x = 310,
+        y = 310
+    })
+    @after = board_phone.field
+    @archived = group.get(after.pieces, 0)
+    exam.equal("тап по «В архив» — кусок в архиве, меню закрыто", [archived.archived, popup.shown], [yes, no])
+    out exam.done()
+}

@@ -27,7 +27,6 @@ use core.usize
 use core.address
 use core.bytes
 use core.group
-use core.socket
 use core.time
 use core.process
 use tarantul.wayland.wayland.screen
@@ -179,7 +178,7 @@ Crystal = Box {
             }
         }
         play()
-        socket.sleep(TICK)
+        time.sleep(TICK)
         out yes
     }
 }

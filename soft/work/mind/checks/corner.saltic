@@ -1,0 +1,66 @@
+-- corner — проверка правого нижнего угла окна Mind (решение автора 07.12.2026) без окна:
+-- кадр build() на холсте WIDE × HIGH в памяти хоста (memfd); после раскладки счётчик кадров
+-- (житель frame-counter) — в самом углу с отступом plate.EDGE, плашка порядка — над ним
+-- без наложения; кадр записан в счётчик по пяти частям.
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла: spot(window, from_end) -> место ребёнка корня (с конца, 0 —
+--     последний) после раскладки: jtml.Placement; spoken(place) -> «x y ширина высота»
+
+use core.group
+use core.descriptor
+use craft.mantis
+use tarantul.graphics.graphics
+use tarantul.uiengine.jtml
+use tarantul.uiengine.library.frames
+use soft.work.mind
+use soft.work.mind.order.plate
+
+WIDE = 1400
+HIGH = 900
+
+Checks = Box {
+    jtml_ops = Jtml {}
+
+    skill spot(window, from_end) {
+        @places = jtml_ops.children_layout(window.runtime.root, 0, 0, WIDE, HIGH)
+        out group.get(places, group.count(places) - 1 - from_end)
+    }
+
+    skill spoken(place) {
+        out "{place.x} {place.y} {place.width} {place.height}"
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    @fd = descriptor.memory("mind-corner-check")
+    descriptor.resize(fd, WIDE * HIGH * graphics.PIXEL_BYTES)
+    @window = Mind {}
+    window.canvas = graphics.Screen {
+        width = WIDE,
+        height = HIGH,
+        stride = WIDE,
+        format = graphics.FORMAT_BGR,
+        frame = 0,
+        memory = descriptor.map(fd, WIDE * HIGH * graphics.PIXEL_BYTES, 0),
+        accel = [],
+        vsync = no
+    }
+    window.build()
+    @x = WIDE - frames.WIDE - plate.EDGE
+    @y = HIGH - frames.HIGH - plate.EDGE
+    exam.equal("счётчик — в самом правом нижнем углу", checks.spoken(checks.spot(window, 0)), "{x} {y} {frames.WIDE} {frames.HIGH}")
+    exam.equal("кадр записан по пяти частям", group.count(window.counter.parts), 5)
+    @solver = window.solver
+    solver.failed("проба")
+    window.solver = solver
+    window.build()
+    @card = checks.spot(window, 1)
+    @bottom = card.y + card.height
+    exam.equal("плашка порядка — над счётчиком, у правого края", "{card.x} {card.width}", "{x} {plate.WIDE}")
+    exam.confirms("плашка не наезжает на счётчик (низ {bottom}, счётчик с {y})", (bottom + plate.EDGE <= y))
+    exam.equal("счётчик остался в углу", checks.spoken(checks.spot(window, 0)), "{x} {y} {frames.WIDE} {frames.HIGH}")
+    out exam.done()
+}

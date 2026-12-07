@@ -1,0 +1,117 @@
+-- merge — проверки слияния окна и сервера на живом случае автора (07.12.2026): окно
+-- листает и пишет вид много раз подряд, без пауз (записи в одну мс), сервер между
+-- ними добавляет куски и ставит поля — ничего не теряется (scrolling); id удалённого
+-- куска не занимается заново, счётчик next в файле (ids); поле за полем: окно правит
+-- шаг, сервер — важность того же куска, оба на месте (fields).
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла; place(exam, tail) -> Store в чистой папке
+
+use io.file
+use core.str
+use core.group
+use craft.mantis
+use soft.work.mind.board
+use soft.work.mind.store
+
+Checks = Box {
+    skill place(exam, tail) {
+        @folder = exam.scratch("mind-merge-{tail}")
+        file.make_folder(folder) rescue |err| {
+            none
+        }
+        @keeper = Store {
+            folder = folder
+        }
+        (keeper.on_disk() == yes) {
+            file.rename(keeper.where(), str.concat(keeper.where(), ".old"))
+        }
+        out keeper
+    }
+
+    skill scrolling(exam) {
+        @window = place(exam, "scroll")
+        @field = window.load()
+        @server = Store {
+            folder = window.folder
+        }
+        @added = []
+        drum (40) {
+            field.panned(3, 2)
+            field = window.store(field)
+            ((beat % 5) == 0) {
+                @sheet = server.load()
+                @id = sheet.next_id()
+                sheet.pieces = group.add(sheet.pieces, sheet.piece_of(id, 0, 0, "от сервера {beat}", [sheet.row_of("строка", no, 0)]))
+                sheet.next = id + 1
+                @first = group.get(sheet.pieces, 0)
+                first.importance = 3
+                first.weight = beat + 1
+                server.store(sheet)
+                added = group.add(added, id)
+            }
+        }
+        @reader = Store {
+            folder = window.folder
+        }
+        @final = reader.load()
+        @kept = 0
+        drum (added) {
+            (final.index_of(group.get(added, beat)) >= 0) {
+                kept = kept + 1
+            }
+        }
+        exam.equal("листание: все куски сервера на месте", kept, group.count(added))
+        @first = group.get(final.pieces, 0)
+        exam.equal("листание: поля сервера на месте", "{first.weight} {first.importance}", "36 3")
+        exam.equal("листание: вид окна записан", "{final.left} {final.top}", "{field.left} {field.top}")
+        out none
+    }
+
+    skill ids(exam) {
+        @keeper = place(exam, "ids")
+        @sheet = keeper.load()
+        @top = sheet.next_id()
+        sheet.pieces = group.add(sheet.pieces, sheet.piece_of(top, 0, 0, "последний", []))
+        sheet.next = top + 1
+        keeper.store(sheet)
+        @again = keeper.load()
+        again.pieces = group.slice(again.pieces, 0, group.count(again.pieces) - 1)
+        keeper.store(again)
+        exam.confirms("id: next в файле", str.contains(file.read(keeper.where()), "\"next\":{again.next}"))
+        @fresh = Store {
+            folder = keeper.folder
+        }
+        @after = fresh.load()
+        exam.equal("id: удалённый не занимается заново", after.next_id(), top + 1)
+        out none
+    }
+
+    skill fields(exam) {
+        @window = place(exam, "fields")
+        @mine = window.load()
+        @server = Store {
+            folder = window.folder
+        }
+        @theirs = server.load()
+        @marked = group.get(theirs.pieces, 0)
+        marked.importance = 1
+        marked.kind = board.BASEMENT
+        server.store(theirs)
+        @stepped = group.get(mine.pieces, 0)
+        stepped.step = 7
+        @written = window.store(mine)
+        @piece = group.get(written.pieces, 0)
+        exam.equal("по полю: шаг окна, важность и род сервера", "{piece.step} {piece.importance} {piece.kind}", "7 1 basement")
+        out none
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    checks.scrolling(exam)
+    checks.ids(exam)
+    checks.fields(exam)
+    out exam.done()
+}

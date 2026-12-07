@@ -7,6 +7,7 @@
 -- x закрывает, NEW или Enter после смерти.
 
 use core.str
+use core.descriptor
 use core.bytes
 use core.group
 use core.process
@@ -145,7 +146,7 @@ Wayland = Box {
         }
         @pong = wire_ops.request(SHELL, 3, 12)
         wire_ops.put32(pong, 8, session.way_ping)
-        socket.write(session.way_fd, pong, 12)
+        descriptor.write(session.way_fd, pong, 12)
         session.way_pinged = no
         out none
     }
@@ -250,7 +251,7 @@ Wayland = Box {
     }
 
     skill pump(session, packet, hold, joined) {
-        @got = socket.read(session.way_fd, packet)
+        @got = descriptor.read(session.way_fd, packet)
         (got == NO_DATA) {
             out 0
         }
@@ -266,7 +267,7 @@ Wayland = Box {
     }
 
     skill send_buffer(fd, buffer) {
-        out socket.write(fd, buffer, bytes.count(buffer))
+        out descriptor.write(fd, buffer, bytes.count(buffer))
     }
 
     skill bind(fd, name, interface, version, id) {
@@ -289,7 +290,7 @@ Wayland = Box {
     }
 
     skill frame(session, pixels) {
-        socket.place(session.way_memfd, pixels, 0)
+        descriptor.place(session.way_memfd, pixels, 0)
         @attach = wire_ops.request(SURFACE, 1, 20)
         wire_ops.put32(attach, 8, BUFFER)
         send_buffer(session.way_fd, attach)
@@ -323,9 +324,9 @@ Wayland = Box {
         (shell < 0) {
             out no
         }
-        @memfd = socket.memory("saltic")
+        @memfd = descriptor.memory("saltic")
         session.way_memfd = memfd
-        @sized = socket.resize(memfd, PIXELS)
+        @sized = descriptor.resize(memfd, PIXELS)
         (sized < 0) {
             out no
         }
@@ -459,7 +460,7 @@ program() {
         ((session.way_shown == yes) ○ (board_ops.advance(session, pixels, WIDTH, time.now()) == yes)) {
             wayland_tool.frame(session, pixels)
         }
-        socket.sleep(20)
+        time.sleep(20)
     }
     io.show("окно закрыто")
     out none

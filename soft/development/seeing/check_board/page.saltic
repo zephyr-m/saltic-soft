@@ -10,10 +10,9 @@
 -- самого just и вкладка выбранной щелчком ветки, строки цветом вида, свежее
 -- внизу, фильтры «только провалы» · «без [ok]» · «всё», размер журнала.
 --
--- Log { lines, filter, bytes, cost, fps } — что показывает журнал (окно читает
---     его само); cost — мс последнего кадра, stages — его стадии (текст JTML,
---     разбор, мерка текста, места, сверка, рисунок), painted — % экрана в кадре; fps — кадров за каждую из последних
---     FPS_SECONDS секунд: график под журналом
+-- Log { lines, filter, bytes } — что показывает журнал (окно читает его само); под
+--     журналом — место жителя frame-counter (frames.WIDE × frames.HIGH, окно ставит его
+--     туда; MARGIN — поля журнала)
 -- jtml(desk, first, picked, tick, shown, log, voiced) -> текст экрана; voiced —
 --     звук включён (кнопка «звук» нажата — рамка и текст голубые); shown — проверок на
 --     счётчике (окно ведёт его плавно); first — с какой ветки
@@ -33,6 +32,7 @@ use core.group
 use tarantul.uiengine.jtml.calls
 use tarantul.uiengine.jtml.reader
 use soft.development.seeing.check_board.board
+use tarantul.uiengine.library.frames
 
 AGAIN = "again"
 QUICK = "quick"
@@ -45,16 +45,12 @@ FILTER_QUIET = "filter-quiet"
 FILTER_ALL = "filter-all"
 LOG_WIDE = 500
 LOG_LINES = 31
-FPS_SECONDS = 60
+MARGIN = 22
 
 Log = Box {
     lines = [],
     filter = "filter-quiet",
-    bytes = 0,
-    cost = 0,
-    stages = [0, 0, 0, 0, 0, 0],
-    painted = 0,
-    fps = []
+    bytes = 0
 }
 WIDE = 1440
 PER_ROW = 8
@@ -389,33 +385,11 @@ Page = Box {
             live = "● живьём · раз в секунду"
         }
         @kilo = log.bytes / 1024
-        @foot = row(8, "center", [mono(live, "quiet", 11), filler(), mono("кадр {log.cost} мс · {kilo} КБ", "quiet", 11)])
-        @bars = []
-        @last = 0
-        drum (log.fps) {
-            last = beat
-            @high = beat * 2
-            (high > 40) {
-                high = 40
-            }
-            (high < 1) {
-                high = 1
-            }
-            bars = group.add(bars, put_page("bar", [["width", "5"], ["height", "{high}"], ["tone", q("accent")], ["radius", "1"]]))
-        }
-        @graph = put_page("box", [["flow", q("row")], ["grow", "1"], ["height", "40"], ["gap", "2"], ["align", q("end")], ["children", calls_ops.listed(bars)]])
-        @rate = column(2, [put_page("readout", [["text", q("{last} к/с")], ["tone", q("ink")], ["size", "22"]]), caption("кадров в секунду")])
-        @made = group.get(log.stages, 0)
-        @parse = group.get(log.stages, 1)
-        @fit = group.get(log.stages, 2)
-        @place = group.get(log.stages, 3)
-        @compare = group.get(log.stages, 4)
-        @paint = group.get(log.stages, 5)
-        @split = line_page("кадр {log.cost} мс: текст {made} · разбор {parse} · мерка {fit} · места {place} · сверка {compare} · рисунок {paint} ({log.painted}% экрана)", "quiet", 11)
-        @frames = panel("[10, 14, 10, 14]", 14, "row", [rate, graph])
+        @foot = row(8, "center", [mono(live, "quiet", 11), filler(), mono("{kilo} КБ", "quiet", 11)])
         @filters = row(6, "center", [tab(FILTER_FAILS, "только провалы", (log.filter == FILTER_FAILS)), tab(FILTER_QUIET, "без [ok]", (log.filter == FILTER_QUIET)), tab(FILTER_ALL, "всё", (log.filter == FILTER_ALL))])
-        @body = [put_page("section-title", [["text", q("журнал")]]), row(6, "center", tabs), screen, foot, filters, frames, split]
-        out put_page("box", [["flow", q("column")], ["width", "{LOG_WIDE}"], ["gap", "10"], ["padding", "[22, 22, 22, 0]"], ["children", calls_ops.listed(body)]])
+        @counter_spot = put_page("gap", [["width", "{frames.WIDE}"], ["height", "{frames.HIGH}"], ["grow", "0"]])
+        @body = [put_page("section-title", [["text", q("журнал")]]), row(6, "center", tabs), screen, foot, filters, counter_spot]
+        out put_page("box", [["flow", q("column")], ["width", "{LOG_WIDE}"], ["gap", "10"], ["padding", "[{MARGIN}, {MARGIN}, {MARGIN}, 0]"], ["children", calls_ops.listed(body)]])
     }
 
     skill jtml(desk, first, picked, tick, shown, log, voiced) {

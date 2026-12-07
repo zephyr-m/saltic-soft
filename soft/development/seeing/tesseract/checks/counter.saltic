@@ -1,0 +1,86 @@
+-- counter — проверка счётчика кадров Tesseract (решение автора 07.12.2026: общий житель
+-- frame-counter вместо своего графика) без окна: полный кадр painted() на холсте WIDE × HIGH в
+-- памяти хоста (memfd); житель нарисован на своём холсте pulse.panel и лежит в правом нижнем
+-- углу экрана с отступом EDGE точка в точку; кадр записан частями «мир», «показ», «счётчик»,
+-- время кадра — то, что намерено снаружи (часть «счётчик» вычтена из «мира»).
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла: pixel(screen, x, y) -> точка холста
+-- WIDE, HIGH — экран; EDGE — отступ жителя от края (как у painter); SPOT — точка внутри жителя
+
+use core.mem
+use core.descriptor
+use core.time
+use core.group
+use core.usize
+use core.address
+use io.file
+use craft.mantis
+use tarantul.fonts.fonts
+use tarantul.graphics.graphics
+use tarantul.uiengine.draw.typeface
+use tarantul.uiengine.library.frames
+use soft.development.seeing.tesseract.skeleton
+use soft.development.seeing.tesseract.camera
+use soft.development.seeing.tesseract.painter
+
+WIDE = 1400
+HIGH = 900
+EDGE = 16
+SPOT = [40, 20]
+
+Checks = Box {
+    skill pixel(screen, x, y) {
+        out mem.load32(address.from(screen.memory), usize.from((y * screen.stride + x) * graphics.PIXEL_BYTES))
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @checks = Checks {}
+    @typeface_ops = typeface.Typefaces {}
+    @fd = descriptor.memory("tesseract-counter-check")
+    descriptor.resize(fd, WIDE * HIGH * graphics.PIXEL_BYTES)
+    @canvas = graphics.Screen {
+        width = WIDE,
+        height = HIGH,
+        stride = WIDE,
+        format = graphics.FORMAT_BGR,
+        frame = 0,
+        memory = descriptor.map(fd, WIDE * HIGH * graphics.PIXEL_BYTES, 0),
+        accel = [],
+        vsync = no
+    }
+    @eye = Camera {}
+    eye.aimed(WIDE, HIGH)
+    @picture = Painter {
+        canvas = canvas,
+        shape = Skeleton {},
+        eye = eye,
+        words = typeface_ops.from_bytes(file.read_bytes(fonts.REGULAR)),
+        digits = typeface_ops.from_bytes(file.read_bytes(fonts.MONO))
+    }
+    picture.prepared()
+    @start = time.now()
+    picture.painted()
+    @spent = time.now() - start
+    picture.framed([["мир", spent], ["показ", 0]])
+    @pulse = picture.pulse
+    @counter = pulse.counter
+    @x = group.get(SPOT, 0)
+    @y = group.get(SPOT, 1)
+    @left = WIDE - EDGE - frames.WIDE
+    @top = HIGH - EDGE - frames.HIGH
+    @panel = pulse.panel
+    exam.equal("холст жителя — frames.WIDE × frames.HIGH", "{panel.width} {panel.height}", "{frames.WIDE} {frames.HIGH}")
+    exam.confirms("житель — в правом нижнем углу точка в точку", (checks.pixel(canvas, left + x, top + y) == checks.pixel(panel, x, y)))
+    exam.confirms("левее угла жителя — уже не житель", ((checks.pixel(canvas, left - 1, top + y) == checks.pixel(panel, x, y)) == no))
+    @names = []
+    drum (counter.parts) {
+        names = group.add(names, group.get(group.get(counter.parts, beat), 0))
+    }
+    exam.equal("кадр — части мир, показ, счётчик", names, ["мир", "показ", "счётчик"])
+    exam.equal("время кадра — намеренное снаружи", counter.cost, spent)
+    exam.confirms("мир без счётчика — не меньше нуля", (group.get(group.get(counter.parts, 0), 1) >= 0))
+    out exam.done()
+}
