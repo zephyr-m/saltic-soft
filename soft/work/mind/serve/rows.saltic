@@ -78,8 +78,12 @@ Rows = Box {
                     cause = "строка {number} «{line}»: нужно «[ ] текст» или «[x] текст»"
                     out error.RowsRefused
                 }
+                @mark = BOX_OPEN
+                (done == yes) {
+                    mark = BOX_DONE
+                }
                 found = group.add(found, board.Row {
-                    text = str.without_prefix(rest, BOX_OPEN),
+                    text = str.without_prefix(rest, mark),
                     done = done,
                     depth = spaces / STEP
                 })
