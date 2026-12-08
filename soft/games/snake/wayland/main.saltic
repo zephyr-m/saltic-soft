@@ -16,7 +16,8 @@ use core.time
 use io
 use soft.games.snake
 use soft.games.snake.board
-use tarantul.wayland.wayland.wire
+use tarantul.wayland.wayland.message
+use tarantul.wire.wire
 
 DISPLAY = 1
 REGISTRY = 2
@@ -73,7 +74,8 @@ Session = Box {
     way_pinged = no
 }
 Wayland = Box {
-    wire_ops = Wire {}
+    message_ops = Message {},
+    number_ops = Wire {}
 
     skill cap(version, limit) {
         (version > limit) {
@@ -114,27 +116,27 @@ Wayland = Box {
     }
 
     skill remember(session, packet, at) {
-        @name = wire_ops.get32(packet, at + 8)
-        @len = wire_ops.get32(packet, at + 12)
+        @name = number_ops.little(packet, at + 8, 4)
+        @len = number_ops.little(packet, at + 12, 4)
         @text = at + 16
-        @version = wire_ops.get32(packet, text + (len + 3) / 4 * 4)
-        (wire_ops.text_is(packet, text, "wl_compositor") == yes) {
+        @version = number_ops.little(packet, text + (len + 3) / 4 * 4, 4)
+        (message_ops.text_is(packet, text, "wl_compositor") == yes) {
             session.way_compositor_name = name
             session.way_compositor_version = version
         }
-        (wire_ops.text_is(packet, text, "wl_shm") == yes) {
+        (message_ops.text_is(packet, text, "wl_shm") == yes) {
             session.way_shm_name = name
             session.way_shm_version = version
         }
-        (wire_ops.text_is(packet, text, "xdg_wm_base") == yes) {
+        (message_ops.text_is(packet, text, "xdg_wm_base") == yes) {
             session.way_shell_name = name
             session.way_shell_version = version
         }
-        (wire_ops.text_is(packet, text, "wl_seat") == yes) {
+        (message_ops.text_is(packet, text, "wl_seat") == yes) {
             session.way_seat_name = name
             session.way_seat_version = version
         }
-        (wire_ops.text_is(packet, text, "zxdg_decoration_manager_v1") == yes) {
+        (message_ops.text_is(packet, text, "zxdg_decoration_manager_v1") == yes) {
             session.way_decor_name = name
         }
         out none
@@ -144,8 +146,8 @@ Wayland = Box {
         (session.way_pinged == no) {
             out none
         }
-        @pong = wire_ops.request(SHELL, 3, 12)
-        wire_ops.put32(pong, 8, session.way_ping)
+        @pong = message_ops.request(SHELL, 3, 12)
+        number_ops.put_little(pong, 8, session.way_ping, 4)
         descriptor.write(session.way_fd, pong, 12)
         session.way_pinged = no
         out none
@@ -158,7 +160,7 @@ Wayland = Box {
             (at + 8 > count) {
                 leave
             }
-            @size = wire_ops.get16(packet, at + 6)
+            @size = number_ops.little(packet, at + 6, 2)
             (size < 8) {
                 session.way_failed = yes
                 leave
@@ -166,8 +168,8 @@ Wayland = Box {
             (at + size > count) {
                 leave
             }
-            @object = wire_ops.get32(packet, at)
-            @opcode = wire_ops.get16(packet, at + 4)
+            @object = number_ops.little(packet, at, 4)
+            @opcode = number_ops.little(packet, at + 4, 2)
             pick {
                 (object == DISPLAY) {
                     (opcode == 0) {
@@ -186,13 +188,13 @@ Wayland = Box {
                 }
                 (object == SHELL) {
                     (opcode == 0) {
-                        session.way_ping = wire_ops.get32(packet, at + 8)
+                        session.way_ping = number_ops.little(packet, at + 8, 4)
                         session.way_pinged = yes
                     }
                 }
                 (object == XDG_SURFACE) {
                     (opcode == 0) {
-                        session.way_serial = wire_ops.get32(packet, at + 8)
+                        session.way_serial = number_ops.little(packet, at + 8, 4)
                         session.way_configured = yes
                     }
                 }
@@ -205,20 +207,20 @@ Wayland = Box {
                     pick {
                         (opcode == 0) {
                             (size >= 24) {
-                                session.way_pointer_x = wire_ops.get32(packet, at + 16) / 256
-                                session.way_pointer_y = wire_ops.get32(packet, at + 20) / 256
+                                session.way_pointer_x = number_ops.little(packet, at + 16, 4) / 256
+                                session.way_pointer_y = number_ops.little(packet, at + 20, 4) / 256
                             }
                         }
                         (opcode == 2) {
                             (size >= 20) {
-                                session.way_pointer_x = wire_ops.get32(packet, at + 12) / 256
-                                session.way_pointer_y = wire_ops.get32(packet, at + 16) / 256
+                                session.way_pointer_x = number_ops.little(packet, at + 12, 4) / 256
+                                session.way_pointer_y = number_ops.little(packet, at + 16, 4) / 256
                             }
                         }
                         (opcode == 3) {
                             (size >= 24) {
-                                @button = wire_ops.get32(packet, at + 16)
-                                @state = wire_ops.get32(packet, at + 20)
+                                @button = number_ops.little(packet, at + 16, 4)
+                                @state = number_ops.little(packet, at + 20, 4)
                                 ((button == LEFT_BUTTON) ○ (state == 1)) {
                                     @hit = board_ops.press(session.way_pointer_x, session.way_pointer_y, WIDTH)
                                     (hit == -1) {
@@ -235,8 +237,8 @@ Wayland = Box {
                 }
                 (object == KEYBOARD) {
                     ((opcode == 3) ○ (size >= 24)) {
-                        @scan = wire_ops.get32(packet, at + 16)
-                        @down = wire_ops.get32(packet, at + 20)
+                        @scan = number_ops.little(packet, at + 16, 4)
+                        @down = number_ops.little(packet, at + 20, 4)
                         (down == 1) {
                             session.way_key = scan
                             session.way_keyed = yes
@@ -259,9 +261,9 @@ Wayland = Box {
             session.way_failed = yes
         }
         (got > 0) {
-            @total = wire_ops.wire_join(hold, session.way_hold, packet, got, joined)
+            @total = message_ops.wire_join(hold, session.way_hold, packet, got, joined)
             @used = take(session, joined, total)
-            session.way_hold = wire_ops.keep(joined, used, total, hold)
+            session.way_hold = message_ops.keep(joined, used, total, hold)
         }
         out got
     }
@@ -273,39 +275,39 @@ Wayland = Box {
     skill bind(fd, name, interface, version, id) {
         @len = str.bytes(interface) + 1
         @size = 24 + (len + 3) / 4 * 4
-        @buffer = wire_ops.request(REGISTRY, 0, size)
-        wire_ops.put32(buffer, 8, name)
-        @at = wire_ops.put_text(buffer, 12, interface)
-        wire_ops.put32(buffer, at, version)
-        wire_ops.put32(buffer, at + 4, id)
+        @buffer = message_ops.request(REGISTRY, 0, size)
+        number_ops.put_little(buffer, 8, name, 4)
+        @at = message_ops.put_text(buffer, 12, interface)
+        number_ops.put_little(buffer, at, version, 4)
+        number_ops.put_little(buffer, at + 4, id, 4)
         out send_buffer(fd, buffer)
     }
 
     skill titled(fd, opcode, text) {
         @len = str.bytes(text) + 1
         @size = 12 + (len + 3) / 4 * 4
-        @buffer = wire_ops.request(TOPLEVEL, opcode, size)
-        wire_ops.put_text(buffer, 8, text)
+        @buffer = message_ops.request(TOPLEVEL, opcode, size)
+        message_ops.put_text(buffer, 8, text)
         out send_buffer(fd, buffer)
     }
 
     skill frame(session, pixels) {
         descriptor.place(session.way_memfd, pixels, 0)
-        @attach = wire_ops.request(SURFACE, 1, 20)
-        wire_ops.put32(attach, 8, BUFFER)
+        @attach = message_ops.request(SURFACE, 1, 20)
+        number_ops.put_little(attach, 8, BUFFER, 4)
         send_buffer(session.way_fd, attach)
-        @damage = wire_ops.request(SURFACE, 2, 24)
-        wire_ops.put32(damage, 16, WIDTH)
-        wire_ops.put32(damage, 20, HEIGHT)
+        @damage = message_ops.request(SURFACE, 2, 24)
+        number_ops.put_little(damage, 16, WIDTH, 4)
+        number_ops.put_little(damage, 20, HEIGHT, 4)
         send_buffer(session.way_fd, damage)
-        @commit = wire_ops.request(SURFACE, 6, 8)
+        @commit = message_ops.request(SURFACE, 6, 8)
         send_buffer(session.way_fd, commit)
         out none
     }
 
     skill present(session, pixels) {
-        @ack = wire_ops.request(XDG_SURFACE, 4, 12)
-        wire_ops.put32(ack, 8, session.way_serial)
+        @ack = message_ops.request(XDG_SURFACE, 4, 12)
+        number_ops.put_little(ack, 8, session.way_serial, 4)
         send_buffer(session.way_fd, ack)
         out frame(session, pixels)
     }
@@ -330,59 +332,60 @@ Wayland = Box {
         (sized < 0) {
             out no
         }
-        @pool = wire_ops.request(SHM, 0, 16)
-        wire_ops.put32(pool, 8, POOL)
-        wire_ops.put32(pool, 12, PIXELS)
+        @pool = message_ops.request(SHM, 0, 16)
+        number_ops.put_little(pool, 8, POOL, 4)
+        number_ops.put_little(pool, 12, PIXELS, 4)
         @sent = socket.send(fd, pool, 16, memfd)
         (sent < 0) {
             out no
         }
-        @made = wire_ops.request(POOL, 0, 32)
-        wire_ops.put32(made, 8, BUFFER)
-        wire_ops.put32(made, 16, WIDTH)
-        wire_ops.put32(made, 20, HEIGHT)
-        wire_ops.put32(made, 24, STRIDE)
-        wire_ops.put32(made, 28, 1)
+        @made = message_ops.request(POOL, 0, 32)
+        number_ops.put_little(made, 8, BUFFER, 4)
+        number_ops.put_little(made, 16, WIDTH, 4)
+        number_ops.put_little(made, 20, HEIGHT, 4)
+        number_ops.put_little(made, 24, STRIDE, 4)
+        number_ops.put_little(made, 28, 1, 4)
         send_buffer(fd, made)
-        @surface = wire_ops.request(COMPOSITOR, 0, 12)
-        wire_ops.put32(surface, 8, SURFACE)
+        @surface = message_ops.request(COMPOSITOR, 0, 12)
+        number_ops.put_little(surface, 8, SURFACE, 4)
         send_buffer(fd, surface)
-        @xdg = wire_ops.request(SHELL, 2, 16)
-        wire_ops.put32(xdg, 8, XDG_SURFACE)
-        wire_ops.put32(xdg, 12, SURFACE)
+        @xdg = message_ops.request(SHELL, 2, 16)
+        number_ops.put_little(xdg, 8, XDG_SURFACE, 4)
+        number_ops.put_little(xdg, 12, SURFACE, 4)
         send_buffer(fd, xdg)
-        @top = wire_ops.request(XDG_SURFACE, 1, 12)
-        wire_ops.put32(top, 8, TOPLEVEL)
+        @top = message_ops.request(XDG_SURFACE, 1, 12)
+        number_ops.put_little(top, 8, TOPLEVEL, 4)
         send_buffer(fd, top)
         titled(fd, 2, "Snake")
         titled(fd, 3, "saltic")
         (session.way_seat_name > 0) {
             bind(fd, session.way_seat_name, "wl_seat", 1, SEAT)
-            @pointer = wire_ops.request(SEAT, 0, 12)
-            wire_ops.put32(pointer, 8, POINTER)
+            @pointer = message_ops.request(SEAT, 0, 12)
+            number_ops.put_little(pointer, 8, POINTER, 4)
             send_buffer(fd, pointer)
-            @keys = wire_ops.request(SEAT, 1, 12)
-            wire_ops.put32(keys, 8, KEYBOARD)
+            @keys = message_ops.request(SEAT, 1, 12)
+            number_ops.put_little(keys, 8, KEYBOARD, 4)
             send_buffer(fd, keys)
         }
         (session.way_decor_name > 0) {
             bind(fd, session.way_decor_name, "zxdg_decoration_manager_v1", 1, DECOR_MANAGER)
-            @decor = wire_ops.request(DECOR_MANAGER, 1, 16)
-            wire_ops.put32(decor, 8, DECOR)
-            wire_ops.put32(decor, 12, TOPLEVEL)
+            @decor = message_ops.request(DECOR_MANAGER, 1, 16)
+            number_ops.put_little(decor, 8, DECOR, 4)
+            number_ops.put_little(decor, 12, TOPLEVEL, 4)
             send_buffer(fd, decor)
-            @mode = wire_ops.request(DECOR, 1, 12)
-            wire_ops.put32(mode, 8, 2)
+            @mode = message_ops.request(DECOR, 1, 12)
+            number_ops.put_little(mode, 8, 2, 4)
             send_buffer(fd, mode)
         }
-        @commit = wire_ops.request(SURFACE, 6, 8)
+        @commit = message_ops.request(SURFACE, 6, 8)
         send_buffer(fd, commit)
         out yes
     }
 }
 
 program() {
-    @wire_ops = Wire {}
+    @message_ops = Message {}
+    @number_ops = Wire {}
     @wayland_tool = Wayland {}
     @snake_ops = Snake {}
     @board_ops = Board {}
@@ -398,11 +401,11 @@ program() {
     @session = Session {
         way_fd = fd
     }
-    @registry = wire_ops.request(DISPLAY, 1, 12)
-    wire_ops.put32(registry, 8, REGISTRY)
+    @registry = message_ops.request(DISPLAY, 1, 12)
+    number_ops.put_little(registry, 8, REGISTRY, 4)
     wayland_tool.send_buffer(fd, registry)
-    @sync = wire_ops.request(DISPLAY, 0, 12)
-    wire_ops.put32(sync, 8, CALLBACK)
+    @sync = message_ops.request(DISPLAY, 0, 12)
+    number_ops.put_little(sync, 8, CALLBACK, 4)
     wayland_tool.send_buffer(fd, sync)
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)

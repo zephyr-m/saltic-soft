@@ -28,7 +28,7 @@
 -- visible(camera, body, quad, seen) -> углы на экране или none (спиной, сзади)
 -- collect(painter, camera, body) / collect_ground(…) — как draw / ground, но
 --     грани не красит, а складывает треугольниками для видеокарты
---     (intel_gpu/sketch.add_quad); рисует потом gen9/render.triangles
+--     (intel_gpu/sketch.add_quad); рисует потом intel_gpu Painting.stroked
 
 use core.group
 use tarantul.graphics.graphics

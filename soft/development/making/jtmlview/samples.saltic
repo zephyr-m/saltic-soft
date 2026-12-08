@@ -4,7 +4,7 @@
 -- значок, первое допустимое из ENUMS, элемент списка, иначе — имя параметра.
 --
 -- Samples { calls_ops, reader_ops } — без своих данных
---     key_before(head) -> ключ перед «:»; context(text, param) -> [вид, ключ];
+--     key_before(head) -> ключ в кавычках перед «:»; context(text, param) -> [вид, ключ];
 --     number_of(name, fallback) -> число по имени; sample(text, param) -> значение JTML;
 --     params(text) -> параметры жителя; parse_level(text) -> номер уровня;
 --     uses(text) -> [жители внутри]; atoms_in(text) -> рисующие атомы;
@@ -33,8 +33,8 @@ Samples = Box {
         (str.ends_with(left, ":") == no) {
             out ""
         }
-        @inside = str.without_last(left)
-        out str.after_last(inside, "\"")
+        @inside = str.trimmed(str.without_last(left))
+        out str.after_last(str.without_suffix(inside, "\""), "\"")
     }
 
     skill context(text, param) {

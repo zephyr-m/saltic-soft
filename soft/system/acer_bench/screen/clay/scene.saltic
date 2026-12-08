@@ -253,9 +253,9 @@ SceneOwner = Box {
             @x = group.get(place, 0)
             @z = group.get(place, 1)
             @roof = dice_ops.pick_one(luck, world.season.roofs)
-            @parts = [forms_ops.rounded(screen, on_ground(world, x, z, 50 * scale / 100), [72 * scale / 100, 56 * scale / 100, 60 * scale / 100], season_ops.rgb(dice_ops.pick_one(luck, WALLS)), 6)]
-            parts = group.add(parts, forms_ops.rounded(screen, on_ground(world, x, z, 120 * scale / 100), [86 * scale / 100, 22 * scale / 100, 72 * scale / 100], season_ops.rgb(roof), 6))
-            out group.add(parts, forms_ops.rounded(screen, on_ground(world, x + 40 * scale / 100, z - 20 * scale / 100, 150 * scale / 100), [12, 24, 12], season_ops.rgb(roof), 3))
+            @parts = [forms_ops.superellipsoid(screen, on_ground(world, x, z, 50 * scale / 100), [72 * scale / 100, 56 * scale / 100, 60 * scale / 100], season_ops.rgb(dice_ops.pick_one(luck, WALLS)), 6)]
+            parts = group.add(parts, forms_ops.superellipsoid(screen, on_ground(world, x, z, 120 * scale / 100), [86 * scale / 100, 22 * scale / 100, 72 * scale / 100], season_ops.rgb(roof), 6))
+            out group.add(parts, forms_ops.superellipsoid(screen, on_ground(world, x + 40 * scale / 100, z - 20 * scale / 100, 150 * scale / 100), [12, 24, 12], season_ops.rgb(roof), 3))
         }
         out []
     }

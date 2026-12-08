@@ -8,7 +8,7 @@
 -- Stage { front, sky, back, camera, cast, seed, season, faces, painter, baked,
 --     worst_*, stall_* } — сцена лежит слепком в своих страницах (clay/cast;
 --     костыль: долгий Box держал бы каждую старую полянку в куче); season —
---     номер в season.SEASONS; painter — [intel_gpu Painter], если буфер
+--     номер в season.SEASONS; painter — [кисть intel_gpu Painting], если буфер
 --     размечен для видеокарты, иначе грани рисует процессор; baked — секунд на
 --     постройку; worst_sky, _collect, _gpu, _screen — самые долгие части кадра в
 --     обновлениях экрана; stall_* — последний долгий кадр видеокарты и их число
@@ -34,7 +34,7 @@ use soft.system.acer_bench.screen.clay.scene
 use soft.system.acer_bench.screen.clay.dice
 use soft.system.acer_bench.screen.clay.season
 use tarantul.intel_gpu.intel_gpu
-use tarantul.intel_gpu.intel_gpu.gen9.render
+use tarantul.intel_gpu.intel_gpu.painting
 use tarantul.intel_gpu.intel_gpu.sketch
 use core.num
 
@@ -67,7 +67,7 @@ StageOwner = Box {
     uefi_ops = Uefi {},
     gop_ops = Gop {},
     intel_gpu_ops = intel_gpu.IntelGpu {},
-    render_ops = Render {},
+    painting_ops = Painting {},
     sketch_ops = Sketch {},
     graphics_ops = Graphics {},
     geometry_ops = Geometry {}
@@ -179,7 +179,7 @@ StageOwner = Box {
         @painter = []
         (group.count(back.accel) > 0) {
             @hand = group.get(back.accel, 0)
-            @made = intel_gpu_ops.painter(hand.gpu, base) rescue |err| { none }
+            @made = painting_ops.brush(hand.gpu) rescue |err| { none }
             (made) |made| {
                 painter = [made]
             }
@@ -286,12 +286,12 @@ StageOwner = Box {
             at = mark(stage, 1, at)
             @hand = group.get(back.accel, 0)
             @tails = intel_gpu_ops.tails(hand.gpu)
-            @drawn = render_ops.triangles(painter, intel_gpu.Surface {
+            @drawn = painting_ops.stroked(hand.gpu, painter, intel_gpu.Surface {
                 at = back.frame,
                 pitch = back.stride * graphics.PIXEL_BYTES,
                 width = back.width,
                 height = back.height
-            })
+            }, no)
             @before = at
             at = mark(stage, 2, at)
             @spent = (at - before + 4294967296) % 4294967296

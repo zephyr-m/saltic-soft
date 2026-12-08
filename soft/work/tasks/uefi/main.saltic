@@ -170,7 +170,7 @@ Uefi = Box {
             }
             (verb == "add") {
                 @name = str.without_prefix(words, "tasks add ")
-                (str.bytes(name) == 0) {
+                ((str.bytes(name) == 0) ○○ (name == words)) {
                     out answers_ops.told("как: tasks add <текст>")
                 }
                 @number = board_ops.put_task(desk, 0, name)

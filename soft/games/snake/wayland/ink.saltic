@@ -5,10 +5,10 @@ use core.str
 use core.group
 use core.bytes
 use tarantul.lettering.lettering
-use tarantul.wayland.wayland.wire
+use tarantul.wire.wire
 
 Ink = Box {
-    wire_ops = Wire {},
+    number_ops = Wire {},
     lettering_ops = Lettering {}
 
     skill pixel(buffer, width, x, y, color) {
@@ -21,7 +21,7 @@ Ink = Box {
         (x >= width) {
             out none
         }
-        wire_ops.put32(buffer, (y * width + x) * 4, color)
+        number_ops.put_little(buffer, (y * width + x) * 4, color, 4)
         out none
     }
 

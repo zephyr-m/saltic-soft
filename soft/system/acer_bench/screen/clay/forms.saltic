@@ -4,7 +4,7 @@
 -- Скруглённый куб — та же сфера, притянутая к кубу наполовину.
 --
 -- ellipsoid(screen, center, radii, tint, rings) -> mesh.Body
--- rounded(screen, center, half, tint, rings) -> mesh.Body — скруглённый куб,
+-- superellipsoid(screen, center, half, tint, rings) -> mesh.Body — скруглённый куб,
 --     half — полуразмеры [x, y, z]
 -- blot(screen, center, rx, rz, tint) -> mesh.Body — плоская тень на земле
 -- wrap(angle) -> угол в 0…geometry.TURN
@@ -109,7 +109,7 @@ Forms = Box {
         out shell(screen, center, radii, tint, rings, no)
     }
 
-    skill rounded(screen, center, half, tint, rings) {
+    skill superellipsoid(screen, center, half, tint, rings) {
         out shell(screen, center, half, tint, rings, yes)
     }
 
