@@ -24,6 +24,7 @@
     "qemu_virt": {"version": "6", "source": "registry/adapters/qemu_virt", "fingerprint": "crc32 668f947f", "required_by": "project"},
     "clib": {"version": "5", "source": "registry/adapters/android/clib", "fingerprint": "crc32 56037565", "required_by": "project"},
     "wayland": {"version": "25", "source": "registry/adapters/linux/wayland", "fingerprint": "crc32 0d37836d", "required_by": "project"},
+    "window": {"version": "1", "source": "registry/libraries/interface/show/window", "fingerprint": "crc32 40e266e5", "required_by": "project"},
     "http": {"version": "14", "source": "registry/libraries/contact/talk/http", "fingerprint": "crc32 131416c7", "required_by": "project"},
     "bm25": {"version": "4", "source": "registry/libraries/data/find/bm25", "fingerprint": "crc32 b1f54b62", "required_by": "project"},
     "nearest": {"version": "1", "source": "registry/libraries/data/find/nearest", "fingerprint": "crc32 2050ea1d", "required_by": "project"},

@@ -1,5 +1,5 @@
 -- mind — Infinity Mind на Saltic (пробник, решение автора 04.12.2026): холст кусков в окне
--- Wayland, тема soft (язык вида: сетка точек и свет за мышью). Холст рисует программа
+-- (окно — tarantul window: видеокарта или shm), тема soft (сетка точек, свет за мышью). Холст рисует программа
 -- (mind/board — данные, mind/drawing — экран), внутри кусков — жители UIEngine. Тянуть левой
 -- за кусок — двигать его, левой по пустому или средней — холст, колесо — холст вверх-вниз
 -- (вбок — влево-вправо), Ctrl + колесо — масштаб к указателю (board.ZOOMS, uiengine draw/zoom;
@@ -41,6 +41,7 @@ use tarantul.fonts.ttf
 use tarantul.fonts.fonts
 use tarantul.input.gestures
 use tarantul.wayland.wayland.screen
+use tarantul.window.window
 use tarantul.graphics.graphics
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
@@ -108,6 +109,7 @@ Mind = Box {
     hold = bytes.new(4096),
     joined = bytes.new(12288),
     screen_ops = Screen {},
+    window_ops = Window {},
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
@@ -122,7 +124,7 @@ Mind = Box {
     }
 
     skill open() {
-        @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
+        @host = window_ops.window_opened(TITLE, WIDE, HIGH)
         (group.count(host) == 0) {
             out error.NoWindow
         }
@@ -131,7 +133,7 @@ Mind = Box {
         field = keeper.load()
         dress()
         build()
-        out screen_ops.present(link)
+        out window_ops.window_shown(canvas, link)
     }
 
     skill dress() {
@@ -172,6 +174,8 @@ Mind = Box {
         }
         @arrowed_at = time.now()
         atoms_ops.ui_draw(canvas, runtime, palette)
+        @drawer = palette.pen
+        counter.drawer = drawer.name
         counter.frame_counted([["текст и разбор", read_at - began], ["мерка", fitted_at - read_at], ["места", placed_at - fitted_at], ["стрелки", arrowed_at - placed_at], ["рисунок", time.now() - arrowed_at]])
         lens.active = no
         out none
@@ -309,6 +313,8 @@ Mind = Box {
             parts = group.add(parts, [left, stand, frames.WIDE, frames.HIGH])
         }
         regions_ops.redraw(canvas, runtime, palette, parts)
+        @drawer = palette.pen
+        counter.drawer = drawer.name
         counter.frame_counted([["свет", time.now() - began]])
         out parts
     }
@@ -461,14 +467,14 @@ Mind = Box {
         pick {
             ((changed == yes) ○○ (lens.preview_left() == 0)) {
                 build()
-                screen_ops.present(link)
+                window_ops.window_shown(canvas, link)
             }
             (stretched == yes) {
                 lens.preview_shown(canvas, runtime, palette, field, holst)
-                screen_ops.present(link)
+                window_ops.window_shown(canvas, link)
             }
             ((moved == yes) ○ (lens.active == no)) {
-                screen_ops.present_parts(link, glowed())
+                window_ops.window_parts(canvas, link, glowed())
             }
         }
         @wait = IDLE
@@ -486,10 +492,10 @@ Mind = Box {
 }
 
 program() {
-    @window = Mind {}
-    window.open()
+    @infinity = Mind {}
+    infinity.open()
     always {
-        (window.step() == no) {
+        (infinity.step() == no) {
             leave
         }
     }

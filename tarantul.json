@@ -25,6 +25,7 @@
     "qemu_virt": "6",
     "clib": "5",
     "wayland": "25",
+    "window": "1",
     "http": "14",
     "bm25": "4",
     "nearest": "1",
