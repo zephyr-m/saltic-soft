@@ -38,7 +38,7 @@ Checks = Box {
 program() {
     @exam = Mantis {}
     @checks = Checks {}
-    @typeface_ops = typeface.Typefaces {}
+    @typeface_ops = Typeface {}
     @fd = descriptor.memory("tesseract-counter-check")
     descriptor.resize(fd, WIDE * HIGH * graphics.PIXEL_BYTES)
     @canvas = graphics.Screen {

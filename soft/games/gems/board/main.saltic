@@ -271,7 +271,7 @@ Board = Box {
         }
         @empty = no
         drum (cells) {
-            (beat < 0) {
+            (group.get(cells, beat) < 0) {
                 empty = yes
             }
         }

@@ -9,7 +9,7 @@
 --     clock, cascade_wait, dirty, packet, hold, joined } — окно и всё долгое —
 --     его поля; area — место поля после раскладки
 --     open() — окно, шрифты, новая игра, первый кадр; NoWindow
---     typeface_of(path) -> Typeface из файла
+--     typeface_of(path) -> typeface.Fount из файла
 --     shown() — пересобрать JTML, нарисовать его и поле поверх, показать
 --     field_place() -> TargetSlot места поля; FieldMissing
 --     elapsed() -> мс с прошлого кадра (переход через полночь учтён)
@@ -64,7 +64,7 @@ Gems = Box {
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {},
     themes_ops = Themes {}

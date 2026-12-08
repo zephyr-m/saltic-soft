@@ -10,7 +10,7 @@
 --     keeper, store, area, clock, panel_wait, save_wait, packet, hold, joined } —
 --     окно и всё долгое — его поля; area — место поля после раскладки
 --     open() — окно, шрифты, мир из сохранения, первый кадр; NoWindow
---     typeface_of(path) -> Typeface из файла
+--     typeface_of(path) -> typeface.Fount из файла
 --     shown() — пересобрать JTML, нарисовать его и поле поверх, показать
 --     painted() — только поле и показать
 --     field_place() -> TargetSlot места поля после раскладки; FieldMissing
@@ -72,7 +72,7 @@ Bastion = Box {
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {},
     themes_ops = Themes {}

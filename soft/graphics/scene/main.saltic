@@ -14,7 +14,7 @@
 --     выходить; build() — пересобрать, нарисовать на холсте и записать кадр в счётчик;
 --     drawn() — build() и показать
 -- program() — вход
--- Внутри (у Scene): face(path) -> Typeface из файла
+-- Внутри (у Scene): face(path) -> typeface.Fount из файла
 
 use io.file
 use core.bytes
@@ -56,7 +56,7 @@ Scene = Box {
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {},
     themes_ops = Themes {}

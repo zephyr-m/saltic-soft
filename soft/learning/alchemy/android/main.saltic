@@ -12,7 +12,7 @@
 --
 -- program() -> none
 -- Внутри: canvas() -> graphics.Screen окна; dressed(screen) -> палитра со
---     шрифтами и значками, если они есть; face_android(name) -> Typeface из FILES
+--     шрифтами и значками, если они есть; face_android(name) -> typeface.Fount из FILES
 
 use io
 use io.file
@@ -33,7 +33,7 @@ Android = Box {
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     themes_ops = Themes {}
 
     skill canvas() {

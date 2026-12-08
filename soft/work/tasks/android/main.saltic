@@ -14,7 +14,7 @@
 --
 -- program() -> none
 -- Внутри: inner() / whole() -> graphics.Screen части окна / всего окна;
---     dressed(screen) -> палитра со шрифтами; face(name) -> Typeface из
+--     dressed(screen) -> палитра со шрифтами; face(name) -> typeface.Fount из
 --     FILES; acer() -> адрес Acer; mounted — runtime экрана; gesture(desk,
 --     look, runtime) -> yes, если экран надо пересобрать
 
@@ -44,7 +44,7 @@ PIXEL_BYTES = 4
 Android = Box {
     page_ops = Page {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {},
     themes_ops = Themes {}

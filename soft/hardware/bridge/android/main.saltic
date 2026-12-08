@@ -29,7 +29,7 @@ FILES = "/sdcard/Android/data/dev.saltic.bridge/files/"
 Android = Box {
     clib_ops = Clib {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     calls_ops = Calls {},
     themes_ops = Themes {}
 

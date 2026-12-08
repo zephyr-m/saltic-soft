@@ -63,8 +63,8 @@ Painter = Box {
     tracing = no,
     shape = Skeleton {},
     eye = Camera {},
-    words = Typeface {},
-    digits = Typeface {},
+    words = typeface.Fount {},
+    digits = typeface.Fount {},
     spots = Table {},
     taken = Table {},
     hovering = no,
@@ -81,7 +81,7 @@ Painter = Box {
     table_ops = Table {},
     trace_ops = Trace {},
     graphics_ops = Graphics {},
-    typeface_ops = typeface.Typefaces {}
+    typeface_ops = Typeface {}
 
     skill rgb(red, green, blue) {
         out graphics_ops.color(canvas, red, green, blue)

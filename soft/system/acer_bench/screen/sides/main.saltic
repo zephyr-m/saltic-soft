@@ -5,7 +5,7 @@
 -- здесь. Шрифты TTF агент грузит один раз (load_fonts) и кладёт их адреса в
 -- таблицу конфигурации UEFI FONTS_GUID; программа берёт их оттуда (skin),
 -- если они в её окне памяти, иначе — тот же вид буквами Spleen. Палитру со
--- шрифтами держит тот, кто рисует часто (агент, remote): у Typeface свой кэш
+-- шрифтами держит тот, кто рисует часто (агент, remote): у typeface.Fount свой кэш
 -- букв, собирать её на каждый кадр — растеризовать буквы заново.
 --
 -- load_fonts(base) -> палитра со шрифтами и значками Lucide (значки — только
@@ -18,7 +18,7 @@
 -- tick_sides(base, card, meter, palette) — счётчики раз в секунду (system_panel.tick)
 --     и, если прошла секунда, панель «Система»
 -- Внутри: look(whole) -> panels.Look стороны; shown_sides(base, canvas, text, palette)
---     -> runtime нарисованного в холсте; face(base, at) -> Typeface по адресу
+--     -> runtime нарисованного в холсте; face(base, at) -> typeface.Fount по адресу
 
 use core.str
 use core.group
@@ -49,7 +49,7 @@ Sides = Box {
     gop_ops = Gop {},
     ttf_ops = Ttf {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     calls_ops = Calls {},
     read_ops = Read {},
@@ -80,7 +80,7 @@ Sides = Box {
 
     skill face(base, at) {
         firmware_ops.guest(at, base)
-        out Typeface {
+        out typeface.Fount {
             font = ttf_ops.ttf_open(ttf_ops.from_memory(at - base)),
             place = at,
             pages = typeface.LIMIT / typeface.PAGE

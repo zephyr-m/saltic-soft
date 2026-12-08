@@ -17,7 +17,7 @@
 --     colour(palette, name) -> пиксель цвета палитры
 
 use core.group
-use tarantul.uiengine.draw.atoms
+use tarantul.uiengine.draw.atoms.tones
 use tarantul.uiengine.draw.shapes
 use tarantul.uiengine.draw.typeface
 use soft.games.bastion.world
@@ -31,9 +31,9 @@ Field = Box {
     cell = 40,
     left = 0,
     top = 0,
-    atoms_ops = Atoms {},
+    tones_ops = Tones {},
     shapes_ops = Shapes {},
-    typeface_ops = typeface.Typefaces {}
+    typeface_ops = Typeface {}
 
     skill place(realm, x, y, width, height) {
         @across = width / realm.columns
@@ -88,7 +88,7 @@ Field = Box {
     }
 
     skill colour(palette, name) {
-        out atoms_ops.tone_color(palette, name, palette.ink)
+        out tones_ops.tone_color(palette, name, palette.ink)
     }
 
     skill paint_path(canvas, palette, realm) {

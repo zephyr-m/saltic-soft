@@ -275,7 +275,7 @@ StageOwner = Box {
         }
         (gpu_ok == yes) {
             @painter = group.get(stage.painter, 0)
-            sketch_ops.begin(painter)
+            sketch_ops.emptied(painter)
             cast_ops.ground_collect(set, painter, camera, scene.CELLS)
             drum (flats) {
                 cast_ops.collect_cast(set, painter, camera, group.get(flats, beat))

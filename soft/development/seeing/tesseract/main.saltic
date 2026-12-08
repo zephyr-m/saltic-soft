@@ -34,7 +34,7 @@ HIGH = 900
 SETTLE = 8
 
 program() {
-    @typeface_ops = typeface.Typefaces {}
+    @typeface_ops = Typeface {}
     @screen_ops = Screen {}
     @window_ops = Window {}
     @host = window_ops.window_opened(TITLE, WIDE, HIGH)

@@ -11,7 +11,7 @@
 --     start() — окно, шрифты, первый кадр; NoWindow; step() -> no, когда пора
 --     выходить; drawn() — пересобрать и нарисовать
 -- program() — вход
--- Внутри (у Mail): face(path) -> Typeface из файла
+-- Внутри (у Mail): face(path) -> typeface.Fount из файла
 
 use io.file
 use core.bytes
@@ -51,7 +51,7 @@ Mail = Box {
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {},
     themes_ops = Themes {}

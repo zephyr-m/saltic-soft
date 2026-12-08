@@ -19,7 +19,7 @@
 --     пересборка экрана; save() — записать правку активного файла; go() —
 --     Ctrl+щелчок; resumed() -> yes, если запуск ушёл в последний проект (memo.resume)
 -- CODE_SIZE — кегль кода (как у жителя code-token): по нему ширина буквы
--- program() — вход; у Linux: face(path) -> Typeface из файла; drawn() -> runtime
+-- program() — вход; у Linux: face(path) -> typeface.Fount из файла; drawn() -> runtime
 --     нарисованной страницы (свои canvas, view, palette); pressed(touch)
 --     -> yes, если щелчок что-то поменял (в слое меню — ему; дерево — здесь,
 --     note(text) — строка в журнал со временем; сверка с диском (refreshed, spoken_view,
@@ -102,7 +102,7 @@ Linux = Box {
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {},
     themes_ops = Themes {},

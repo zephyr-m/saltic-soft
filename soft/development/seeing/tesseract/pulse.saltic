@@ -34,7 +34,7 @@ Pulse = Box {
     jtml_ops = Jtml {},
     atoms_ops = Atoms {},
     themes_ops = Themes {},
-    typeface_ops = typeface.Typefaces {}
+    typeface_ops = Typeface {}
 
     skill readied(screen) {
         panel = trace_ops.canvas_of("tesseract-pulse", frames.WIDE, frames.HIGH, screen.format)

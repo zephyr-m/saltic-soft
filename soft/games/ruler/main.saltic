@@ -43,7 +43,7 @@ Ruler = Box {
     keeper = Save {},
     guide = Goal {},
     elder = Advice {},
-    typeface_ops = typeface.Typefaces {}
+    typeface_ops = Typeface {}
 
     skill face(path) {
         out typeface_ops.from_bytes(file.read_bytes(path))

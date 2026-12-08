@@ -9,7 +9,7 @@
 -- Serpent { canvas, link, palette, reader, teacher, show, clock, move_wait,
 --     shown_best, packet, hold, joined } — окно и всё долгое
 --     open() — окно, шрифты, новая сеть; NoWindow
---     typeface_of(path) -> Typeface из файла
+--     typeface_of(path) -> typeface.Fount из файла
 --     drawn() — весь кадр; words(text, x, y, size, tone) — строка текста;
 --     colour(name) -> пиксель палитры; chart() — столбики
 --     turn() -> no, когда пора выходить
@@ -26,6 +26,7 @@ use tarantul.window.window
 use tarantul.graphics.graphics
 use tarantul.input.gestures
 use tarantul.uiengine.draw.atoms
+use tarantul.uiengine.draw.atoms.tones
 use tarantul.uiengine.draw.shapes
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.themes
@@ -64,8 +65,9 @@ Serpent = Box {
     screen_ops = Screen {},
     window_ops = Window {},
     atoms_ops = Atoms {},
+    tones_ops = Tones {},
     shapes_ops = Shapes {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     themes_ops = Themes {}
 
     skill open() {
@@ -87,7 +89,7 @@ Serpent = Box {
     }
 
     skill colour(name) {
-        out atoms_ops.tone_color(palette, name, palette.ink)
+        out tones_ops.tone_color(palette, name, palette.ink)
     }
 
     skill words(text, x, y, size, tone) {

@@ -4,7 +4,7 @@
 -- шрифтами TTF из os/fonts и значками os/icons в адаптер os.target.linux.screen. Кнопки шапки:
 -- Esc или закрытие окна — выход.
 --
--- program() — вход; face_linux(path) -> Typeface из файла
+-- program() — вход; face_linux(path) -> typeface.Fount из файла
 
 use core.bytes
 use core.group
@@ -22,7 +22,7 @@ use soft.learning.alchemy.page
 use tarantul.uiengine.themes
 use tarantul.fonts.fonts
 Linux = Box {
-    typeface_ops = typeface.Typefaces {}
+    typeface_ops = Typeface {}
 
     skill face_linux(path) {
         out typeface_ops.from_bytes(file.read_bytes(path))

@@ -13,7 +13,7 @@
 -- Polygon { canvas, link, palette, runtime, view,
 --     reader, packet, hold, joined } — open() — окно, шрифты, история,
 --     первый кадр; NoWindow; step() -> no, когда окно закрыто
--- program() — вход; face(path) — навык окна: Typeface из файла шрифта
+-- program() — вход; face(path) — навык окна: typeface.Fount из файла шрифта
 -- Внутри: dress() — палитра выбранной темы: шрифты и значки загружаются заново,
 --     хозяин у них один — палитра (фонарик сохраняется); build() —
 --     пересобрать экран; follow() -> yes, если свет сдвинулся; hover() —
@@ -56,7 +56,7 @@ Polygon = Box {
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {},
     themes_ops = Themes {}

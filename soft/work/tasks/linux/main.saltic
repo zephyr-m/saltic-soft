@@ -5,7 +5,7 @@
 -- Acer должна быть открыта: иначе на экране — «Acer молчит». Закрыть окно —
 -- выход.
 --
--- program() — вход; face(path) -> Typeface из файла; drawn(canvas, desk, view,
+-- program() — вход; face(path) -> typeface.Fount из файла; drawn(canvas, desk, view,
 --     palette) -> runtime JTML нарисованного экрана
 
 use core.bytes
@@ -28,7 +28,7 @@ HOST = "10.0.0.2"
 PORT = 5555
 Linux = Box {
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {}
 

@@ -8,7 +8,7 @@
 -- Market { canvas, link, palette, runtime, reader, shelf_of, picked, board,
 --     installed, packet, hold, joined } — окно и всё долгое
 --     open() — окно, шрифты, каталог, первый кадр; NoWindow
---     typeface_of(path) -> Typeface из файла
+--     typeface_of(path) -> typeface.Fount из файла
 --     shown() — пересобрать JTML и показать
 --     bin() -> папка ~/.local/bin; installed_names() -> какие программы там есть
 --     launch() — запустить открытую программу из ~/.local/bin
@@ -62,7 +62,7 @@ Market = Box {
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {},
     themes_ops = Themes {}

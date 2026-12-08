@@ -21,7 +21,7 @@ TEXT_UP_TO = 24
 
 Captions = Box {
     lettering_ops = Lettering {},
-    typeface_ops = typeface.Typefaces {}
+    typeface_ops = Typeface {}
 
     skill caption_paint(screen, skin, x, y, text, size, ink) {
         (skin.typed == yes) {

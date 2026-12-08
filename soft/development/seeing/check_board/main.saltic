@@ -17,7 +17,7 @@
 --     pace — тысячных за мс; open() — окно, шрифты, доска,
 --     первый кадр; NoWindow; step() -> no, когда окно закрыто
 -- program() — вход
--- Внутри: face(path) -> Typeface из файла; build() — пересобрать кадр;
+-- Внутри: face(path) -> typeface.Fount из файла; build() — пересобрать кадр;
 --     counter — счётчик кадров (frames.Frames, житель frame-counter справа внизу над журналом):
 --     кадр по частям — текст JTML, разбор, мерка, места, сверка, рисунок;
 --     кадр рисует только изменившееся (regions: spots_before — узлы прошлого
@@ -103,7 +103,7 @@ CheckBoard = Box {
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
     regions_ops = Regions {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {},
     themes_ops = Themes {}

@@ -6,7 +6,7 @@
 -- по уровню в меню — его жители, колесо — прокрутка до конца уровня
 -- (input/gestures), «×» окна — выход.
 --
--- program() — вход; face_jtmlview(path) -> Typeface из файла; drawn(canvas, view,
+-- program() — вход; face_jtmlview(path) -> typeface.Fount из файла; drawn(canvas, view,
 --     palette) -> runtime нарисованной галереи (для попаданий щелчка)
 
 use core.bytes
@@ -31,7 +31,7 @@ WIDE = 1600
 HIGH = 1000
 Jtmlview = Box {
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {}
 
