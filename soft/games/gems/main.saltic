@@ -24,6 +24,7 @@ use core.time
 use tarantul.icons.icons
 use tarantul.fonts.ttf
 use tarantul.wayland.wayland.screen
+use tarantul.window.window
 use tarantul.graphics.graphics
 use tarantul.input.gestures
 use tarantul.uiengine.jtml
@@ -59,6 +60,7 @@ Gems = Box {
     hold = bytes.new(4096),
     joined = bytes.new(12288),
     screen_ops = Screen {},
+    window_ops = Window {},
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
@@ -68,7 +70,7 @@ Gems = Box {
     themes_ops = Themes {}
 
     skill open() {
-        @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
+        @host = window_ops.window_opened(TITLE, WIDE, HIGH)
         (group.count(host) == 0) {
             out error.NoWindow
         }
@@ -104,7 +106,7 @@ Gems = Box {
         area = field_place()
         pieces.paint(canvas, palette, game, area.x, area.y, area.width, area.height)
         dirty = no
-        out screen_ops.present(link)
+        out window_ops.window_shown(canvas, link)
     }
 
     skill elapsed() {
@@ -172,10 +174,10 @@ Gems = Box {
 }
 
 program() {
-    @window = Gems {}
-    window.open()
+    @app = Gems {}
+    app.open()
     always {
-        (window.turn() == no) {
+        (app.turn() == no) {
             leave
         }
     }

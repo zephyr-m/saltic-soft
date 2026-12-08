@@ -8,7 +8,7 @@
 --     от краёв; above / below — место под полосы системы сверху и снизу
 --     (телефон: часы и кнопки Android), снизу — цветом навигации;
 --     jtml() -> текст страницы
--- narrow() -> Page для узкого экрана стоя (телефон): по две карточки в ряд
+-- narrow() -> Page для узкого экрана стоя (телефон): по две карточки в ряд (навык самой Page — закон 22)
 
 use soft.learning.alchemy.components.head
 use soft.learning.alchemy.components.rail
@@ -32,9 +32,7 @@ Page = Box {
         @upper_room = 20 + above
         out "\{\"box\": \{\"fill\": \"ground\", \"gap\": 0, \"children\": [\{\"box\": \{\"grow\": 1, \"padding\": [{upper_room}, {edge}, 16, {edge}], \"gap\": 20, \"children\": [{upper}, \{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": {edge}, \"children\": [{left}, {middle}]\}\}]\}\}, \{\"box\": \{\"fill\": \"panel\", \"padding\": [0, 0, {below}, 0], \"gap\": 0, \"children\": [{lower}]\}\}]\}\}"
     }
-}
 
-PageOwner = Box {
     skill narrow() {
         out Page {
             cards = Places {

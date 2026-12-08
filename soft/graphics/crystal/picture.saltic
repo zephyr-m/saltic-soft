@@ -6,7 +6,7 @@
 --     eye — место камеры [x, y, z], math — vector.Vector
 --     sample(x, y) -> яркость луча через точку экрана (дробные координаты)
 --     render_frame() -> буфер core.bytes номеров цветов width × height, края
---         сглажены; edge(pixels, x, y) -> yes на краю; apart(a, b) -> далеки ли
+--         сглажены; edge(pixels, x, y) -> yes на краю; far_apart(a, b) -> далеки ли
 --     shade(value) -> номер цвета 0…255 по яркости (корень — мягче к тёмному)
 --     palette() -> группа [r, g, b] из 256 цветов
 --     between(from, to, part, whole) -> [r, g, b] на part/whole пути от from к to
@@ -73,22 +73,22 @@ Picture = Box {
 
     skill edge(pixels, x, y) {
         @here = bytes.get(pixels, y * width + x)
-        ((x > 0) ○ (apart(here, bytes.get(pixels, y * width + x - 1)) == yes)) {
+        ((x > 0) ○ (far_apart(here, bytes.get(pixels, y * width + x - 1)) == yes)) {
             out yes
         }
-        (((x + 1) < width) ○ (apart(here, bytes.get(pixels, y * width + x + 1)) == yes)) {
+        (((x + 1) < width) ○ (far_apart(here, bytes.get(pixels, y * width + x + 1)) == yes)) {
             out yes
         }
-        ((y > 0) ○ (apart(here, bytes.get(pixels, (y - 1) * width + x)) == yes)) {
+        ((y > 0) ○ (far_apart(here, bytes.get(pixels, (y - 1) * width + x)) == yes)) {
             out yes
         }
-        (((y + 1) < height) ○ (apart(here, bytes.get(pixels, (y + 1) * width + x)) == yes)) {
+        (((y + 1) < height) ○ (far_apart(here, bytes.get(pixels, (y + 1) * width + x)) == yes)) {
             out yes
         }
         out no
     }
 
-    skill apart(a, b) {
+    skill far_apart(a, b) {
         @gap = a - b
         (gap < 0) {
             gap = 0 - gap

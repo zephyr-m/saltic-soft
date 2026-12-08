@@ -13,7 +13,7 @@
 --     settle() -> yes, если был шаг каскада; ходы кончились — итог уровня
 --     possible() -> [a, b] обмена, дающего ряд, или []; show_hint()
 --     kind_of(value) / power_of(value) / near(a, b) / swapped(cells, a, b) /
---     filled() / no_runs_at(cells, index) / note(text) / clear_marks(marks) /
+--     dealt() / no_runs_at(cells, index) / note(text) / clear_marks(marks) /
 --     fall() — внутри
 -- KINDS — видов камней; LINE_ROW, LINE_COLUMN, STAR — силы; POINTS — очков за
 -- камень; LOG — строк журнала; LEVEL_TARGET, LEVEL_MOVES — цель и ходы уровня
@@ -79,7 +79,7 @@ Board = Box {
         out yes
     }
 
-    skill filled() {
+    skill dealt() {
         @made = []
         drum (width * height) {
             @index = beat
@@ -96,7 +96,7 @@ Board = Box {
 
     skill fresh(seed) {
         dice = dice.seeded(seed)
-        cells = filled()
+        cells = dealt()
         level = 1
         score = 0
         log = []
@@ -112,7 +112,7 @@ Board = Box {
         selected = -1
         hint = []
         (group.count(possible()) == 0) {
-            cells = filled()
+            cells = dealt()
         }
         out note("уровень {level}: набрать {target} за {moves} ходов")
     }
@@ -296,7 +296,7 @@ Board = Box {
                 out yes
             }
             (group.count(possible()) == 0) {
-                cells = filled()
+                cells = dealt()
                 note("ходов нет — поле перемешано")
             }
             out yes

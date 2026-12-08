@@ -16,6 +16,7 @@ use tarantul.uiengine.jtml.read
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.jtml
 use tarantul.wayland.wayland.screen
+use tarantul.window.window
 use tarantul.uiengine.draw.atoms
 use soft.learning.alchemy.page
 use tarantul.uiengine.themes
@@ -36,8 +37,9 @@ program() {
     @icons_ops = icons.IconSet {}
     @ttf_ops = Ttf {}
     @screen_ops = Screen {}
+    @window_ops = Window {}
     @linux_tool = Linux {}
-    @host = screen_ops.wayland_open()
+    @host = window_ops.window_opened(screen.TITLE, screen.WIDTH, screen.HEIGHT)
     (group.count(host) == 0) {
         out none
     }
@@ -50,7 +52,7 @@ program() {
     @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
     @runtime = jtml_ops.mount(canvas, tree)
     atoms_ops.ui_draw(canvas, runtime, palette)
-    screen_ops.present(link)
+    window_ops.window_shown(canvas, link)
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)
     @joined = bytes.new(12288)

@@ -21,6 +21,7 @@ use core.time
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
 use tarantul.wayland.wayland.screen
+use tarantul.window.window
 use tarantul.uiengine.draw.atoms
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.themes
@@ -97,6 +98,7 @@ program() {
     @jtml_ops = Jtml {}
     @atoms_ops = Atoms {}
     @screen_ops = Screen {}
+    @window_ops = Window {}
     @ruler = Ruler {}
     @view = Page {}
     @keeper = ruler.keeper
@@ -106,7 +108,7 @@ program() {
     guide.attained(home)
     keeper.store(home)
     @elder = ruler.elder
-    @host = screen_ops.wayland_open()
+    @host = window_ops.window_opened(screen.TITLE, screen.WIDTH, screen.HEIGHT)
     (group.count(host) == 0) {
         out none
     }
@@ -124,7 +126,7 @@ program() {
             @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml(home, ruler.tab, elder.counsel(home))), no, palette)
             runtime = jtml_ops.mount(canvas, tree)
             atoms_ops.ui_draw(canvas, runtime, palette)
-            screen_ops.present(link)
+            window_ops.window_shown(canvas, link)
             dirty = no
         }
         (link.way_closed == yes) {

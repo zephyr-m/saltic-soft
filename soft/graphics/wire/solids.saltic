@@ -78,7 +78,7 @@ Solids = Box {
         out found
     }
 
-    skill apart(left, right) {
+    skill squared_reach(left, right) {
         @dx = group.get(left, 0) - group.get(right, 0)
         @dy = group.get(left, 1) - group.get(right, 1)
         @dz = group.get(left, 2) - group.get(right, 2)
@@ -90,7 +90,7 @@ Solids = Box {
         drum (points) {
             @first = beat
             drum (group.count(points) - first - 1) {
-                @far = apart(group.get(points, first), group.get(points, first + beat + 1))
+                @far = squared_reach(group.get(points, first), group.get(points, first + beat + 1))
                 pick {
                     (shortest < 0) {
                         shortest = far
@@ -107,7 +107,7 @@ Solids = Box {
             @first = beat
             drum (group.count(points) - first - 1) {
                 @second = first + beat + 1
-                (apart(group.get(points, first), group.get(points, second)) * 10 < shortest * 11) {
+                (squared_reach(group.get(points, first), group.get(points, second)) * 10 < shortest * 11) {
                     edges = group.add(edges, [first, second])
                 }
             }

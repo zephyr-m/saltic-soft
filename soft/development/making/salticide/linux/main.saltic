@@ -51,6 +51,7 @@ use tarantul.luciola.focus
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.jtml
 use tarantul.wayland.wayland.screen
+use tarantul.window.window
 use tarantul.graphics.graphics
 use tarantul.uiengine.draw.atoms
 use soft.development.making.salticide.page
@@ -97,6 +98,7 @@ Linux = Box {
     fresh = 0,
     assets = "",
     screen_ops = Screen {},
+    window_ops = Window {},
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
@@ -111,7 +113,7 @@ Linux = Box {
     upkeep_ops = Upkeep {}
 
     skill start() {
-        @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
+        @host = window_ops.window_opened(TITLE, WIDE, HIGH)
         (group.count(host) == 0) {
             out error.NoWindow
         }
@@ -136,7 +138,7 @@ Linux = Box {
         crowd.advance = view.pane.advance
         crowd.muster(canvas, palette, yes)
         runtime = drawn()
-        screen_ops.present(link)
+        window_ops.window_shown(canvas, link)
         out note("старт: окно {WIDE}×{HIGH}")
     }
 
@@ -305,7 +307,7 @@ Linux = Box {
         }
         (changed == yes) {
             runtime = drawn()
-            screen_ops.present(link)
+            window_ops.window_shown(canvas, link)
             note("перерисовка")
             @said = memo.jot(view, files)
             ((said == "") == no) {
@@ -473,16 +475,16 @@ Linux = Box {
     }
 }
 program() {
-    @window = Linux {}
-    (window.resumed() == yes) {
+    @app = Linux {}
+    (app.resumed() == yes) {
         out none
     }
-    window.start() rescue |err| {
-        window.note("не стартовала: {err} — {err.where}")
+    app.start() rescue |err| {
+        app.note("не стартовала: {err} — {err.where}")
         out none
     }
     always {
-        (window.step() == no) {
+        (app.step() == no) {
             leave
         }
     }

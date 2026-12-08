@@ -17,6 +17,7 @@ use tarantul.uiengine.jtml.read
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.draw.atoms
 use tarantul.wayland.wayland.screen
+use tarantul.window.window
 use soft.work.tasks.desk.wire
 use soft.work.tasks.desk.mirror
 use soft.work.tasks.desk.page
@@ -49,11 +50,12 @@ program() {
     @jtml_ops = Jtml {}
     @atoms_ops = Atoms {}
     @screen_ops = Screen {}
+    @window_ops = Window {}
     @linux_tool = Linux {}
     @wire_ops = Wire {}
     @page_ops = Page {}
     @mirror_ops = Mirror {}
-    @host = screen_ops.wayland_open()
+    @host = window_ops.window_opened(screen.TITLE, screen.WIDTH, screen.HEIGHT)
     (group.count(host) == 0) {
         out none
     }
@@ -66,7 +68,7 @@ program() {
     @view = page.View {}
     mirror_ops.refresh(desk)
     @runtime = linux_tool.drawn(canvas, desk, view, palette)
-    screen_ops.present(link)
+    window_ops.window_shown(canvas, link)
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)
     @joined = bytes.new(12288)
@@ -82,7 +84,7 @@ program() {
             @hit = jtml_ops.jtml_hit(runtime, link.way_click_x, link.way_click_y)
             (page_ops.act(desk, view, hit.id) == yes) {
                 runtime = linux_tool.drawn(canvas, desk, view, palette)
-                screen_ops.present(link)
+                window_ops.window_shown(canvas, link)
             }
         }
         screen_ops.pump(link, packet, hold, joined)

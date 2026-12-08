@@ -69,7 +69,7 @@ program() {
     @read_ops = Read {}
     @jtml_ops = Jtml {}
     @atoms_ops = Atoms {}
-    @page_ops = page.PageOwner {}
+    @page_ops = Page {}
     @android_tool = Android {}
     @screen = android_tool.canvas()
     @palette = android_tool.dressed(screen)

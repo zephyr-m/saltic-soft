@@ -16,7 +16,7 @@
 --     HOME_TAB / WORKS_TAB, target — id из совета); switch(id, text, chosen) —
 --     кнопка вкладки; column(parts, width) — колонка; button(id, text) — кнопка,
 --     подсвеченная, если на неё указывает совет; elder(world, tip) — старейшина;
---     forecast(world) — прогноз; signed(value) — «+3» / «−2»
+--     forecast(world) — прогноз; with_sign(value) — «+3» / «−2»
 -- Внутри: head / card / chronicle / people / stocks / jobs / buildings /
 --     discoveries(world) — блоки; bar(label, percent, shown) — полоска;
 --     job_row(id, label, count) — дело с − и +; offer(id, name, about, state) —
@@ -116,7 +116,7 @@ Page = Box {
         out calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted(id)], ["text", calls_ops.quoted(text)]])
     }
 
-    skill signed(value) {
+    skill with_sign(value) {
         (value > 0) {
             out "+{value}"
         }
@@ -125,9 +125,9 @@ Page = Box {
 
     skill forecast(home) {
         @coming = home.tomorrow()
-        @grain = signed(group.get(coming, 0))
-        @wood = signed(group.get(coming, 1))
-        @stone = signed(group.get(coming, 2))
+        @grain = with_sign(group.get(coming, 0))
+        @wood = with_sign(group.get(coming, 1))
+        @stone = with_sign(group.get(coming, 2))
         @worst = 0
         drum (coming) {
             (group.get(coming, beat) < worst) {

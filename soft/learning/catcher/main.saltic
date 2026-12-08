@@ -22,6 +22,7 @@ use core.group
 use core.time
 use tarantul.fonts.fonts
 use tarantul.wayland.wayland.screen
+use tarantul.window.window
 use tarantul.graphics.graphics
 use tarantul.input.gestures
 use tarantul.uiengine.draw.atoms
@@ -60,13 +61,14 @@ Catcher = Box {
     hold = bytes.new(4096),
     joined = bytes.new(12288),
     screen_ops = Screen {},
+    window_ops = Window {},
     atoms_ops = Atoms {},
     shapes_ops = Shapes {},
     typeface_ops = typeface.Typefaces {},
     themes_ops = Themes {}
 
     skill open() {
-        @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
+        @host = window_ops.window_opened(TITLE, WIDE, HIGH)
         (group.count(host) == 0) {
             out error.NoWindow
         }
@@ -141,7 +143,7 @@ Catcher = Box {
         }
         words("сеть 3 → 32 → 3 · глубокое Q-обучение с нуля на Saltic", CHART_X, CHART_Y + CHART_H + 60, 15, "quiet")
         words("мяч — жёлтый, платформа — голубая", CHART_X, CHART_Y + CHART_H + 84, 15, "quiet")
-        out screen_ops.present(link)
+        out window_ops.window_shown(canvas, link)
     }
 
     skill turn() {
@@ -187,10 +189,10 @@ Catcher = Box {
 }
 
 program() {
-    @window = Catcher {}
-    window.open()
+    @app = Catcher {}
+    app.open()
     always {
-        (window.turn() == no) {
+        (app.turn() == no) {
             leave
         }
     }

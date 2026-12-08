@@ -23,6 +23,7 @@ use core.time
 use tarantul.icons.icons
 use tarantul.fonts.ttf
 use tarantul.wayland.wayland.screen
+use tarantul.window.window
 use tarantul.graphics.graphics
 use tarantul.input.gestures
 use tarantul.uiengine.jtml
@@ -51,6 +52,7 @@ Scene = Box {
     joined = bytes.new(12288),
     counter = Frames {},
     screen_ops = Screen {},
+    window_ops = Window {},
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
@@ -61,7 +63,7 @@ Scene = Box {
 
     skill drawn() {
         build()
-        out screen_ops.present(link)
+        out window_ops.window_shown(canvas, link)
     }
 
     skill build() {
@@ -76,12 +78,14 @@ Scene = Box {
         runtime = jtml_ops.mount(canvas, tree)
         @mounted_at = time.now()
         atoms_ops.ui_draw(canvas, runtime, palette)
+        @drawer = palette.pen
+        counter.drawer = drawer.name
         counter.frame_counted([["текст", written - began], ["разбор", parsed_at - written], ["мерка", fitted_at - parsed_at], ["места", mounted_at - fitted_at], ["рисунок", time.now() - mounted_at]])
         out none
     }
 
     skill start() {
-        @host = screen_ops.wayland_sized(TITLE, WIDE, HIGH)
+        @host = window_ops.window_opened(TITLE, WIDE, HIGH)
         (group.count(host) == 0) {
             out error.NoWindow
         }
@@ -133,10 +137,10 @@ Scene = Box {
     }
 }
 program() {
-    @window = Scene {}
-    window.start()
+    @app = Scene {}
+    app.start()
     always {
-        (window.step() == no) {
+        (app.step() == no) {
             leave
         }
     }

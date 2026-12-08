@@ -56,6 +56,8 @@ Pulse = Box {
         @first = group.get(measured, 0)
         @rest = group.slice(measured, 1, group.count(measured))
         @own = [group.get(first, 0), group.get(first, 1) - spent]
+        @drawer = palette.pen
+        counter.drawer = drawer.name
         counter.frame_counted(group.add(group.concat([own], rest), ["счётчик", spent]))
     }
 }

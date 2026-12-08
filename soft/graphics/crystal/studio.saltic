@@ -37,7 +37,7 @@ Studio = Box {
     base = Gem {},
     turn = Rotation {},
     frame = Picture {},
-    stage_ops = stage.StageOwner {}
+    stage_ops = Stage {}
 
     skill prepare() {
         base = carver.cut()

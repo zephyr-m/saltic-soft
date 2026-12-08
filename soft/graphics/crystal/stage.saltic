@@ -8,7 +8,7 @@
 --     sky(direction) -> яркость дальнего света по направлению луча
 --     floor(origin, direction) -> яркость пола там, где в него упёрся луч; 0.0,
 --         если луч не вниз
--- lit() -> Stage
+-- lit() -> Stage со светом по KEY, RIM, SIDE (навык самой Stage — закон 22)
 -- KEY, RIM, SIDE — направления; FLOOR — высота пола; GLOW — яркость лужицы в центре;
 -- SPREAD — как быстро она гаснет
 
@@ -64,11 +64,8 @@ Stage = Box {
         @z = math.part(origin, 2) + math.part(direction, 2) * t
         out GLOW / (1.0 + SPREAD * (x * x + z * z))
     }
-}
 
-StageOwner = Box {
     skill lit() {
-        @math = Vector {}
         out Stage {
             key = math.unit(KEY),
             rim = math.unit(RIM),

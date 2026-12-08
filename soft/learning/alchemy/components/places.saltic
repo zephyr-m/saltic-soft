@@ -6,7 +6,8 @@
 -- Place { title, rank, note } — одна карточка
 -- Places { main, special, columns, width, height } — две группы карточек,
 --     карточек в ряду и размер карточки; jtml() -> текст JTML
--- Внутри: cards(list, [columns, width, height]) -> ряды карточек; row(made) -> ряд
+-- Внутри (навыки самой Places — закон 22): cards(list) -> ряды карточек (columns, width, height —
+--     поля Places); row(made) -> ряд
 
 use core.str
 use core.group
@@ -19,7 +20,6 @@ Place = Box {
 }
 
 Places = Box {
-    places_ops = PlacesOwner {},
     main = [Place {
         title = "Пещера слизней",
         rank = "E",
@@ -52,19 +52,12 @@ Places = Box {
     skill jtml() {
         @first = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Локации")]])
         @second = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Особые места")]])
-        @upper = places_ops.cards(main, [columns, width, height])
-        @lower = places_ops.cards(special, [columns, width, height])
+        @upper = cards(main)
+        @lower = cards(special)
         out "\{\"box\": \{\"grow\": 1, \"gap\": 14, \"children\": [{first}, {upper}, {second}, {lower}]\}\}"
     }
-}
 
-PlacesOwner = Box {
-    calls_ops = Calls {}
-
-    skill cards(list, shape) {
-        @columns = group.get(shape, 0)
-        @width = group.get(shape, 1)
-        @height = group.get(shape, 2)
+    skill cards(list) {
         @rows = []
         @made = []
         drum (list) {
