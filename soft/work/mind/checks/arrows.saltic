@@ -47,9 +47,9 @@ program() {
     @exam = Mantis {}
     @checks = Checks {}
     @painter = Drawing {}
-    exam.equal("вдоль: от правой рамки к левой, зазор 6", painter.spanned([0, 0, 100, 50], [300, 0, 100, 50]), [106, 25, 294, 25])
-    exam.equal("диагональ: из угла рамки в угол", painter.spanned([0, 0, 100, 100], [300, 300, 100, 100]), [106, 106, 294, 294])
-    exam.equal("наехали — стрелки нет", painter.spanned([0, 0, 100, 100], [50, 0, 100, 100]), [])
+    exam.equal("вдоль: от правой рамки к левой, зазор 6", painter.arrow_ends([0, 0, 100, 50], [300, 0, 100, 50]), [106, 25, 294, 25])
+    exam.equal("диагональ: из угла рамки в угол", painter.arrow_ends([0, 0, 100, 100], [300, 300, 100, 100]), [106, 106, 294, 294])
+    exam.equal("наехали — стрелки нет", painter.arrow_ends([0, 0, 100, 100], [50, 0, 100, 100]), [])
     @sheet = checks.sample()
     @tree = painter.page(sheet, 1400, 900)
     @before = group.count(tree.children)

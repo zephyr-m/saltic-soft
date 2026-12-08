@@ -20,7 +20,7 @@
 --     (холст начинается правее меню страниц: окно ставит menu/side SPAN)
 --     page(sheet, wide, high) -> корень дерева экрана, уже в масштабе (draw/zoom)
 --     arrowed(sheet, tree, targets) -> стрелок; вставляет их в мерянное дерево после кусков
---     (targets — цели раскладки этого же дерева); spanned(a, b) -> [x0, y0, x1, y1] стрелки
+--     (targets — цели раскладки этого же дерева); arrow_ends(a, b) -> [x0, y0, x1, y1] стрелки
 --     между рамками [x, y, ширина, высота] или [] — куски наехали
 --     row_under / target_under(targets, x, y) -> кружок строки куска под точкой (ближе по высоте)
 --     / самая маленькая цель под точкой, или ""
@@ -160,7 +160,7 @@ Drawing = Box {
         out [cx + dx * half_high / down, cy + dy * half_high / down]
     }
 
-    skill spanned(a, b) {
+    skill arrow_ends(a, b) {
         @ax = group.get(a, 0) + group.get(a, 2) / 2
         @ay = group.get(a, 1) + group.get(a, 3) / 2
         @bx = group.get(b, 0) + group.get(b, 2) / 2
@@ -279,7 +279,7 @@ Drawing = Box {
     }
 
     skill arrow(a, b, thick, tone) {
-        @ends = spanned(a, b)
+        @ends = arrow_ends(a, b)
         (group.count(ends) == 0) {
             out []
         }

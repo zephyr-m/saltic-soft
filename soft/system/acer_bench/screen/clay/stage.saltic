@@ -34,8 +34,8 @@ use soft.system.acer_bench.screen.clay.scene
 use soft.system.acer_bench.screen.clay.dice
 use soft.system.acer_bench.screen.clay.season
 use tarantul.intel_gpu.intel_gpu
-use tarantul.intel_gpu.intel_gpu.painting
-use tarantul.intel_gpu.intel_gpu.sketch
+use tarantul.intel_gpu.intel_gpu.canvas.painting
+use tarantul.intel_gpu.intel_gpu.canvas.sketch
 use core.num
 
 RADIUS = 760
