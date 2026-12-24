@@ -29,7 +29,7 @@
 use core.bytes
 use core.group
 use io.file
-use tarantul.icons.icons
+use tarantul.icons
 use tarantul.fonts.ttf
 use core.str
 use core.time
@@ -50,18 +50,18 @@ use soft.development.making.salticide.linux.service.upkeep
 use tarantul.luciola.focus
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.jtml
-use tarantul.wayland.wayland.screen
-use tarantul.window.window
-use tarantul.graphics.graphics
+use tarantul.wayland.screen
+use tarantul.window
+use tarantul.graphics
 use tarantul.uiengine.draw.atoms
 use soft.development.making.salticide.page
 use soft.development.making.salticide.components.editor
 use soft.development.making.salticide.components.menu
 use soft.development.making.salticide.components.status
-use tarantul.luciola.luciola
+use tarantul.luciola
 use workbench.agent.lens.jump
 use tarantul.uiengine.themes
-use tarantul.fonts.fonts
+use tarantul.fonts
 
 TITLE = "SalticIDE"
 JOURNAL = ".cache/salticide.log"

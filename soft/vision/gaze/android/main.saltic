@@ -1,6 +1,6 @@
 -- gaze — своя сеть взгляда на телефоне (APK, just android gaze): кадр с
 -- фронтальной камеры (camera, мост clib) уменьшается так же, как у сборщика
--- (camera.shrink, collect.WIDE × HIGH), сеть gazenet с весами FILES/WEIGHTS
+-- (camera_android.shrink, collect.WIDE × HIGH), сеть gazenet с весами FILES/WEIGHTS
 -- отвечает точкой экрана в −1…1 — там кружок. Экран — жители закрытой
 -- библиотеки (section-title «Взгляд», label — кадров и мс на угадывание, или
 -- причина: нет весов, камеры), светлая палитра, шрифты TTF из FILES; в углу —
@@ -30,12 +30,12 @@ use core.fraction
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
 use tarantul.uiengine.jtml.calls
-use tarantul.graphics.graphics
+use tarantul.graphics
 use tarantul.uiengine.draw.shapes
 use tarantul.uiengine.draw.atoms
 use tarantul.uiengine.draw.typeface
-use tarantul.clib.clib
-use tarantul.camera_android.camera
+use tarantul.clib
+use tarantul.camera_android
 use soft.vision.gaze.gazenet
 use tarantul.uiengine.themes
 
@@ -110,7 +110,7 @@ Android = Box {
 program() {
     @atoms_ops = Atoms {}
     @clib_ops = Clib {}
-    @camera_ops = camera.CameraKit {}
+    @camera_ops = camera_android.CameraKit {}
     @gazenet_ops = Gazenet {}
     @android_tool = Android {}
     @screen = android_tool.canvas()
@@ -126,7 +126,7 @@ program() {
     @bridge = clib_ops.clib_open() rescue |err| {
         out io.show("gaze: нет памяти под мост ({err})")
     }
-    @eye = Camera {
+    @eye = camera_android.Camera {
         bridge = bridge
     }
     @opened = yes

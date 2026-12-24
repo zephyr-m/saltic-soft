@@ -6,9 +6,9 @@
 -- Bgrt — хозяин навыков файла (СОП, 29.11.2026); snippet() создаёт его и зовёт через него
 
 use core.mem
-use tarantul.firmware.firmware
-use tarantul.graphics.graphics
-use tarantul.gop.gop
+use tarantul.firmware
+use tarantul.graphics
+use tarantul.gop
 use core.usize
 use core.address
 use core.u32

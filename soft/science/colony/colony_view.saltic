@@ -8,7 +8,7 @@ use core.group
 use core.num
 use tarantul.ink.font
 use tarantul.ink.graphics
-use soft.science.colony.colony
+use soft.science.colony
 use soft.science.colony.colony_field
 
 ColonyView = Box {

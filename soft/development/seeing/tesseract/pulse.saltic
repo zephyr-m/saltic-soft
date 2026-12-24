@@ -13,14 +13,14 @@
 use core.group
 use core.time
 use io.file
-use tarantul.fonts.fonts
+use tarantul.fonts
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
 use tarantul.uiengine.draw.atoms
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.themes
 use tarantul.uiengine.library.frames
-use tarantul.graphics.graphics
+use tarantul.graphics
 use soft.development.seeing.tesseract.trace
 
 Pulse = Box {

@@ -16,7 +16,7 @@
 -- draw_home / draw_home_button / draw_card / draw_card_at / draw_*_icon /
 --     draw_task_change(screen, …) — рисование; inside(x, y, l, t, w, h)
 
-use soft.science.colony.colony
+use soft.science.colony
 use soft.music.piano
 use soft.games.snake
 use soft.graphics.space
@@ -24,10 +24,10 @@ use soft.work.todo
 use soft.development.making.typography
 use tarantul.ink.font
 use tarantul.ink.graphics
-use tarantul.qemu_virt.qemu_virt.keyboard
+use tarantul.qemu_virt.keyboard
 use tarantul.input.keymap_us
-use tarantul.qemu_virt.qemu_virt.sound
-use tarantul.qemu_virt.qemu_virt.timer
+use tarantul.qemu_virt.sound
+use tarantul.qemu_virt.timer
 use core.time
 use tarantul.uiengine.jtml
 

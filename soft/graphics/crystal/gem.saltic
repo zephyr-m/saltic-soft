@@ -13,8 +13,8 @@
 -- ближе этого попадание не считается (луч только что вышел с грани)
 
 use core.group
-use tarantul.vector.vector
-use tarantul.rotation.rotation
+use tarantul.vector
+use tarantul.rotation
 
 FAR = 1000000.0
 MISS = -1.0

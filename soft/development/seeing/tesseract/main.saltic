@@ -19,10 +19,10 @@ use core.bytes
 use core.group
 use core.time
 use io.file
-use tarantul.fonts.fonts
+use tarantul.fonts
 use tarantul.input.gestures
-use tarantul.wayland.wayland.screen
-use tarantul.window.window
+use tarantul.wayland.screen
+use tarantul.window
 use tarantul.uiengine.draw.typeface
 use soft.development.seeing.tesseract.skeleton
 use soft.development.seeing.tesseract.camera

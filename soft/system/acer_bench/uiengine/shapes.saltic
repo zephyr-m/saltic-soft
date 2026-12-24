@@ -17,9 +17,9 @@
 -- Внутри: coverage, dim_row, copy_row, stroke_cover; константы пула POOL_AT, BOOT_* берёт drop.
 
 use core.mem
-use tarantul.firmware.firmware
-use tarantul.graphics.graphics
-use tarantul.firmware.firmware.uefi
+use tarantul.firmware
+use tarantul.graphics
+use tarantul.firmware.uefi
 use soft.system.acer_bench.uiengine.canvas
 use core.num
 use core.usize

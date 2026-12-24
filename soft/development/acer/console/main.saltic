@@ -17,11 +17,11 @@
 
 use core.str
 use core.group
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.uefi
-use tarantul.firmware.firmware.clock
-use tarantul.graphics.graphics
-use tarantul.gop.gop
+use tarantul.firmware
+use tarantul.firmware.uefi
+use tarantul.firmware.clock
+use tarantul.graphics
+use tarantul.gop
 use soft.system.acer_bench.screen.system_panel
 use tarantul.uiengine.draw.atoms
 use tarantul.uiengine.draw.typeface

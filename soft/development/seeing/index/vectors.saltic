@@ -21,8 +21,8 @@ use core.bytes
 use craft.protocols.data.json
 use craft.protocols.data.json.value
 use craft.protocols.data.json.writer
-use tarantul.http.http
-use tarantul.nearest.nearest
+use tarantul.http
+use tarantul.nearest
 
 HOST = "127.0.0.1"
 PORT = 8097

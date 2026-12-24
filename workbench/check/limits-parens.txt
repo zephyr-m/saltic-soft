@@ -1,7 +1,7 @@
 # Известные голые сравнения: путь число (workbench/check/limits/parens.saltic). Снимок 21.11.2026,
 # решение автора: сравнение — в свои скобки, старый код правится потихоньку. Числа поднимать нельзя;
 # файл в норме — строку убирают.
-soft/science/colony/colony.saltic 9
+soft/science/colony/main.saltic 9
 soft/science/colony/terminal.saltic 1
 soft/system/qemu_desk/launcher.saltic 1
 soft/games/snake/main.saltic 1

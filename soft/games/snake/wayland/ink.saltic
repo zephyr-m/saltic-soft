@@ -4,8 +4,8 @@
 use core.str
 use core.group
 use core.bytes
-use tarantul.lettering.lettering
-use tarantul.wire.wire
+use tarantul.lettering
+use tarantul.wire
 
 Ink = Box {
     number_ops = Wire {},

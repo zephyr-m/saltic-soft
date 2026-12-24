@@ -18,7 +18,7 @@ use core.num
 use core.bytes
 use core.group
 use core.fraction
-use tarantul.vector.vector
+use tarantul.vector
 use soft.graphics.crystal.tracer
 
 DEPTH = 7

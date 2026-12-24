@@ -4,8 +4,8 @@
 --   SNIPPET_DATA=/tmp/wifi-pack.bin python3 tools/snippet.py -f tools/snippets/wifi.saltic
 -- Wifi — хозяин навыков файла (СОП, 29.11.2026); snippet() создаёт его и зовёт через него
 
-use tarantul.firmware.firmware
-use tarantul.qca9377.qca9377
+use tarantul.firmware
+use tarantul.qca9377
 
 
 skill snippet() {

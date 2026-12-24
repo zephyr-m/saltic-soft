@@ -3,7 +3,7 @@
 --
 -- program() — вход
 
-use tarantul.firmware.firmware
+use tarantul.firmware
 use soft.system.acer_bench.screen.spider
 
 program() {

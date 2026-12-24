@@ -14,7 +14,7 @@
 
 use core.group
 use core.fraction
-use tarantul.vector.vector
+use tarantul.vector
 use soft.graphics.crystal.gem
 use soft.graphics.crystal.stage
 

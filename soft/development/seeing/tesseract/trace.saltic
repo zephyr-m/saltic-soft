@@ -34,7 +34,7 @@ use core.u32
 use core.usize
 use core.group
 use core.address
-use tarantul.graphics.graphics
+use tarantul.graphics
 use soft.development.seeing.tesseract.table
 
 FOREVER = 1

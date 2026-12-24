@@ -19,7 +19,7 @@
 -- камень; LOG — строк журнала; LEVEL_TARGET, LEVEL_MOVES — цель и ходы уровня
 
 use core.group
-use tarantul.random.random
+use tarantul.random
 use soft.games.gems.board.runs
 
 KINDS = 6

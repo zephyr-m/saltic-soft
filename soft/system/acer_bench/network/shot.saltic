@@ -11,12 +11,12 @@
 
 use core.mem
 use core.group
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.arena_map
-use tarantul.graphics.graphics
-use tarantul.gop.gop
-use tarantul.rtl8111.rtl8111
-use tarantul.net.net
+use tarantul.firmware
+use tarantul.firmware.arena_map
+use tarantul.graphics
+use tarantul.gop
+use tarantul.rtl8111
+use tarantul.net
 use core.num
 use core.usize
 use core.address

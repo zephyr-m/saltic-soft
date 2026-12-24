@@ -13,7 +13,7 @@
 -- caption_high(skin, size) -> высота строки в пикселях
 
 use core.str
-use tarantul.lettering.lettering
+use tarantul.lettering
 use tarantul.uiengine.draw.typeface
 
 SMALL_UP_TO = 15

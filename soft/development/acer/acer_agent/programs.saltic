@@ -13,8 +13,8 @@
 
 use core.str
 use core.group
-use tarantul.firmware.firmware
-use tarantul.files.files
+use tarantul.firmware
+use tarantul.files
 
 HOME = "SALTIC"
 SHELF = "BIN"

@@ -24,7 +24,7 @@
 use core.group
 use core.descriptor
 use core.time
-use tarantul.graphics.graphics
+use tarantul.graphics
 use tarantul.uiengine.jtml
 use tarantul.uiengine.draw.fit
 use tarantul.uiengine.draw.atoms

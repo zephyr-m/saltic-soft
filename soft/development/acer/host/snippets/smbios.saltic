@@ -10,8 +10,8 @@
 
 use core.str
 use core.group
-use tarantul.firmware.firmware
-use tarantul.net.net
+use tarantul.firmware
+use tarantul.net
 
 
 

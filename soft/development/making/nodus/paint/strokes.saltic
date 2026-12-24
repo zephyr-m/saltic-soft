@@ -10,7 +10,7 @@
 -- STEPS — отрезков в кривой; NEAR — наименьшая тяга касательной
 
 use core.num
-use tarantul.graphics.graphics
+use tarantul.graphics
 
 STEPS = 24
 NEAR = 40

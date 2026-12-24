@@ -1,7 +1,7 @@
 # Известные места «не столбиком»: путь литералов_в_строку циклов_в_строку out_после_скобки
 # (workbench/check/limits/columns.saltic). Снимок 19.11.2026, решения автора: поле литерала,
 # тело цикла и out — на своих строках. Числа поднимать нельзя; файл в норме — строку убирают.
-soft/science/colony/colony.saltic 7 1 21
+soft/science/colony/main.saltic 7 1 21
 soft/science/colony/terminal.saltic 1 2 6
 soft/system/qemu_desk/launcher.saltic 0 0 11
 soft/music/piano/main.saltic 2 0 6

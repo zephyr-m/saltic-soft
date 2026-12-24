@@ -24,18 +24,18 @@
 -- render(stage, angle, lift, base) — compose и весь кадр на экран одним копированием
 
 use core.group
-use tarantul.firmware.firmware.uefi
-use tarantul.graphics.graphics
-use tarantul.gop.gop
+use tarantul.firmware.uefi
+use tarantul.graphics
+use tarantul.gop
 use tarantul.lettering.geometry
 use soft.system.acer_bench.screen.clay.mesh
 use soft.system.acer_bench.screen.clay.cast
 use soft.system.acer_bench.screen.clay.scene
 use soft.system.acer_bench.screen.clay.dice
 use soft.system.acer_bench.screen.clay.season
-use tarantul.intel_gpu.intel_gpu
-use tarantul.intel_gpu.intel_gpu.canvas.painting
-use tarantul.intel_gpu.intel_gpu.canvas.sketch
+use tarantul.intel_gpu
+use tarantul.intel_gpu.canvas.painting
+use tarantul.intel_gpu.canvas.sketch
 use core.num
 
 RADIUS = 760

@@ -13,18 +13,18 @@ use core.bytes
 use core.group
 use core.time
 use io.file
-use tarantul.icons.icons
+use tarantul.icons
 use tarantul.fonts.ttf
 use tarantul.input.gestures
-use tarantul.wayland.wayland.screen
-use tarantul.window.window
+use tarantul.wayland.screen
+use tarantul.window
 use soft.development.making.jtmlview.gallery
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
 use tarantul.uiengine.draw.atoms
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.themes
-use tarantul.fonts.fonts
+use tarantul.fonts
 
 TITLE = "jtml-view"
 WIDE = 1600

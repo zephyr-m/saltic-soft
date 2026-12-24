@@ -23,10 +23,10 @@
 use core.str
 use core.group
 use tarantul.fonts.ttf
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.uefi
-use tarantul.graphics.graphics
-use tarantul.gop.gop
+use tarantul.firmware
+use tarantul.firmware.uefi
+use tarantul.graphics
+use tarantul.gop
 use soft.system.acer_bench.network.netlog
 use soft.system.acer_bench.screen.system_panel
 use soft.system.acer_bench.screen.sides.panels

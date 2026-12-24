@@ -7,8 +7,8 @@
 -- send(card, text) — отправить строку (длиннее LIMIT байт — обрезается)
 
 use core.group
-use tarantul.rtl8111.rtl8111
-use tarantul.net.net
+use tarantul.rtl8111
+use tarantul.net
 use soft.system.acer_bench.network.netlog.journal
 
 HOST = [10, 0, 0, 1]

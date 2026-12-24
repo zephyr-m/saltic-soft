@@ -21,7 +21,7 @@ use core.str
 use core.bytes
 use core.group
 use core.process
-use tarantul.lettering.lettering
+use tarantul.lettering
 use workbench.check.global.view.png
 
 KEPT = 3

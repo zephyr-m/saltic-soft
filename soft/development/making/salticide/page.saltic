@@ -71,7 +71,7 @@ use soft.development.making.salticide.components.folders
 use soft.development.making.salticide.components.search
 use soft.development.making.salticide.components.desk
 use soft.development.making.salticide.components.changes
-use tarantul.luciola.luciola
+use tarantul.luciola
 use tarantul.luciola.motion
 
 

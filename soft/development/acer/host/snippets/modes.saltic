@@ -6,9 +6,9 @@
 
 use core.str
 use core.group
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.uefi
-use tarantul.graphics.graphics
+use tarantul.firmware
+use tarantul.firmware.uefi
+use tarantul.graphics
 
 QUERY_MODE = 0
 MAX_MODE = 0

@@ -8,8 +8,8 @@
 -- CoresRun — хозяин навыков файла (СОП, 29.11.2026); snippet() создаёт его и зовёт через него
 
 use core.group
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.uefi
+use tarantul.firmware
+use tarantul.firmware.uefi
 
 MP_GUID = [5, 166, 221, 63, 110, 167, 70, 79, 173, 41, 18, 244, 83, 27, 61, 8]
 CODE = [240, 72, 255, 1, 72, 131, 121, 8, 0, 116, 245, 195]

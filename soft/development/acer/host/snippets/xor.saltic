@@ -9,8 +9,8 @@ use core.group
 use core.fraction
 use core.matrix
 use core.num
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.uefi
+use tarantul.firmware
+use tarantul.firmware.uefi
 
 HIDDEN = 4
 EPOCHS = 3000

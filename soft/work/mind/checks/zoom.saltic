@@ -22,7 +22,7 @@ use core.address
 use core.group
 use core.time
 use craft.mantis
-use tarantul.graphics.graphics
+use tarantul.graphics
 use tarantul.uiengine.library.frames
 use soft.work.mind
 use soft.work.mind.board

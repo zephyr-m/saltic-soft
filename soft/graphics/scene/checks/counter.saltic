@@ -11,7 +11,7 @@
 use core.group
 use core.descriptor
 use craft.mantis
-use tarantul.graphics.graphics
+use tarantul.graphics
 use tarantul.uiengine.jtml
 use tarantul.uiengine.library.frames
 use soft.graphics.scene

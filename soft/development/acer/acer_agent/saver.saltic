@@ -22,8 +22,8 @@
 -- stop(base, dream) — отдать буферы
 -- Внутри: due(dream, base) -> тиков с прошлого кадра (не больше CATCH), 0 — рано
 
-use tarantul.graphics.graphics
-use tarantul.gop.gop
+use tarantul.graphics
+use tarantul.gop
 use soft.system.acer_bench.screen.clay.forms
 use soft.system.acer_bench.screen.clay.stage
 

@@ -21,10 +21,10 @@
 
 use core.group
 use core.mem
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.uefi
+use tarantul.firmware
+use tarantul.firmware.uefi
 use soft.system.acer_bench.screen.clay.mesh
-use tarantul.intel_gpu.intel_gpu.canvas.sketch
+use tarantul.intel_gpu.canvas.sketch
 use core.num
 use core.usize
 use core.address

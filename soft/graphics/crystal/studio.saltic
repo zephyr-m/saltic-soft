@@ -20,7 +20,7 @@ use core.num
 use core.bytes
 use core.process
 use core.fraction
-use tarantul.rotation.rotation
+use tarantul.rotation
 use soft.graphics.crystal.gem
 use soft.graphics.crystal.cutter
 use soft.graphics.crystal.stage

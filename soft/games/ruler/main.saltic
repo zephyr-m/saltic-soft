@@ -20,13 +20,13 @@ use core.group
 use core.time
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
-use tarantul.wayland.wayland.screen
-use tarantul.window.window
+use tarantul.wayland.screen
+use tarantul.window
 use tarantul.uiengine.draw.atoms
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.themes
 use tarantul.input.gestures
-use tarantul.fonts.fonts
+use tarantul.fonts
 use soft.games.ruler.world
 use soft.games.ruler.save
 use soft.games.ruler.page

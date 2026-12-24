@@ -116,7 +116,7 @@ Wizard = Box {
                 out [["main.saltic", "program() с io.show"], ["tarantul.json", "без пакетов"]]
             }
             (kind == "library") {
-                out [["{draft}.saltic", "навыки пакета"], ["{draft}.passport.json", "паспорт пакета для реестра"]]
+                out [["main.saltic", "вход пакета — его витрина"], ["passport.json", "паспорт пакета для реестра"]]
             }
             (kind == "hardware") {
                 out [["main.saltic", "program() на прошивке, без ОС"], ["tarantul.json", "адаптеры firmware и gop"]]

@@ -16,8 +16,8 @@ use core.time
 use io
 use soft.games.snake
 use soft.games.snake.board
-use tarantul.wayland.wayland.message
-use tarantul.wire.wire
+use tarantul.wayland.message
+use tarantul.wire
 
 DISPLAY = 1
 REGISTRY = 2

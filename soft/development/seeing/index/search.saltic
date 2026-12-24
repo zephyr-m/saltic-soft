@@ -18,8 +18,8 @@
 use core.str
 use core.group
 use core.dict
-use tarantul.bm25.bm25
-use tarantul.nearest.nearest
+use tarantul.bm25
+use tarantul.nearest
 
 WIDE = 50
 NARROW = 10

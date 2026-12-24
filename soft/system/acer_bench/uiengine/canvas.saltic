@@ -13,7 +13,7 @@
 -- Константы: ZINC_900…ZINC_100, WHITE, PAPER, RED_500, BLACK; CREAM, INK, SAGE, SAND, STONE… для стола.
 
 use core.group
-use tarantul.graphics.graphics
+use tarantul.graphics
 
 FULL = 16
 HALF = 8

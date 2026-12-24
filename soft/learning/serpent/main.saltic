@@ -20,10 +20,10 @@ use io.file
 use core.bytes
 use core.group
 use core.time
-use tarantul.fonts.fonts
-use tarantul.wayland.wayland.screen
-use tarantul.window.window
-use tarantul.graphics.graphics
+use tarantul.fonts
+use tarantul.wayland.screen
+use tarantul.window
+use tarantul.graphics
 use tarantul.input.gestures
 use tarantul.uiengine.draw.atoms
 use tarantul.uiengine.draw.atoms.tones

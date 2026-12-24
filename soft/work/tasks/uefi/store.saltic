@@ -16,10 +16,10 @@
 
 use core.str
 use core.group
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.arena_map
+use tarantul.firmware
+use tarantul.firmware.arena_map
 use craft.text.utf8
-use tarantul.files.files
+use tarantul.files
 use soft.work.tasks.board
 
 FOLDER = "SALTIC"

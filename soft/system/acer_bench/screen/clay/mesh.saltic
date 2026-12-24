@@ -31,8 +31,8 @@
 --     (intel_gpu/sketch.add_quad); рисует потом intel_gpu Painting.stroked
 
 use core.group
-use tarantul.graphics.graphics
-use tarantul.intel_gpu.intel_gpu.canvas.sketch
+use tarantul.graphics
+use tarantul.intel_gpu.canvas.sketch
 use core.num
 
 UNIT = 1024

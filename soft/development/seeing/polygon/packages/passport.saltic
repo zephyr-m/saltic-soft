@@ -1,12 +1,12 @@
 -- passport — паспорт пакета реестра для экрана «Пакеты» Полигона: сам читает
--- <путь>.passport.json (JSON «поле → текст»); нет файла или он не JSON — так и
+-- <папка пакета>/passport.json (JSON «поле → текст»); нет файла или он не JSON — так и
 -- записано в title. Вынесен из catalog (закон 22: у модуля один хозяин).
 --
 -- Passport { title, version, state, made_for, depends, does, floor, filled } — поля
 --     паспорта (title, own_version, state, architectures, depends_on,
 --     purpose или primitives, этаж tesseract.cell.floor, filled_by); read(path) — прочитать паспорт пакета по пути
 --     без расширения; taken(document, key) -> поле JSON текстом или ""
--- SUFFIX — хвост имени файла паспорта
+-- FILE — имя файла паспорта в папке пакета (раскладка 24.12.2026)
 
 use io.file
 use craft.protocols.data.json
@@ -14,7 +14,7 @@ use craft.protocols.data.json.value
 use craft.protocols.data.json.reader
 use craft.protocols.mrpc
 
-SUFFIX = ".passport.json"
+FILE = "passport.json"
 
 Passport = Box {
     title = "",
@@ -38,7 +38,7 @@ Passport = Box {
     }
 
     skill read(path) {
-        @text = file.read("{path}{SUFFIX}") rescue |err| {
+        @text = file.read("{path}/{FILE}") rescue |err| {
             title = "паспорта нет — {err}"
             out none
         }

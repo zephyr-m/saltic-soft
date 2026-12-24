@@ -15,7 +15,7 @@
 
 use core.group
 use core.fraction
-use tarantul.random.random
+use tarantul.random
 use soft.learning.agent.net
 
 MEMORY = 5000

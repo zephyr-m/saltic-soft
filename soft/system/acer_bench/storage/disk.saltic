@@ -26,8 +26,8 @@
 
 use core.str
 use core.group
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.uefi
+use tarantul.firmware
+use tarantul.firmware.uefi
 
 SECTOR = 512
 ESP_FIRST = 2048

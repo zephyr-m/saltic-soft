@@ -13,8 +13,8 @@ use core.str
 use core.group
 use core.time
 use core.arena
-use tarantul.lettering.lettering
-use tarantul.ssd1306.ssd1306
+use tarantul.lettering
+use tarantul.ssd1306
 use soft.hardware.marquee.esp32.strip
 
 STEP = 2

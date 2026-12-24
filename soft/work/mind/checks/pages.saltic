@@ -19,7 +19,7 @@ use core.descriptor
 use core.str
 use core.group
 use craft.mantis
-use tarantul.graphics.graphics
+use tarantul.graphics
 use soft.work.mind
 use soft.work.mind.board
 use soft.work.mind.board.pages

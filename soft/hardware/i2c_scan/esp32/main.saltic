@@ -2,10 +2,10 @@
 -- 8…119, давшие ACK. Отвечают все — линия SDA прилипла к нулю.
 
 use io
-use tarantul.i2c_esp32.i2c
+use tarantul.i2c_esp32
 
 program() {
-    @i2c_ops = I2c {}
+    @i2c_ops = i2c_esp32.I2c {}
     i2c_ops.setup()
     @found = 0
     drum (112) {

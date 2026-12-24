@@ -7,8 +7,8 @@
 -- exit_with(text, status) -> Answer; MemoryExhausted, если пул не выделен
 
 use core.str
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.uefi
+use tarantul.firmware
+use tarantul.firmware.uefi
 
 BOOT_ALLOCATE_POOL = 64
 BOOT_EXIT = 216

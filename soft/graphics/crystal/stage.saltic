@@ -12,7 +12,7 @@
 -- KEY, RIM, SIDE — направления; FLOOR — высота пола; GLOW — яркость лужицы в центре;
 -- SPREAD — как быстро она гаснет
 
-use tarantul.vector.vector
+use tarantul.vector
 
 KEY = [-0.45, 0.75, -0.5]
 RIM = [0.85, 0.25, 0.45]

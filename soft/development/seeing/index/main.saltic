@@ -27,12 +27,12 @@ use core.process
 use core.time
 use core.bytes
 use core.dict
-use tarantul.bm25.bm25
+use tarantul.bm25
 use craft.protocols.mcp
 use soft.development.seeing.index.chunks
 use soft.development.seeing.index.vectors
 use soft.development.seeing.index.search
-use tarantul.nearest.nearest
+use tarantul.nearest
 
 REPOS = [["", "saltic"], ["/../saltic-registry", "saltic-registry"], ["/../saltic-soft", "saltic-soft"]]
 HOME_KEY = "SALTIC_HOME"

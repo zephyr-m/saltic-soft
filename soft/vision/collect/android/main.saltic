@@ -32,12 +32,12 @@ use core.address
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
 use tarantul.uiengine.jtml.calls
-use tarantul.graphics.graphics
+use tarantul.graphics
 use tarantul.uiengine.draw.shapes
 use tarantul.uiengine.draw.atoms
 use tarantul.uiengine.draw.typeface
-use tarantul.clib.clib
-use tarantul.camera_android.camera
+use tarantul.clib
+use tarantul.camera_android
 use tarantul.uiengine.themes
 
 FILES = "/sdcard/Android/data/dev.saltic.collect/files/"
@@ -67,7 +67,7 @@ Session = Box {
     last = bytes.new(0)
 }
 Android = Box {
-    camera_ops = camera.CameraKit {},
+    camera_ops = camera_android.CameraKit {},
     graphics_ops = Graphics {},
     atoms_ops = Atoms {},
     shapes_ops = Shapes {},
@@ -219,14 +219,14 @@ Android = Box {
 program() {
     @atoms_ops = Atoms {}
     @clib_ops = Clib {}
-    @camera_ops = camera.CameraKit {}
+    @camera_ops = camera_android.CameraKit {}
     @android_tool = Android {}
     @screen = android_tool.canvas()
     @palette = android_tool.dressed(screen)
     @bridge = clib_ops.clib_open() rescue |err| {
         out io.show("collect: нет памяти под мост ({err})")
     }
-    @eye = Camera {
+    @eye = camera_android.Camera {
         bridge = bridge
     }
     camera_ops.camera_open(eye) rescue |err| {

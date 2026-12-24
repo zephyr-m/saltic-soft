@@ -47,16 +47,14 @@ Depot = Box {
     digits = Parse {}
 
     skill specs(path) {
-        out ["--", "{path}.saltic", "{path}/", "{path}.passport.json"]
+        out ["--", "{path}/"]
     }
 
     skill checked(path, listed) {
-        @parts = str.split(path, "/")
-        @parent = str.join(group.slice(parts, 0, group.count(parts) - 1), "/")
         @state = "нет проверки"
         drum (listed) {
             @line = group.get(listed, beat)
-            ((str.starts_with(line, "{path}/checks/") == yes) ○○ (str.starts_with(line, "{parent}/checks/") == yes)) {
+            (str.starts_with(line, "{path}/checks/") == yes) {
                 @text = file.read("{REGISTRY}/{line}") rescue |err| { "" }
                 (str.contains(text, RUNNABLE) == yes) {
                     (str.contains(text, OLD_TESTING) == yes) {

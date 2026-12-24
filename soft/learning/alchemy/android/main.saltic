@@ -18,11 +18,11 @@ use io
 use io.file
 use core.cpu
 use core.bytes
-use tarantul.icons.icons
+use tarantul.icons
 use tarantul.fonts.ttf
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
-use tarantul.graphics.graphics
+use tarantul.graphics
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.draw.atoms
 use soft.learning.alchemy.page

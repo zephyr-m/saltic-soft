@@ -23,11 +23,11 @@ use io.file
 use core.bytes
 use core.group
 use core.time
-use tarantul.icons.icons
+use tarantul.icons
 use tarantul.fonts.ttf
-use tarantul.wayland.wayland.screen
-use tarantul.window.window
-use tarantul.graphics.graphics
+use tarantul.wayland.screen
+use tarantul.window
+use tarantul.graphics
 use tarantul.input.gestures
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
@@ -39,7 +39,7 @@ use soft.games.bastion.view.panel
 use soft.games.bastion.view.field
 use soft.games.bastion.save
 use soft.games.bastion.shop
-use tarantul.fonts.fonts
+use tarantul.fonts
 
 TITLE = "Бастион"
 WIDE = 1400

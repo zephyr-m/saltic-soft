@@ -10,17 +10,17 @@ use core.bytes
 use core.group
 use core.time
 use io.file
-use tarantul.icons.icons
+use tarantul.icons
 use tarantul.fonts.ttf
 use tarantul.uiengine.jtml.read
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.jtml
-use tarantul.wayland.wayland.screen
-use tarantul.window.window
+use tarantul.wayland.screen
+use tarantul.window
 use tarantul.uiengine.draw.atoms
 use soft.learning.alchemy.page
 use tarantul.uiengine.themes
-use tarantul.fonts.fonts
+use tarantul.fonts
 Linux = Box {
     typeface_ops = Typeface {}
 

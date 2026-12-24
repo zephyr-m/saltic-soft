@@ -16,13 +16,13 @@ use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.draw.atoms
-use tarantul.wayland.wayland.screen
-use tarantul.window.window
+use tarantul.wayland.screen
+use tarantul.window
 use soft.work.tasks.desk.wire
 use soft.work.tasks.desk.mirror
 use soft.work.tasks.desk.page
 use tarantul.uiengine.themes
-use tarantul.fonts.fonts
+use tarantul.fonts
 
 HOST = "10.0.0.2"
 PORT = 5555

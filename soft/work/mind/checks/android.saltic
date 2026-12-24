@@ -29,7 +29,7 @@ use soft.work.mind.android
 use tarantul.input.events
 use tarantul.input.gestures
 use tarantul.input.hand
-use tarantul.graphics.graphics
+use tarantul.graphics
 
 FOLDER = ".cache/build/tools"
 FILE = "mind-android-check.json"

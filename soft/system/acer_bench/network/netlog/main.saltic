@@ -24,11 +24,11 @@
 --     его адрес хранится в заголовке по offset, вне окна — заводится новый
 
 use core.group
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.uefi
-use tarantul.firmware.firmware.clock
-use tarantul.graphics.graphics
-use tarantul.gop.gop
+use tarantul.firmware
+use tarantul.firmware.uefi
+use tarantul.firmware.clock
+use tarantul.graphics
+use tarantul.gop
 use soft.system.acer_bench.network.netlog.journal
 
 GUID = [83, 65, 76, 84, 73, 67, 45, 78, 69, 84, 76, 79, 71, 0, 0, 2]

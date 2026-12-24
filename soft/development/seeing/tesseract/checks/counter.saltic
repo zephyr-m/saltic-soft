@@ -16,8 +16,8 @@ use core.usize
 use core.address
 use io.file
 use craft.mantis
-use tarantul.fonts.fonts
-use tarantul.graphics.graphics
+use tarantul.fonts
+use tarantul.graphics
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.library.frames
 use soft.development.seeing.tesseract.skeleton

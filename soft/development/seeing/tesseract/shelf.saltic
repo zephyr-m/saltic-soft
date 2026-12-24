@@ -96,7 +96,11 @@ Shelf = Box {
             @parts = words_of(row)
             ((group.count(parts) == 2) ○ (str.starts_with(row, "#") == no)) {
                 @path = group.get(parts, 1)
-                placed(group.get(parts, 0), "{root}/{path}.passport.json", seed)
+                @passport_path = "{root}/{path}/passport.json"
+                (seed == yes) {
+                    passport_path = "{root}/{path}.passport.json"
+                }
+                placed(group.get(parts, 0), passport_path, seed)
             }
         }
     }

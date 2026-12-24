@@ -12,7 +12,7 @@
 --     hit(x, y) -> имя агента под точкой или ""
 
 use core.group
-use tarantul.graphics.graphics
+use tarantul.graphics
 use tarantul.uiengine.draw.shapes
 
 RADIUS = 6

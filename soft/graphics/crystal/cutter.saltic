@@ -15,7 +15,7 @@
 
 use core.fraction
 use core.group
-use tarantul.vector.vector
+use tarantul.vector
 use soft.graphics.crystal.gem
 
 TOP = [2.2, 0.0]

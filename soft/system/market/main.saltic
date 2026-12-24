@@ -22,12 +22,12 @@ use core.group
 use core.process
 use core.time
 use core.str
-use tarantul.icons.icons
+use tarantul.icons
 use tarantul.fonts.ttf
-use tarantul.fonts.fonts
-use tarantul.wayland.wayland.screen
-use tarantul.window.window
-use tarantul.graphics.graphics
+use tarantul.fonts
+use tarantul.wayland.screen
+use tarantul.window
+use tarantul.graphics
 use tarantul.input.gestures
 use tarantul.uiengine.jtml
 use tarantul.uiengine.jtml.read

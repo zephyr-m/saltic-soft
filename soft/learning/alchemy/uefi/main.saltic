@@ -10,10 +10,10 @@
 -- Внутри: dressed(whole, base, link) -> палитра со шрифтами; не вышло — Spleen,
 --     причина — в журнал по кабелю
 
-use tarantul.firmware.firmware
-use tarantul.firmware.firmware.uefi
-use tarantul.graphics.graphics
-use tarantul.gop.gop
+use tarantul.firmware
+use tarantul.firmware.uefi
+use tarantul.graphics
+use tarantul.gop
 use tarantul.uiengine.draw.atoms
 use tarantul.uiengine.draw.typeface
 use soft.system.acer_bench.network.reply

@@ -32,8 +32,8 @@
 
 use core.str
 use core.group
-use tarantul.firmware.firmware
-use tarantul.graphics.graphics
+use tarantul.firmware
+use tarantul.graphics
 use tarantul.lettering.geometry
 use soft.development.making.nodus.graph
 use soft.development.making.nodus.paint.strokes
