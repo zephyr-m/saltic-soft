@@ -281,7 +281,7 @@ Todo = Box {
             ])
         }
         out atom_ops.atom_frame(atom.Flow.ROW, 0, 48, 0, 8, 0, 1, [
-            atom_ops.text("SELECT A TASK")
+            atom_ops.inscription("SELECT A TASK")
         ])
     }
 
@@ -289,22 +289,22 @@ Todo = Box {
         @header_status = str.concat("TASKS ", num.text(group.count(model.tasks)))
         header_status = "{header_status}   PULSE {model.pulse}"
         @header = atom_ops.atom_frame(atom.Flow.ROW, 0, 68, 0, 16, 16, 2, [
-            atom_ops.text("## SALTIC"),
+            atom_ops.inscription("## SALTIC"),
             atom_ops.space(1),
-            atom_ops.text(header_status)
+            atom_ops.inscription(header_status)
         ])
         @navigation = atom_ops.atom_frame(atom.Flow.COLUMN, 224, 0, 0, 16, 20, 2, [
-            atom_ops.text("### TASKS"),
+            atom_ops.inscription("### TASKS"),
             filter_line(model, Filter.ALL, FILTER_ALL_ID, "ALL"),
             filter_line(model, Filter.ACTIVE, FILTER_ACTIVE_ID, "ACTIVE"),
             filter_line(model, Filter.DONE, FILTER_DONE_ID, "DONE"),
             atom_ops.space(1),
-            atom_ops.text("IN MEMORY")
+            atom_ops.inscription("IN MEMORY")
         ])
         @list = atom_ops.atom_frame(atom.Flow.COLUMN, 0, 0, 1, 12, 16, 1, task_nodes(model))
         @workspace = atom_ops.atom_frame(atom.Flow.COLUMN, 0, 0, 1, 20, 16, 2, [
-            atom_ops.text("### TASK WORKSPACE"),
-            atom_ops.text(summary(model)),
+            atom_ops.inscription("### TASK WORKSPACE"),
+            atom_ops.inscription(summary(model)),
             list,
             actions(model)
         ])
@@ -313,9 +313,9 @@ Todo = Box {
             workspace
         ])
         @command = atom_ops.atom_frame(atom.Flow.ROW, 0, 75, 0, 8, 12, 2, [
-            atom_ops.text(">"),
+            atom_ops.inscription(">"),
             atom_ops.field_grow("command", draft),
-            atom_ops.text("ENTER ADDS TASK")
+            atom_ops.inscription("ENTER ADDS TASK")
         ])
         out atom_ops.atom_frame(atom.Flow.COLUMN, 0, 0, 0, 24, 16, 0, [
             header,

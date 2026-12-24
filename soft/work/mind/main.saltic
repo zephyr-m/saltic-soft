@@ -3,9 +3,9 @@
 -- (mind/board — данные, mind/drawing — экран), внутри кусков — жители UIEngine. Тянуть левой
 -- за кусок — двигать его, левой по пустому или средней — холст, колесо — холст вверх-вниз
 -- (вбок — влево-вправо), Ctrl + колесо — масштаб к указателю (board.ZOOMS, uiengine draw/zoom;
--- пока идут шаги — растянутый готовый кадр, пауза — пересборка: mind/drawing/preview),
--- щелчок по кружку — сделано / не сделано. Закрыть окно — выход. Клавиши и колесо — призраки
--- внизу окна (mind/ghosts). Холст живёт в файле (mind/store): правка пишется, когда кнопки
+-- тяга и колесо — тот же кадр под видом мира, Attacus ui_viewed; пауза REST мс — пересборка;
+-- процессор — сразу), щелчок по кружку — сделано / не сделано. Закрыть окно — выход. Призраки
+-- клавиш и колеса — внизу окна (mind/ghosts). Холст живёт в файле (mind/store): правка пишется, когда кнопки
 -- отпущены, вид от колеса — когда колесо затихло на QUIET мс; чужую правку файла (MCP) Mind
 -- видит за ~0,5 с. Правки текста куска пока нет. Страницы (07.12.2026, board/pages) — левое
 -- меню mind/menu/side (холст — правее него, side.SPAN; мышь над меню — только меню): щелчок —
@@ -21,7 +21,7 @@
 --     keeper — файл холста, unsaved — есть незаписанная правка; sidebar — меню страниц;
 --     grabbed — кусок под тягой, PAN — холст, AWAY — тяга с меню (ничего), FREE — нет; order_ops — порядок,
 --     solver — доводка clingo в фоне (order/run), plate_ops — её плашка (order/plate); counter —
---     счётчик кадров; lens — масштаб без пересборки, holst — детей холста в корне runtime;
+--     счётчик кадров; holst — детей холста (слой мира); built_camera — камера кадра, viewed — вид
 --     open() — окно и первый кадр; NoWindow; step() -> no, когда окно закрыто
 -- Внутри: face(path) -> шрифт; dress() — палитра; build() — кадр; glowed() -> куски кадра света;
 --     under(x, y) -> id самой маленькой цели под точкой или ""; follow() -> yes, если свет за
@@ -31,6 +31,7 @@
 -- колеса до записи вида (settle — последний шаг); оборот ждёт ввод на сокете Wayland
 -- (socket.poll): есть дело (clingo, призраки, правка к записи) — до BUSY мс, иначе до IDLE
 
+use io
 use core.bytes
 use core.descriptor
 use core.group
@@ -53,7 +54,6 @@ use tarantul.uiengine.themes
 use tarantul.uiengine.library.frames
 use soft.work.mind.board
 use soft.work.mind.drawing
-use soft.work.mind.drawing.preview
 use soft.work.mind.ghosts
 use soft.work.mind.menu
 use soft.work.mind.menu.side
@@ -69,6 +69,7 @@ WIDE = 1400
 HIGH = 900
 WHEEL_STEP = 48
 QUIET = 400
+REST = 150
 BUSY = 16
 IDLE = 500
 COUNTER_EVERY = 100
@@ -97,9 +98,11 @@ Mind = Box {
     solver = Run {},
     plate_ops = Plate {},
     counter = Frames {},
-    lens = Preview {
-        edge = side.SPAN
-    },
+    built_camera = [100, 0, 0],
+    viewed = no,
+    builds_logged = 0,
+    camera_logged = 0,
+    parts_logged = 0,
     holst = 0,
     lit = [],
     counted_at = -1,
@@ -113,7 +116,7 @@ Mind = Box {
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
-    typeface_ops = typeface.Typefaces {},
+    typeface_ops = Typeface {},
     jtml_ops = Jtml {},
     read_ops = Read {},
     calls_ops = Calls {},
@@ -173,11 +176,28 @@ Mind = Box {
             runtime = jtml_ops.mount(canvas, tree)
         }
         @arrowed_at = time.now()
-        atoms_ops.ui_draw(canvas, runtime, palette)
+        @root = runtime.root
+        drum (holst) {
+            @piece = group.get(root.children, beat)
+            piece.world = yes
+        }
+        palette.view = [drawing.UNIT, 0, 0]
+        built_camera = [field.percent(), field.left, field.top]
+        @drawn_ok = atoms_ops.ui_draw(canvas, runtime, palette)
+        builds_logged = builds_logged + 1
+        (builds_logged <= 5) {
+            @logged_pen = palette.pen
+            @hands = group.count(canvas.accel)
+            @logged_name = logged_pen.name
+            @logged_declines = logged_pen.declines
+            @logged_cause = logged_pen.cause
+            io.show("лог: сборка {builds_logged} — ui_draw -> {drawn_ok}, pen.name после кадра {logged_name} (frame_done его сбрасывает), отказов {logged_declines}, причина «{logged_cause}», рук у холста {hands}, frame {canvas.frame}, memory {canvas.memory}, {canvas.width}×{canvas.height}")
+        }
+        parts_logged = 0
         @drawer = palette.pen
         counter.drawer = drawer.name
         counter.frame_counted([["текст и разбор", read_at - began], ["мерка", fitted_at - read_at], ["места", placed_at - fitted_at], ["стрелки", arrowed_at - placed_at], ["рисунок", time.now() - arrowed_at]])
-        lens.active = no
+        viewed = no
         out none
     }
 
@@ -361,15 +381,26 @@ Mind = Box {
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
         @changed = no
-        @stretched = no
+        @camera = no
         drum (drained.gestures) {
             @gesture = group.get(drained.gestures, beat)
             pick {
                 (gesture.kind == gestures.Kind.DRAG) {
+                    (popup.shown == yes) {
+                        changed = yes
+                    }
                     popup.closed()
                     towed(gesture)
                     unsaved = yes
-                    changed = yes
+                    pick {
+                        ((grabbed == PAN) ○○ (gesture.text == "middle")) {
+                            camera = yes
+                            settle = time.now()
+                        }
+                        ((grabbed == AWAY) == no) {
+                            changed = yes
+                        }
+                    }
                 }
                 (gesture.kind == gestures.Kind.WHEEL) {
                     @shift = 0 - gesture.amount * WHEEL_STEP
@@ -378,9 +409,6 @@ Mind = Box {
                         closer = 0 - 1
                     }
                     trail.flashed(wheel_label(gesture))
-                    ((gesture.ctrl == yes) ○ (lens.active == no)) {
-                        lens.preview_taken(canvas, runtime, palette, holst, field)
-                    }
                     pick {
                         (gesture.ctrl == yes) {
                             field.magnified(closer, gesture.x - side.SPAN, gesture.y)
@@ -394,8 +422,7 @@ Mind = Box {
                     }
                     unsaved = yes
                     settle = time.now()
-                    stretched = (lens.active == yes)
-                    changed = (changed ○○ (lens.active == no))
+                    camera = yes
                 }
                 (gesture.kind == gestures.Kind.HOLD) {
                     pick {
@@ -450,7 +477,7 @@ Mind = Box {
         (solver.second_turned() == yes) {
             changed = yes
         }
-        ((trail.faded() == yes) ○ (lens.active == no)) {
+        (trail.faded() == yes) {
             changed = yes
         }
         @moved = follow()
@@ -464,16 +491,36 @@ Mind = Box {
                 changed = yes
             }
         }
+        @calm = (time.now() - settle + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
+        @rested = ((viewed == yes) ○ ((reader.left_held == no) ○ (calm >= REST)))
         pick {
-            ((changed == yes) ○○ (lens.preview_left() == 0)) {
+            ((changed == yes) ○○ (rested == yes)) {
                 build()
                 window_ops.window_shown(canvas, link)
             }
-            (stretched == yes) {
-                lens.preview_shown(canvas, runtime, palette, field, holst)
+            (camera == yes) {
+                palette.view = drawing_ops.camera_view(field, built_camera)
+                viewed = atoms_ops.ui_viewed(canvas, palette)
+                camera_logged = camera_logged + 1
+                (camera_logged <= 10) {
+                    @view_now = palette.view
+                    @view_s = group.get(view_now, 0)
+                    @view_x = group.get(view_now, 1)
+                    @view_y = group.get(view_now, 2)
+                    @logged_pen = palette.pen
+                    @logged_name = logged_pen.name
+                    io.show("лог: камера — вид [{view_s}, {view_x}, {view_y}], ui_viewed -> {viewed}, pen.name {logged_name}, частичных кадров после сборки {parts_logged}")
+                }
+                (viewed == no) {
+                    build()
+                }
                 window_ops.window_shown(canvas, link)
             }
-            ((moved == yes) ○ (lens.active == no)) {
+            ((moved == yes) ○ (viewed == no)) {
+                parts_logged = parts_logged + 1
+                (parts_logged <= 5) {
+                    io.show("лог: свет мыши — частичный кадр (regions, whole = no) после сборки")
+                }
                 window_ops.window_parts(canvas, link, glowed())
             }
         }
@@ -481,8 +528,8 @@ Mind = Box {
         (((solver.running == yes) ○○ (group.count(trail.shown) > 0)) ○○ (unsaved == yes)) {
             wait = BUSY
         }
-        (lens.active == yes) {
-            wait = lens.preview_left()
+        (viewed == yes) {
+            wait = REST
         }
         descriptor.poll(link.way_fd, wait) rescue |err| {
             no

@@ -41,7 +41,7 @@ PROGRAMS = [
     ["catcher", "soft/learning/catcher/main.saltic", "Ловец", "Нейросеть учится ловить мяч у тебя на глазах — DQN с нуля", "Education;", "bot", ""],
     ["serpent", "soft/learning/serpent/main.saltic", "Змея учится", "Нейросеть учится играть в «Змейку» у тебя на глазах — DQN с нуля", "Education;", "bot-sparkle", ""],
     ["mind", "soft/work/mind/main.saltic", "Infinity Mind", "Бесконечный холст задач: куски-списки, тяга, масштаб Ctrl + колесо", "Office;", "mind.png", ""],
-    ["exchange", "soft/finance/exchange/linux/main.saltic", "Биржа", "Учебная биржа: стакан, график, заявки и сделки на жителях UIEngine — рынок выдуманный", "Office;Finance;", "apps", ""]
+    ["exchange", "soft/finance/exchange/linux/main.saltic", "Биржа", "Биржа: живой рынок бинанса — цена, стакан, свечи и сделки на жителях UIEngine", "Office;Finance;", "apps", ""]
 ]
 HEAP = "268435456"
 SIZE = 64

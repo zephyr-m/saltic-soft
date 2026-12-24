@@ -16,20 +16,19 @@
 -- Цели касания: piece-<место> — весь кусок, tick-<место>-<строка> — кружок (место — номер в pieces).
 --
 -- Drawing { known, held, percent, edge } — known — разобранные узлы по тексту; held — сколько
---     их; percent — ступень, в которой они масштабированы; edge — точек экрана слева до холста
---     (холст начинается правее меню страниц: окно ставит menu/side SPAN)
+--     их; percent — ступень их масштаба; edge — точек экрана слева до холста (menu/side SPAN)
 --     page(sheet, wide, high) -> корень дерева экрана, уже в масштабе (draw/zoom)
+--     camera_view(sheet, framed) -> palette.view [s·65536, dx, dy] кадра, собранного при framed [%, left, top]
 --     arrowed(sheet, tree, targets) -> стрелок; вставляет их в мерянное дерево после кусков
 --     (targets — цели раскладки этого же дерева); arrow_ends(a, b) -> [x0, y0, x1, y1] стрелки
 --     между рамками [x, y, ширина, высота] или [] — куски наехали
---     row_under / target_under(targets, x, y) -> кружок строки куска под точкой (ближе по высоте)
---     / самая маленькая цель под точкой, или ""
+--     row_under / target_under(targets, x, y) -> кружок строки куска под точкой (ближе по высоте) / самая маленькая цель под точкой, или ""
 -- Внутри: rows_jtml(index, piece) — строки куска; badge(piece) — номер шага; outlet(…) —
 --     выход луча из центра за рамку; arrow(a, b, thick, tone) -> [узел LINE] или [];
 --     positioned(text, x, y) -> копия узла текста из памяти (или разобранного) на месте x, y
 --     (копия: у узла в памяти уже есть хозяин — закон памяти 0002); cloned(node) — копия дерева
 -- INDENT — отступ ступени глубины; BADGE_OUT — выступ номера за угол; SPARE — запас памяти узлов
--- сверх кусков; GAP, THICK, STEP_TONE, AFTER_TONE — стрелки; SHELF_GAP — зазор в архиве; PIECE, TICK — цели
+-- сверх кусков; GAP, THICK, STEP_TONE, AFTER_TONE — стрелки; SHELF_GAP — зазор в архиве; PIECE, TICK — цели; UNIT — 1,0 вида
 
 use core.str
 use core.dict
@@ -42,6 +41,7 @@ use tarantul.uiengine.draw.fit
 use soft.work.mind.board
 use soft.work.mind.board.pages
 
+UNIT = 65536
 INDENT = 22
 BADGE_OUT = 11
 SPARE = 64
@@ -143,6 +143,15 @@ Drawing = Box {
         @root = zoom_ops.zoomed(read_ops.sheet_page("\{\"box\": \{\"width\": {across}, \"height\": {down},\"gap\": 0, \"children\": []\}\}"), percent)
         root.children = group.concat(shown, badges)
         out root
+    }
+
+    skill camera_view(sheet, framed) {
+        @before = group.get(framed, 0)
+        @now = sheet.percent()
+        @scale = now * UNIT / before
+        @dx = (group.get(framed, 1) - sheet.left) * now / (100 * board.HUNDRED) + edge * (UNIT - scale) / UNIT
+        @dy = (group.get(framed, 2) - sheet.top) * now / (100 * board.HUNDRED)
+        out [scale, dx, dy]
     }
 
     skill outlet(cx, cy, dx, dy, half_wide, half_high) {

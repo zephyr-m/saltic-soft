@@ -1,4 +1,4 @@
--- zoom — масштаб без пересборки (mind/drawing/preview, решение автора 07.12.2026) без окна,
+-- zoom — масштаб без пересборки снимком (mind/drawing/preview — у Android; у окна — вид Attacus) без окна,
 -- холст WIDE × HIGH в памяти хоста (memfd), доска seeded: шаги масштаба колесом и прокрутка
 -- — растянутый готовый кадр, к/с во время шагов — в имени проверки; кадр тянется к точке
 -- указателя (в кадр-снимок кладётся узор «точка = x + y × 2048»: после шага под указателем —
@@ -27,6 +27,8 @@ use tarantul.uiengine.library.frames
 use soft.work.mind
 use soft.work.mind.board
 use soft.work.mind.menu.side
+use soft.work.mind.drawing.preview
+use soft.work.mind.drawing
 use soft.work.mind.order.plate
 
 WIDE = 1400
@@ -103,7 +105,9 @@ program() {
     sheet.seeded()
     window.field = sheet
     window.build()
-    @lens = window.lens
+    @lens = Preview {
+        edge = side.SPAN
+    }
     @began = time.now()
     lens.preview_taken(window.canvas, window.runtime, window.palette, window.holst, sheet)
     @taken = time.now() - began
@@ -121,7 +125,6 @@ program() {
     exam.confirms("шаг масштаба — растянутый кадр: {each} / 10 мс, {rate} к/с (снимок — {taken} мс один раз)", (rate >= 20))
     exam.confirms("масштаб идёт — пересборка ждёт паузы", (lens.preview_left() > 0))
     window.build()
-    exam.equal("после пересборки масштаба нет", lens.active, no)
     window.canvas = checks.model
     window.build()
     window.canvas = checks.shown
@@ -142,5 +145,38 @@ program() {
     @landed = group.get(aside, 0)
     @drift = landed - expected
     exam.confirms("правее на 200 — {was} / {now} масштаба (снимок {landed}, ждали {expected})", (drift * drift <= 1))
+
+    @menu_edge = side.SPAN
+    @camera_ops = Drawing {
+        edge = side.SPAN
+    }
+    window.build()
+    @reset = window.palette.view
+    @reset_s = group.get(reset, 0)
+    @reset_x = group.get(reset, 1)
+    @reset_y = group.get(reset, 2)
+    exam.equal("build() — вид к тождеству [65536, 0, 0]", "{reset_s} {reset_x} {reset_y}", "65536 0 0")
+    sheet.panned(30, 20)
+    @towed = camera_ops.camera_view(sheet, window.built_camera)
+    @tow_s = group.get(towed, 0)
+    @tow_x = group.get(towed, 1) - 30
+    @tow_y = group.get(towed, 2) - 20
+    exam.confirms("тяга на (30, 20) — вид [65536, 30, 20] (s {tow_s}, промах {tow_x}, {tow_y})", (((tow_s == 65536) ○ (tow_x * tow_x <= 1)) ○ (tow_y * tow_y <= 1)))
+    drum (2) {
+        @at_x = 700
+        (beat == 1) {
+            at_x = side.SPAN
+        }
+        window.build()
+        @before = sheet.percent()
+        sheet.magnified(1, at_x - side.SPAN, 300)
+        @after = sheet.percent()
+        @zoomed = camera_ops.camera_view(sheet, window.built_camera)
+        @scale = group.get(zoomed, 0)
+        @fixed_x = at_x * scale / 65536 + group.get(zoomed, 1) - at_x
+        @fixed_y = 300 * scale / 65536 + group.get(zoomed, 2) - 300
+        exam.equal("зум у x = {at_x}: s = {after} / {before}", scale, after * 65536 / before)
+        exam.confirms("зум у x = {at_x} (край меню — {menu_edge}): точка под указателем на месте (промах {fixed_x}, {fixed_y})", ((fixed_x * fixed_x <= 1) ○ (fixed_y * fixed_y <= 1)))
+    }
     out exam.done()
 }
