@@ -13,11 +13,7 @@
 --     строка в её журнал; fault(text, path, line, column) — строка-ошибка; closed(ok, seconds) ->
 --     отметка для полосы («✓», «✗3»). FAULT — начало id ошибки (дальше номер строки журнала):
 --     faulted(id) -> [файл, строка, столбец]; scroll(steps) — мотать журнал
--- BUILD, RUN — id кнопок; AIM — начало id цели (дальше имя из TARGETS), щелчок
---     — выбрать (пункт меню «Цель»). Цель — где программа живёт (система и устройство), а не
---     процессор: процессор — подписью справа (решение автора 27.11.2026); сборщик
---     по цели — главный, android, esp32, wasm или qemu_virt
--- TARGETS — [имя, процессор, система, устройство, значок]; aimed() -> подпись цели для шапки
+-- BUILD, RUN — id кнопок. Какие бывают цели и как их зовут — building/aims
 -- Внутри: side() — список запусков; journal() — журнал последней; journal_row(line, number) — её
 --     строка; added(line) — дописать
 
@@ -29,8 +25,6 @@ use tarantul.uiengine.jtml.calls
 
 BUILD = "build"
 RUN = "run"
-AIM = "aim:"
-TARGETS = [["linux", "x86", "Linux", "ноутбук", "laptop"], ["acer", "UEFI", "Acer", "без ОС", "monitor"], ["android", "A64", "Android", "телефон, APK", "smartphone"], ["esp32", "LX", "ESP32", "плата, без ОС", "microchip"], ["browser", "wasm", "Браузер", "WebAssembly", "globe"], ["qemu-virt", "RV32", "qemu-virt", "наша ОС", "square-terminal"], ["linux-rv64", "RV64", "Linux", "RISC-V 64", "server"], ["linux-arm64", "A64", "Linux", "ARM64", "server"]]
 SIDE = 230
 KEPT = 19
 FAULT = "fault:"
@@ -186,18 +180,6 @@ Builds = Box {
         }
         @inside = calls_ops.jtml_join(lines)
         out "\{\"plate\": \{\"tone\": \"ground\", \"grow\": 1, \"children\": [\{\"box\": \{\"padding\": 16, \"gap\": 6, \"grow\": 1, \"children\": [{inside}]\}\}]\}\}"
-    }
-
-    skill aimed() {
-        drum (TARGETS) {
-            @item = group.get(TARGETS, beat)
-            (group.get(item, 0) == target) {
-                @place = group.get(item, 2)
-                @chip = group.get(item, 1)
-                out "{place} · {chip}"
-            }
-        }
-        out target
     }
 
     skill jtml() {

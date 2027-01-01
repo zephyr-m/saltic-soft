@@ -1,0 +1,47 @@
+-- orders — что делать по кнопкам сборки: «собрать» и «запустить» — под эту машину, «собрать
+-- кастом» — открыть окошко целей, «собрать» в нём — под выбранную (решение автора 01.01.2027).
+--
+-- Orders {} — ordered(view, files, memo, smithy) -> строка журнала окна: исполнить view.wanted;
+--         smithy — building/smith
+--     reached(active, shelf_ops) -> имена целей, для которых у программы открытого файла active
+--         есть вход; shelf_ops — building/shelf
+
+use core.group
+use soft.development.making.salticide.building.aims
+use soft.development.making.salticide.building.custom
+use soft.development.making.salticide.components.builds
+
+Orders = Box {
+    skill reached(active, shelf_ops) {
+        @able = []
+        drum (aims.TARGETS) {
+            @name = group.get(group.get(aims.TARGETS, beat), 0)
+            @found = shelf_ops.source_for(active, group.get(shelf_ops.recipe(name), 1))
+            ((found == "") == no) {
+                able = group.add(able, name)
+            }
+        }
+        out able
+    }
+
+    skill ordered(view, files, memo, smithy) {
+        @window = view.custom
+        @goals = window.goals
+        (view.wanted == custom.OPEN) {
+            goals.able = reached(view.pane.active, smithy.shelf_ops)
+            window.custom_opened()
+            out ""
+        }
+        @works = view.builder
+        pick {
+            (view.wanted == custom.GO) {
+                works.target = window.chosen
+            }
+            ((goals.home == "") == no) {
+                works.target = goals.home
+            }
+        }
+        smithy.begun(view, files, memo, (view.wanted == builds.RUN))
+        out "сборка: {smithy.source} {view.foot.note}"
+    }
+}

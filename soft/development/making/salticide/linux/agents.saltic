@@ -26,6 +26,7 @@ use soft.development.making.adapter.uiengine
 use tarantul.luciola.focus
 use tarantul.luciola
 use soft.development.making.salticide.components.builds
+use soft.development.making.salticide.building.custom
 use soft.development.making.salticide.page
 use soft.development.making.salticide.components.project
 use soft.development.making.salticide.components.editor
@@ -191,7 +192,7 @@ Agents = Box {
             (shown.wanted == "about") {
                 note = "«О программе» открывает человек: окно общее"
             }
-            ((shown.wanted == builds.BUILD) ○○ (shown.wanted == builds.RUN)) {
+            (group.contains([builds.BUILD, builds.RUN, custom.OPEN], shown.wanted) == yes) {
                 note = "сборку запускает человек: она одна на окно"
             }
             (shown.wanted == "quit") {

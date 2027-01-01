@@ -12,7 +12,7 @@
 --         program() — он сам, иначе ближайшая вверх <platform>/main.saltic или main.saltic
 --     program_titled(source) -> имя программы для файла сборки
 -- MACHINES — [процессор в uname, он же на полке, родная цель]; новая машина — строка здесь
--- RECIPES — [цель из builds.TARGETS, папка входа, сборщик soul/toolchains ("" — сам
+-- RECIPES — [цель из aims.TARGETS, папка входа, сборщик soul/toolchains ("" — сам
 --     компилятор), цель компилятора, куча, окончание файла]; куча — как в justfile
 -- Внутри: present(path) -> есть ли файл; runs(path) -> есть ли в нём program();
 --     homes(root, repo) -> где искать дом; folder_named(path) -> имя папки файла

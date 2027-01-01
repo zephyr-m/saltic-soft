@@ -8,7 +8,7 @@
 --     forged(view) -> yes, если в журнале сборки новое
 --     granted(view, files, memo, voice, aim, fresher) -> [закрыться, строка журнала]: исполняет
 --         view.wanted (quit, new, open, browse, search, found, review, language,
---         reach, build, run, ошибка журнала, reopen, about и кнопки его окна: копия,
+--         reach, build, run, custom, custom-go, ошибка журнала, reopen, about и кнопки его окна: копия,
 --         автообновление, «обновить» — fresher, service/renewal); закрыться — yes для quit и reopen; строка журнала — "" или
 --         что записать (reopen — ответ memo.move)
 
@@ -20,16 +20,21 @@ use soft.development.making.salticide.components.status
 use soft.development.making.salticide.components.about
 use soft.development.making.salticide.linux.service.facts
 use soft.development.making.salticide.building.smith
+use soft.development.making.salticide.building.custom
+use soft.development.making.salticide.building.orders
 use soft.development.making.salticide.linux.service.outside.clipboard
 
 Wishes = Box {
     facts = Facts {},
     smithy = Smith {},
+    orders_ops = Orders {},
     clip_ops = Clipboard {}
 
     skill wishes_ready(view, width, height) {
         view.about.wide = width
         view.about.tall = height
+        view.custom.wide = width
+        view.custom.tall = height
         view.builder.wide = (width - builds.SIDE - builds.MARGIN) / builds.LETTER
         smithy.machine_known(view)
         out facts.learn()
@@ -117,9 +122,9 @@ Wishes = Box {
                 @works = view.builder
                 led(view, files, aim, works.faulted(view.wanted))
             }
-            ((view.wanted == builds.BUILD) ○○ (view.wanted == builds.RUN)) {
-                smithy.begun(view, files, memo, (view.wanted == builds.RUN))
-                said = "сборка: {smithy.source} {view.foot.note}"
+            (group.contains([builds.BUILD, builds.RUN, custom.OPEN, custom.GO], view.wanted) == yes) {
+                said = orders_ops.ordered(view, files, memo, smithy)
+                aim.id = ""
             }
             (view.wanted == "about") {
                 view.about_shown(facts.upper, group.concat(facts.lower, facts.machine()))

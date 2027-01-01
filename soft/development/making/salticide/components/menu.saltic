@@ -1,4 +1,4 @@
--- menu — меню программы SalticIDE в шапке: «Файл», «Сборка» и цель сборки (TARGET); щелчок по имени
+-- menu — меню программы SalticIDE в шапке: «Файл» и «Сборка»; щелчок по имени
 -- раскрывает список под ним, по пункту — действие, мимо или B — закрыть.
 -- Список лежит поверх страницы (at), поэтому пункт ищется по месту щелчка,
 -- а не по цели jtml: под списком — строки кода со своими целями.
@@ -6,23 +6,19 @@
 -- Menu { open, left } — раскрытое меню ("" — нет) и край его списка в точках
 -- NAME — начало id имени меню (дальше имя); ITEM — начало id пункта (дальше действие):
 --     цель для фокуса геймпада; мышь в слое меню по-прежнему ищет пункт по месту
--- TARGET — имя меню целей: в шапке оно стоит своей кнопкой (title), пункты — builds.TARGETS
--- titles() -> JTML имён для шапки; drop(aim) -> JTML списка ("" — закрыто), пункт
---     выбранной цели aim — житель menu-row-current
+-- titles() -> JTML имён для шапки; drop() -> JTML списка ("" — закрыто)
 -- unfold(name, x) — раскрыть name под x или закрыть, если оно уже раскрыто
 -- picked(x, y) -> действие пункта под точкой ("" — мимо); меню закрывается
 -- Внутри: items() -> пункты раскрытого: [действие, значок, текст, клавиши]
 
 use core.group
 use tarantul.uiengine.jtml.calls
-use soft.development.making.salticide.components.builds
 
 NAME = "menu:"
 ITEM = "act:"
 NAMES = ["Файл", "Сборка"]
-TARGET = "Цель"
 FILE_ITEMS = [["new", "folder-plus", "Новый проект", ""], ["open", "folder-open", "Открыть папку…", ""], ["close", "x", "Закрыть вкладку", "X"], ["quit", "log-out", "Выход", "B"]]
-BUILD_ITEMS = [["build", "hammer", "Собрать", "LT+RT"], ["run", "play", "Запустить", "select"]]
+BUILD_ITEMS = [["build", "hammer", "Собрать", "LT+RT"], ["run", "play", "Запустить", "select"], ["custom", "settings-2", "Собрать кастом…", ""]]
 TOP = 50
 PAD = 6
 ROW = 36
@@ -40,17 +36,6 @@ Menu = Box {
             }
             (open == "Сборка") {
                 out BUILD_ITEMS
-            }
-            (open == TARGET) {
-                @rows = []
-                drum (builds.TARGETS) {
-                    @target = group.get(builds.TARGETS, beat)
-                    @name = group.get(target, 0)
-                    @place = group.get(target, 2)
-                    @note = group.get(target, 3)
-                    rows = group.add(rows, ["{builds.AIM}{name}", group.get(target, 4), "{place} — {note}", group.get(target, 1)])
-                }
-                out rows
             }
         }
         out []
@@ -99,7 +84,7 @@ Menu = Box {
         out calls_ops.jtml_join(made)
     }
 
-    skill drop(aim) {
+    skill drop() {
         (open == "") {
             out ""
         }
@@ -108,11 +93,7 @@ Menu = Box {
         drum (item_2s) {
             @item_2 = group.get(item_2s, beat)
             @action = group.get(item_2, 0)
-            @kind = "menu-row"
-            (action == "{builds.AIM}{aim}") {
-                kind = "menu-row-current"
-            }
-            rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{ITEM}{action}")], ["icon", calls_ops.quoted(group.get(item_2, 1))], ["text", calls_ops.quoted(group.get(item_2, 2))], ["count", calls_ops.quoted(group.get(item_2, 3))]]))
+            rows = group.add(rows, calls_ops.jtml_call("menu-row", [["id", calls_ops.quoted("{ITEM}{action}")], ["icon", calls_ops.quoted(group.get(item_2, 1))], ["text", calls_ops.quoted(group.get(item_2, 2))], ["count", calls_ops.quoted(group.get(item_2, 3))]]))
         }
         @inside = calls_ops.jtml_join(rows)
         @list = "\{\"box\": \{\"padding\": {PAD}, \"gap\": 0, \"children\": [{inside}]\}\}"
