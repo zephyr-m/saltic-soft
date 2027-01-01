@@ -5,8 +5,9 @@
 -- (решение автора 21.11.2026 — муляж убрать). У «сборки» — отметка mark
 -- последней сборки («✓», «✗3»; "" — ещё не собирали).
 --
--- Status { place, path, note, mode, mark } — место курсора, путь файла, сообщение ("" — нет),
---     режим (CODE, CHANGES — правки git, или BUILD), отметка сборки; jtml() -> текст JTML
+-- Status { place, path, note, mode, mark, awaited } — место курсора, путь файла, сообщение ("" — нет),
+--     режим (CODE, CHANGES — правки git, или BUILD), отметка сборки, сколько pull
+--     request'ов ждёт («правки · 2»; 0 — просто «правки»); jtml() -> текст JTML
 -- MODE — начало id режима (дальше CODE, CHANGES или BUILD)
 -- Внутри: mode_tab(name, icon, text) — вкладка режима, выбранная — житель mode-active
 
@@ -24,6 +25,7 @@ Status = Box {
     note = "",
     mode = "code",
     mark = "",
+    awaited = 0,
     calls_ops = Calls {}
 
     skill mode_tab(name, icon, text) {
@@ -40,7 +42,11 @@ Status = Box {
         ((mark == "") == no) {
             label = "сборка {mark}"
         }
-        @tabs = calls_ops.jtml_join([mode_tab(CODE, "code", "код"), mode_tab(CHANGES, "git-compare", "правки"), mode_tab(BUILD, "hammer", label)])
+        @changed = "правки"
+        (awaited > 0) {
+            changed = "правки · {awaited}"
+        }
+        @tabs = calls_ops.jtml_join([mode_tab(CODE, "code", "код"), mode_tab(CHANGES, "git-compare", changed), mode_tab(BUILD, "hammer", label)])
         @items = [calls_ops.jtml_call("tray", [["fill", calls_ops.quoted("raise")], ["edge", calls_ops.quoted("line")], ["border", "0"], ["grow", "0"], ["children", "[\{\"box\": \{\"flow\": \"row\", \"gap\": 2, \"children\": [{tabs}]\}\}]"]])]
         ((note == "") == no) {
             items = group.add(items, calls_ops.jtml_call("status", [["icon", calls_ops.quoted("info")], ["text", calls_ops.quoted(note)], ["tone", calls_ops.quoted("ink")], ["mono", calls_ops.quoted("no")]]))

@@ -27,7 +27,7 @@
 --     открытого меню [действие, значок, текст, клавиши]; seek(start, inside) —
 --     открыть выбор папки на start с её папками inside
 -- files(rows) — строки дерева проекта (project.Row)
--- open / show / close / dropped — у стола (components/desk: adopt / bring / shut /
+-- file_opened / show / file_closed / dropped — у стола (components/desk: adopt / bring / shut /
 --     toss) с частями страницы; reach(path, lines, writable, line, column) — открыть
 --     и поставить курсор (переход к определению)
 -- typed(text) — набор (в мастере — имя проекта, Enter — дальше); press(name) ->
@@ -53,7 +53,7 @@
 --     — ширины панелей «правок» для памяти проекта (session); pane_names() -> имена
 --     открытого файла (для русского вида; вызов через два поля язык пока не находит);
 --     page_reach(mounted) -> раскладка для мыши: пока поверх страницы окно («О программе», «собрать
---     кастом») или меню, в ней только его цели (у меню ещё шапка): щелчок мимо окна, средняя кнопка, колесо и Ctrl не
+--     кастом», «Принять?») или меню, в ней только его цели (у меню ещё шапка): щелчок мимо окна, средняя кнопка, колесо и Ctrl не
 --     достают код, вкладки и «×» под ним; language_turned() — кнопка «язык» по кругу: EN → RU (только смотреть) → EN+RU
 --     (подстрочник, править можно) → EN; строк на экране — заново;
 --     drifting(now) -> yes, если что-то ехало — кадр нужен; click(touch) -> yes, если щелчок что-то поменял (touch —
@@ -64,7 +64,6 @@
 
 use core.str
 use core.group
-use craft.text.parse
 use tarantul.uiengine.jtml.calls
 use soft.development.making.salticide.code
 use soft.development.making.salticide.syntax
@@ -79,6 +78,7 @@ use soft.development.making.salticide.components.folders
 use soft.development.making.salticide.components.search
 use soft.development.making.salticide.components.desk
 use soft.development.making.salticide.components.changes
+use soft.development.making.salticide.components.changes.pulls
 use soft.development.making.salticide.components.about
 use soft.development.making.salticide.building.custom
 use tarantul.luciola
@@ -111,7 +111,6 @@ Page = Box {
     wanted = "",
     corner = "",
     syntax_ops = Syntax {},
-    parse_ops = Parse {},
     calls_ops = Calls {}
 
     skill act(name) {
@@ -120,7 +119,7 @@ Page = Box {
                 (pane.active == "") {
                     out none
                 }
-                out close(pane.active)
+                out file_closed(pane.active)
             }
             ((name == builds.BUILD) ○○ (name == builds.RUN) ○○ (name == custom.GO)) {
                 foot.mode = status.BUILD
@@ -163,7 +162,7 @@ Page = Box {
         out tree.scroll(0)
     }
 
-    skill open(path, lines, writable) {
+    skill file_opened(path, lines, writable) {
         out table.adopt(pane, tree, foot, path, lines, writable)
     }
 
@@ -171,12 +170,12 @@ Page = Box {
         out table.bring(pane, tree, foot, path)
     }
 
-    skill close(path) {
+    skill file_closed(path) {
         out table.shut(pane, tree, foot, path)
     }
 
     skill reach(path, lines, writable, line, column) {
-        open(path, lines, writable)
+        file_opened(path, lines, writable)
         pane.light = line
         pane.column = column
         pane.follow()
@@ -194,7 +193,7 @@ Page = Box {
     }
 
     skill typed(text) {
-        ((about.open == yes) ○○ (custom.open == yes)) {
+        ((about.open == yes) ○○ (custom.open == yes) ○○ (review.waiting.open == yes)) {
             out none
         }
         (maker.open == yes) {
@@ -234,6 +233,10 @@ Page = Box {
                     custom.open = no
                     out yes
                 }
+                (review.waiting.open == yes) {
+                    review.waiting.open = no
+                    out yes
+                }
                 (maker.open == yes) {
                     maker.open = no
                     out yes
@@ -252,7 +255,7 @@ Page = Box {
                 act("build")
                 out yes
             }
-            ((about.open == yes) ○○ (custom.open == yes)) {
+            ((about.open == yes) ○○ (custom.open == yes) ○○ (review.waiting.open == yes)) {
                 out no
             }
         }
@@ -290,7 +293,7 @@ Page = Box {
 
     skill mark(glow, width, height) {
         glow.clear()
-        (((menus.open == "") == no) ○○ (about.open == yes) ○○ (custom.open == yes)) {
+        (((menus.open == "") == no) ○○ (about.open == yes) ○○ (custom.open == yes) ○○ (review.waiting.open == yes)) {
             glow.zone(luciola.ZoneKind.LAYER, MENU, 0, 0, width, height)
         }
         glow.zone(luciola.ZoneKind.TOW, HEAD, 0, 0, width, menu.TOP)
@@ -300,7 +303,7 @@ Page = Box {
     }
 
     skill wheel(area, steps, rush, now) {
-        ((about.open == yes) ○○ (custom.open == yes)) {
+        ((about.open == yes) ○○ (custom.open == yes) ○○ (review.waiting.open == yes)) {
             out none
         }
         @length = motion.CALM
@@ -328,21 +331,23 @@ Page = Box {
     }
 
     skill sideways(runtime, x, y, across, steps) {
-        ((about.open == yes) ○○ (custom.open == yes)) {
+        ((about.open == yes) ○○ (custom.open == yes) ○○ (review.waiting.open == yes)) {
             out no
         }
-        out review.slide(runtime, x, y, across, steps)
+        @slides = review.slides
+        out slides.rolled(runtime, x, y, across, steps)
     }
 
     skill pulled(runtime, x, y, dx) {
         (foot.mode == status.CHANGES) {
-            out review.pull(runtime, x, y, dx)
+            out review.tugged(runtime, x, y, dx)
         }
         out no
     }
 
     skill pressed_down() {
-        out review.release()
+        @handles = review.handles
+        out handles.let_go()
     }
 
     skill pane_names() {
@@ -358,6 +363,9 @@ Page = Box {
             }
             (custom.open == yes) {
                 own = custom.OWN
+            }
+            (review.waiting.open == yes) {
+                own = pulls.OWN
             }
             ((menus.open == "") == no) {
                 own = menu.ITEM
@@ -428,6 +436,10 @@ Page = Box {
             act(custom.custom_routed(touch.id))
             out yes
         }
+        (review.waiting.open == yes) {
+            wanted = review.routed(touch.id)
+            out yes
+        }
         @was = menus.open
         ((was == "") == no) {
             @chosen = menus.picked(touch.x, touch.y)
@@ -476,22 +488,13 @@ Page = Box {
             foot.mode = str.without_prefix(touch.id, status.MODE)
             (foot.mode == status.CHANGES) {
                 wanted = "review"
+                review.waiting.asked = yes
             }
             out yes
         }
-        (str.starts_with(touch.id, changes.REPO) == yes) {
-            review.fold_repo(str.without_prefix(touch.id, changes.REPO))
-            out yes
-        }
-        (str.starts_with(touch.id, changes.PICK) == yes) {
-            review.chosen = str.without_prefix(touch.id, changes.PICK)
-            review.first = 0
-            wanted = "review"
-            out yes
-        }
-        (str.starts_with(touch.id, changes.LINE) == yes) {
-            review.aimed = parse_ops.parse_size(str.without_prefix(touch.id, changes.LINE))
-            wanted = "reach"
+        @heard = review.routed(touch.id)
+        ((heard == "") == no) {
+            wanted = heard
             out yes
         }
         ((group.contains([builds.BUILD, builds.RUN, custom.OPEN], touch.id) == yes) ○○ (str.starts_with(touch.id, builds.FAULT) == yes)) {
@@ -499,7 +502,7 @@ Page = Box {
             out yes
         }
         (str.starts_with(touch.id, editor.CLOSE) == yes) {
-            close(str.without_prefix(touch.id, editor.CLOSE))
+            file_closed(str.without_prefix(touch.id, editor.CLOSE))
             out yes
         }
         (str.starts_with(touch.id, editor.TAB) == yes) {
@@ -538,6 +541,7 @@ Page = Box {
             body = finder.jtml()
         }
         head.building = (foot.mode == status.BUILD)
+        foot.awaited = group.count(review.waiting.items)
         @parts = [head.titled(menus.titles()), line, body, line, foot.jtml()]
         ((menus.open == "") == no) {
             parts = group.add(parts, menus.drop(head.theme))
@@ -548,6 +552,10 @@ Page = Box {
         (custom.open == yes) {
             parts = group.add(parts, custom.custom_jtml(calls_ops))
         }
+        (review.waiting.open == yes) {
+            @waiting = review.waiting
+            parts = group.add(parts, waiting.pull_dialog(calls_ops))
+        }
         ((corner == "") == no) {
             parts = group.add(parts, corner)
         }
@@ -556,7 +564,7 @@ Page = Box {
     }
 
     skill sample(lines) {
-        open(code.PATH, lines, no)
+        file_opened(code.PATH, lines, no)
         out told("образец с сайта — только чтение")
     }
 }

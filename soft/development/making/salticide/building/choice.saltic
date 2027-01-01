@@ -46,7 +46,7 @@ Choice = Box {
 
     skill choice_kept_for(memo) {
         @place = memo.stored(PROGRAM)
-        out memo.written(place, pinned)
+        out memo.memo_written(place, pinned)
     }
 
     skill choice_recalled(memo) {

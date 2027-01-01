@@ -4,7 +4,7 @@
 --
 -- Naming { syntax_ops } — хозяин:
 --     named_word(text, tone) -> имя без «@» или "" (комментарий, строка, чужое — пусто)
---     spoken(text, tone, russian, words, modules) -> кусок для показа: слово из words,
+--     name_spoken(text, tone, russian, words, modules) -> кусок для показа: слово из words,
 --         если russian = yes и имя не модуль; иначе text как есть
 --     gloss_of(text, tone, using, words, modules) -> подпись над именем или ""
 --     modules_of(lines) -> словарь последних слов строк use (имена модулей)
@@ -36,7 +36,7 @@ Naming = Box {
         out ""
     }
 
-    skill spoken(text, tone, russian, words, modules) {
+    skill name_spoken(text, tone, russian, words, modules) {
         (russian == no) {
             out text
         }

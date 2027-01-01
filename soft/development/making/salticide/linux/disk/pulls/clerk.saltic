@@ -1,0 +1,280 @@
+-- clerk — git поручения о pull request'ах (процесс-поручение, disk/pulls): что открыто, что
+-- внутри, есть ли конфликты — и слияние. Рабочие папки не трогает: fetch во временные ссылки
+-- REFS, merge-tree, commit-tree с двумя родителями и обычный push тем входом, что у git уже
+-- есть; хуки отправки работают как всегда. Чужие слова идут в git отдельными аргументами.
+--
+-- Clerk { place, notes } — place — папка для правок: <tip>-<root>.diff, готовый не
+--     пересчитывается; notes — файл, куда git пишет свои ошибки
+--     looked_at(folders) -> [[SEEN, «хозяин/имя», ""], [TROUBLE, «хозяин/имя», слова],
+--         [PULL, «хозяин/имя», pulls.Pull]]; два клона одного репозитория — один раз
+--     pull_accepted(pull) -> "" или почему нет: спросить GitHub, открыт ли он ещё, и слить
+--     pull_merged(pull) -> то же без GitHub: ссылки уже привезены (pulls_fetched) и должны
+--         совпасть с показанными tip и root
+--     pulls_fetched(folder, wishes) -> "" или слова git; wishes — [[номер, ветка base]]
+--     slug_of(folder) -> «хозяин/имя», если origin на github.com, или ""
+-- Внутри: repo_looked(folder, slug), pull_described(…), pull_weighed(pull) — файлы и числа строк;
+--     refs_swept(folder, wishes) — ссылки закрытых убрать; git_answer(folder, args) -> Capture;
+--     git_told(folder, seconds, args) -> "" или последние слова git об ошибке
+-- KEEP — положить правки файлом: без управляющих и битых байтов, не больше 4 МБ
+
+use io.file
+use core.str
+use core.num
+use core.group
+use core.process
+use soft.development.making.salticide.components.project
+use soft.development.making.salticide.components.changes.pulls
+use soft.development.making.salticide.linux.disk.pulls.hub
+use soft.development.making.salticide.linux.service.outside.visiting
+
+SEEN = "seen"
+PULL = "pull"
+TROUBLE = "trouble"
+REFS = "refs/salticide/pulls"
+QUIET = ["GIT_TERMINAL_PROMPT=0", "SSH_ASKPASS_REQUIRE=never"]
+GIT_SECONDS = "60"
+PUSH_SECONDS = "3600"
+LATE = 124
+WORDS = 160
+TAB = "\t"
+NOTED = "notes=\"$1\"; shift; exec git \"$@\" 2> \"$notes\""
+KEEP = #
+    test -f "$1" && exit 0
+    git diff -U3 --src-prefix=a/ --dst-prefix=b/ --no-renames --no-ext-diff --no-textconv --no-color "$2" |
+      tr -d '\\000-\\010\\013-\\037\\177' | iconv -c -f UTF-8 -t UTF-8 | head -c 4000000 > "$1.part"
+    mv -f "$1.part" "$1"
+    #
+
+Clerk = Box {
+    place = "",
+    notes = "",
+    hub = Hub {},
+    visiting_ops = Visiting {}
+
+    skill looked_at(folders) {
+        @slugs = [""]
+        @made = []
+        drum (folders) {
+            @folder = group.get(folders, beat)
+            @slug = slug_of(folder)
+            (group.contains(slugs, slug) == no) {
+                slugs = group.add(slugs, slug)
+                @found = repo_looked(folder, slug) rescue |err| {
+                    [[TROUBLE, slug, "{err}"]]
+                }
+                made = group.concat(made, found)
+            }
+        }
+        out made
+    }
+
+    skill slug_of(folder) {
+        @kept = git_answer(folder, ["config", "--get", "remote.origin.url"])
+        @address = str.replaced(str.replaced(kept.output, "\n", ""), "github.com:", "github.com/")
+        @parts = str.split(address, "github.com/")
+        ((group.count(parts) == 2) == no) {
+            out ""
+        }
+
+        @front = group.get(parts, 0)
+        @known = (front == "") ○○ (str.ends_with(front, "@") == yes) ○○ (str.ends_with(front, "//") == yes)
+        @tail = str.without_suffix(str.without_suffix(group.get(parts, 1), "/"), ".git")
+        @names = str.split(tail, "/")
+        ((known == no) ○○ ((group.count(names) == 2) == no)) {
+            out ""
+        }
+        out tail
+    }
+
+    skill git_answer(folder, args) {
+        @command = group.concat(["timeout", GIT_SECONDS, "git", "-c", "core.quotePath=false"], args)
+        out process.capture(command, folder, QUIET)
+    }
+
+    skill git_told(folder, seconds, args) {
+        @command = group.concat(["timeout", seconds, "sh", "-c", NOTED, "sh", notes], args)
+        @seen = process.capture(command, folder, QUIET)
+        (seen.code == 0) {
+            out ""
+        }
+        (seen.code == LATE) {
+            out "git не дождался ответа за {seconds} с"
+        }
+
+        @lines = []
+        @all = str.filled_lines(file.read(notes))
+        drum (all) {
+            @line = group.get(all, beat)
+            (str.starts_with(line, "hint:") == no) {
+                lines = group.add(lines, line)
+            }
+        }
+
+        @count = group.count(lines)
+        @from = 0
+        (count > 3) {
+            from = count - 3
+        }
+        @words = hub.text_cleaned(str.join(group.slice(lines, from, count), "; "))
+        out str.clipped("git: {words}", WORDS, "…")
+    }
+
+    skill pulls_fetched(folder, wishes) {
+        @args = ["fetch", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance", "origin"]
+        drum (wishes) {
+            @wish = group.get(wishes, beat)
+            @number = group.get(wish, 0)
+            @base = group.get(wish, 1)
+
+            args = group.add(args, "+refs/pull/{number}/head:{REFS}/{number}/head")
+            args = group.add(args, "+refs/heads/{base}:{REFS}/{number}/base")
+        }
+
+        (group.count(wishes) == 0) {
+            out ""
+        }
+        out git_told(folder, GIT_SECONDS, args)
+    }
+
+    skill refs_swept(folder, wishes) {
+        @numbers = []
+        drum (wishes) {
+            numbers = group.add(numbers, group.get(group.get(wishes, beat), 0))
+        }
+
+        @kept = git_answer(folder, ["for-each-ref", "--format=%(refname)", REFS])
+        @refs = str.filled_lines(kept.output)
+        drum (refs) {
+            @ref = group.get(refs, beat)
+            @number = group.get(str.split(str.without_prefix(ref, "{REFS}/"), "/"), 0)
+            (group.contains(numbers, number) == no) {
+                git_answer(folder, ["update-ref", "-d", ref])
+            }
+        }
+        out none
+    }
+
+    skill repo_looked(folder, slug) {
+        @heard = hub.github_read("/repos/{slug}/pulls?state=open&per_page=100")
+        @trouble = group.get(heard, 0)
+        @asks = group.get(heard, 1)
+        @wishes = []
+        drum (asks.items) {
+            @ask = group.get(asks.items, beat)
+            wishes = group.add(wishes, [hub.pull_field(ask, ["number"]), hub.pull_field(ask, ["base", "ref"])])
+        }
+
+        (trouble == "") {
+            refs_swept(folder, wishes)
+            trouble = pulls_fetched(folder, wishes)
+        }
+        ((trouble == "") == no) {
+            out [[TROUBLE, slug, trouble]]
+        }
+
+        @made = [[SEEN, slug, ""]]
+        drum (asks.items) {
+            made = group.concat(made, pull_described(folder, slug, group.get(asks.items, beat)))
+        }
+        out made
+    }
+
+    skill pull_described(folder, slug, ask) {
+        @number = hub.pull_field(ask, ["number"])
+        @seen = git_answer(folder, ["rev-parse", "{REFS}/{number}/head", "{REFS}/{number}/base"])
+        @shas = str.filled_lines(seen.output)
+
+        @tip = group.get(shas, 0)
+        @root = group.get(shas, 1)
+
+        @inside = git_answer(folder, ["merge-base", "--is-ancestor", tip, root])
+        (inside.code == 0) {
+            out []
+        }
+        @merged = git_answer(folder, ["merge-tree", "--write-tree", "--no-messages", root, tip])
+        @changed = hub.pull_field(ask, ["updated_at"])
+
+        @pull = pulls.Pull {
+            folder = folder,
+            slug = slug,
+            number = num.from_text(number),
+            title = hub.pull_field(ask, ["title"]),
+            author = hub.pull_field(ask, ["head", "user", "login"]),
+            branch = hub.pull_field(ask, ["head", "ref"]),
+            base = hub.pull_field(ask, ["base", "ref"]),
+            tip = tip,
+            root = root,
+            clash = ((merged.code == 0) == no),
+            moment = visiting_ops.day(group.get(str.split(changed, "T"), 0))
+        }
+        pull_weighed(pull)
+        out [[PULL, slug, pull]]
+    }
+
+    skill pull_weighed(pull) {
+        @range = "{pull.root}...{pull.tip}"
+        process.run(["sh", "-c", KEEP, "sh", "{place}{pull.tip}-{pull.root}.diff", range], pull.folder, QUIET)
+
+        @counted = git_answer(pull.folder, ["diff", "--numstat", "--no-renames", "--no-ext-diff", "--no-textconv", range])
+        @counts = str.filled_lines(counted.output)
+        drum (counts) {
+            @parts = str.split(group.get(counts, beat), TAB)
+            pull.plus = pull.plus + num.from_text(str.replaced(group.get(parts, 0), "-", "0"))
+            pull.minus = pull.minus + num.from_text(str.replaced(group.get(parts, 1), "-", "0"))
+        }
+
+        @named = git_answer(pull.folder, ["diff", "--name-status", "--no-renames", "--no-ext-diff", range])
+        @names = str.filled_lines(named.output)
+        drum (names) {
+            @parts = str.split(group.get(names, beat), TAB)
+            @tone = "mustard"
+            drum (project.LETTERS) {
+                @entry = group.get(project.LETTERS, beat)
+                (group.get(entry, 1) == group.get(parts, 0)) {
+                    tone = group.get(entry, 0)
+                }
+            }
+            pull.files = group.add(pull.files, [group.get(parts, 1), tone])
+        }
+        out none
+    }
+
+    skill pull_accepted(pull) {
+        @heard = hub.github_read("/repos/{pull.slug}/pulls/{pull.number}")
+        @trouble = group.get(heard, 0)
+        (trouble == "") {
+            trouble = pulls_fetched(pull.folder, [["{pull.number}", pull.base]])
+        }
+        ((trouble == "") == no) {
+            out trouble
+        }
+
+        @ask = group.get(heard, 1)
+        (((hub.pull_field(ask, ["state"]) == "open") ○ (hub.pull_field(ask, ["base", "ref"]) == pull.base)) == no) {
+            out "на GitHub он уже закрыт или идёт в другую ветку"
+        }
+        out pull_merged(pull)
+    }
+
+    skill pull_merged(pull) {
+        @seen = git_answer(pull.folder, ["rev-parse", "{REFS}/{pull.number}/head", "{REFS}/{pull.number}/base"])
+        ((str.filled_lines(seen.output) == [pull.tip, pull.root]) == no) {
+            out "пока ты смотрел, он изменился — посмотри ещё раз"
+        }
+
+        @merged = git_answer(pull.folder, ["merge-tree", "--write-tree", "--no-messages", pull.root, pull.tip])
+        ((merged.code == 0) == no) {
+            out "есть конфликты"
+        }
+        @tree = group.get(str.filled_lines(merged.output), 0)
+        @subject = "Merge pull request #{pull.number} from {pull.author}/{pull.branch}"
+
+        @made = git_answer(pull.folder, ["commit-tree", tree, "-p", pull.root, "-p", pull.tip, "-m", subject, "-m", pull.title])
+        ((made.code == 0) == no) {
+            out "коммит слияния не создан — git не знает имени и почты автора?"
+        }
+        @commit = group.get(str.filled_lines(made.output), 0)
+
+        out git_told(pull.folder, PUSH_SECONDS, ["push", "--no-follow-tags", "origin", "{commit}:refs/heads/{pull.base}"])
+    }
+}

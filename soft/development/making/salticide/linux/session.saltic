@@ -20,7 +20,7 @@
 --     почему не записала
 -- pad_kind(id) -> раскладка, что человек выбрал геймпаду id (PADS), или ""; pad_kept(id, kind) -> ""
 --     или причина, почему не записала
--- Внутри: stored(tail) -> файл памяти проекта с окончанием tail; written(place,
+-- Внутри: stored(tail) -> файл памяти проекта с окончанием tail; memo_written(place,
 --     text) -> "" или причина; bloom(view, files) -> "" или причина — раскрыть папки
 
 use io.file
@@ -141,7 +141,7 @@ Session = Box {
 
     skill theme_kept(name) {
         @place = home()
-        out written("{place}/{THEME}", name)
+        out memo_written("{place}/{THEME}", name)
     }
 
     skill pad_kind(id) {
@@ -154,10 +154,10 @@ Session = Box {
 
     skill pad_kept(id, kind) {
         @place = home()
-        out written("{place}/{PADS}/{id}.txt", kind)
+        out memo_written("{place}/{PADS}/{id}.txt", kind)
     }
 
-    skill written(place, text) {
+    skill memo_written(place, text) {
         ensure(place)
         file.write(place, text) rescue |err| {
             out "не записала {place}: {err}"
@@ -185,15 +185,15 @@ Session = Box {
         @said = ""
         ((widths == sized) == no) {
             sized = widths
-            said = written(stored(".grips.txt"), widths)
+            said = memo_written(stored(".grips.txt"), widths)
         }
         ((tabs == kept) == no) {
             kept = tabs
-            said = written(stored(".txt"), tabs)
+            said = memo_written(stored(".txt"), tabs)
         }
         ((folders == grown) == no) {
             grown = folders
-            @more = written(stored(".tree.txt"), folders)
+            @more = memo_written(stored(".tree.txt"), folders)
             (said == "") {
                 said = more
             }
@@ -259,7 +259,7 @@ Session = Box {
             }
             (group.contains(gone, path) == no) {
                 @text = files.read(path)
-                view.open(path, text.lines, text.whole)
+                view.file_opened(path, text.lines, text.whole)
             }
         }
         @active = group.get(lines, 0)

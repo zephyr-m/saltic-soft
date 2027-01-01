@@ -23,10 +23,10 @@
 --     Ctrl+щелчок; resumed() -> yes, если запуск ушёл в последний проект (memo.resume); сначала ящик
 --     (mail.unlock): он создаёт ~/.cache, где журнал
 -- CODE_SIZE — кегль кода (как у жителя code-token): по нему ширина буквы
--- program() — вход; у Linux: face(path) -> typeface.Fount из файла; painted() — страница
+-- program() — вход; запуск-поручение о pull request'ах (disk/pulls) окна не открывает; у Linux: face(path) -> typeface.Fount из файла; painted() — страница
 --     нарисована и показана, раскладка в runtime, время кадра в pace (service/pace); pressed(touch)
 --     -> yes, если щелчок что-то поменял (в слое меню — ему; дерево — здесь,
---     note(text) — строка в журнал со временем; сверка с диском (refreshed, spoken_view,
+--     note(text) — строка в журнал со временем, "" — ничего; сверка с диском (view_refreshed, spoken_view,
 --     flat_text) и rowed — service/upkeep (upkeep_ops); просьбы страницы (view.wanted) —
 --     service/wishes (wishes_ops); окошко геймпада справа внизу — service/joystick (stick);
 --     новая версия — service/renewal (fresher)
@@ -143,9 +143,7 @@ Linux = Box {
         memo.root = memo.here()
         memo.base = memo.home()
         @recalled = memo.recall(view, files)
-        ((recalled == "") == no) {
-            note(recalled)
-        }
+        note(recalled)
         @orders = wishes_ops.orders_ops
         @choice = orders.choice
         choice.choice_recalled(memo)
@@ -154,14 +152,10 @@ Linux = Box {
         crowd.height = canvas.height
         crowd.advance = view.pane.advance
         @mustered = crowd.muster(canvas, palette, yes)
-        ((mustered == "") == no) {
-            note(mustered)
-        }
+        note(mustered)
         painted()
         @renewing = fresher.begin(memo.home())
-        ((renewing == "") == no) {
-            note(renewing)
-        }
+        note(renewing)
         out note("старт: окно {WIDE}×{HIGH}")
     }
 
@@ -174,9 +168,7 @@ Linux = Box {
 
     skill resumed() {
         @opened = mail.unlock(memo.home())
-        ((opened == "") == no) {
-            note(opened)
-        }
+        note(opened)
         @said = memo.resume()
         ((said == "") == no) {
             note(said)
@@ -294,7 +286,7 @@ Linux = Box {
             (group.count(served) > 0) {
                 changed = yes
             }
-            letter = mail.take()
+            letter = mail.letter_taken()
             ((letter.seq == 0) == no) {
                 heard = handled(letter)
                 changed = yes
@@ -320,7 +312,7 @@ Linux = Box {
         (str.starts_with(view.wanted, menu.THEME) == yes) {
             repaint(str.without_prefix(view.wanted, menu.THEME))
         }
-        @wish = wishes_ops.granted(view, files, memo, voice, aim, fresher)
+        @wish = wishes_ops.wishes_granted(view, files, memo, voice, aim, fresher)
         (group.get(wish, 0) == yes) {
             closing = yes
         }
@@ -366,7 +358,7 @@ Linux = Box {
             }
             @usable = ops.usable(view, runtime.targets)
             aim.land(usable)
-            @sent = mail.answer(letter.seq, ops.described(view, aim, usable, "SalticIDE — проект {memo.root}", heard))
+            @sent = mail.answer(letter.seq, ops.pad_told(view, aim, usable, "SalticIDE — проект {memo.root}", heard))
             ((sent == "") == no) {
                 note(sent)
             }
@@ -452,6 +444,9 @@ Linux = Box {
     }
 
     skill note(text) {
+        (text == "") {
+            out none
+        }
         @moment = clock.stamp()
         @used = mem.heap(0) / 1024
         @escapes = mem.heap(1) / 1024
@@ -539,7 +534,7 @@ Linux = Box {
         (str.starts_with(touch.id, project.FILE) == yes) {
             @path = str.without_prefix(touch.id, project.FILE)
             @text = files.read(path)
-            view.open(path, text.lines, text.whole)
+            view.file_opened(path, text.lines, text.whole)
             out yes
         }
         out view.click(touch)
@@ -547,6 +542,10 @@ Linux = Box {
 }
 program() {
     @app = Linux {}
+    @pulls = app.files.pulls
+    (pulls.pulls_errand() == yes) {
+        out none
+    }
     (app.resumed() == yes) {
         out none
     }

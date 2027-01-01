@@ -100,7 +100,7 @@ Agents = Box {
                     place = place
                 }
                 (stale == yes) {
-                    post.take()
+                    post.letter_taken()
                 }
                 @shown = Page {}
                 shown.pane.advance = advance
@@ -132,7 +132,7 @@ Agents = Box {
         (str.starts_with(touch.id, project.FILE) == yes) {
             @path = str.without_prefix(touch.id, project.FILE)
             @text = drive.read(path)
-            shown.open(path, text.lines, text.whole)
+            shown.file_opened(path, text.lines, text.whole)
             guide.id = "{editor.TAB}{path}"
         }
         ((str.starts_with(touch.id, project.FOLDER) == no) ○ (str.starts_with(touch.id, project.FILE) == no)) {
@@ -177,7 +177,7 @@ Agents = Box {
             (shown.wanted == "found") {
                 @found = shown.finder.chosen
                 @text = drive.read(found)
-                shown.open(found, text.lines, text.whole)
+                shown.file_opened(found, text.lines, text.whole)
                 guide.id = "{editor.TAB}{found}"
             }
             (shown.wanted == "search") {
@@ -212,7 +212,7 @@ Agents = Box {
         drum (crowd) {
             @agent = group.get(crowd, beat)
             @post = agent.mail
-            @letter = post.take()
+            @letter = post.letter_taken()
             @stays = yes
             ((letter.seq == 0) == no) {
                 ((letter.cmd == "button") == no) {
@@ -229,7 +229,7 @@ Agents = Box {
                 @usable = ops.usable(shown, agent.runtime.targets)
                 guide.land(usable)
                 agent.aim = guide
-                @answer = ops.described(shown, guide, usable, "SalticIDE — проект {root}; ты — агент {agent.name}", agent.said)
+                @answer = ops.pad_told(shown, guide, usable, "SalticIDE — проект {root}; ты — агент {agent.name}", agent.said)
                 @sent = post.answer(letter.seq, answer)
                 ((sent == "") == no) {
                     told = group.add(told, sent)

@@ -1,0 +1,221 @@
+-- pulls — проверка pull request'ов в «правках»: принимается ровно показанное и без конфликтов,
+-- рабочая папка не меняется, чужой заголовок чист, мышь при окошке достаёт только его. Git —
+-- настоящий, на учебной паре в SALTIC_SCRATCH (MAKE): origin — голый репозиторий рядом, pull
+-- request'ы — ссылки refs/pull/N/head, как у GitHub. Сети нет: ответ GitHub — строка ASK.
+--
+-- Twin { home, clerk } — пара: git(folder, args) -> что ответил; seen(number, title) -> Pull,
+--     как его увидит IDE; addressed(address) -> slug папки с таким origin
+-- Spot { id, x, y, inner_x } — цель раскладки и она же щелчок; Plan { targets } — раскладка
+-- program() -> none; TestsFailed
+
+use core.str
+use core.group
+use core.process
+use craft.mantis
+use craft.protocols.data.json.reader
+use soft.development.making.salticide.page
+use soft.development.making.salticide.components.changes
+use soft.development.making.salticide.components.changes.pulls
+use soft.development.making.salticide.linux.disk
+use soft.development.making.salticide.linux.disk.pulls.clerk
+
+MAKE = #
+    set -e
+    rm -rf "$1"
+    mkdir -p "$1/place"
+    cd "$1"
+    git init -q --bare -b main origin.git
+    git init -q -b main work
+    cd work
+    git config user.name Saltic
+    git config user.email saltic@example.test
+    git config core.hooksPath hooks-none
+    git remote add origin "$1/origin.git"
+
+    printf 'one\ntwo\nthree\n' > notes.txt
+    git add .
+    git commit -q -m first
+    git push -q origin main
+
+    git checkout -q -b fresh
+    printf 'new\nfile\n' > "with space.txt"
+    git add .
+    git commit -q -m fresh
+    git push -q origin HEAD:refs/pull/1/head
+
+    git checkout -q -b clashing main
+    printf 'ONE\ntwo\nthree\n' > notes.txt
+    git commit -q -a -m clashing
+    git push -q origin HEAD:refs/pull/2/head
+
+    git checkout -q -b other main
+    printf 'other\n' > other.txt
+    git add .
+    git commit -q -m other
+    git push -q origin HEAD:refs/pull/3/head
+
+    git checkout -q main
+    printf 'uno\ntwo\nthree\n' > notes.txt
+    git commit -q -a -m second
+    git push -q origin main
+    printf 'unsaved\n' >> notes.txt
+    #
+ASK = "\{\"number\": @N, \"title\": \"@T\", \"updated_at\": \"2027-01-02T10:00:00Z\", \"head\": \{\"ref\": \"fresh\", \"user\": \{\"login\": \"zef\"\}\}, \"base\": \{\"ref\": \"main\"\}\}"
+WISHES = [["1", "main"], ["2", "main"], ["3", "main"]]
+
+Spot = Box {
+    id = "",
+    x = 0,
+    y = 100,
+    inner_x = 0
+}
+
+Plan = Box {
+    targets = []
+}
+
+Twin = Box {
+    home = "",
+    clerk = Clerk {},
+    reader_ops = Reader {}
+
+    skill git(folder, args) {
+        @answer = process.capture(group.concat(["git"], args), "{home}/{folder}", [])
+        out str.filled_lines(answer.output)
+    }
+
+    skill seen(number, title) {
+        @text = str.replaced(str.replaced(ASK, "@N", number), "@T", title)
+        @read = reader_ops.parse(text)
+        @found = clerk.pull_described("{home}/work", "zef/twin", read.value)
+        out group.get(group.get(found, 0), 2)
+    }
+
+    skill addressed(address) {
+        git("work", ["config", "remote.origin.url", address])
+        @slug = clerk.slug_of("{home}/work")
+        git("work", ["config", "remote.origin.url", "{home}/origin.git"])
+        out slug
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @place = exam.scratch("twin")
+    @found = process.capture(["realpath", "-m", place], "", [])
+    @here = str.replaced(found.output, "\n", "")
+    exam.equal("учебная пара готова", process.run(["sh", "-c", MAKE, "sh", here], "", []), 0)
+
+    @worker = Clerk {
+        place = "{here}/place/",
+        notes = "{here}/place/notes"
+    }
+    @twin = Twin {
+        home = here,
+        clerk = worker
+    }
+
+    exam.equal("origin по ssh", twin.addressed("git@github.com:zef/twin.git"), "zef/twin")
+    exam.equal("origin по ssh://", twin.addressed("ssh://git@github.com/zef/twin"), "zef/twin")
+    exam.equal("origin по https", twin.addressed("https://github.com/zef/twin.git"), "zef/twin")
+    exam.equal("чужой сайт — не GitHub", twin.addressed("https://evil.test/github.com/zef/twin"), "")
+
+    exam.equal("похожее имя — не GitHub", twin.addressed("git@notgithub.com:zef/twin.git"), "")
+
+    exam.equal("ветки привезены", worker.pulls_fetched("{here}/work", WISHES), "")
+    @good = twin.seen("1", "Имя \\\"в кавычках\\\" \{скобки\}\\n\\u001b[31m$(id)")
+    @bad = twin.seen("2", "Спор")
+    @late = twin.seen("3", "Опоздавший")
+
+    exam.equal("заголовок без управляющих знаков", good.title, "Имя \"в кавычках\" \{скобки\}  [31m$(id)")
+    exam.equal("файлы и строки", [good.files, good.plus, good.minus], [[["with space.txt", "comment"]], 2, 0])
+    exam.equal("конфликт виден", [good.clash, bad.clash], [no, yes])
+
+    @files = Disk {}
+    @courier = files.pulls
+    courier.place = "{here}/place"
+
+    @packed = courier.pull_packed(good)
+    @again = courier.pull_unpacked(group.get(packed, 0))
+    again.files = good.files
+    exam.equal("поручение доносит всё", courier.pull_packed(again), packed)
+    @shown = Pulls {
+        items = [good, bad],
+        chosen = "zef/twin#1",
+        path = "with space.txt"
+    }
+    @review = Changes {
+        waiting = shown
+    }
+    @sides = files.pairs(review)
+    @last = group.get(sides, group.count(sides) - 1)
+    exam.equal("правки файла — по колонкам", [group.count(sides), last.now, last.before, last.after, last.came], [2, 2, "", "file", yes])
+
+    @before = [twin.git("work", ["status", "--porcelain", "-b"]), twin.git("work", ["rev-parse", "HEAD"]), twin.git("work", ["diff"])]
+    @root = twin.git("origin.git", ["rev-parse", "main"])
+    exam.equal("с конфликтом не принимается", worker.pull_merged(bad), "есть конфликты")
+    @tip = good.tip
+    good.tip = bad.tip
+    exam.equal("показан другой коммит — отказ", str.starts_with(worker.pull_merged(good), "пока ты смотрел"), yes)
+
+    good.tip = tip
+    exam.equal("после отказов main прежняя", twin.git("origin.git", ["rev-parse", "main"]), root)
+
+    exam.equal("принят", worker.pull_merged(good), "")
+    exam.equal("коммит слияния: родители — main и pull request", twin.git("origin.git", ["log", "-1", "--format=%P", "main"]), ["{good.root} {good.tip}"])
+    exam.equal("подпись как у GitHub", twin.git("origin.git", ["log", "-1", "--format=%s", "main"]), ["Merge pull request #1 from zef/fresh"])
+    exam.equal("в main обе стороны", twin.git("origin.git", ["ls-tree", "--name-only", "main"]), ["notes.txt", "with space.txt"])
+
+    exam.equal("ветка pull request'а на месте", twin.git("origin.git", ["rev-parse", "refs/pull/1/head"]), [good.tip])
+
+    @refused = worker.pull_merged(late)
+    exam.equal("main ушла вперёд — push отказан словами", [str.starts_with(refused, "git: "), str.contains(refused, "rejected")], [yes, yes])
+    worker.pulls_fetched("{here}/work", WISHES)
+    exam.equal("и после обновления старый показ не годится", str.starts_with(worker.pull_merged(late), "пока ты смотрел"), yes)
+
+    exam.equal("заново показанный принят", worker.pull_merged(twin.seen("3", "Опоздавший")), "")
+    exam.equal("рабочая папка не тронута", [twin.git("work", ["status", "--porcelain", "-b"]), twin.git("work", ["rev-parse", "HEAD"]), twin.git("work", ["diff"])], before)
+
+    worker.refs_swept("{here}/work", [["2", "main"]])
+    exam.equal("ссылки закрытых убраны", twin.git("work", ["for-each-ref", "--format=%(refname)", clerk.REFS]), ["{clerk.REFS}/2/base", "{clerk.REFS}/2/head"])
+
+    @view = Page {}
+    @waiting = view.review.waiting
+    waiting.pulls_renewed([good, bad])
+    view.click(Spot {
+        id = "{pulls.PICK}zef/twin#1"
+    })
+    exam.equal("щелчок раскрывает, первый файл выбран", [waiting.chosen, waiting.path], ["zef/twin#1", "with space.txt"])
+    view.click(Spot {
+        id = pulls.ACCEPT
+    })
+    exam.equal("«принять» спрашивает, а не принимает", [waiting.open, waiting.order], [yes, no])
+
+    @near = view.page_reach(Plan {
+        targets = [Spot {
+            id = "line-100"
+        }, Spot {
+            id = pulls.GO
+        }]
+    })
+    exam.equal("при окошке код под ним не мешает", group.count(near.targets), 1)
+    exam.equal("Esc закрывает", [view.press("escape"), waiting.open, waiting.order], [yes, no, no])
+
+    view.click(Spot {
+        id = pulls.ACCEPT
+    })
+    view.click(Spot {
+        id = pulls.CANCEL
+    })
+    exam.equal("«отмена» закрывает и не принимает", [waiting.open, waiting.order], [no, no])
+    view.click(Spot {
+        id = pulls.ACCEPT
+    })
+    waiting.pulls_renewed([bad])
+    view.click(Spot {
+        id = pulls.GO
+    })
+    exam.equal("принимается то, о чём спросили", [waiting.open, waiting.order, waiting.asking.tip], [no, yes, good.tip])
+    exam.equal("исчезнувший закрыт", waiting.chosen, "")
+    out exam.done()
+}

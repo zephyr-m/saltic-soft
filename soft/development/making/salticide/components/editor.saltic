@@ -140,7 +140,7 @@ Editor = Box {
                     placed = yes
                 }
                 {
-                    @said = naming_ops.spoken(piece.value, piece.tone, russian, words, modules)
+                    @said = naming_ops.name_spoken(piece.value, piece.tone, russian, words, modules)
                     ((using == yes) ○ ((piece.value == "use") == no)) {
                         said = piece.value
                     }
