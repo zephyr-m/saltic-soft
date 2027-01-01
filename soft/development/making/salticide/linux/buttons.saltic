@@ -19,6 +19,8 @@
 -- Buttons {} — хозяин: usable(view, targets) -> цели-кнопки шага; labeled(view, id) ->
 --     [роль, имя, состояние] или [] — не кнопка; pushed(view, aim, targets, button,
 --     now) -> [что сказать, намерение] (намерение id "" — нажимать нечего);
+--     scrolled(view, here, steps, now) -> что сказать: прокрутить дерево или код — где фокус here;
+--     texted(view, text) -> что сказать: набрать текст в открытое поле (G-23, G-24);
 --     described(view, aim, targets, app, note) -> JSON ответа
 -- Внутри: tail(id, head) -> id без начала head; base(path) -> последняя часть пути;
 --     quoted(text) -> строка JSON (экранирует только «"», «\\» и управляющие)
@@ -65,6 +67,9 @@ Buttons = Box {
             }
             (id == title.THEME) {
                 out ["button", "тема «{view.head.theme}» — следующая", ""]
+            }
+            (id == "gamepad-turn") {
+                out ["button", "раскладка геймпада — следующая", ""]
             }
             (id == title.SEARCH) {
                 out ["button", "найти файл", ""]
@@ -279,6 +284,27 @@ Buttons = Box {
         out "прыжок на {LEAP} строк"
     }
 
+    skill texted(view, text) {
+        (view.finder.open == yes) {
+            view.typed(text)
+            out "напечатано «{text}» в поиск"
+        }
+        (view.maker.open == yes) {
+            view.typed(text)
+            out "напечатано «{text}» в имя проекта (оно — на втором шаге мастера)"
+        }
+        out "печатать некуда: поле ввода не открыто (поиск — кнопка Y)"
+    }
+
+    skill scrolled(view, here, steps, now) {
+        @area = page.CODE
+        (((here.id == "") == no) ○ (here.x < project.WIDTH)) {
+            area = page.TREE
+        }
+        view.wheel(area, steps, 1, now)
+        out "прокрутка «{area}»"
+    }
+
     skill pushed(view, aim, targets, button, now) {
         @idle = luciola.Intent {}
         ((button == focus.UP) ○○ (button == focus.DOWN) ○○ (button == focus.LEFT) ○○ (button == focus.RIGHT)) {
@@ -351,18 +377,11 @@ Buttons = Box {
                 (button == "LT") {
                     steps = 0 - SCROLL
                 }
-                @area = page.CODE
-                ((here.id == "") == no) {
-                    (here.x < project.WIDTH) {
-                        area = page.TREE
-                    }
-                }
                 @rowed = (str.starts_with(here.id, project.FOLDER) == yes) ○○ (str.starts_with(here.id, project.FILE) == yes)
                 (rowed == yes) {
                     out [leap(aim, targets, here, button, view, now), idle]
                 }
-                view.wheel(area, steps, 1, now)
-                out ["прокрутка «{area}»", idle]
+                out [scrolled(view, here, steps, now), idle]
             }
             (button == "X") {
                 (view.pane.active == "") {

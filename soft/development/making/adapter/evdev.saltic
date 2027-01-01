@@ -2,7 +2,8 @@
 -- Переводит в примитивы: имена кнопок, стики, курки.
 --
 -- Joypad — хозяин: joypad_polled(now) -> yes, если что-то изменилось; joypad_here() -> подключён;
---     joypad_name() -> имя от ядра; joypad_trouble() -> почему не читается ("" — всё хорошо);
+--     joypad_name() -> имя от ядра; joypad_id() -> «045e:028e»; joypad_kind() -> чьи буквы на
+--     кнопках (xbox, nintendo, playstation); joypad_trouble() -> почему не читается ("" — всё хорошо);
 --     joypad_felt() -> [имена зажатых, [x, y] левого стика, [x, y] правого, [LT, RT]]
 
 use tarantul.evdev
@@ -20,6 +21,14 @@ Joypad = Box {
 
     skill joypad_name() {
         out live.name
+    }
+
+    skill joypad_id() {
+        out live.id
+    }
+
+    skill joypad_kind() {
+        out live.faces
     }
 
     skill joypad_trouble() {
