@@ -37,6 +37,7 @@ use soft.development.making.salticide.components.project
 use soft.development.making.salticide.components.wizard
 use soft.development.making.salticide.components.folders
 use soft.development.making.salticide.components.search
+use soft.development.making.salticide.components.about
 
 PAD = ["up", "down", "left", "right", "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "start", "select", "L3", "R3", "LT+RT"]
 SCROLL = 3
@@ -68,6 +69,9 @@ Buttons = Box {
             (id == title.SEARCH) {
                 out ["button", "найти файл", ""]
             }
+            (id == title.ABOUT) {
+                out ["button", "о программе", ""]
+            }
             (id == builds.BUILD) {
                 out ["button", "собрать", ""]
             }
@@ -88,6 +92,12 @@ Buttons = Box {
             }
             (id == wizard.PLACE) {
                 out ["button", "мастер: следующая папка", ""]
+            }
+            (id == about.COPY) {
+                out ["button", "о программе: скопировать", ""]
+            }
+            (id == about.CLOSE) {
+                out ["button", "о программе: закрыть", ""]
             }
             (id == folders.UP) {
                 out ["button", "выбор папки: выше", ""]
@@ -195,6 +205,9 @@ Buttons = Box {
             }
             (view.maker.open == yes) {
                 own = (str.starts_with(inner, wizard.KIND) == yes) ○○ (str.starts_with(inner, "wizard-") == yes)
+            }
+            (view.about.open == yes) {
+                own = (inner == about.COPY) ○○ (inner == about.CLOSE)
             }
             ((group.count(said) == 3) ○ (own == yes)) {
                 made = group.add(made, target)

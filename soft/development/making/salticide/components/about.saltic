@@ -1,0 +1,88 @@
+-- about — окно «О программе» SalticIDE поверх редактора (макет принят автором
+-- 01.01.2027): сверху главное, ниже технический паспорт — то, что помогает понять
+-- сборку или найти ошибку. Сведения даёт хозяин окна (linux/service/facts).
+-- Всё — готовые жители Attacus: cell, crest, figure, hint, detail-row, caption, bar, pill.
+--
+-- About { open, main, technical, wide, tall } — открыто ли; строки [подпись, значение]
+--     верхней и нижней части; размер окна IDE — карточка встаёт посередине
+-- COPY, CLOSE — id кнопок
+-- about_opened(upper, lower) — открыть с этими строками; about_routed(id) -> COPY, CLOSE
+--     (закрыто) или "" — кнопка не его; about_plain() -> всё текстом для буфера обмена
+-- card(calls_ops) -> JTML; calls_ops — Calls страницы
+-- Внутри: rowed(calls_ops, facts) — строки detail-row; about_button(calls_ops, id, text, kind)
+
+use core.str
+use core.group
+
+COPY = "about-copy"
+CLOSE = "about-close"
+NAME = "SalticIDE"
+WIDTH = 540
+
+About = Box {
+    open = no,
+    main = [],
+    technical = [],
+    wide = 0,
+    tall = 0
+
+    skill about_opened(upper, lower) {
+        main = upper
+        technical = lower
+        open = yes
+        out none
+    }
+
+    skill about_routed(id) {
+        (id == COPY) {
+            out COPY
+        }
+        (id == CLOSE) {
+            open = no
+            out CLOSE
+        }
+        out ""
+    }
+
+    skill about_plain() {
+        @lines = [NAME]
+        @facts = group.concat(main, technical)
+        drum (facts) {
+            @fact = group.get(facts, beat)
+            @label = group.get(fact, 0)
+            @value = group.get(fact, 1)
+            lines = group.add(lines, "{label}: {value}")
+        }
+        out str.join(lines, "\n")
+    }
+
+    skill rowed(calls_ops, facts) {
+        @rows = []
+        drum (facts) {
+            @fact = group.get(facts, beat)
+            rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted(group.get(fact, 0))], ["value", calls_ops.quoted(group.get(fact, 1))]]))
+        }
+        out rows
+    }
+
+    skill about_button(calls_ops, id, text, kind) {
+        @look = calls_ops.jtml_call(kind, [["text", calls_ops.quoted(text)]])
+        out "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{look}]\}\}"
+    }
+
+    skill card(calls_ops) {
+        @crest = calls_ops.jtml_call("crest", [["icon", calls_ops.quoted("code-xml")]])
+        @title = calls_ops.jtml_call("figure", [["text", calls_ops.quoted(NAME)], ["size", "22"], ["tone", calls_ops.quoted("ink")]])
+        @note = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("IDE языка Saltic")]])
+        @head = "\{\"box\": \{\"flow\": \"row\", \"gap\": 16, \"align\": \"center\", \"children\": [{crest}, \{\"box\": \{\"gap\": 4, \"grow\": 1, \"children\": [{title}, {note}]\}\}]\}\}"
+        @upper = calls_ops.jtml_join(rowed(calls_ops, main))
+        @line = calls_ops.jtml_call("bar", [["height", "1"], ["tone", calls_ops.quoted("line")]])
+        @caption = calls_ops.jtml_call("caption", [["text", calls_ops.quoted("технический паспорт")]])
+        @lower = calls_ops.jtml_join(group.concat([caption], rowed(calls_ops, technical)))
+        @buttons = calls_ops.jtml_join(["\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", about_button(calls_ops, CLOSE, "закрыть", "pill"), about_button(calls_ops, COPY, "скопировать", "pill-go")])
+        @parts = calls_ops.jtml_join([head, "\{\"box\": \{\"gap\": 2, \"children\": [{upper}]\}\}", line, "\{\"box\": \{\"gap\": 2, \"children\": [{lower}]\}\}", "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{buttons}]\}\}"])
+        @inside = "\{\"box\": \{\"width\": {WIDTH}, \"padding\": 24, \"gap\": 16, \"children\": [{parts}]\}\}"
+        @sheet = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("panel")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
+        out "\{\"box\": \{\"at\": [0, 0], \"width\": {wide}, \"height\": {tall}, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{sheet}]\}\}"
+    }
+}

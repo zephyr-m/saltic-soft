@@ -11,13 +11,14 @@
 -- что подключатся после ОК автора.
 --
 -- Page { head, tree, pane, foot, menus, builder, maker, chooser, finder, table, drift,
---     wanted, corner } — corner — JTML окошка геймпада поверх страницы (хозяин окна; "" — нет);
+--     about, wanted, corner } — about — окно «О программе» поверх (components/about); corner — JTML окошка геймпада поверх страницы (хозяин окна; "" — нет);
 --     finder — поиск файла (search); wanted: ещё language (кнопка «язык»:
 --     русский вид кода — хозяин окна), theme (кнопка темы — хозяин окна), search (дать файлы: hunt), found
 --     (finder.chosen — открыть)
 --     — wanted — для хозяина: new (мастер со своими папками: maker.launch),
 --     open (выбор папки: chooser.unveil), browse (chooser.place сменилась —
---     дать её папки), reopen (выбрана chooser.chosen — проект оттуда), quit
+--     дать её папки), reopen (выбрана chooser.chosen — проект оттуда), quit,
+--     about (дать сведения: about_shown(upper, lower)), copy (about_text() — в буфер обмена)
 -- act(name) — действие меню: new, open, close, quit, build, run; offer(places)
 --     — открыть мастер нового проекта с папками хозяина; unroll(name, left) —
 --     раскрыть меню name у края left (кнопка start геймпада); entries() -> пункты
@@ -72,6 +73,7 @@ use soft.development.making.salticide.components.folders
 use soft.development.making.salticide.components.search
 use soft.development.making.salticide.components.desk
 use soft.development.making.salticide.components.changes
+use soft.development.making.salticide.components.about
 use tarantul.luciola
 use tarantul.luciola.motion
 
@@ -96,6 +98,7 @@ Page = Box {
     finder = Search {},
     table = Desk {},
     review = Changes {},
+    about = About {},
     drift = Motion {},
     wanted = "",
     corner = "",
@@ -149,6 +152,14 @@ Page = Box {
         out chooser.unveil(start, inside)
     }
 
+    skill about_shown(upper, lower) {
+        out about.about_opened(upper, lower)
+    }
+
+    skill about_text() {
+        out about.about_plain()
+    }
+
     skill files(rows) {
         tree.rows = rows
         out tree.scroll(0)
@@ -185,6 +196,9 @@ Page = Box {
     }
 
     skill typed(text) {
+        (about.open == yes) {
+            out none
+        }
         (maker.open == yes) {
             (maker.typed(text) == yes) {
                 told(maker.created())
@@ -214,6 +228,10 @@ Page = Box {
                     menus.open = ""
                     out yes
                 }
+                (about.open == yes) {
+                    about.open = no
+                    out yes
+                }
                 (maker.open == yes) {
                     maker.open = no
                     out yes
@@ -231,6 +249,9 @@ Page = Box {
             (name == "f5") {
                 act("build")
                 out yes
+            }
+            (about.open == yes) {
+                out no
             }
         }
         (((foot.mode == status.CODE) == no) ○○ (pane.russian == yes)) {
@@ -266,7 +287,7 @@ Page = Box {
 
     skill mark(glow, width, height) {
         glow.clear()
-        ((menus.open == "") == no) {
+        (((menus.open == "") == no) ○○ (about.open == yes)) {
             glow.zone(luciola.ZoneKind.LAYER, MENU, 0, 0, width, height)
         }
         glow.zone(luciola.ZoneKind.TOW, HEAD, 0, 0, width, menu.TOP)
@@ -276,6 +297,9 @@ Page = Box {
     }
 
     skill wheel(area, steps, rush, now) {
+        (about.open == yes) {
+            out none
+        }
         @length = motion.CALM
         (rush > 2) {
             length = motion.SLOW
@@ -301,6 +325,9 @@ Page = Box {
     }
 
     skill sideways(runtime, x, y, across, steps) {
+        (about.open == yes) {
+            out no
+        }
         out review.slide(runtime, x, y, across, steps)
     }
 
@@ -362,6 +389,13 @@ Page = Box {
     }
 
     skill click(touch) {
+        (about.open == yes) {
+            @pushed = about.about_routed(touch.id)
+            (pushed == about.COPY) {
+                wanted = "copy"
+            }
+            out ((pushed == "") == no)
+        }
         @was = menus.open
         ((was == "") == no) {
             @chosen = menus.picked(touch.x, touch.y)
@@ -402,7 +436,7 @@ Page = Box {
             wanted = went
             out yes
         }
-        ((touch.id == title.LANGUAGE) ○○ (touch.id == title.THEME) ○○ (touch.id == title.SEARCH)) {
+        ((touch.id == title.LANGUAGE) ○○ (touch.id == title.THEME) ○○ (touch.id == title.SEARCH) ○○ (touch.id == title.ABOUT)) {
             wanted = touch.id
             out yes
         }
@@ -478,6 +512,9 @@ Page = Box {
         @parts = [head.titled(menus.titles(), builder.aimed()), line, body, line, foot.jtml()]
         ((menus.open == "") == no) {
             parts = group.add(parts, menus.drop(builder.target))
+        }
+        (about.open == yes) {
+            parts = group.add(parts, about.card(calls_ops))
         }
         ((corner == "") == no) {
             parts = group.add(parts, corner)

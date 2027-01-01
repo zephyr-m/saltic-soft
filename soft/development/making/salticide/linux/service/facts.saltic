@@ -1,0 +1,120 @@
+-- facts — сведения для окна «О программе»: что это за сборка и на чём она работает.
+-- Сборка — из app.json рядом со своим бинарником (пишет tools/pack), читается при
+-- запуске: потом полка могла уже перейти на новую версию, а открыта прежняя.
+-- Нет app.json (бинарник собран `just build`) — так и сказано, чего не знаем, строки нет.
+--
+-- Facts { upper, lower } — строки [подпись, значение] о сборке: главные и технические
+--     learn() — прочитать сборку (при запуске)
+--     machine() -> строки о системе, процессоре и журнале — на момент показа
+-- Внутри: fact(label, value) -> [[label, value]] или [], если value пусто;
+--     folder() -> папка своего бинарника или ""; day(date) -> «1 января 2027» из
+--     «2027-01-01»; answer_line(command) -> первая строка вывода или "";
+--     file_values(path, head, mark) -> значения после mark в строках path, что начинаются с head
+
+use io.file
+use core.str
+use core.num
+use core.group
+use core.process
+use soft.development.making.salticide.linux.service.visiting
+
+AUTHOR = "Zephyr"
+LICENSE = "Apache 2.0"
+SOURCE = "github.com/zephyr-m/saltic-soft"
+JOURNAL = "~/.cache/salticide.log"
+LOCAL = "своя"
+MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+
+Facts = Box {
+    upper = [],
+    lower = [],
+    visiting_ops = Visiting {}
+
+    skill fact(label, value) {
+        (value == "") {
+            out []
+        }
+        out [[label, value]]
+    }
+
+    skill answer_line(command) {
+        @shown = process.capture(command, "", []) rescue |err| {
+            out ""
+        }
+        @rows = str.lines(shown.output)
+        (group.count(rows) == 0) {
+            out ""
+        }
+        out group.get(rows, 0)
+    }
+
+    skill folder() {
+        @stat = file.read("/proc/self/stat") rescue |err| {
+            out ""
+        }
+        @pid = group.get(str.split(stat, " "), 0)
+        @exe = answer_line(["readlink", "/proc/{pid}/exe"])
+        @name = str.after_last(exe, "/")
+        out str.slice(exe, 0, str.bytes(exe) - str.bytes(name))
+    }
+
+    skill day(date) {
+        @parts = str.split(date, "-")
+        ((group.count(parts) == 3) == no) {
+            out date
+        }
+        @year = group.get(parts, 0)
+        @month = group.get(MONTHS, num.from_text(group.get(parts, 1)) - 1)
+        @number = num.from_text(group.get(parts, 2))
+        out "{number} {month} {year}"
+    }
+
+    skill learn() {
+        @always_so = [["Автор", AUTHOR], ["Лицензия", LICENSE], ["Репозиторий", SOURCE]]
+        @place = folder()
+        @version = visiting_ops.card_value(place, "version")
+        (version == "") {
+            upper = group.concat([["Версия", "сборка из проекта"]], always_so)
+            out none
+        }
+        (version == LOCAL) {
+            version = "своя сборка"
+        }
+        upper = group.concat(group.concat(fact("Версия", version), fact("Собрана", day(visiting_ops.card_value(place, "built")))), always_so)
+        lower = group.concat(group.concat(fact("Коммит", visiting_ops.card_value(place, "commit")), fact("Компилятор", visiting_ops.card_value(place, "compiler"))), fact("Attacus", visiting_ops.card_value(place, "attacus")))
+        out none
+    }
+
+    skill file_values(path, head, mark) {
+        @text = file.read(path) rescue |err| {
+            out []
+        }
+        @made = []
+        @rows = str.lines(text)
+        drum (rows) {
+            @row = group.get(rows, beat)
+            (str.starts_with(row, head) == yes) {
+                made = group.add(made, str.replaced(str.after_last(row, mark), "\"", ""))
+            }
+        }
+        out made
+    }
+
+    skill machine() {
+        @kernel = answer_line(["uname", "-srm"])
+        @system = kernel
+        @named = file_values("/etc/os-release", "PRETTY_NAME=", "=")
+        (group.count(named) > 0) {
+            @title = group.get(named, 0)
+            system = "{title} · {kernel}"
+        }
+        @chip = ""
+        @cores = file_values("/proc/cpuinfo", "model name", ": ")
+        @threads = group.count(cores)
+        (threads > 0) {
+            @model = str.replaced(str.replaced(group.get(cores, 0), "(R)", ""), "(TM)", "")
+            chip = "{model} · потоков {threads}"
+        }
+        out group.concat(group.concat(fact("Система", system), fact("Процессор", chip)), [["Журнал", JOURNAL]])
+    }
+}

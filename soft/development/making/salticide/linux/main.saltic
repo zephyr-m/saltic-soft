@@ -139,6 +139,7 @@ Linux = Box {
         view.pane.advance = typeface_ops.face_measure(palette.mono, "0", CODE_SIZE, 0)
         view.fit(canvas.height)
         view.review.room = canvas.width
+        wishes_ops.wishes_ready(view, canvas.width, canvas.height)
         view.files(files.rows())
         memo.root = memo.here()
         memo.base = memo.home()
@@ -259,6 +260,7 @@ Linux = Box {
                     pick {
                         (view.press(touch.text) == yes) {
                             save()
+                            link.way_closed = (link.way_closed == yes) ○ ((touch.text == "escape") == no)
                             changed = yes
                         }
                         (touch.text == "escape") {
