@@ -1,0 +1,79 @@
+-- hub — GitHub и чужой текст с него (работает только в процессе-поручении, disk/pulls): ответ
+-- api.github.com без входа, 60 запросов в час на все программы компьютера. Заголовки и имена
+-- веток пишут незнакомые люди: наружу они выходят только очищенными.
+--
+-- Hub — github_read(path) -> [беда словами или "", json.Value]; канал между запросами живёт
+--     pull_field(item, names) -> текст поля по пути имён (число — тоже текстом); нет — ""
+--     text_cleaned(source) -> текст, где вместо управляющих знаков (0–31, 127–159) пробелы
+
+use core.group
+use craft.protocols.data.json
+use craft.protocols.data.json.text
+use craft.protocols.data.json.value
+use craft.protocols.data.json.reader
+use soft.development.making.adapter.http
+
+HOST = "api.github.com"
+HEADERS = [["User-Agent", "salticide"], ["Accept", "application/vnd.github+json"]]
+
+Hub = Box {
+    web = http.Messenger {},
+    text_ops = Text {},
+    value_ops = Value {},
+    reader_ops = Reader {}
+
+    skill text_cleaned(source) {
+        @read = text_ops.read(source)
+        (read.ok == no) {
+            out "текст не в UTF-8"
+        }
+
+        @units = []
+        drum (read.text.units) {
+            @unit = group.get(read.text.units, beat)
+            @plain = ((unit >= 32) ○ (unit < 127)) ○○ (unit > 159)
+            (plain == no) {
+                unit = 32
+            }
+            units = group.add(units, unit)
+        }
+        out text_ops.utf8(json.Text {
+            units = units
+        })
+    }
+
+    skill pull_field(item, names) {
+        @at = item
+        drum (names) {
+            @found = value_ops.get(at, group.get(names, beat))
+            (found.found == no) {
+                out ""
+            }
+            at = found.value
+        }
+
+        (at.kind == json.JsonKind.NUMBER) {
+            out at.number
+        }
+        out text_cleaned(text_ops.utf8(at.string))
+    }
+
+    skill github_read(path) {
+        @answer = web.page_fetched(HOST, path, HEADERS) rescue |err| {
+            out ["GitHub не отвечает: {err}", json.Value {}]
+        }
+        @code = group.get(answer, 0)
+        ((code == 403) ○○ (code == 429)) {
+            out ["GitHub: 60 запросов за час кончились — обновлю позже", json.Value {}]
+        }
+        (code == 404) {
+            out ["GitHub не показывает его без входа", json.Value {}]
+        }
+
+        @read = reader_ops.parse(group.get(answer, 1))
+        (((code == 200) ○ (read.ok == yes)) == no) {
+            out ["GitHub ответил непонятно, код {code}", json.Value {}]
+        }
+        out ["", read.value]
+    }
+}

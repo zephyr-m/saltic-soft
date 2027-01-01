@@ -1,0 +1,25 @@
+-- adapter/http — переходник к пакету http (закон 28): только здесь IDE ходит в сеть по HTTPS.
+-- Переводит в примитивы: код ответа и текст. Ждёт сеть, поэтому зовут его из отдельного
+-- процесса, а не из окна (linux/disk/pulls).
+--
+-- Messenger — хозяин, канал между запросами живёт:
+--     page_fetched(host, path, headers) -> [код, текст]; headers — [[имя, значение]];
+--         ошибки — как есть: нет имени, нет связи, чужое удостоверение
+
+use tarantul.http
+
+SECURE = 443
+
+Messenger = Box {
+    web = Http {}
+
+    skill page_fetched(host, path, headers) {
+        ((web.host == host) == no) {
+            web.connect(host, SECURE)
+        }
+
+        @answer = web.get(path, headers)
+        @text = answer.content()
+        out [answer.status, text]
+    }
+}

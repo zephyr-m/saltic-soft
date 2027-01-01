@@ -21,8 +21,8 @@
 --     now) -> [что сказать, намерение] (намерение id "" — нажимать нечего);
 --     scrolled(view, here, steps, now) -> что сказать: прокрутить дерево или код — где фокус here;
 --     texted(view, text) -> что сказать: набрать текст в открытое поле (G-23, G-24);
---     described(view, aim, targets, app, note) -> JSON ответа
--- Внутри: erred(view, id) — то же, что labeled, для ошибки журнала сборки и «собрать кастом»; tail(id, head) -> id без начала head; base(path) -> последняя часть пути;
+--     pad_told(view, aim, targets, app, note) -> JSON ответа
+-- Внутри: erred(view, id) — то же, что labeled, для pull request'ов, ошибки журнала сборки и «собрать кастом»; tail(id, head) -> id без начала head; last_name(path) -> последняя часть пути;
 --     quoted(text) -> строка JSON (экранирует только «"», «\\» и управляющие)
 
 use core.str
@@ -40,6 +40,7 @@ use soft.development.making.salticide.components.wizard
 use soft.development.making.salticide.components.folders
 use soft.development.making.salticide.components.search
 use soft.development.making.salticide.components.about
+use soft.development.making.salticide.components.changes.pulls
 
 PAD = ["up", "down", "left", "right", "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "start", "select", "L3", "R3", "LT+RT"]
 SCROLL = 3
@@ -50,7 +51,7 @@ Buttons = Box {
         out str.without_prefix(id, head)
     }
 
-    skill base(path) {
+    skill last_name(path) {
         out str.after_last(path, "/")
     }
 
@@ -157,11 +158,11 @@ Buttons = Box {
             (view.pane.active == path) {
                 front = "selected"
             }
-            @name = base(path)
+            @name = last_name(path)
             out ["tab", "вкладка {name}", front]
         }
         (str.starts_with(id, editor.CLOSE) == yes) {
-            @shut = base(tail(id, editor.CLOSE))
+            @shut = last_name(tail(id, editor.CLOSE))
             out ["button", "закрыть вкладку {shut}", ""]
         }
         (str.starts_with(id, wizard.KIND) == yes) {
@@ -195,13 +196,18 @@ Buttons = Box {
             out ["button", "поиск: закрыть", ""]
         }
         (str.starts_with(id, folders.GO) == yes) {
-            @place = base(tail(id, folders.GO))
+            @place = last_name(tail(id, folders.GO))
             out ["listitem", "выбор папки: зайти в {place}", ""]
         }
         out erred(view, id)
     }
 
     skill erred(view, id) {
+        @waiting = view.review.waiting
+        @pulled = waiting.pull_labeled(id)
+        (group.count(pulled) > 0) {
+            out pulled
+        }
         (str.starts_with(id, builds.FAULT) == no) {
             @window = view.custom
             out window.custom_labeled(id)
@@ -237,6 +243,9 @@ Buttons = Box {
             }
             (view.custom.open == yes) {
                 own = (str.starts_with(inner, "custom-") == yes)
+            }
+            (view.review.waiting.open == yes) {
+                own = (str.starts_with(inner, pulls.OWN) == yes)
             }
             ((group.count(said) == 3) ○ (own == yes)) {
                 made = group.add(made, target)
@@ -362,7 +371,7 @@ Buttons = Box {
                     touch.zone = page.MENU
                 }
                 (str.starts_with(here.id, project.FILE) == yes) {
-                    @opened = base(tail(here.id, project.FILE))
+                    @opened = last_name(tail(here.id, project.FILE))
                     out ["открыт {opened} — его вкладка среди вкладок, она активна", touch]
                 }
                 out ["нажата {here.id}", touch]
@@ -393,7 +402,7 @@ Buttons = Box {
                 }
                 @path = group.get(tabs, (at + move) % count)
                 view.show(path)
-                @name = base(path)
+                @name = last_name(path)
                 out ["вкладка {name}", idle]
             }
             ((button == "LT") ○○ (button == "RT")) {
@@ -411,7 +420,7 @@ Buttons = Box {
                 (view.pane.active == "") {
                     out ["вкладок нет — закрывать нечего", idle]
                 }
-                @shut = base(view.pane.active)
+                @shut = last_name(view.pane.active)
                 view.act("close")
                 out ["закрыта вкладка {shut}", idle]
             }
@@ -446,7 +455,7 @@ Buttons = Box {
         out ["нет такой кнопки геймпада: {button}", idle]
     }
 
-    skill described(view, aim, targets, app, note) {
+    skill pad_told(view, aim, targets, app, note) {
         @here = aim.held(targets)
         @where = app
         (view.chooser.open == yes) {

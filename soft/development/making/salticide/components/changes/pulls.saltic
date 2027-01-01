@@ -1,0 +1,312 @@
+-- pulls — открытые pull request'ы в режиме «правки» (решение автора 01.01.2027): строки над
+-- своими правками, шапка над колонками «было / стало» и окошко «Принять?». Вид — жители
+-- Attacus (item-row, page-head, dialog), calls_ops даёт хозяин. Сеть, git и само принятие —
+-- у хозяина окна (linux/disk/pulls): он кладёт сюда items и читает просьбы asked и order.
+--
+-- Pull { folder, slug, number, title, author, branch, base, tip, root, clash, moment, plus,
+--     minus, files } — folder — папка репозитория, slug — «хозяин/имя», base — куда вливать, tip и
+--     root — показанные коммиты pull request'а и base, clash — есть конфликты, files — [[путь, тон]]
+-- Pulls { items, chosen, path, state, asked, order, open, asking, wide, tall } — chosen — ключ раскрытого
+--     ("" — никакой), path — его файл; state — слова под подписью, если смотреть нечего или GitHub
+--     не ответил; asked — пора обновить; order — принять asking; open — окошко открыто,
+--     asking — о чём оно спрашивает: каким pull request был, когда его открыли; wide, tall — окно
+--     pull_key(pull) -> «хозяин/имя#номер»; pull_held() -> раскрытый Pull (number 0 — нет)
+--     pulls_rows(calls_ops, looks_ops, room) -> строки списка шириной room
+--     pull_headed(calls_ops, room) -> шапка шириной room; pull_dialog(calls_ops) -> окошко
+--     pulls_routed(id) -> SHOWN (сменилось, что справа), DONE или "" — чужой щелчок
+--     pull_labeled(id) -> [роль, имя, состояние] для геймпада или []
+--     pulls_renewed(fresh) — новый список: раскрытый и его файл остаются, если они ещё есть
+-- OWN — начало id окошка: пока оно открыто, мышь достаёт только его
+-- LETTER, HEAD_LETTER — ширина буквы в строке и в шапке: длинный заголовок обрезается, а не вылезает
+-- Внутри: pull_copied(pull) — снимок (у объекта один хозяин); pull_rowed(…) — строка и файлы
+--     одного; pull_sized(pull) -> «3 файла, +10 −2»
+
+use core.str
+use core.group
+use soft.development.making.salticide.components.project
+
+PICK = "pull-pick:"
+FILE = "pull-file:"
+ACCEPT = "pull-accept"
+OWN = "pull-ask-"
+GO = "pull-ask-go"
+CANCEL = "pull-ask-cancel"
+CARD = "pull-ask-card"
+SHOWN = "review"
+DONE = "pull"
+WIDTH = 540
+LETTER = 7
+HEAD_LETTER = 15
+HEAD_TAIL = 300
+NOTE_LETTERS = 55
+
+Pull = Box {
+    folder = "",
+    slug = "",
+    number = 0,
+    title = "",
+    author = "",
+    branch = "",
+    base = "",
+    tip = "",
+    root = "",
+    clash = no,
+    moment = "",
+    plus = 0,
+    minus = 0,
+    files = []
+}
+
+Pulls = Box {
+    items = [],
+    chosen = "",
+    path = "",
+    state = "смотрю GitHub…",
+    asked = no,
+    order = no,
+    open = no,
+    asking = Pull {},
+    wide = 0,
+    tall = 0
+
+    skill pull_key(pull) {
+        out "{pull.slug}#{pull.number}"
+    }
+
+    skill pull_held() {
+        drum (items) {
+            @pull = group.get(items, beat)
+            @key = pull_key(pull)
+            (key == chosen) {
+                out pull
+            }
+        }
+        out Pull {}
+    }
+
+    skill pull_copied(pull) {
+        out Pull {
+            folder = pull.folder,
+            slug = pull.slug,
+            number = pull.number,
+            title = pull.title,
+            author = pull.author,
+            branch = pull.branch,
+            base = pull.base,
+            tip = pull.tip,
+            root = pull.root,
+            clash = pull.clash,
+            moment = pull.moment,
+            plus = pull.plus,
+            minus = pull.minus,
+            files = pull.files
+        }
+    }
+
+    skill pulls_renewed(fresh) {
+        items = fresh
+        @held = pull_held()
+        @paths = []
+        drum (held.files) {
+            @entry = group.get(held.files, beat)
+            @name = group.get(entry, 0)
+            paths = group.add(paths, name)
+        }
+
+        (held.number == 0) {
+            chosen = ""
+        }
+        (group.contains(paths, path) == yes) {
+            out none
+        }
+
+        path = ""
+        (group.count(paths) > 0) {
+            path = group.get(paths, 0)
+        }
+        out none
+    }
+
+    skill pull_sized(pull) {
+        @count = group.count(pull.files)
+        @tens = count / 10 % 10
+        @ones = count % 10
+        @word = "файлов"
+        ((ones > 0) ○ (ones < 5) ○ ((tens == 1) == no)) {
+            word = "файла"
+        }
+        ((ones == 1) ○ ((tens == 1) == no)) {
+            word = "файл"
+        }
+        out "{count} {word}, +{pull.plus} −{pull.minus}"
+    }
+
+    skill pulls_rows(calls_ops, looks_ops, room) {
+        @count = group.count(items)
+        @rows = [calls_ops.jtml_call("caption", [["text", calls_ops.quoted("ждут тебя · {count}")]])]
+        ((state == "") == no) {
+            rows = group.add(rows, calls_ops.jtml_call("hint", [["text", calls_ops.quoted(state)]]))
+        }
+
+        drum (items) {
+            @pull = group.get(items, beat)
+            rows = group.concat(rows, pull_rowed(calls_ops, looks_ops, pull, room))
+        }
+        out rows
+    }
+
+    skill pull_rowed(calls_ops, looks_ops, pull, room) {
+        @key = pull_key(pull)
+        @place = str.after_last(pull.slug, "/")
+        @taken = str.count("#{pull.number}{place}") + 5
+        @title = str.clipped(pull.title, room / LETTER - taken, "…")
+
+        @fill = "raise"
+        @tone = "quiet"
+        (key == chosen) {
+            fill = "accent"
+            tone = "ground"
+        }
+
+        @rows = [calls_ops.jtml_call("item-row", [
+            ["id", calls_ops.quoted("{PICK}{key}")],
+            ["number", calls_ops.quoted("#{pull.number}")],
+            ["mark", calls_ops.quoted("")],
+            ["text", calls_ops.quoted(title)],
+            ["time", calls_ops.quoted(place)],
+            ["fill", calls_ops.quoted(fill)],
+            ["tone", calls_ops.quoted(tone)]
+        ])]
+        ((key == chosen) == no) {
+            out rows
+        }
+
+        drum (pull.files) {
+            @entry = group.get(pull.files, beat)
+            @name = group.get(entry, 0)
+            @mark = group.get(entry, 1)
+            @drawn = looks_ops.leaf("", name, project.INDENT, no)
+            rows = group.add(rows, looks_ops.lined("{FILE}{name}", drawn, mark, (name == path), no))
+        }
+        out rows
+    }
+
+    skill pull_headed(calls_ops, room) {
+        @pull = pull_held()
+        @letters = (room - HEAD_TAIL) / HEAD_LETTER
+        @place = str.after_last(pull.slug, "/")
+        @sized = pull_sized(pull)
+
+        @badge = "без конфликтов"
+        @tone = "up"
+        @buttons = [calls_ops.jtml_call("pill-go", [["id", calls_ops.quoted(ACCEPT)], ["text", calls_ops.quoted("принять")]])]
+        (pull.clash == yes) {
+            badge = "есть конфликты"
+            tone = "down"
+            buttons = []
+        }
+
+        (order == yes) {
+            badge = "принимаю #{asking.number}…"
+            tone = "mustard"
+            buttons = []
+        }
+        out calls_ops.jtml_call("page-head", [
+            ["title", calls_ops.quoted(str.clipped(pull.title, letters, "…"))],
+            ["note", calls_ops.quoted("{place} · #{pull.number} · {pull.moment} · {sized}")],
+            ["badge", calls_ops.quoted(badge)],
+            ["tone", calls_ops.quoted(tone)],
+            ["buttons", calls_ops.listed(buttons)]
+        ])
+    }
+
+    skill pull_dialog(calls_ops) {
+        @pull = asking
+        @place = str.after_last(pull.slug, "/")
+        @head = calls_ops.jtml_call("crest-head", [
+            ["icon", calls_ops.quoted("git-merge")],
+            ["title", calls_ops.quoted("Принять?")],
+            ["note", calls_ops.quoted(str.clipped(pull.title, NOTE_LETTERS, "…"))]
+        ])
+
+        @facts = [["Куда", "{place} → {pull.base}"], ["Что войдёт", pull_sized(pull)], ["Конфликты", "нет"]]
+        @rows = []
+        drum (facts) {
+            @fact = group.get(facts, beat)
+            @label = calls_ops.quoted(group.get(fact, 0))
+            @value = calls_ops.quoted(group.get(fact, 1))
+            rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", label], ["value", value]]))
+        }
+
+        @cancel = calls_ops.jtml_call("pill", [["id", calls_ops.quoted(CANCEL)], ["text", calls_ops.quoted("отмена")]])
+        @accept = calls_ops.jtml_call("pill-go", [["id", calls_ops.quoted(GO)], ["text", calls_ops.quoted("принять")]])
+        out calls_ops.jtml_call("dialog", [
+            ["id", calls_ops.quoted(CARD)],
+            ["wide", "{wide}"],
+            ["tall", "{tall}"],
+            ["width", "{WIDTH}"],
+            ["head", head],
+            ["rows", calls_ops.listed(rows)],
+            ["buttons", calls_ops.listed([cancel, accept])]
+        ])
+    }
+
+    skill pulls_routed(id) {
+        (open == yes) {
+            (id == GO) {
+                order = yes
+            }
+            open = (id == CARD)
+            out DONE
+        }
+
+        ((id == ACCEPT) ○ (order == no)) {
+            asking = pull_copied(pull_held())
+            open = yes
+            out DONE
+        }
+        (str.starts_with(id, FILE) == yes) {
+            path = str.without_prefix(id, FILE)
+            out SHOWN
+        }
+        (str.starts_with(id, PICK) == no) {
+            out ""
+        }
+
+        @key = str.without_prefix(id, PICK)
+        (key == chosen) {
+            key = ""
+        }
+        chosen = key
+        path = ""
+        pulls_renewed(items)
+        out SHOWN
+    }
+
+    skill pull_labeled(id) {
+        pick {
+            (id == ACCEPT) {
+                out ["button", "принять pull request", ""]
+            }
+            (id == GO) {
+                out ["button", "принять? — принять", ""]
+            }
+            (id == CANCEL) {
+                out ["button", "принять? — отмена", ""]
+            }
+            (str.starts_with(id, FILE) == yes) {
+                @name = str.without_prefix(id, FILE)
+                out ["listitem", "файл pull request'а {name}", ""]
+            }
+            (str.starts_with(id, PICK) == yes) {
+                @key = str.without_prefix(id, PICK)
+                @state_word = ""
+                (key == chosen) {
+                    state_word = "expanded"
+                }
+                out ["listitem", "pull request {key}", state_word]
+            }
+        }
+        out []
+    }
+}

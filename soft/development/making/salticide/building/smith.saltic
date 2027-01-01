@@ -10,7 +10,7 @@
 --     IDLE, BUILDING или RUNNING, began — когда начата, seen — сколько строк журнала уже
 --     показано, marked — время файла журнала, каким его читали
 --     machine_known(view) — узнать машину; цель по умолчанию — она сама
---     begun(view, files, memo, launch, origin) -> строка журнала окна: начать, вход искать от
+--     build_begun(view, files, memo, launch, origin) -> строка журнала окна: начать, вход искать от
 --         файла origin (building/choice); нечем или нечего —
 --         причина в полосу
 --     build_watched(view) -> yes, если в журнале новое — экран пора перерисовать
@@ -20,7 +20,7 @@
 --     открыть процесс; build_answer(kind) -> слова итога или []; poured(view,
 --     kind, whole) -> yes, если дочитала строки (whole — и незаконченную); entered(view, text)
 --     — строка в журнал, «код|строка|столбец|модуль: текст» — ошибкой со своим местом;
---     built(view, words) / ended(view, words) — итог сборки и программы; located(label) ->
+--     built(view, words) / program_ended(view, words) — итог сборки и программы; located(label) ->
 --     файл модуля от папки проекта или ""; cleaned(text) — без управляющих байтов
 
 use io.file
@@ -91,7 +91,7 @@ Smith = Box {
         out none
     }
 
-    skill begun(view, files, memo, open_after, origin) {
+    skill build_begun(view, files, memo, open_after, origin) {
         @works = view.builder
         (phase == BUILDING) {
             out view.told("уже собираю — подожди итога в журнале")
@@ -253,7 +253,7 @@ Smith = Box {
                 built(view, words)
             }
             {
-                ended(view, words)
+                program_ended(view, words)
             }
         }
         out yes
@@ -283,7 +283,7 @@ Smith = Box {
         out none
     }
 
-    skill ended(view, words) {
+    skill program_ended(view, words) {
         @works = view.builder
         phase = IDLE
         @code = group.get(words, 0)

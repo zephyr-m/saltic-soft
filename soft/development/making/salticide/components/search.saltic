@@ -10,7 +10,7 @@
 --     что просить у хозяина окна после выбора: OPENED или TAKEN
 -- FOUND — начало id строки совпадения (дальше путь); CANCEL — id кнопки «закрыть»
 -- reveal(files) — открыть с пустым полем; programs_offered(sources, titles) — открыть выбором программы; typed(text) — набор в поле (⌫ — стереть
---     букву); matches() -> пути совпадений (до SHOWN); routed(id) -> FOUND (выбран
+--     букву); names_matching() -> пути совпадений (до SHOWN); routed(id) -> FOUND (выбран
 --     chosen), CANCEL (закрыт) или "" — кнопка не его; jtml() -> JTML
 -- Внутри: row(path) — строка совпадения; program_row(path) — строка программы, житель menu-row
 
@@ -62,7 +62,7 @@ Search = Box {
         out none
     }
 
-    skill matches() {
+    skill names_matching() {
         @made = []
         @wanted = str.lower(query)
         drum (files) {
@@ -120,7 +120,7 @@ Search = Box {
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(heading)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
         @field = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted("{query}▏")], ["hint", calls_ops.quoted("")], ["tone", calls_ops.quoted("accent")]])
         @rows = []
-        @found = matches()
+        @found = names_matching()
         drum (found) {
             @path = group.get(found, beat)
             pick {

@@ -17,8 +17,8 @@
 --     reflected(view) — сказать окну «О программе» переключатель и итог
 -- SHELF — папка нынешней версии от домашней; MEMORY — выбор и день проверки; DONE —
 --     «номер код» закончившего keeper; version() -> версия на полке или "";
---     dated() -> она же с днём сборки: «0.1.0 · 1 января 2027»
--- Внутри: choice_kept() — записать MEMORY; concluded(code) — итог по коду и журналу keeper
+--     version_dated() -> она же с днём сборки: «0.1.0 · 1 января 2027»
+-- Внутри: choice_kept() — записать MEMORY; keeping_concluded(code) — итог по коду и журналу keeper
 
 use io.file
 use core.str
@@ -52,7 +52,7 @@ Renewal = Box {
         out visiting_ops.card_value("{home}/{SHELF}", "version")
     }
 
-    skill dated() {
+    skill version_dated() {
         @number = version()
         @built = visiting_ops.card_value("{home}/{SHELF}", "built")
         (built == "") {
@@ -73,7 +73,7 @@ Renewal = Box {
             automatic = ((group.get(rows, 0) == OFF) == no)
             checked = num.from_text(group.get(rows, 1))
         }
-        state = dated()
+        state = version_dated()
         (began == "") {
             state = "сборка из проекта — обновлять нечего"
             out ""
@@ -121,12 +121,12 @@ Renewal = Box {
         out "обновление: {state} — {LOG}"
     }
 
-    skill concluded(code) {
+    skill keeping_concluded(code) {
         @now = version()
         ((now == "") == no) {
             ((now == began) == no) {
                 began = now
-                @fresh = dated()
+                @fresh = version_dated()
                 state = "{fresh} — после перезапуска"
                 out yes
             }
@@ -144,7 +144,7 @@ Renewal = Box {
         }
         state = said
         (str.ends_with(said, "свежая") == yes) {
-            state = dated()
+            state = version_dated()
         }
         ((code == "0") == no) {
             state = "не вышло: {said}"
@@ -172,7 +172,7 @@ Renewal = Box {
             out ""
         }
         token = 0
-        @fresh = concluded(group.get(words, 1))
+        @fresh = keeping_concluded(group.get(words, 1))
         @noted = ""
         (group.get(words, 1) == "0") {
             checked = time.today()
