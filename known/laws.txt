@@ -166,9 +166,6 @@ soft/development/making/jtmlview/gallery.saltic view_outside Gallery.jtml 1
 soft/development/making/salticide/building/custom.saltic view_outside Custom.custom_button 1
 soft/development/making/salticide/building/custom.saltic view_outside Custom.custom_jtml 3
 soft/development/making/salticide/building/custom.saltic view_outside Custom.custom_row 1
-soft/development/making/salticide/components/about.saltic view_outside About.about_button 1
-soft/development/making/salticide/components/about.saltic view_outside About.card 9
-soft/development/making/salticide/components/about.saltic view_outside About.renewing 4
 soft/development/making/salticide/components/builds.saltic view_outside Builds.journal 2
 soft/development/making/salticide/components/builds.saltic view_outside Builds.journal_row 1
 soft/development/making/salticide/components/builds.saltic view_outside Builds.jtml 1
