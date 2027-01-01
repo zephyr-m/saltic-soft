@@ -1,0 +1,162 @@
+-- keeper — хозяин программ на компьютере: берёт выпуск, кладёт на полку, заводит
+-- в меню. Человек его не видит: он лежит внутри каждой программы выпуска.
+--
+-- Keeper { offer, shelf, card, steps } — offer — что выпущено, shelf — что стоит,
+--     card — меню и значки, steps — шаги (ground)
+--     live_in(home) — домашняя папка для всех частей
+--     obtain(name) — install: поставить из выпуска; своя сборка заменяется им
+--     upgrade(name) — обновить name, "" — все; свои сборки и версию, от которой
+--         откатились, не трогает; OldOffer — выпуск старее виденного
+--     rollback(name) — прошлая версия с прошлого раза; NoPrevious
+--     place(folder) — поставить готовую папку версии: скачанную человеком или
+--         собранную здесь (tools/pack); та же или новее уже стоит — ничего не меняет
+--     apps() — что стоит
+
+use io
+use core.str
+use core.group
+use craft.text.parse
+use workbench.tarantul.passport
+use soft.development.tarantul.offer
+use soft.development.tarantul.shelf
+use soft.development.tarantul.card
+use soft.development.tarantul.ground
+
+Keeper = Box {
+    offer = Offer {},
+    shelf = Shelf {},
+    card = Card {},
+    steps = Ground {},
+    passport_ops = Passport {},
+    parse_ops = Parse {}
+
+    skill live_in(home) {
+        shelf.home = home
+        card.home = home
+        shelf.steps.home = home
+        card.steps.home = home
+        steps.home = home
+        out none
+    }
+
+    skill asked(folder) {
+        offer.brought(folder)
+        @seen = shelf.serial()
+        (offer.serial < seen) {
+            io.show("tarantul: выпуск {offer.serial} старее виденного {seen} — не ставлю")
+            out error.OldOffer
+        }
+        out shelf.remember(offer.serial)
+    }
+
+    skill settled(name, fresh) {
+        shelf.put(name, fresh)
+        @place = shelf.folder(name)
+        card.shown(name, "{place}/current")
+        @now = shelf.version(name, shelf.CURRENT)
+        out io.show("tarantul: {name} {now} — на месте; запущенная останется прежней, пока её не закроют")
+    }
+
+    skill set_up(name, folder) {
+        @entry = offer.offered(name)
+        @archive = offer.carried(entry, folder)
+        @fresh = steps.aside()
+        steps.must(["tar", "-xzf", archive, "--strip-components=1", "-C", fresh], "распаковать {entry.file}")
+        out settled(name, fresh)
+    }
+
+    skill renew(name, folder) {
+        @now = shelf.version(name, shelf.CURRENT)
+        (now == shelf.LOCAL) {
+            out io.show("tarantul: {name} — своя сборка, не трогаю; выпуск поставит install {name}")
+        }
+        @entry = offer.offered(name) rescue |err| {
+            out io.show("tarantul: {name} в выпуске нет ({err}) — стоит как есть")
+        }
+        (entry.version == now) {
+            out io.show("tarantul: {name} {now} — свежая")
+        }
+        (entry.version == shelf.held(name)) {
+            out io.show("tarantul: {name} {entry.version} — от неё откатились, жду следующую")
+        }
+        out set_up(name, folder)
+    }
+
+    skill upgraded(name, folder) {
+        asked(folder)
+        @names = shelf.standing()
+        drum (names) {
+            @entry = group.get(names, beat)
+            ((name == "") ○○ (entry == name)) {
+                renew(entry, folder)
+            }
+        }
+        out none
+    }
+
+    skill upgrade(name) {
+        @folder = steps.aside()
+        upgraded(name, folder) rescue |err| {
+            steps.must(["rm", "-rf", folder], "убрать {folder}")
+            out err
+        }
+        out steps.must(["rm", "-rf", folder], "убрать {folder}")
+    }
+
+    skill obtain(name) {
+        @folder = steps.aside()
+        asked(folder) rescue |err| {
+            steps.must(["rm", "-rf", folder], "убрать {folder}")
+            out err
+        }
+        set_up(name, folder) rescue |err| {
+            steps.must(["rm", "-rf", folder], "убрать {folder}")
+            out err
+        }
+        out steps.must(["rm", "-rf", folder], "убрать {folder}")
+    }
+
+    skill rollback(name) {
+        shelf.back(name)
+        @place = shelf.folder(name)
+        card.shown(name, "{place}/current")
+        @back = shelf.version(name, shelf.CURRENT)
+        out io.show("tarantul: {name} — снова {back}; запущенная останется прежней, пока её не закроют")
+    }
+
+    skill newer(have, wanted) {
+        ((have == "") ○○ (have == shelf.LOCAL) ○○ (wanted == shelf.LOCAL)) {
+            out yes
+        }
+        out (parse_ops.parse_number(have) < parse_ops.parse_number(wanted))
+    }
+
+    skill place(folder) {
+        @made = passport_ops.read("{folder}/app.json")
+        @name = passport_ops.field(made, "name")
+        @have = shelf.version(name, shelf.CURRENT)
+        (newer(have, passport_ops.field(made, "version")) == no) {
+            out io.show("tarantul: {name} {have} уже стоит")
+        }
+        @fresh = steps.aside()
+        steps.must(["cp", "-r", "{folder}/.", fresh], "копия {folder}")
+        out settled(name, fresh)
+    }
+
+    skill apps() {
+        @names = shelf.standing()
+        drum (names) {
+            @name = group.get(names, beat)
+            @now = shelf.version(name, shelf.CURRENT)
+            @was = shelf.version(name, shelf.PREVIOUS)
+            ((was == "") == no) {
+                was = ", прошлая {was}"
+            }
+            io.show("  {name} {now}{was}")
+        }
+        (group.count(names) == 0) {
+            io.show("tarantul: программ пока нет")
+        }
+        out none
+    }
+}

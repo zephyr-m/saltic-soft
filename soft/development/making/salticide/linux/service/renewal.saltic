@@ -1,0 +1,58 @@
+-- renewal — новая версия SalticIDE сама (решение автора 01.01.2027): при запуске
+-- IDE молча зовёт keeper из своей папки, тот качает и проверяет новое; открытая IDE
+-- остаётся прежней (закон 9), новая — когда её откроют снова. Человек видит одну
+-- строку в полосе. Запуск не из выпуска (сборка в проекте) — ничего не делает.
+--
+-- Renewal { home, began } — began — версия на полке при запуске ("" — не с полки)
+--     begin(home) -> "" или строка журнала: позвать keeper в фоне, его слова — в LOG
+--     arrived() -> строка для полосы, когда новая версия готова (один раз), иначе ""
+-- SHELF — папка нынешней версии от домашней; FIELD — перед версией в её app.json; version() -> её версия или ""
+
+use io.file
+use core.str
+use core.group
+use core.process
+
+SHELF = ".local/share/tarantul/apps/salticide/current"
+FIELD = "\"version\": \""
+LOG = ".cache/salticide-update.log"
+
+Renewal = Box {
+    home = "",
+    began = ""
+
+    skill version() {
+        @card = file.read("{home}/{SHELF}/app.json") rescue |err| {
+            out ""
+        }
+        @parts = str.split(card, FIELD)
+        (group.count(parts) < 2) {
+            out ""
+        }
+        out group.get(str.split(group.get(parts, 1), "\""), 0)
+    }
+
+    skill begin(place) {
+        home = place
+        began = version()
+        (began == "") {
+            out ""
+        }
+        process.open("/bin/sh", ["sh", "-c", "exec \"$0/keeper\" upgrade salticide > \"$1\" 2>&1", "{home}/{SHELF}", "{home}/{LOG}"], home, no, process.environment_with([]), no) rescue |err| {
+            out "обновление не запустилось: {err}"
+        }
+        out "версия {began}, ищу новую — {LOG}"
+    }
+
+    skill arrived() {
+        (began == "") {
+            out ""
+        }
+        @now = version()
+        ((now == "") ○○ (now == began)) {
+            out ""
+        }
+        began = now
+        out "готова новая версия {now} — включится, когда откроешь SalticIDE снова"
+    }
+}

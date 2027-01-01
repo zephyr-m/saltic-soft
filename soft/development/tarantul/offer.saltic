@@ -1,0 +1,123 @@
+-- offer — что выпущено: список программ apps.json с подписью apps.json.sig и
+-- архивы рядом с ним. Адрес — папка выпуска (ADDRESS, сейчас GitHub Releases;
+-- свой сервер — поменять ADDRESS и выпустить tarantul, машины перейдут сами);
+-- TARANTUL_APPS=<адрес> подменяет его — подпись проверяется всё равно. Качает curl.
+--
+-- apps.json: {"serial": номер выпуска, "apps": {имя: {"version", "file", "sha256"}}}
+--
+-- Entry { name, version, file, sum } — одна программа выпуска
+-- Offer { address, key, serial, entries } — key — открытый ключ Ed25519 (hex)
+--     brought(folder) — скачать список в folder, проверить подпись, разобрать в
+--         serial и entries; NoOffer (нет сети или списка), BadSeal (подпись чужая)
+--     offered(name) -> Entry; UnknownApp
+--     carried(entry, folder) -> путь скачанного архива; NoOffer, BadSum (сумма
+--         SHA-256 не та, что в подписанном списке)
+--     source_address() -> адрес с учётом TARANTUL_APPS; fetched(name, folder) -> путь файла
+
+use io
+use io.file
+use core.str
+use core.num
+use core.group
+use core.process
+use craft.text.parse
+use workbench.tarantul.passport
+use workbench.tarantul.storage
+use soft.development.tarantul.ground
+use soft.development.tarantul.adapter.ed25519
+
+ADDRESS = "https://github.com/zephyr-m/saltic-soft/releases/latest/download"
+ELSEWHERE = "TARANTUL_APPS"
+KEY = "739bdc787198708e5a035e901ecd52ec8c1a678bf2a20d8aade35521446640a4"
+LIST = "apps.json"
+MARK = "apps.json.sig"
+
+Entry = Box {
+    name = "",
+    version = "",
+    file = "",
+    sum = ""
+}
+
+Offer = Box {
+    address = ADDRESS,
+    key = KEY,
+    serial = 0,
+    entries = [],
+    seal = ed25519.Seal {},
+    storage_ops = Storage {},
+    passport_ops = Passport {},
+    parse_ops = Parse {},
+    steps = Ground {}
+
+    skill source_address() {
+        @chosen = process.variable(ELSEWHERE) rescue |err| {
+            out address
+        }
+        out chosen
+    }
+
+    skill fetched(name, folder) {
+        @place = "{folder}/{name}"
+        @from = source_address()
+        @code = process.run(["curl", "-fsSL", "--connect-timeout", "10", "--retry", "2", "-o", place, "{from}/{name}"], "", []) rescue |err| {
+            io.show("tarantul: curl не запустился ({err}) — нужен curl в PATH")
+            out error.NoOffer
+        }
+        ((code == 0) == no) {
+            io.show("tarantul: не скачан {from}/{name} — curl вернул {code}")
+            out error.NoOffer
+        }
+        out place
+    }
+
+    skill brought(folder) {
+        @list = fetched(LIST, folder)
+        @data = file.read_bytes(list)
+        @mark = steps.first_line(file.read(fetched(MARK, folder)))
+        (seal.genuine(key, data, mark) == no) {
+            io.show("tarantul: подпись {LIST} не сошлась — список подменён или подписан другим ключом, ничего не ставлю")
+            out error.BadSeal
+        }
+        @made = storage_ops.json_of(list, none)
+        serial = parse_ops.parse_number(passport_ops.field(made, "serial"))
+        entries = []
+        @members = storage_ops.members(made, "apps")
+        drum (members) {
+            @member = group.get(members, beat)
+            entries = group.add(entries, Entry {
+                name = storage_ops.named(member),
+                version = passport_ops.field(member.value, "version"),
+                file = passport_ops.field(member.value, "file"),
+                sum = passport_ops.field(member.value, "sha256")
+            })
+        }
+        out none
+    }
+
+    skill offered(name) {
+        drum (entries) {
+            @entry = group.get(entries, beat)
+            (entry.name == name) {
+                out entry
+            }
+        }
+        io.show("tarantul: программы «{name}» в выпуске {serial} нет. Есть:")
+        drum (entries) {
+            @entry = group.get(entries, beat)
+            io.show("  {entry.name} {entry.version}")
+        }
+        out error.UnknownApp
+    }
+
+    skill carried(entry, folder) {
+        io.show("tarantul: качаю {entry.name} {entry.version}")
+        @place = fetched(entry.file, folder)
+        @counted = process.capture(["sha256sum", place], "", [])
+        (str.starts_with(counted.output, "{entry.sum} ") == no) {
+            io.show("tarantul: {entry.file} — сумма не та, что в подписанном списке, не ставлю")
+            out error.BadSum
+        }
+        out place
+    }
+}

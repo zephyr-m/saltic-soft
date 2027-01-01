@@ -1,0 +1,57 @@
+-- tarantul — установщик Saltic на компьютере человека, один на всё (решение
+-- автора 01.01.2027): программы — keeper, пакеты проекта — get, update, list,
+-- check — тот же код, что в saltic/workbench/tarantul. Человек его не видит:
+-- программа выпуска носит его в себе и зовёт сама.
+--
+-- program(command, subject) — subject — имя программы или папка (install, upgrade,
+--     rollback, place, apps — навыки keeper); UnknownCommand
+
+use io
+use core.group
+use core.process
+use workbench.tarantul
+use soft.development.tarantul.keeper
+
+PACKAGES = ["get", "update", "list", "check"]
+
+program(command, subject) {
+    (group.contains(PACKAGES, command) == yes) {
+        @packages = Tarantul {}
+        pick {
+            (command == "get") {
+                out packages.fetch(no)
+            }
+            (command == "update") {
+                out packages.fetch(yes)
+            }
+            (command == "list") {
+                out packages.list()
+            }
+            (command == "check") {
+                out packages.check()
+            }
+        }
+    }
+    @owner = Keeper {}
+    owner.live_in(process.variable("HOME"))
+    pick {
+        (command == "install") {
+            out owner.obtain(subject)
+        }
+        (command == "upgrade") {
+            out owner.upgrade(subject)
+        }
+        (command == "rollback") {
+            out owner.rollback(subject)
+        }
+        (command == "place") {
+            out owner.place(subject)
+        }
+        (command == "apps") {
+            out owner.apps()
+        }
+    }
+    io.show("tarantul — программы: install <имя>, upgrade [имя], rollback <имя>, apps, place <папка сборки>")
+    io.show("tarantul — пакеты проекта: get, update, list, check")
+    out error.UnknownCommand
+}

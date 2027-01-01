@@ -24,7 +24,7 @@ use craft.text.parse
 use tarantul.uiengine.jtml.calls
 use soft.development.seeing.polygon.layout
 
-INSTALLER = "tools/install.saltic"
+INSTALLER = "tools/pack.saltic"
 MANIFEST = "tarantul.json"
 BIN = ".local/bin"
 

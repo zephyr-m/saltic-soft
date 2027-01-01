@@ -1,13 +1,13 @@
 {
   "project": "saltic",
-  "catalog": {"from": "git@github.com:zephyr-m/saltic-registry.git"},
+  "catalog": {"from": "https://github.com/zephyr-m/saltic-registry.git"},
   "packages": {
     "i2c_esp32": "5",
     "ssd1306": "9",
     "camera_android": "7",
     "uiengine": "63",
     "rtl8111": "8",
-    "intel_gpu": "27",
+    "intel_gpu": "29",
     "qca9377": "14",
     "usb": "13",
     "camera": "11",
@@ -15,7 +15,7 @@
     "firmware": "10",
     "graphics": "23",
     "gop": "8",
-    "fonts": "15",
+    "fonts": "19",
     "icons": "14",
     "input": "19",
     "lettering": "12",
@@ -36,6 +36,7 @@
     "random": "9",
     "exponent": "10",
     "tcp": "13",
-    "evdev": "1"
+    "evdev": "1",
+    "ed25519": "11"
   }
 }

@@ -27,7 +27,8 @@
 --     -> yes, если щелчок что-то поменял (в слое меню — ему; дерево — здесь,
 --     note(text) — строка в журнал со временем; сверка с диском (refreshed, spoken_view,
 --     flat_text) и rowed — service/upkeep (upkeep_ops); просьбы страницы (view.wanted) —
---     service/wishes (wishes_ops); окошко геймпада справа внизу — service/joystick (stick)
+--     service/wishes (wishes_ops); окошко геймпада справа внизу — service/joystick (stick);
+--     новая версия — service/renewal (fresher)
 
 use core.bytes
 use core.group
@@ -51,6 +52,7 @@ use soft.development.making.salticide.linux.parrot
 use soft.development.making.salticide.linux.service.wishes
 use soft.development.making.salticide.linux.service.upkeep
 use soft.development.making.salticide.linux.service.joystick
+use soft.development.making.salticide.linux.service.renewal
 use tarantul.luciola.focus
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.jtml
@@ -117,7 +119,8 @@ Linux = Box {
     padded = no,
     wishes_ops = Wishes {},
     upkeep_ops = Upkeep {},
-    stick = Joystick {}
+    stick = Joystick {},
+    fresher = Renewal {}
 
     skill start() {
         @host = window_ops.window_opened(TITLE, WIDE, HIGH)
@@ -156,6 +159,10 @@ Linux = Box {
         }
         runtime = drawn()
         window_ops.window_shown(canvas, link)
+        @renewing = fresher.begin(memo.home())
+        ((renewing == "") == no) {
+            note(renewing)
+        }
         out note("старт: окно {WIDE}×{HIGH}")
     }
 
@@ -319,6 +326,12 @@ Linux = Box {
         }
         ((time.now() - fresh > REFRESH) ○○ (time.now() < fresh)) {
             fresh = time.now()
+            @arrived = fresher.arrived()
+            ((arrived == "") == no) {
+                note(arrived)
+                view.told(arrived)
+                changed = yes
+            }
             (upkeep_ops.refreshed(view, files, voice) == yes) {
                 changed = yes
             }

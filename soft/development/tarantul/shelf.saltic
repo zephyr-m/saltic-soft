@@ -1,0 +1,138 @@
+-- shelf — полка поставленных программ: ~/.local/share/tarantul/apps/<имя>/.
+-- Версия — своя папка: run (бинарник), app.json (визитка), keeper (сам tarantul),
+-- значок, файлы программы. Ссылки current и previous смотрят на нынешнюю и прошлую;
+-- held — версия, от которой откатились: обновление её больше не ставит. Смена
+-- версии — одна замена ссылки: запущенная программа живёт дальше (закон 9), новая —
+-- когда её откроют снова. Прошлая остаётся для отката, более старые стираются.
+--
+-- Shelf { home, steps } — home — домашняя папка, steps — шаги (ground)
+--     folder(name) -> папка программы; standing() -> группа поставленных имён
+--     version(name, which) -> версия в current / previous (LOCAL — сборка этого
+--         компьютера) или "", если её нет; held(name) -> версия или ""
+--     put(name, from) — from (готовая папка версии) становится current
+--     back(name) — вернуть previous; NoPrevious
+--     serial() -> номер самого нового виденного выпуска; remember(serial)
+-- Внутри: linked(name, which) -> имя папки версии или ""; link(…), swept(name)
+
+use io
+use io.file
+use core.str
+use core.group
+use core.process
+use craft.text.parse
+use workbench.tarantul.passport
+use soft.development.tarantul.ground
+
+SERIAL = ".local/share/tarantul/serial"
+CURRENT = "current"
+PREVIOUS = "previous"
+HELD = "held"
+LOCAL = "своя"
+
+Shelf = Box {
+    home = "",
+    steps = Ground {},
+    parse_ops = Parse {},
+    passport_ops = Passport {}
+
+    skill folder(name) {
+        out "{home}/{ground.APPS}/{name}"
+    }
+
+    skill standing() {
+        @found = file.list("{home}/{ground.APPS}") rescue |err| {
+            out []
+        }
+        @made = []
+        drum (found) {
+            @name = group.get(found, beat)
+            ((version(name, CURRENT) == "") == no) {
+                made = group.add(made, name)
+            }
+        }
+        out str.in_order(made)
+    }
+
+    skill version(name, which) {
+        (linked(name, which) == "") {
+            out ""
+        }
+        @place = folder(name)
+        @card = passport_ops.read("{place}/{which}/app.json") rescue |err| {
+            io.show("tarantul: {place}/{which} без визитки ({err}) — ставлю заново")
+            out ""
+        }
+        out passport_ops.field(card, "version")
+    }
+
+    skill held(name) {
+        @place = folder(name)
+        out steps.read_line("{place}/{HELD}")
+    }
+
+    skill serial() {
+        @text = steps.read_line("{home}/{SERIAL}")
+        (text == "") {
+            out 0
+        }
+        out parse_ops.parse_number(text)
+    }
+
+    skill remember(number) {
+        out file.write("{home}/{SERIAL}", "{number}\n")
+    }
+
+    skill linked(name, which) {
+        @place = folder(name)
+        @shown = process.capture(["readlink", "{place}/{which}"], "", [])
+        out steps.first_line(shown.output)
+    }
+
+    skill link(name, which, target) {
+        @place = folder(name)
+        steps.must(["ln", "-sfn", target, "{place}/.{which}"], "ссылка {which}")
+        out file.rename("{place}/.{which}", "{place}/{which}")
+    }
+
+    skill put(name, from) {
+        @place = folder(name)
+        steps.must(["mkdir", "-p", place], "папка {place}")
+        @was = linked(name, CURRENT)
+        @fresh = str.after_last(from, ".")
+        steps.must(["chmod", "755", from], "права {from}")
+        file.rename(from, "{place}/{fresh}")
+        ((was == "") == no) {
+            link(name, PREVIOUS, was)
+        }
+        link(name, CURRENT, fresh)
+        steps.must(["rm", "-f", "{place}/{HELD}"], "забыть откат")
+        out swept(name)
+    }
+
+    skill swept(name) {
+        @place = folder(name)
+        @kept = [CURRENT, PREVIOUS, HELD, linked(name, CURRENT), linked(name, PREVIOUS)]
+        @found = file.list(place)
+        drum (found) {
+            @entry = group.get(found, beat)
+            (group.contains(kept, entry) == no) {
+                steps.must(["rm", "-rf", "{place}/{entry}"], "убрать старую версию {entry}")
+            }
+        }
+        out none
+    }
+
+    skill back(name) {
+        @place = folder(name)
+        @was = linked(name, PREVIOUS)
+        (was == "") {
+            io.show("tarantul: у «{name}» нет прошлой версии")
+            out error.NoPrevious
+        }
+        @now = linked(name, CURRENT)
+        @left = version(name, CURRENT)
+        file.write("{place}/{HELD}", "{left}\n")
+        link(name, CURRENT, was)
+        out link(name, PREVIOUS, now)
+    }
+}
