@@ -1,0 +1,73 @@
+-- card — программа в системе: команда в ~/.local/bin, значок в теме hicolor,
+-- визитка .desktop в меню и ярлык на рабочем столе (freedesktop: KDE, GNOME).
+-- Что показать — app.json версии: title, comment, categories, icon (имя файла
+-- значка, "" — программа без окна: только команда), size (папка темы:
+-- 64x64, 256x256, scalable), arguments, folder (где запускать, "" — папка версии).
+--
+-- Card { home, steps } — home — домашняя папка, steps — шаги (ground)
+--     shown(name, place) — завести команду, значок и визитку программы name из
+--         папки place (ссылка current, поэтому при обновлении визитка та же)
+--     desk() -> папка рабочего стола
+-- Внутри: visiting(card, name, place) -> текст визитки
+
+use io
+use io.file
+use core.str
+use core.process
+use workbench.tarantul.passport
+use soft.development.tarantul.ground
+
+Card = Box {
+    home = "",
+    steps = Ground {},
+    passport_ops = Passport {}
+
+    skill desk() {
+        @found = process.capture(["xdg-user-dir", "DESKTOP"], "", []) rescue |err| {
+            out "{home}/Desktop"
+        }
+        @place = str.trimmed(found.output)
+        ((found.code == 0) ○ ((place == "") == no)) {
+            out place
+        }
+        out "{home}/Desktop"
+    }
+
+    skill visiting(card, name, place) {
+        @title = passport_ops.field(card, "title")
+        @comment = passport_ops.field(card, "comment")
+        @kinds = passport_ops.field(card, "categories")
+        @arguments = passport_ops.field(card, "arguments")
+        @folder = passport_ops.field(card, "folder")
+        (folder == "") {
+            folder = place
+        }
+        @line = str.trimmed("{home}/.local/bin/{name} {arguments}")
+        out str.join(["[Desktop Entry]", "Type=Application", "Name={title}", "Comment={comment}", "Exec={line}", "Path={folder}", "Icon=saltic-{name}", "Terminal=false", "Categories={kinds}", ""], "\n")
+    }
+
+    skill shown(name, place) {
+        @card = passport_ops.read("{place}/app.json")
+        steps.must(["mkdir", "-p", "{home}/.local/bin"], "папка команд")
+        steps.must(["ln", "-sfn", "{place}/run", "{home}/.local/bin/.{name}"], "команда {name}")
+        file.rename("{home}/.local/bin/.{name}", "{home}/.local/bin/{name}")
+        @icon = passport_ops.field(card, "icon")
+        (icon == "") {
+            out none
+        }
+        @size = passport_ops.field(card, "size")
+        @kind = str.after_last(icon, ".")
+        steps.must(["install", "-Dm644", "{place}/{icon}", "{home}/.local/share/icons/hicolor/{size}/apps/saltic-{name}.{kind}"], "значок {name}")
+        @text = visiting(card, name, place)
+        @menu = "{home}/.local/share/applications"
+        @table = desk()
+        steps.must(["mkdir", "-p", menu, table], "папки меню и стола")
+        file.write("{menu}/saltic-{name}.desktop", text)
+        file.write("{table}/saltic-{name}.desktop", text)
+        steps.must(["chmod", "+x", "{menu}/saltic-{name}.desktop", "{table}/saltic-{name}.desktop"], "права визитки")
+        process.run(["kbuildsycoca6"], "", []) rescue |err| {
+            out io.show("tarantul: меню KDE не обновлено ({err}) — другое окружение найдёт визитку само")
+        }
+        out none
+    }
+}

@@ -1,22 +1,24 @@
--- install — поставить программу saltic-soft на этот ноут, `just install <имя>`:
--- компилятор и язык — из дома Saltic (SALTIC_HOME, по умолчанию ../saltic);
--- собрать, положить бинарник в ~/.local/bin, положить иконку — цветной SVG
--- Fluent Color из ICONS (Microsoft, MIT, лицензия рядом); у SalticIDE — свой
--- логотип языка `<>` PNG 64×64 в круге (углы прозрачные), записать визитку .desktop в меню приложений и ярлык на рабочий
--- стол (стандарт freedesktop: KDE, GNOME). Программа запускается в корне
--- проекта (Path=), чтобы видеть его файлы. Печатает ход по шагам.
+-- pack — собрать готовую папку программы saltic-soft для tarantul: одна и та же для
+-- своего компьютера (`just install <имя>`) и для выпуска (.github/release.sh).
+-- Ставит, обновляет и откатывает её только tarantul (решение автора 01.01.2027).
+-- Папка — FOLDER/<имя>: run (бинарник), app.json (визитка: что и где показать),
+-- значок — цветной SVG Fluent Color из ICONS (Microsoft, MIT, лицензия рядом), у
+-- SalticIDE — логотип языка `<>` PNG 64×64 в круге, — и шрифты со значками ASSETS,
+-- которые программа читает на ходу. Компилятор и язык — из дома Saltic
+-- (SALTIC_HOME, по умолчанию ../saltic). Печатает ход по шагам.
 --
--- PROGRAMS — [имя, исходник, название, описание, категории, значок (имя SVG
---     в ICONS, "logo" или свой PNG «имя.png» из tools/icons — в 256x256: KDE видит эту папку), аргументы запуска из меню ("" — без них)]
--- program(name) — поставить программу name; нет такой — список доступных
+-- PROGRAMS — [имя, исходник, название, описание, категории, значок (имя SVG в ICONS,
+--     "logo", свой PNG «имя.png» из tools/icons или "" — программа без окна),
+--     аргументы запуска из меню ("" — без них)]
+-- program(name, version) — version "" — своя сборка: запуск из корня проекта, чтобы
+--     видеть его файлы; номер — для выпуска: запуск из папки версии
 -- Внутри: entry(name) -> запись PROGRAMS или []; variable(key) -> значение
 --     переменной окружения; folder_of(command) -> вывод команды без «\n»;
 --     covered(px, py, line) / painted(px, py, lines) -> yes, если точка у отрезка
---     (толщина пера PEN); logo() -> буфер точек иконки; visiting(…) -> текст
---     визитки; must(code, what) — провал шага → InstallFailed; refresh() — меню KDE
---     picture(found, icons, name) -> имя иконки в теме hicolor (PNG — 64x64/apps,
---     SVG — scalable/apps): визитка зовёт её по имени, по пути панель задач Plasma
---     на Wayland значок не берёт
+--     (толщина пера PEN); logo() -> буфер точек иконки; must(code, what) — провал
+--     шага → PackFailed; picture(found, place) -> [имя файла значка, папка темы]
+--     (панель задач Plasma на Wayland берёт значок по имени, не по пути);
+--     quoted(text) -> строка JSON
 
 use io
 use io.file
@@ -27,6 +29,7 @@ use core.process
 use workbench.check.global.view.png
 
 PROGRAMS = [
+    ["tarantul", "soft/development/tarantul/main.saltic", "Tarantul", "Установщик программ Saltic", "", "", ""],
     ["salticide", "soft/development/making/salticide/linux/main.saltic", "SalticIDE", "IDE языка Saltic", "Development;", "logo", ""],
     ["jtmlview", "soft/development/making/jtmlview/main.saltic", "jtml-view", "Жители UIEngine настоящим движком", "Development;", "apps", ""],
     ["polygon", "soft/development/seeing/polygon/main.saltic", "Полигон Saltic", "Сборки и железо — экран на жителях UIEngine", "Development;", "toolbox", ""],
@@ -47,10 +50,13 @@ HEAP = "268435456"
 SIZE = 64
 PEN = 49
 ICONS = "tools/icons/fluent"
+FOLDER = ".cache/pack"
+ASSETS = ["tarantul/fonts/inter/Inter-Regular.ttf", "tarantul/fonts/inter/Inter-Bold.ttf", "tarantul/fonts/jetbrains-mono/JetBrainsMono-Regular.ttf", "tarantul/icons/lucide/icons.txt"]
 INK = [[47, 38, 33], [233, 128, 95], [63, 166, 184], [0, 0, 0, 0]]
 CORAL = [[20, 6, 6, 20], [6, 20, 20, 34]]
 TEAL = [[36, 6, 50, 20], [50, 20, 36, 34]]
-Install = Box {
+
+Pack = Box {
     skill entry(name) {
         drum (PROGRAMS) {
             @program_2 = group.get(PROGRAMS, beat)
@@ -115,23 +121,22 @@ Install = Box {
         out no
     }
 
-    skill picture(found, icons, name) {
-        (group.get(found, 5) == "logo") {
-            @drawn = "{icons}/64x64/apps/saltic-{name}.png"
-            must(process.run(["mkdir", "-p", "{icons}/64x64/apps"], "", []), "папка иконки")
-            @png_ops = png.Png {}
-            file.write_bytes(drawn, png_ops.printed(logo(), SIZE, SIZE, INK))
-            out "saltic-{name}"
-        }
+    skill picture(found, place) {
         @icon = group.get(found, 5)
-        (str.ends_with(icon, ".png") == yes) {
-            @copied = "{icons}/256x256/apps/saltic-{name}.png"
-            must(process.run(["install", "-Dm644", "tools/icons/{icon}", copied], "", []), "иконка tools/icons/{icon}")
-            out "saltic-{name}"
+        (icon == "") {
+            out ["", ""]
         }
-        @placed = "{icons}/scalable/apps/saltic-{name}.svg"
-        must(process.run(["install", "-Dm644", "{ICONS}/{icon}.svg", placed], "", []), "иконка {ICONS}/{icon}.svg")
-        out "saltic-{name}"
+        (icon == "logo") {
+            @png_ops = png.Png {}
+            file.write_bytes("{place}/icon.png", png_ops.printed(logo(), SIZE, SIZE, INK))
+            out ["icon.png", "64x64"]
+        }
+        (str.ends_with(icon, ".png") == yes) {
+            must(process.run(["cp", "tools/icons/{icon}", "{place}/icon.png"], "", []), "значок tools/icons/{icon}")
+            out ["icon.png", "256x256"]
+        }
+        must(process.run(["cp", "{ICONS}/{icon}.svg", "{place}/icon.svg"], "", []), "значок {ICONS}/{icon}.svg")
+        out ["icon.svg", "scalable"]
     }
 
     skill logo() {
@@ -154,77 +159,63 @@ Install = Box {
         out pixels
     }
 
-    skill visiting(title, comment, binary, root, face, kinds, arguments) {
-        @extra = ""
-        (str.bytes(arguments) > 0) {
-            extra = " {arguments}"
-        }
-        @lines = ["[Desktop Entry]", "Type=Application", "Name={title}", "Comment={comment}", "Exec={binary}{extra}", "Path={root}", "Icon={face}", "Terminal=false", "Categories={kinds}"]
-        out str.concat(str.join(lines, "\n"), "\n")
-    }
-
-    skill refresh() {
-        process.run(["kbuildsycoca6"], "", []) rescue |err| {
-            out none
-        }
-        out none
+    skill quoted(text) {
+        out str.replaced(str.replaced(text, "\\", "\\\\"), "\"", "\\\"")
     }
 
     skill must(code, what) {
         ((code == 0) == no) {
             io.show("ошибка: {what} — код {code}")
-            out error.InstallFailed
+            out error.PackFailed
         }
         out none
     }
 }
 
-program(name) {
-    @install_tool = Install {}
-    @found = install_tool.entry(name)
+program(name, version) {
+    @pack_tool = Pack {}
+    @found = pack_tool.entry(name)
     (group.count(found) == 0) {
-        io.show("нет программы «{name}». Можно поставить:")
+        io.show("нет программы «{name}». Есть:")
         drum (PROGRAMS) {
             @program_2 = group.get(PROGRAMS, beat)
             @known = group.get(program_2, 0)
             @title = group.get(program_2, 2)
             io.show("  {known} — {title}")
         }
-        out error.InstallFailed
+        out error.PackFailed
     }
     @source = group.get(found, 1)
-    @title = group.get(found, 2)
-    @home = install_tool.variable("HOME")
-    @root = install_tool.folder_of(["pwd"])
-    @built = ".cache/build/{name}"
-    @binary = "{home}/.local/bin/{name}"
-    @icons = "{home}/.local/share/icons/hicolor"
-    @menu = "{home}/.local/share/applications"
-    @card = "{menu}/saltic-{name}.desktop"
-    @desk = install_tool.folder_of(["xdg-user-dir", "DESKTOP"])
-    (str.bytes(desk) == 0) {
-        desk = "{home}/Desktop"
-    }
-
-    @saltic = install_tool.variable("SALTIC_HOME")
+    @place = "{FOLDER}/{name}"
+    @saltic = pack_tool.variable("SALTIC_HOME")
     (str.bytes(saltic) == 0) {
         saltic = "../saltic"
     }
-    io.show("1/5 собираю {source} (компилятор — {saltic}/bootstrap/saltic)")
-    install_tool.must(process.run(["{saltic}/bootstrap/saltic", source, built, HEAP, "x86_64"], "", []), "сборка")
-    io.show("2/5 кладу бинарник в {binary}")
-    install_tool.must(process.run(["install", "-Dm755", built, binary], "", []), "копирование бинарника")
-    io.show("3/5 ставлю иконку в {icons}")
-    install_tool.must(process.run(["mkdir", "-p", icons, menu, desk], "", []), "папки")
-    @shown = install_tool.picture(found, icons, name)
-    io.show("4/5 пишу визитку {card} и ярлык на рабочий стол")
-    @text = install_tool.visiting(title, group.get(found, 3), binary, root, shown, group.get(found, 4), group.get(found, 6))
-    file.write(card, text)
-    @shortcut = "{desk}/saltic-{name}.desktop"
-    file.write(shortcut, text)
-    install_tool.must(process.run(["chmod", "+x", card, shortcut], "", []), "права визитки")
-    io.show("5/5 обновляю меню приложений")
-    install_tool.refresh()
-    io.show("готово: «{title}» в меню и на рабочем столе")
-    out none
+    @root = ""
+    @number = version
+    (version == "") {
+        root = pack_tool.folder_of(["pwd"])
+        number = "своя"
+    }
+    pack_tool.must(process.run(["rm", "-rf", place], "", []), "чистая папка {place}")
+    pack_tool.must(process.run(["mkdir", "-p", place], "", []), "папка {place}")
+    io.show("1/3 собираю {source} (компилятор — {saltic}/bootstrap/saltic)")
+    pack_tool.must(process.run(["{saltic}/bootstrap/saltic", source, "{place}/run", HEAP, "x86_64"], "", []), "сборка")
+    io.show("2/3 значок, шрифты")
+    @icon = pack_tool.picture(found, place)
+    ((group.get(icon, 0) == "") == no) {
+        pack_tool.must(process.run(group.concat(group.concat(["cp", "--parents"], ASSETS), [place]), "", []), "шрифты и значки")
+    }
+    io.show("3/3 визитка {place}/app.json")
+    @values = [["name", name], ["version", number], ["title", group.get(found, 2)], ["comment", group.get(found, 3)], ["categories", group.get(found, 4)], ["icon", group.get(icon, 0)], ["size", group.get(icon, 1)], ["arguments", group.get(found, 6)], ["folder", root]]
+    @rows = []
+    drum (values) {
+        @pair = group.get(values, beat)
+        @key = group.get(pair, 0)
+        @text = pack_tool.quoted(group.get(pair, 1))
+        rows = group.add(rows, "  \"{key}\": \"{text}\"")
+    }
+    @inside = str.join(rows, ",\n")
+    file.write("{place}/app.json", "\{\n{inside}\n\}\n")
+    out io.show("готово: {place}")
 }

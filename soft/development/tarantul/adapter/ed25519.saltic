@@ -1,0 +1,46 @@
+-- ed25519 — переходник tarantul к пакету ed25519 (закон 28): проверка подписи
+-- файла. Ключ и подпись — шестнадцатеричный текст (64 и 128 знаков).
+--
+-- Seal { checker } — checker — пакет Ed25519
+--     genuine(key, data, mark) -> yes, если mark — подпись буфера data ключом key;
+--         чужой знак или не та длина — no
+--     raw(text) -> core.bytes из шестнадцатеричного текста; BadHex
+
+use core.str
+use core.num
+use core.bytes
+use tarantul.ed25519
+
+KEY_LETTERS = 64
+MARK_LETTERS = 128
+
+Seal = Box {
+    checker = Ed25519 {}
+
+    skill raw(text) {
+        @made = bytes.new(str.bytes(text) / 2)
+        drum (str.bytes(text) / 2) {
+            @high = num.hex_value(str.get(text, beat * 2)) rescue |err| {
+                out error.BadHex
+            }
+            @low = num.hex_value(str.get(text, beat * 2 + 1)) rescue |err| {
+                out error.BadHex
+            }
+            bytes.set(made, beat, high * 16 + low)
+        }
+        out made
+    }
+
+    skill genuine(key, data, mark) {
+        (((str.bytes(key) == KEY_LETTERS) ○ (str.bytes(mark) == MARK_LETTERS)) == no) {
+            out no
+        }
+        @public = raw(key) rescue |err| {
+            out no
+        }
+        @signature = raw(mark) rescue |err| {
+            out no
+        }
+        out checker.verify(public, data, signature)
+    }
+}

@@ -1,0 +1,46 @@
+-- ground — земля под полкой tarantul: шаг внешней программы с проверкой кода,
+-- чтение короткого файла и временная папка рядом с поставленным.
+--
+-- Ground { home } — home — домашняя папка
+--     must(command, what) — выполнить; код не 0 — причина на экран и StepFailed
+--     read_line(path) -> текст файла без краёв или "", если файла нет
+--     aside() -> новая папка .new.XXXXXXXX в APPS (та же файловая система —
+--         готовую версию кладёт одно переименование)
+-- APPS — где живут программы, от домашней папки
+
+use io
+use io.file
+use core.str
+use core.process
+
+APPS = ".local/share/tarantul/apps"
+
+Ground = Box {
+    home = ""
+
+    skill must(command, what) {
+        @code = process.run(command, "", [])
+        ((code == 0) == no) {
+            io.show("tarantul: не вышло — {what}, код {code}")
+            out error.StepFailed
+        }
+        out none
+    }
+
+    skill read_line(path) {
+        @text = file.read(path) rescue |err| {
+            out ""
+        }
+        out str.trimmed(text)
+    }
+
+    skill aside() {
+        must(["mkdir", "-p", "{home}/{APPS}"], "папка {home}/{APPS}")
+        @made = process.capture(["mktemp", "-d", "{home}/{APPS}/.new.XXXXXXXX"], "", [])
+        ((made.code == 0) == no) {
+            io.show("tarantul: нет временной папки в {home}/{APPS}")
+            out error.StepFailed
+        }
+        out str.trimmed(made.output)
+    }
+}

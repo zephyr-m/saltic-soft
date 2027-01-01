@@ -44,10 +44,13 @@ checks: _dirs (tarantul "get")
         SALTIC_SCRATCH="$run/$name" ".cache/build/tools/$name"
     done
 
-# Поставить программу на ноут: бинарник в ~/.local/bin, иконка, визитка в меню
+# Поставить свою сборку программы: pack собирает папку, tarantul ставит (~/.local/bin,
+# иконка, визитка в меню). Выпуск вместо неё — `tarantul install <имя>`
 install name: _dirs (tarantul "get")
-    {{compiler}} tools/install.saltic .cache/build/tools/install 268435456 x86_64
-    .cache/build/tools/install "$1"
+    {{compiler}} tools/pack.saltic .cache/build/tools/pack 268435456 x86_64
+    .cache/build/tools/pack "$1" ""
+    {{compiler}} soft/development/tarantul/main.saltic .cache/build/tools/keeper 268435456 x86_64
+    .cache/build/tools/keeper place ".cache/pack/$1"
 
 # Стол qemu-virt с программами в окне QEMU: сборщик qemu-virt родным x86-64
 # (soul/toolchains/qemu_virt) собирает стол голым ELF
