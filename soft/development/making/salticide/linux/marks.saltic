@@ -9,7 +9,7 @@
 --     линий со сдвигом и дуг из точек — между ними были дыры);
 --     disc(canvas, cx, cy, radius, color) — круг; avatar(canvas, name, x, y, color) —
 --     аватарка в строке на x, y, запомнить место; clear() — забыть места;
---     hit(x, y) -> имя агента под точкой или ""
+--     avatar_hit(x, y) -> имя агента под точкой или ""
 
 use core.group
 use tarantul.graphics
@@ -49,7 +49,7 @@ Marks = Box {
         out none
     }
 
-    skill hit(x, y) {
+    skill avatar_hit(x, y) {
         drum (spots) {
             @spot = group.get(spots, beat)
             @left = group.get(spot, 1)
