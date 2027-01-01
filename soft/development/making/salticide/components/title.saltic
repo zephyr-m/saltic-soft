@@ -1,26 +1,70 @@
--- title — заголовок окна SalticIDE: значок, меню программы (components/menu),
--- путь открытого файла, кнопки «тема» и «весь экран», огоньки окна (minimize,
--- close). Тот же вид, что у жителя title-bar, плюс имена меню.
+-- title — заголовок окна SalticIDE: значок, меню программы (components/menu), поиск
+-- файла посередине, цель сборки, «собрать» и «запустить», вид кода, тема и значки окна
+-- (minimize, close). Всё — готовые жители Attacus (01.01.2027, решение автора: без
+-- кастомизации): кнопка — mode, главная — pill-go, поиск — search-box, значок — glyph.
 --
--- Title { path, russian, glossed } — путь файла, русский ли вид кода, подстрочник ли;
---     titled(menus) -> текст JTML, menus — имена меню (menu.titles); слева от «тема» —
---     кнопка «язык: EN / RU / EN+RU» (id LANGUAGE, щелчок — page.language)
+-- Title { russian, glossed, theme } — русский ли вид кода, подстрочник ли, имя темы из
+--     THEMES (ставит хозяин окна); titled(menus, aim) -> текст JTML, menus — имена меню
+--     (menu.titles), aim — подпись цели сборки (builds.aimed)
+-- LANGUAGE, THEME, SEARCH — id кнопок вида кода, темы и поиска
+-- THEMES — темы по кругу: [имя темы UIEngine, значок, подпись]
+-- following(name) -> имя темы после name по кругу; нет такой — первая
+-- Внутри: button(id, text, icon) — кнопка-житель mode; sign(id, icon) — значок окна;
+--     finding() — поиск; themed() — кнопка темы
 
 use core.group
 use tarantul.uiengine.jtml.calls
+use soft.development.making.salticide.components.builds
+use soft.development.making.salticide.components.menu
 
 LANGUAGE = "language"
+THEME = "theme"
+SEARCH = "search"
+FINDER = 360
+THEMES = [["lab", "palette", "синяя"], ["cream", "sun", "тёплая"], ["cocoa", "moon", "тёмная"]]
 
 Title = Box {
-    path = "",
     russian = no,
     glossed = no,
+    theme = "lab",
     calls_ops = Calls {}
 
-    skill titled(menus) {
-        @items = [calls_ops.jtml_call("coin", []), menus, "\{\"box\": \{\"width\": 8, \"gap\": 0\}\}"]
-        items = group.add(items, calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(path)], ["tone", calls_ops.quoted("quiet")], ["size", "13"]]))
-        items = group.add(items, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}")
+    skill following(name) {
+        drum (THEMES) {
+            @entry = group.get(THEMES, beat)
+            (group.get(entry, 0) == name) {
+                out group.get(group.get(THEMES, (beat + 1) % group.count(THEMES)), 0)
+            }
+        }
+        out group.get(group.get(THEMES, 0), 0)
+    }
+
+    skill button(id, text, icon) {
+        @look = calls_ops.jtml_call("mode", [["text", calls_ops.quoted(text)], ["icon", calls_ops.quoted(icon)]])
+        out "\{\"box\": \{\"id\": \"{id}\", \"gap\": 0, \"children\": [{look}]\}\}"
+    }
+
+    skill sign(id, icon) {
+        @look = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted(icon)], ["tone", calls_ops.quoted("quiet")], ["size", "16"]])
+        out "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"width\": 32, \"height\": 30, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{look}]\}\}"
+    }
+
+    skill finding() {
+        @look = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted("Найти файл")], ["hint", calls_ops.quoted("Y")], ["tone", calls_ops.quoted("line")]])
+        out "\{\"box\": \{\"id\": \"{SEARCH}\", \"width\": {FINDER}, \"gap\": 0, \"children\": [{look}]\}\}"
+    }
+
+    skill themed() {
+        drum (THEMES) {
+            @entry = group.get(THEMES, beat)
+            (group.get(entry, 0) == theme) {
+                out button(THEME, group.get(entry, 2), group.get(entry, 1))
+            }
+        }
+        out button(THEME, theme, "palette")
+    }
+
+    skill titled(menus, aim) {
         @language = "EN"
         (russian == yes) {
             language = "RU"
@@ -28,15 +72,13 @@ Title = Box {
         (glossed == yes) {
             language = "EN+RU"
         }
-        @pill = calls_ops.jtml_call("pill", [["text", calls_ops.quoted("язык: {language}")]])
-        items = group.add(items, "\{\"box\": \{\"id\": \"{LANGUAGE}\", \"gap\": 0, \"children\": [{pill}]\}\}")
-        items = group.add(items, calls_ops.jtml_call("pill", [["text", calls_ops.quoted("тема")]]))
-        items = group.add(items, calls_ops.jtml_call("pill", [["text", calls_ops.quoted("весь экран")]]))
-        items = group.add(items, "\{\"box\": \{\"width\": 10, \"gap\": 0\}\}")
-        items = group.add(items, calls_ops.jtml_call("window-button", [["id", calls_ops.quoted("minimize")], ["icon", calls_ops.quoted("arrow-down")], ["tone", calls_ops.quoted("mustard")]]))
-        items = group.add(items, "\{\"box\": \{\"width\": 2, \"gap\": 0\}\}")
-        items = group.add(items, calls_ops.jtml_call("window-button", [["id", calls_ops.quoted("close")], ["icon", calls_ops.quoted("x")], ["tone", calls_ops.quoted("watermelon")]]))
+        @space = "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}"
+        @go = calls_ops.jtml_call("pill-go", [["text", calls_ops.quoted("собрать")]])
+        @build = "\{\"box\": \{\"id\": \"{builds.BUILD}\", \"gap\": 0, \"children\": [{go}]\}\}"
+        @items = [calls_ops.jtml_call("coin", []), menus, space, finding(), space]
+        items = group.concat(items, [button("{menu.NAME}{menu.TARGET}", aim, "chevron-down"), build, button(builds.RUN, "запустить", "play")])
+        items = group.concat(items, [button(LANGUAGE, language, "languages"), themed(), sign("minimize", "minus"), sign("close", "x")])
         @inside = calls_ops.jtml_join(items)
-        out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"flow\": \"row\", \"height\": 42, \"padding\": [0, 14, 0, 14], \"gap\": 6, \"align\": \"center\", \"children\": [{inside}]\}\}]\}\}"
+        out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"flow\": \"row\", \"height\": {menu.TOP}, \"padding\": [0, 10, 0, 14], \"gap\": 4, \"align\": \"center\", \"children\": [{inside}]\}\}]\}\}"
     }
 }

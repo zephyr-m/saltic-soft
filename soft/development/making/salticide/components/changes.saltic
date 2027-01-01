@@ -1,5 +1,5 @@
 -- changes — режим «правки» SalticIDE (вкладка полосы CHANGES): слева список
--- изменённых файлов проекта с точкой тона правки (как в дереве), справа файл
+-- изменённых файлов проекта с буквой правки (как в дереве), справа файл
 -- chosen двумя колонками «было → стало» — пары строк Pair (их даёт хозяин окна
 -- из git: salticide/linux/disk.pairs). Строка — житель code-line: удалённое на
 -- фоне down_soft с полоской down, добавленное — up_soft с полоской comment,
@@ -94,9 +94,7 @@ Changes = Box {
 
     skill entry(item, label, indent) {
         @path = group.get(item, 0)
-        @row = looks_ops.leaf("{PICK}{path}", label, 0, (path == chosen))
-        @dot = calls_ops.jtml_call("dot", [["tone", calls_ops.quoted(group.get(item, 1))]])
-        out "\{\"box\": \{\"flow\": \"row\", \"align\": \"center\", \"gap\": 4, \"children\": [\{\"box\": \{\"width\": {indent}, \"gap\": 0\}\}, {dot}, {row}]\}\}"
+        out looks_ops.lined("{PICK}{path}", looks_ops.leaf("", label, indent, no), group.get(item, 1), (path == chosen), no)
     }
 
     skill owner_of(path) {
@@ -176,7 +174,7 @@ Changes = Box {
         (wide > 0) {
             sized = "\"width\": {wide}"
         }
-        out "\{\"box\": \{{sized}, \"gap\": 0, \"children\": [{head}, \{\"box\": \{\"id\": \"{SIDEWAYS}\", \"scroll\": \"x\", \"offset_x\": {shift}, \"grow\": 1, \"gap\": 0, \"children\": [{listed}]\}\}]\}\}"
+        out "\{\"box\": \{{sized}, \"gap\": 0, \"children\": [\{\"box\": \{\"padding\": [12, 10, 8, 12], \"gap\": 0, \"children\": [{head}]\}\}, \{\"box\": \{\"id\": \"{SIDEWAYS}\", \"scroll\": \"x\", \"offset_x\": {shift}, \"grow\": 1, \"gap\": 0, \"children\": [{listed}]\}\}]\}\}"
     }
 
     skill pull(runtime, x, y, dx) {

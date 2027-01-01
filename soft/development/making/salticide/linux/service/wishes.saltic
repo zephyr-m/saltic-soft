@@ -59,7 +59,7 @@ Wishes = Box {
                         view.told("русский вид: нет глоссария ~/.local/share/salticide/psittacus/glossary.txt")
                     }
                     {
-                        view.language()
+                        view.language_turned()
                         voice.reload()
                         voice.taught(view.pane.words)
                         view.pane.named = ""
