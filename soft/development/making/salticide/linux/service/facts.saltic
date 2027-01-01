@@ -8,13 +8,12 @@
 --     learn() — прочитать сборку (при запуске)
 --     machine() -> строки о системе, процессоре и журнале — на момент показа
 -- Внутри: fact(label, value) -> [[label, value]] или [], если value пусто;
---     folder() -> папка своего бинарника или ""; day(date) -> «1 января 2027» из
---     «2027-01-01»; answer_line(command) -> первая строка вывода или "";
+--     folder() -> папка своего бинарника или "";
+--     answer_line(command) -> первая строка вывода или "";
 --     file_values(path, head, mark) -> значения после mark в строках path, что начинаются с head
 
 use io.file
 use core.str
-use core.num
 use core.group
 use core.process
 use soft.development.making.salticide.linux.service.outside.visiting
@@ -24,7 +23,6 @@ LICENSE = "Apache 2.0"
 SOURCE = "github.com/zephyr-m/saltic-soft"
 JOURNAL = "~/.cache/salticide.log"
 LOCAL = "своя"
-MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
 
 Facts = Box {
     upper = [],
@@ -59,17 +57,6 @@ Facts = Box {
         out str.slice(exe, 0, str.bytes(exe) - str.bytes(name))
     }
 
-    skill day(date) {
-        @parts = str.split(date, "-")
-        ((group.count(parts) == 3) == no) {
-            out date
-        }
-        @year = group.get(parts, 0)
-        @month = group.get(MONTHS, num.from_text(group.get(parts, 1)) - 1)
-        @number = num.from_text(group.get(parts, 2))
-        out "{number} {month} {year}"
-    }
-
     skill learn() {
         @always_so = [["Автор", AUTHOR], ["Лицензия", LICENSE], ["Репозиторий", SOURCE]]
         @place = folder()
@@ -86,7 +73,8 @@ Facts = Box {
                 version = "{tag} · коммит {short}"
             }
         }
-        upper = group.concat(group.concat(fact("Версия", version), fact("Собрана", day(visiting_ops.card_value(place, "built")))), always_so)
+        @built = visiting_ops.day(visiting_ops.card_value(place, "built"))
+        upper = group.concat(group.concat(fact("Версия", version), fact("Собрана", built)), always_so)
         lower = group.concat(group.concat(fact("Коммит", visiting_ops.card_value(place, "commit")), fact("Компилятор", visiting_ops.card_value(place, "compiler"))), fact("Attacus", visiting_ops.card_value(place, "attacus")))
         out none
     }
