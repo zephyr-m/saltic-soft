@@ -23,7 +23,9 @@ THEME = "theme"
 SEARCH = "search"
 ABOUT = "about"
 FINDER = 360
-THEMES = [["lab", "palette", "синяя"], ["cream", "sun", "тёплая"], ["cocoa", "moon", "тёмная"]]
+THEMES = [["lab", "palette", "синяя"], ["cream", "sun", "тёплая"], ["cocoa", "moon", "тёмная"],
+    ["mocha", "moon", "Mocha"], ["latte", "sun", "Latte"], ["onedark", "moon", "One Dark"],
+    ["githubdark", "moon", "GitHub Dark"], ["githublight", "sun", "GitHub Light"]]
 
 Title = Box {
     russian = no,
