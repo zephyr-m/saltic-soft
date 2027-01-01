@@ -28,7 +28,7 @@ use soft.development.tarantul.adapter.ed25519
 
 ADDRESS = "https://github.com/zephyr-m/saltic-soft/releases/latest/download"
 ELSEWHERE = "TARANTUL_APPS"
-KEY = "@KEY@"
+KEY = "739bdc787198708e5a035e901ecd52ec8c1a678bf2a20d8aade35521446640a4"
 LIST = "apps.json"
 MARK = "apps.json.sig"
 

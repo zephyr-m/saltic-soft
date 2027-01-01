@@ -1,10 +1,10 @@
 {
-  "catalog": {"from": "https://github.com/zephyr-m/saltic-registry.git", "commit": "1c6e86299aeff0a0ea91f1e97c2d08d98f6f9ffb"},
+  "catalog": {"from": "https://github.com/zephyr-m/saltic-registry.git", "commit": "b00b01a02f7e15bc5f020c5ae9e3c8e27516882b"},
   "packages": {
     "i2c_esp32": {"version": "5", "source": "registry/adapters/esp32/i2c_esp32", "fingerprint": "crc32 ebdd0020", "required_by": "project"},
     "ssd1306": {"version": "9", "source": "registry/adapters/esp32/ssd1306", "fingerprint": "crc32 f4605d19", "required_by": "project"},
     "camera_android": {"version": "7", "source": "registry/adapters/android/camera_android", "fingerprint": "crc32 3e1b5905", "required_by": "project"},
-    "uiengine": {"version": "62", "source": "registry/libraries/graphics/draw/uiengine", "fingerprint": "crc32 03b3eacf", "required_by": "project"},
+    "uiengine": {"version": "63", "source": "registry/libraries/graphics/draw/uiengine", "fingerprint": "crc32 f0baf21e", "required_by": "project"},
     "rtl8111": {"version": "8", "source": "registry/adapters/uefi_x86_64/rtl8111", "fingerprint": "crc32 d4be1b93", "required_by": "project"},
     "intel_gpu": {"version": "29", "source": "registry/adapters/pci/intel_gpu", "fingerprint": "crc32 33dea259", "required_by": "project"},
     "qca9377": {"version": "14", "source": "registry/adapters/uefi_x86_64/qca9377", "fingerprint": "crc32 cde2622f", "required_by": "project"},
