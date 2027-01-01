@@ -57,7 +57,7 @@ Case = Box {
     }
 
     skill begin() {
-        step("rm -rf home site && mkdir -p home site")
+        step("rm -rf home site hold && mkdir -p home site")
         keeper.live_in("{work}/home")
         keeper.offer.address = "file://{work}/site"
         keeper.offer.key = hexed(seal.public_key(SEED))
@@ -132,11 +132,11 @@ Case = Box {
         saw("откат с 3 на 2", (stands() == "2"))
         keeper.upgrade("toy")
         saw("от 3 откатились — не ставится", (stands() == "2"))
-        release(4, "4", SEED)
+        release(4, "0.4.0", SEED)
         keeper.upgrade("toy")
-        saw("следующая 4 ставится", (stands() == "4"))
-        keeper.place(bundle("3"))
-        saw("скачанная старее — остаётся 4", (stands() == "4"))
+        saw("следующая 0.4.0 ставится", (stands() == "0.4.0"))
+        keeper.place(bundle("0.3.9"))
+        saw("скачанная 0.3.9 старее — остаётся 0.4.0", (stands() == "0.4.0"))
         keeper.place(bundle("своя"))
         release(5, "5", SEED)
         keeper.upgrade("toy")
@@ -146,15 +146,20 @@ Case = Box {
     }
 
     skill fresh_start() {
+        release(0, "0.9.0", SEED)
+        keeper.place(bundle("0.9.0"))
+        saw("первый запуск скачанного ставит 0.9.0", (stands() == "0.9.0"))
+        keeper.place(bundle("0.10.0"))
+        saw("скачанная 0.10.0 новее 0.9.0", (stands() == "0.10.0"))
         release(1, "1", SEED)
-        keeper.place(bundle("1"))
-        saw("первый запуск скачанного ставит 1", (stands() == "1"))
+        keeper.upgrade("toy")
+        saw("обновилась до 1", (stands() == "1"))
         @before = process.capture(["readlink", "-f", "{work}/home/.local/bin/toy"], "", [])
         keeper.upgrade("toy")
         @after = process.capture(["readlink", "-f", "{work}/home/.local/bin/toy"], "", [])
         saw("та же версия не ставится снова", (before.output == after.output))
-        step("cp $(command -v sleep) home/.local/share/tarantul/apps/toy/current/live")
-        step("$(readlink -f home/.local/share/tarantul/apps/toy/current)/live 600 >live.log 2>&1 & echo $! > live.pid")
+        step("cp $(command -v sh) home/.local/share/tarantul/apps/toy/current/live && mkfifo hold")
+        step("$(readlink -f home/.local/share/tarantul/apps/toy/current)/live -c 'read line < hold' >live.log 2>&1 & echo $! > live.pid")
         release(2, "2", SEED)
         keeper.upgrade("toy")
         saw("обновилась до 2", (stands() == "2"))
@@ -163,7 +168,7 @@ Case = Box {
     }
 
     skill tidy() {
-        @live = process.run(["sh", "-c", "test -x $(readlink /proc/$(cat live.pid)/exe)"], work, [])
+        @live = process.run(["sh", "-c", "kill -0 $(cat live.pid) && test -x \"$(readlink /proc/$(cat live.pid)/exe)\""], work, [])
         saw("папка открытой 1 цела после всех установок", (live == 0))
         step("kill $(cat live.pid) && sleep 1")
         release(6, "6", SEED)

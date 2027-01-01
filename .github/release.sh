@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Выпуск программ: release.sh <номер> — собрать папки (tools/pack), архивы, подписанный
+# Выпуск программ: release.sh <мажор.минор.патч> — собрать папки (tools/pack), архивы, подписанный
 # список apps.json для tarantul. Ключ — PEM Ed25519 в RELEASE_KEY; он обязан быть парой
 # открытому ключу KEY из soft/development/tarantul/offer.saltic, иначе выпуска нет.
 set -euo pipefail
@@ -10,7 +10,10 @@ apps=(salticide)
 out=.cache/release
 saltic="${SALTIC_HOME:-../saltic}"
 
-[[ "$number" =~ ^[1-9][0-9]*$ ]] || { echo "номер выпуска — целое число: $number" >&2; exit 1; }
+part='(0|[1-9][0-9]{0,2})'
+[[ "$number" =~ ^$part\.$part\.$part$ ]] || { echo "номер выпуска — мажор.минор.патч, части меньше 1000: $number" >&2; exit 1; }
+# Вес версии — тот же, что seniority.weighed: новее версия — больше число
+serial=$((BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 1000 + BASH_REMATCH[3]))
 
 rm -rf "$out"
 mkdir -p "$out" .cache/build/tools
@@ -31,6 +34,6 @@ for app in "${apps[@]}"; do
     sum="$(sha256sum "$out/$file" | cut -d' ' -f1)"
     rows+=("\"$app\": {\"version\": \"$number\", \"file\": \"$file\", \"sha256\": \"$sum\"}")
 done
-printf '{"serial": "%s", "apps": {%s}}\n' "$number" "$(IFS=,; echo "${rows[*]}")" > "$out/apps.json"
+printf '{"serial": "%s", "apps": {%s}}\n' "$serial" "$(IFS=,; echo "${rows[*]}")" > "$out/apps.json"
 openssl pkeyutl -sign -rawin -inkey "$key" -in "$out/apps.json" | od -An -v -tx1 | tr -d ' \n' > "$out/apps.json.sig"
 ls -l "$out"

@@ -109,6 +109,10 @@ Pack = Box {
         out "{short} + правки"
     }
 
+    skill last_tag() {
+        out str.without_prefix(folder_of(["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"]), "v")
+    }
+
     skill attacus() {
         @lock = passport_ops.read("tarantul.lock")
         @packages = value_ops.get(lock, "packages")
@@ -233,7 +237,7 @@ program(name, version) {
     pack_tool.must(process.run(group.concat(group.concat(["cp"], PAPERS), [place]), "", []), "лицензия")
     @compiler = pack_tool.folder_of(["cat", "{saltic}/VERSION"])
     io.show("3/3 визитка {place}/app.json")
-    @values = [["name", name], ["version", number], ["title", title], ["comment", group.get(found, 3)], ["categories", group.get(found, 4)], ["icon", group.get(icon, 0)], ["size", group.get(icon, 1)], ["arguments", group.get(found, 6)], ["folder", root], ["commit", pack_tool.commit()], ["built", pack_tool.folder_of(["date", "+%F"])], ["compiler", "Saltic {compiler}"], ["attacus", pack_tool.attacus()]]
+    @values = [["name", name], ["version", number], ["title", title], ["comment", group.get(found, 3)], ["categories", group.get(found, 4)], ["icon", group.get(icon, 0)], ["size", group.get(icon, 1)], ["arguments", group.get(found, 6)], ["folder", root], ["tag", pack_tool.last_tag()], ["commit", pack_tool.commit()], ["built", pack_tool.folder_of(["date", "+%F"])], ["compiler", "Saltic {compiler}"], ["attacus", pack_tool.attacus()]]
     @rows = []
     drum (values) {
         @pair = group.get(values, beat)

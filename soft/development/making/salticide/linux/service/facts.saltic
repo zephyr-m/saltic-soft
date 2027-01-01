@@ -1,6 +1,7 @@
 -- facts — сведения для окна «О программе»: что это за сборка и на чём она работает.
 -- Сборка — из app.json рядом со своим бинарником (пишет tools/pack), читается при
 -- запуске: потом полка могла уже перейти на новую версию, а открыта прежняя.
+-- Сборка из исходников — номер последнего выпуска и коммит: «0.1.0 · коммит 683b740».
 -- Нет app.json (бинарник собран `just build`) — так и сказано, чего не знаем, строки нет.
 --
 -- Facts { upper, lower } — строки [подпись, значение] о сборке: главные и технические
@@ -78,7 +79,12 @@ Facts = Box {
             out none
         }
         (version == LOCAL) {
-            version = "своя сборка"
+            @short = visiting_ops.card_value(place, "commit")
+            version = "коммит {short}"
+            @tag = visiting_ops.card_value(place, "tag")
+            ((tag == "") == no) {
+                version = "{tag} · коммит {short}"
+            }
         }
         upper = group.concat(group.concat(fact("Версия", version), fact("Собрана", day(visiting_ops.card_value(place, "built")))), always_so)
         lower = group.concat(group.concat(fact("Коммит", visiting_ops.card_value(place, "commit")), fact("Компилятор", visiting_ops.card_value(place, "compiler"))), fact("Attacus", visiting_ops.card_value(place, "attacus")))
