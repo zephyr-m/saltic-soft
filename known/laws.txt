@@ -1579,3 +1579,6 @@ soft/work/tasks/uefi/looking.saltic cause_hidden Looking.itemizing 1
 soft/work/tasks/uefi/looking.saltic cause_hidden Looking.talking 1
 soft/work/tasks/uefi/main.saltic cause_hidden Uefi.message 1
 soft/work/tasks/uefi/main.saltic cause_hidden Uefi.todo 2
+soft/development/making/salticide/building/smith.saltic automaton_hidden Smith.phase 1
+soft/graphics/web/main.saltic automaton_hidden Spinner.phase 3
+soft/system/qemu_desk/launcher.saltic automaton_hidden Shell.active 1
