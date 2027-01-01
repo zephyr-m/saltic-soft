@@ -6,6 +6,7 @@
 --     read_line(path) -> текст файла первой строкой или "", если файла нет
 --     first_line(text) -> первая строка без «\n» или ""
 --     running() -> пути файлов всех запущенных программ, по одному в строке
+--         (readlink зовётся на каждый: в Ubuntu 26.04 он бросает список на первом чужом)
 --     aside() -> новая папка .new.XXXXXXXX в APPS (та же файловая система —
 --         готовую версию кладёт одно переименование)
 -- APPS — где живут программы, от домашней папки
@@ -46,7 +47,7 @@ Ground = Box {
     }
 
     skill running() {
-        @shown = process.capture(["sh", "-c", "readlink /proc/[0-9]*/exe"], "", [])
+        @shown = process.capture(["sh", "-c", "for one in /proc/[0-9]*/exe; do readlink $one; done"], "", [])
         out shown.output
     }
 
