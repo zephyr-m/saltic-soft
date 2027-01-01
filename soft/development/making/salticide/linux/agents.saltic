@@ -172,6 +172,13 @@ Agents = Box {
                 shown.open(found, text.lines, text.whole)
                 guide.id = "{editor.TAB}{found}"
             }
+            (shown.wanted == "search") {
+                shown.hunt(drive.everything("."))
+                guide.id = ""
+            }
+            (shown.wanted == "theme") {
+                note = "тему меняет человек: она общая"
+            }
             (shown.wanted == "open") {
                 note = "агент не может сменить проект: проект общий"
             }

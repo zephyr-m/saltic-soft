@@ -1,4 +1,4 @@
--- salticide — SalticIDE в окне Wayland: страница page (жители библиотеки), тема lab,
+-- salticide — SalticIDE в окне Wayland: страница page (жители библиотеки), три темы,
 -- окно WIDE × HIGH. Ввод — намерения светлячка (luciola; зоны кадра — page.mark):
 -- «×» — выход, «–» — свернуть, щелчок по
 -- коду — курсор, колесо — дерево или код, Ctrl+щелчок — к определению (lens/jump),
@@ -12,6 +12,9 @@
 -- ~/JOURNAL, сразу (dd); ошибка старта — туда же. Шрифты и значки — от memo.stock():
 -- папки первого запуска, новой копии — через ASSETS; поля окна — в хранилище (SBL-0002).
 --
+-- dress(tones) — надеть на тему шрифты и значки; imports и value, которых в теме нет
+-- (cream, cocoa), — её же keyword и string; repaint(name) — сменить тему (title.THEMES по кругу) и запомнить (memo.theme_kept);
+-- padded — жали геймпадом: рамка фокуса видна, пока человек не щёлкнул мышью
 -- Linux { canvas, link, palette, view, files, runtime, glow, packet, hold,
 --     joined, memo } — glow — светлячок, memo — память проекта (session); start() —
 --     окно, шрифты, ширина буквы кода, вкладки и дерево прошлого раза, первый кадр;
@@ -57,6 +60,7 @@ use tarantul.uiengine.draw.atoms
 use soft.development.making.salticide.page
 use soft.development.making.salticide.components.editor
 use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.title
 use soft.development.making.salticide.components.status
 use tarantul.luciola
 use workbench.agent.lens.jump
@@ -109,6 +113,7 @@ Linux = Box {
     pen = Marks {},
     crowd = Agents {},
     following = "",
+    padded = no,
     wishes_ops = Wishes {},
     upkeep_ops = Upkeep {}
 
@@ -120,8 +125,12 @@ Linux = Box {
         canvas = group.get(host, 0)
         link = group.get(host, 1)
         assets = memo.stock()
-        @sheet = file.read_bytes("{assets}/{icons.SHEET}")
-        palette = atoms_ops.with_icons(atoms_ops.with_faces(themes_ops.theme_named("lab", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO)), icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+        view.head.theme = memo.themed()
+        @tones = themes_ops.theme_named(view.head.theme, canvas) rescue |err| {
+            view.head.theme = "lab"
+            themes_ops.theme_named("lab", canvas)
+        }
+        dress(tones)
         view.pane.advance = typeface_ops.face_measure(palette.mono, "0", CODE_SIZE, 0)
         view.fit(canvas.height)
         view.review.room = canvas.width
@@ -211,6 +220,7 @@ Linux = Box {
                 }
                 (touch.act == luciola.Act.PRESS) {
                     view.pressed_down()
+                    padded = no
                     @poked = poke(touch)
                     (poked == CLOSING) {
                         closing = yes
@@ -282,6 +292,9 @@ Linux = Box {
         ((view.wanted == "") == no) {
             changed = yes
         }
+        (view.wanted == title.THEME) {
+            repaint(view.theme_after())
+        }
         @wish = wishes_ops.granted(view, files, memo, voice, aim)
         (group.get(wish, 0) == yes) {
             closing = yes
@@ -329,6 +342,27 @@ Linux = Box {
         out yes
     }
 
+    skill dress(tones) {
+        (tones.imports == 0) {
+            tones.imports = tones.keyword
+        }
+        (tones.value == 0) {
+            tones.value = tones.string
+        }
+        @sheet = file.read_bytes("{assets}/{icons.SHEET}")
+        palette = atoms_ops.with_icons(atoms_ops.with_faces(tones, face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO)), icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+    }
+
+    skill repaint(name) {
+        dress(themes_ops.theme_named(name, canvas))
+        view.head.theme = name
+        @said = memo.theme_kept(name)
+        ((said == "") == no) {
+            note(said)
+        }
+        out note("тема {name}")
+    }
+
     skill face(path) {
         @made = typeface_ops.from_bytes(file.read_bytes("{assets}/{path}"))
         made.lcd = yes
@@ -355,7 +389,7 @@ Linux = Box {
         @usable = ops.usable(shown, mounted.targets)
         guide.land(usable)
         @here = guide.held(usable)
-        ((here.id == "") == no) {
+        ((padded == yes) ○ ((here.id == "") == no)) {
             pen.halo(canvas, here.x, here.y, here.width, here.height, tone, RING)
         }
         pen.clear()
@@ -371,7 +405,7 @@ Linux = Box {
                     }
                 }
                 taken = group.add(taken, row.id)
-                pen.avatar(canvas, agent.name, row.x + row.width - 20 - seated * 16, row.y + (row.height - 14) / 2, crowd.colored(canvas, agent))
+                pen.avatar(canvas, agent.name, row.x + row.width - 44 - seated * 16, row.y + (row.height - 14) / 2, crowd.colored(canvas, agent))
             }
         }
         out mounted
@@ -420,6 +454,7 @@ Linux = Box {
     }
 
     skill handled(letter) {
+        padded = yes
         note("ящик: {letter.cmd} «{letter.id}» (seq {letter.seq})")
         ((letter.cmd == "button") == no) {
             out "unknown_cmd: {letter.cmd} — есть только button"

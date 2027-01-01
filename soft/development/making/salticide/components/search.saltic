@@ -82,9 +82,7 @@ Search = Box {
 
     skill jtml() {
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted("Найти файл")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
-        @typed = calls_ops.jtml_call("words", [["text", calls_ops.quoted("{query}▏")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
-        @line = "\{\"box\": \{\"flow\": \"row\", \"height\": 36, \"padding\": [0, 12, 0, 12], \"align\": \"center\", \"gap\": 0, \"children\": [{typed}]\}\}"
-        @field = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("well")], ["edge", calls_ops.quoted("accent")], ["border", "1"], ["grow", "0"], ["children", "[{line}]"]])
+        @field = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted("{query}▏")], ["hint", calls_ops.quoted("")], ["tone", calls_ops.quoted("accent")]])
         @rows = []
         @found = matches()
         drum (found) {

@@ -1,17 +1,17 @@
 -- desk — стол SalticIDE: открытые файлы (docs) и переходы между ними. Стол
 -- меняет части страницы, которые ему дают: редактор (pane), дерево (tree),
--- заголовок (head), полосу (foot) — у страницы они свои, стол их не хранит.
+-- полосу (foot) — у страницы они свои, стол их не хранит.
 --
 -- Doc { path, lines, first, light, column, writable } — файл: строки, первая
 --     показанная строка, курсор, можно ли писать
 -- Desk { docs } — открытые файлы по порядку вкладок
--- adopt(pane, tree, head, foot, path, lines, writable) — открыть (уже открыт —
+-- adopt(pane, tree, foot, path, lines, writable) — открыть (уже открыт —
 --     переключиться); writable no — только читать (не текст или не целиком)
--- bring(pane, tree, head, foot, path) — сделать открытый файл активным: прежний
---     активный запоминает строки и курсор, редактор, вкладки, заголовок, дерево
--- shut(pane, tree, head, foot, path) — закрыть; был активным — активен
+-- bring(pane, tree, foot, path) — сделать открытый файл активным: прежний
+--     активный запоминает строки и курсор, редактор, вкладки, путь в полосе, дерево
+-- shut(pane, tree, foot, path) — закрыть; был активным — активен
 --     последний, не осталось ни одного — приветствие
--- toss(pane, tree, head, foot, id) -> yes, если id — вкладка или её крестик
+-- toss(pane, tree, foot, id) -> yes, если id — вкладка или её крестик
 --     (щелчок средней) и файл закрыт
 
 use core.str
@@ -32,7 +32,7 @@ Desk = Box {
     docs = [],
     syntax_ops = Syntax {}
 
-    skill adopt(pane, tree, head, foot, path, lines, writable) {
+    skill adopt(pane, tree, foot, path, lines, writable) {
         @known = no
         drum (docs) {
             @doc = group.get(docs, beat)
@@ -47,10 +47,10 @@ Desk = Box {
                 writable = writable
             })
         }
-        out bring(pane, tree, head, foot, path)
+        out bring(pane, tree, foot, path)
     }
 
-    skill bring(pane, tree, head, foot, path) {
+    skill bring(pane, tree, foot, path) {
         @made = []
         @paths = []
         @chosen = Doc {}
@@ -78,7 +78,7 @@ Desk = Box {
         pane.tabs = paths
         pane.active = path
         tree.current = path
-        head.path = path
+        foot.path = path
         foot.place = pane.place()
         foot.note = ""
         (chosen.writable == no) {
@@ -87,7 +87,7 @@ Desk = Box {
         out none
     }
 
-    skill shut(pane, tree, head, foot, path) {
+    skill shut(pane, tree, foot, path) {
         foot.note = ""
         @left = []
         @paths = []
@@ -104,7 +104,7 @@ Desk = Box {
             out none
         }
         (group.count(docs) > 0) {
-            out bring(pane, tree, head, foot, group.get(paths, group.count(paths) - 1))
+            out bring(pane, tree, foot, group.get(paths, group.count(paths) - 1))
         }
         pane.lines = []
         pane.info = syntax.Info {}
@@ -113,18 +113,18 @@ Desk = Box {
         pane.light = 1
         pane.column = 0
         tree.current = ""
-        head.path = ""
+        foot.path = ""
         foot.place = "1:1"
         out tree.scroll(0)
     }
 
-    skill toss(pane, tree, head, foot, id) {
+    skill toss(pane, tree, foot, id) {
         (str.starts_with(id, editor.TAB) == yes) {
-            shut(pane, tree, head, foot, str.without_prefix(id, editor.TAB))
+            shut(pane, tree, foot, str.without_prefix(id, editor.TAB))
             out yes
         }
         (str.starts_with(id, editor.CLOSE) == yes) {
-            shut(pane, tree, head, foot, str.without_prefix(id, editor.CLOSE))
+            shut(pane, tree, foot, str.without_prefix(id, editor.CLOSE))
             out yes
         }
         out no

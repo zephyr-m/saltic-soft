@@ -1,6 +1,6 @@
 -- builds — режим «сборка» SalticIDE: слева запуски сборки (последний сверху),
--- в середине журнал выбранного со временем, справа цель и кнопки «собрать»
--- (BUILD) и «запустить» (RUN). Пока сборок не было — пустой список и подсказка,
+-- справа журнал выбранного со временем. Цель и кнопки «собрать» (BUILD) и «запустить»
+-- (RUN) — в шапке окна (title, menu; 01.01.2027: были карточками справа). Пока сборок не было — пустой список и подсказка,
 -- как собрать.
 --
 -- Run { time, ok, seconds, lines } — сборка: время начала «чч:мм:сс», прошла ли,
@@ -10,13 +10,11 @@
 --     запись сверху, нечётная падает с ошибкой, чётная проходит; настоящий
 --     компилятор подключится после ОК автора
 -- BUILD, RUN — id кнопок; AIM — начало id цели (дальше имя из TARGETS), щелчок
---     — выбрать. Цель — где программа живёт (система и устройство), а не
---     процессор: процессор — микросхемой ниже (решение автора 27.11.2026); сборщик
+--     — выбрать (пункт меню «Цель»). Цель — где программа живёт (система и устройство), а не
+--     процессор: процессор — подписью справа (решение автора 27.11.2026); сборщик
 --     по цели — главный, android, esp32, wasm или qemu_virt
--- Внутри: chip(label, tone) — микросхема, как на сайте («Паутина»): корпус
---     28×28 в квадрате 48, по три ножки с каждой стороны, подпись внутри;
---     tile(item) — плитка цели; side() — список запусков; journal() — журнал последней; tools() —
---     цель и кнопки
+-- TARGETS — [имя, процессор, система, устройство, значок]; aimed() -> подпись цели для шапки
+-- Внутри: side() — список запусков; journal() — журнал последней
 
 use io.clock
 use core.group
@@ -25,11 +23,8 @@ use tarantul.uiengine.jtml.calls
 BUILD = "build"
 RUN = "run"
 AIM = "aim:"
-TARGETS = [["linux", "x86", "Linux", "ноутбук"], ["acer", "UEFI", "Acer", "без ОС"], ["android", "A64", "Android", "телефон, APK"], ["esp32", "LX", "ESP32", "плата, без ОС"], ["browser", "wasm", "Браузер", "WebAssembly"], ["qemu-virt", "RV32", "qemu-virt", "наша ОС"], ["linux-rv64", "RV64", "Linux", "RISC-V 64"], ["linux-arm64", "A64", "Linux", "ARM64"]]
-PINS = [17, 24, 31]
-TILE = 117
+TARGETS = [["linux", "x86", "Linux", "ноутбук", "laptop"], ["acer", "UEFI", "Acer", "без ОС", "monitor"], ["android", "A64", "Android", "телефон, APK", "smartphone"], ["esp32", "LX", "ESP32", "плата, без ОС", "microchip"], ["browser", "wasm", "Браузер", "WebAssembly", "globe"], ["qemu-virt", "RV32", "qemu-virt", "наша ОС", "square-terminal"], ["linux-rv64", "RV64", "Linux", "RISC-V 64", "server"], ["linux-arm64", "A64", "Linux", "ARM64", "server"]]
 SIDE = 230
-TOOLS = 270
 
 Run = Box {
     time = "",
@@ -90,7 +85,7 @@ Builds = Box {
     }
 
     skill journal() {
-        @lines = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("LT+RT или «собрать» справа — журнал сборки появится здесь, ошибка — щелчком к строке")]])]
+        @lines = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("LT+RT или «собрать» в шапке — журнал сборки появится здесь, ошибка — щелчком к строке")]])]
         (group.count(runs) > 0) {
             lines = []
             @last = group.get(runs, 0)
@@ -103,66 +98,21 @@ Builds = Box {
         out "\{\"plate\": \{\"tone\": \"ground\", \"grow\": 1, \"children\": [\{\"box\": \{\"padding\": 16, \"gap\": 6, \"grow\": 1, \"children\": [{inside}]\}\}]\}\}"
     }
 
-    skill chip(label, tone) {
-        @parts = ["\{\"box\": \{\"at\": [10, 10], \"width\": 28, \"height\": 28, \"edge\": \"{tone}\", \"border\": 2, \"radius\": 4, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [\{\"text\": \{\"value\": \"{label}\", \"mono\": \"yes\", \"tone\": \"{tone}\", \"size\": 9\}\}]\}\}"]
-        drum (PINS) {
-            @pin = group.get(PINS, beat)
-            @at = pin - 1
-            parts = group.add(parts, "\{\"box\": \{\"at\": [{at}, 4], \"width\": 2, \"height\": 6, \"fill\": \"{tone}\", \"gap\": 0\}\}")
-            parts = group.add(parts, "\{\"box\": \{\"at\": [{at}, 38], \"width\": 2, \"height\": 6, \"fill\": \"{tone}\", \"gap\": 0\}\}")
-            parts = group.add(parts, "\{\"box\": \{\"at\": [4, {at}], \"width\": 6, \"height\": 2, \"fill\": \"{tone}\", \"gap\": 0\}\}")
-            parts = group.add(parts, "\{\"box\": \{\"at\": [38, {at}], \"width\": 6, \"height\": 2, \"fill\": \"{tone}\", \"gap\": 0\}\}")
-        }
-        @inside = calls_ops.jtml_join(parts)
-        out "\{\"box\": \{\"width\": 48, \"height\": 48, \"gap\": 0, \"children\": [{inside}]\}\}"
-    }
-
-    skill tile(item) {
-        @name = group.get(item, 0)
-        @fill = "raise"
-        @edge = "line"
-        @tone = "quiet"
-        (name == target) {
-            fill = "accent_soft"
-            edge = "accent"
-            tone = "accent"
-        }
-        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(group.get(item, 2))], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
-        @note = calls_ops.jtml_call("hint", [["text", calls_ops.quoted(group.get(item, 3))]])
-        @drawn = chip(group.get(item, 1), tone)
-        @inside = "\{\"box\": \{\"padding\": 8, \"gap\": 4, \"align\": \"center\", \"children\": [{title}, {note}, {drawn}]\}\}"
-        @look = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted(fill)], ["edge", calls_ops.quoted(edge)], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
-        out "\{\"box\": \{\"id\": \"{AIM}{name}\", \"width\": {TILE}, \"gap\": 0, \"children\": [{look}]\}\}"
-    }
-
-    skill tools() {
-        @go = calls_ops.jtml_call("pill-go", [["text", calls_ops.quoted("собрать")]])
-        @run = calls_ops.jtml_call("pill", [["text", calls_ops.quoted("запустить")]])
-        @parts = [calls_ops.jtml_call("caption", [["text", calls_ops.quoted("цель")]])]
-        @row = []
+    skill aimed() {
         drum (TARGETS) {
-            @chosen = group.get(TARGETS, beat)
-            row = group.add(row, tile(chosen))
-            (group.count(row) == 2) {
-                @pair = calls_ops.jtml_join(row)
-                parts = group.add(parts, "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{pair}]\}\}")
-                row = []
+            @item = group.get(TARGETS, beat)
+            (group.get(item, 0) == target) {
+                @place = group.get(item, 2)
+                @chip = group.get(item, 1)
+                out "{place} · {chip}"
             }
         }
-        (group.count(row) > 0) {
-            @rest = calls_ops.jtml_join(row)
-            parts = group.add(parts, "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{rest}]\}\}")
-        }
-        parts = group.add(parts, "\{\"box\": \{\"height\": 8, \"gap\": 0\}\}")
-        parts = group.add(parts, "\{\"box\": \{\"id\": \"{BUILD}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{go}]\}\}")
-        parts = group.add(parts, "\{\"box\": \{\"id\": \"{RUN}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{run}]\}\}")
-        @inside = calls_ops.jtml_join(parts)
-        out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"width\": {TOOLS}, \"padding\": 12, \"gap\": 8, \"grow\": 1, \"children\": [{inside}]\}\}]\}\}"
+        out target
     }
 
     skill jtml() {
         @upright = calls_ops.jtml_call("bar", [["width", "1"], ["tone", calls_ops.quoted("line")]])
-        @inside = calls_ops.jtml_join([side(), upright, journal(), upright, tools()])
+        @inside = calls_ops.jtml_join([side(), upright, journal()])
         out "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
     }
 }

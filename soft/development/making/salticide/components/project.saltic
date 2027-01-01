@@ -8,7 +8,7 @@
 --
 -- Row { kind, name, path, depth, open, mark } — строка дерева: kind — FOLDER или
 --     FILE, depth — вложенность, open — папка раскрыта, mark — тон метки
---     правки (житель dot после имени), «» — без метки
+--     правки (lined), «» — без метки
 -- Project { rows, current, first, space } — строки дерева, путь открытого
 --     файла, первая показанная строка дерева, высота панели в точках (0 —
 --     показать все); jtml() -> текст JTML
@@ -17,6 +17,10 @@
 -- scroll(steps) — прокрутка дерева на STEP строк за шаг колеса
 -- NATIVE — окончание файлов Saltic: у них родной значок (lab-saltic-row: <> в кружке,
 --     как житель coin во вкладках); LOOKS — [окончание, значок, тон] остальных; PLAIN — прочие
+-- lined(id, drawn, mark, chosen, folder) — строка на всю ширину (01.01.2027): id — у всей
+--     строки, выбранная — на plate тона select, справа метка правки: у файла буква (LETTERS,
+--     житель tag), у папки точка (dot); mark «» — без метки
+-- LETTERS — [тон метки, буква]: A — новый, D — удалён, M — изменён
 -- Внутри: leaf(id, name, indent, chosen) / bough(id, name, indent, open) —
 --     строка файла / папки; look(name) -> запись LOOKS; row(item) — строка
 --     дерева; room() -> сколько строк дерева влезает в панель
@@ -35,6 +39,7 @@ FOLDER = "dir:"
 FILE = "file:"
 NATIVE = ".saltic"
 LOOKS = [[".php", "file-code", "value"], [".sql", "file-code", "string"], [".yml", "file-cog", "quiet"], [".yaml", "file-cog", "quiet"], [".env", "file-cog", "quiet"], [".xml", "file-code", "name"], [".md", "file-text", "quiet"], [".txt", "file-text", "quiet"], [".json", "file-json", "name"], [".jtml", "file-json", "name"], [".html", "file-code", "up"], [".js", "file-code", "up"], [".css", "file-code", "up"], [".sh", "file-terminal", "quiet"], ["justfile", "file-terminal", "quiet"]]
+LETTERS = [["comment", "A"], ["down", "D"], ["mustard", "M"]]
 PLAIN = ["", "file", "quiet"]
 
 Row = Box {
@@ -117,17 +122,35 @@ Project = Box {
         out calls_ops.jtml_call("lab-folder-row", [["id", calls_ops.quoted(id)], ["name", calls_ops.quoted(name)], ["indent", "{indent}"], ["arrow", calls_ops.quoted(arrow)], ["icon", calls_ops.quoted(icon)]])
     }
 
+    skill lined(id, drawn, mark, chosen, folder) {
+        @sign = ""
+        (folder == yes) {
+            sign = calls_ops.jtml_call("dot", [["tone", calls_ops.quoted(mark)]])
+        }
+        drum (LETTERS) {
+            @entry = group.get(LETTERS, beat)
+            ((folder == no) ○ (group.get(entry, 0) == mark)) {
+                sign = calls_ops.jtml_call("tag", [["text", calls_ops.quoted(group.get(entry, 1))], ["fill", calls_ops.quoted("")], ["tone", calls_ops.quoted(mark)]])
+            }
+        }
+        @parts = [drawn, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}"]
+        ((mark == "") == no) {
+            parts = group.concat(parts, [sign, "\{\"box\": \{\"width\": 4, \"gap\": 0\}\}"])
+        }
+        @inside = calls_ops.jtml_join(parts)
+        @whole = "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"height\": 22, \"align\": \"center\", \"gap\": 0, \"children\": [{inside}]\}\}"
+        (chosen == no) {
+            out whole
+        }
+        out calls_ops.jtml_call("plate", [["tone", calls_ops.quoted("select")], ["grow", "0"], ["children", "[{whole}]"]])
+    }
+
     skill row(item) {
         @indent = item.depth * INDENT
-        @drawn = leaf("{FILE}{item.path}", item.name, indent, (item.path == current))
         (item.kind == FOLDER) {
-            drawn = bough("{FOLDER}{item.path}", item.name, indent, item.open)
+            out lined("{FOLDER}{item.path}", bough("", item.name, indent, item.open), item.mark, no, yes)
         }
-        (item.mark == "") {
-            out drawn
-        }
-        @dot = calls_ops.jtml_call("dot", [["tone", calls_ops.quoted(item.mark)]])
-        out "\{\"box\": \{\"flow\": \"row\", \"align\": \"center\", \"gap\": 6, \"children\": [{drawn}, {dot}]\}\}"
+        out lined("{FILE}{item.path}", leaf("", item.name, indent, no), item.mark, (item.path == current), no)
     }
 
     skill jtml() {

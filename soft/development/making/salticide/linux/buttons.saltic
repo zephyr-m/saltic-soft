@@ -29,6 +29,7 @@ use tarantul.luciola.focus
 use tarantul.luciola
 use soft.development.making.salticide.page
 use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.title
 use soft.development.making.salticide.components.status
 use soft.development.making.salticide.components.builds
 use soft.development.making.salticide.components.editor
@@ -57,6 +58,15 @@ Buttons = Box {
             }
             (id == "minimize") {
                 out ["button", "свернуть окно", ""]
+            }
+            (id == title.LANGUAGE) {
+                out ["button", "вид кода: EN, RU, EN+RU", ""]
+            }
+            (id == title.THEME) {
+                out ["button", "тема «{view.head.theme}» — следующая", ""]
+            }
+            (id == title.SEARCH) {
+                out ["button", "найти файл", ""]
             }
             (id == builds.BUILD) {
                 out ["button", "собрать", ""]
@@ -102,12 +112,12 @@ Buttons = Box {
             out []
         }
         (str.starts_with(id, menu.NAME) == yes) {
-            @title = tail(id, menu.NAME)
+            @label = tail(id, menu.NAME)
             @open = ""
-            (view.menus.open == title) {
+            (view.menus.open == label) {
                 open = "expanded"
             }
-            out ["button", "меню «{title}»", open]
+            out ["button", "меню «{label}»", open]
         }
         (str.starts_with(id, status.MODE) == yes) {
             @mode = tail(id, status.MODE)
@@ -116,14 +126,6 @@ Buttons = Box {
                 chosen = "selected"
             }
             out ["tab", "режим «{mode}»", chosen]
-        }
-        (str.starts_with(id, builds.AIM) == yes) {
-            @aim = tail(id, builds.AIM)
-            @picked = ""
-            (view.builder.target == aim) {
-                picked = "selected"
-            }
-            out ["switch", "цель сборки «{aim}»", picked]
         }
         (str.starts_with(id, editor.TAB) == yes) {
             @path = tail(id, editor.TAB)
@@ -394,8 +396,8 @@ Buttons = Box {
         (view.chooser.open == yes) {
             where = "{app}; выбор папки стоит в {view.chooser.place}"
         }
-        @title = quoted(where)
-        @fields = ["\"app\": {title}"]
+        @origin = quoted(where)
+        @fields = ["\"app\": {origin}"]
         (here.id == "") {
             fields = group.add(fields, "\"focus\": null")
         }

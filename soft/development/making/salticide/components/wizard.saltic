@@ -27,7 +27,7 @@ CREATE = "wizard-create"
 CANCEL = "wizard-cancel"
 PLACE = "wizard-place"
 KINDS = [["window", "app-window", "Окно", "программа с экраном"], ["console", "square-terminal", "Консоль", "ввод и вывод текстом"], ["library", "package", "Библиотека", "пакет для реестра"], ["hardware", "cpu", "Железо", "ESP32, Acer — без ОС"]]
-CARD = 190
+CARD = 186
 
 Wizard = Box {
     open = no,
@@ -134,9 +134,10 @@ Wizard = Box {
             edge = "accent"
         }
         @icon = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted(group.get(item, 1))], ["tone", calls_ops.quoted("accent")], ["size", "22"]])
+        @left = "\{\"box\": \{\"flow\": \"row\", \"gap\": 0, \"children\": [{icon}]\}\}"
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(group.get(item, 2))], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
         @note = calls_ops.jtml_call("hint", [["text", calls_ops.quoted(group.get(item, 3))]])
-        @inside = "\{\"box\": \{\"height\": 110, \"padding\": 14, \"gap\": 8, \"children\": [{icon}, {title}, {note}]\}\}"
+        @inside = "\{\"box\": \{\"height\": 110, \"padding\": 14, \"gap\": 8, \"children\": [{left}, {title}, {note}]\}\}"
         @look = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted(fill)], ["edge", calls_ops.quoted(edge)], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
         out "\{\"box\": \{\"id\": \"{KIND}{name}\", \"width\": {CARD}, \"gap\": 0, \"children\": [{look}]\}\}"
     }

@@ -3,7 +3,7 @@
 -- редактор (pane) в ряд или режим «сборка» (builder), а пока открыт мастер
 -- нового проекта (maker) или выбор папки проекта (chooser) — он; полоса режимов
 -- (foot) внизу, меню (menus) в шапке и поверх; тему выбирает хозяин окна (Linux —
--- lab); по краю окна — ободок цвета акцента в 1 точку (у окна нет рамки
+-- title.THEMES); по краю окна — тонкая линия (тон line) в 1 точку (у окна нет рамки
 -- композитора, без ободка край сливается с тем, что под ним). Открытые
 -- файлы — стол (table, components/desk). Диск — у хозяина окна (salticide/linux/disk): дерево, текст,
 -- запись после каждой правки (pane.dirty — правка ещё не записана; saved() —
@@ -12,7 +12,7 @@
 --
 -- Page { head, tree, pane, foot, menus, builder, maker, chooser, finder, table, drift,
 --     wanted } — finder — поиск файла (search); wanted: ещё language (кнопка «язык»:
---     русский вид кода — хозяин окна), search (дать файлы: hunt), found
+--     русский вид кода — хозяин окна), theme (кнопка темы — хозяин окна), search (дать файлы: hunt), found
 --     (finder.chosen — открыть)
 --     — wanted — для хозяина: new (мастер со своими папками: maker.launch),
 --     open (выбор папки: chooser.unveil), browse (chooser.place сменилась —
@@ -30,8 +30,8 @@
 --     yes, если клавиша что-то сделала (Esc — меню, мастер; F5 — собрать);
 --     saved() — хозяин записал правку; told(text) — в полосу
 -- sample(lines) — открыть образец lines (code.PATH) только для чтения (UEFI)
--- jtml() -> текст страницы: слева дерево, в середине код, справа цель сборки
---     (builder.tools — места и «собрать»), в режиме «сборка» — журнал
+-- jtml() -> текст страницы: слева дерево, справа код; цель сборки и «собрать» — в шапке
+--     (title), в режиме «сборка» — журнал
 -- fit(height) — экран высотой height: строк кода — сколько влезет между
 --     заголовком, вкладками и полосой (CHROME точек на них), дереву — всё
 --     между заголовком и полосой (FRAME точек на них)
@@ -46,7 +46,7 @@
 --     (Attacus grips); pressed_down() — нажатие: новая тяга; widths() / widen(sizes)
 --     — ширины панелей «правок» для памяти проекта (session); pane_names() -> имена
 --     открытого файла (для русского вида; вызов через два поля язык пока не находит);
---     language() — кнопка «язык» по кругу: EN → RU (только смотреть) → EN+RU
+--     theme_after() -> имя следующей темы (title.THEMES); language_turned() — кнопка «язык» по кругу: EN → RU (только смотреть) → EN+RU
 --     (подстрочник, править можно) → EN; строк на экране — заново;
 --     drifting(now) -> yes, если что-то ехало — кадр нужен; click(touch) -> yes, если щелчок что-то поменял (touch —
 --     намерение светлячка: житель, точка внутри него, размер):
@@ -75,12 +75,12 @@ use tarantul.luciola
 use tarantul.luciola.motion
 
 
-CHROME = 147
+CHROME = 155
 TREE = "tree"
 CODE = "code"
 MENU = "menu"
 HEAD = "head"
-FRAME = 90
+FRAME = 98
 
 
 Page = Box {
@@ -102,6 +102,10 @@ Page = Box {
     calls_ops = Calls {}
 
     skill act(name) {
+        (str.starts_with(name, builds.AIM) == yes) {
+            builder.target = str.without_prefix(name, builds.AIM)
+            out none
+        }
         pick {
             (name == "close") {
                 (pane.active == "") {
@@ -149,15 +153,15 @@ Page = Box {
     }
 
     skill open(path, lines, writable) {
-        out table.adopt(pane, tree, head, foot, path, lines, writable)
+        out table.adopt(pane, tree, foot, path, lines, writable)
     }
 
     skill show(path) {
-        out table.bring(pane, tree, head, foot, path)
+        out table.bring(pane, tree, foot, path)
     }
 
     skill close(path) {
-        out table.shut(pane, tree, head, foot, path)
+        out table.shut(pane, tree, foot, path)
     }
 
     skill reach(path, lines, writable, line, column) {
@@ -170,7 +174,7 @@ Page = Box {
     }
 
     skill dropped(id) {
-        out table.toss(pane, tree, head, foot, id)
+        out table.toss(pane, tree, foot, id)
     }
 
     skill edited() {
@@ -310,10 +314,14 @@ Page = Box {
     }
 
     skill pane_names() {
-        out pane.names()
+        out pane.named_here()
     }
 
-    skill language() {
+    skill theme_after() {
+        out head.following(head.theme)
+    }
+
+    skill language_turned() {
         pick {
             ((pane.russian == no) ○ (pane.glossed == no)) {
                 pane.russian = yes
@@ -392,8 +400,8 @@ Page = Box {
             wanted = went
             out yes
         }
-        (touch.id == title.LANGUAGE) {
-            wanted = "language"
+        ((touch.id == title.LANGUAGE) ○○ (touch.id == title.THEME) ○○ (touch.id == title.SEARCH)) {
+            wanted = touch.id
             out yes
         }
         (str.starts_with(touch.id, status.MODE) == yes) {
@@ -422,10 +430,6 @@ Page = Box {
             act("build")
             out yes
         }
-        (str.starts_with(touch.id, builds.AIM) == yes) {
-            builder.target = str.without_prefix(touch.id, builds.AIM)
-            out yes
-        }
         (touch.id == builds.RUN) {
             act("run")
             out yes
@@ -452,7 +456,7 @@ Page = Box {
     skill jtml() {
         @line = calls_ops.jtml_call("bar", [["height", "1"], ["tone", calls_ops.quoted("line")]])
         @upright = calls_ops.jtml_call("bar", [["width", "1"], ["tone", calls_ops.quoted("line")]])
-        @middle = calls_ops.jtml_join([tree.jtml(), upright, pane.jtml(), upright, builder.tools()])
+        @middle = calls_ops.jtml_join([tree.jtml(), upright, pane.jtml()])
         @body = "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{middle}]\}\}"
         (foot.mode == status.BUILD) {
             body = builder.jtml()
@@ -469,12 +473,12 @@ Page = Box {
         (finder.open == yes) {
             body = finder.jtml()
         }
-        @parts = [head.titled(menus.titles()), line, body, line, foot.jtml()]
+        @parts = [head.titled(menus.titles(), builder.aimed()), line, body, line, foot.jtml()]
         ((menus.open == "") == no) {
-            parts = group.add(parts, menus.drop())
+            parts = group.add(parts, menus.drop(builder.target))
         }
         @inside = calls_ops.jtml_join(parts)
-        out "\{\"box\": \{\"fill\": \"ground\", \"edge\": \"accent\", \"border\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
+        out "\{\"box\": \{\"fill\": \"ground\", \"edge\": \"line\", \"border\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
     }
 
     skill sample(lines) {

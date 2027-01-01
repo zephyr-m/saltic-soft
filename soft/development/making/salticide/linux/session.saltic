@@ -14,6 +14,8 @@
 --     (ASSETS в окружении, иначе here); move(folder) -> строка для журнала — запустить
 --     IDE в folder (запомнив её в LAST) — HERE и ASSETS новой копии; resume() -> "" или
 --     строка: запуск из меню ушёл в последний проект («проект: …») или почему нет
+-- themed() -> имя темы прошлого раза (THEME) или ""; theme_kept(name) -> "" или причина,
+--     почему не записала
 -- Внутри: stored(tail) -> файл памяти проекта с окончанием tail; written(place,
 --     text) -> "" или причина; bloom(view, files) — раскрыть папки прошлого раза
 
@@ -26,6 +28,7 @@ use craft.text.parse
 OPEN = ".local/share/salticide/open"
 SELF = "/proc/self/exe"
 LAST = ".local/share/salticide/last.txt"
+THEME = ".local/share/salticide/theme.txt"
 HERE = "SALTICIDE_HERE=1"
 ASSETS = "SALTICIDE_ASSETS="
 
@@ -115,6 +118,19 @@ Session = Box {
     skill stored(tail) {
         @key = str.replaced(root, "/", "_")
         out "{base}/{OPEN}/{key}{tail}"
+    }
+
+    skill themed() {
+        @place = home()
+        @saved = file.read("{place}/{THEME}") rescue |err| {
+            out ""
+        }
+        out str.trimmed(saved)
+    }
+
+    skill theme_kept(name) {
+        @place = home()
+        out written("{place}/{THEME}", name)
     }
 
     skill written(place, text) {
