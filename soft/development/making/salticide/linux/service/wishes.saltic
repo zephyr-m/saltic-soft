@@ -4,14 +4,16 @@
 --
 -- Wishes { facts, clip_ops } — сведения «О программе» и буфер обмена:
 --     wishes_ready(view, width, height) — при запуске: узнать сборку, сказать окну его размер
---     granted(view, files, memo, voice, aim) -> [закрыться, строка журнала]: исполняет
+--     granted(view, files, memo, voice, aim, fresher) -> [закрыться, строка журнала]: исполняет
 --         view.wanted (quit, new, open, browse, search, found, review, language,
---         reach, reopen, about, copy); закрыться — yes для quit и reopen; строка журнала — "" или
+--         reach, reopen, about и кнопки его окна: копия,
+--         автообновление, «обновить» — fresher, service/renewal); закрыться — yes для quit и reopen; строка журнала — "" или
 --         что записать (reopen — ответ memo.move)
 
 use core.group
 use soft.development.making.salticide.components.editor
 use soft.development.making.salticide.components.status
+use soft.development.making.salticide.components.about
 use soft.development.making.salticide.linux.service.facts
 use soft.development.making.salticide.linux.service.clipboard
 
@@ -25,7 +27,7 @@ Wishes = Box {
         out facts.learn()
     }
 
-    skill granted(view, files, memo, voice, aim) {
+    skill granted(view, files, memo, voice, aim, fresher) {
         @closing = no
         @said = ""
         pick {
@@ -90,9 +92,19 @@ Wishes = Box {
             }
             (view.wanted == "about") {
                 view.about_shown(facts.upper, group.concat(facts.lower, facts.machine()))
+                fresher.reflected(view)
                 aim.id = ""
             }
-            (view.wanted == "copy") {
+            (view.wanted == about.RENEWAL) {
+                said = fresher.switched()
+                fresher.reflected(view)
+                view.told(said)
+            }
+            (view.wanted == about.UPDATE) {
+                said = fresher.searched(yes)
+                fresher.reflected(view)
+            }
+            (view.wanted == about.COPY) {
                 said = clip_ops.to_clipboard(view.about_text())
                 view.told(said)
                 (said == "") {

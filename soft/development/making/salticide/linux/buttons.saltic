@@ -96,6 +96,16 @@ Buttons = Box {
             (id == about.COPY) {
                 out ["button", "о программе: скопировать", ""]
             }
+            (id == about.UPDATE) {
+                out ["button", "о программе: обновить — {view.about.renewal}", ""]
+            }
+            (id == about.RENEWAL) {
+                @habit = ""
+                (view.about.automatic == yes) {
+                    habit = "selected"
+                }
+                out ["switch", "о программе: автообновление раз в сутки", habit]
+            }
             (id == about.CLOSE) {
                 out ["button", "о программе: закрыть", ""]
             }
@@ -207,7 +217,7 @@ Buttons = Box {
                 own = (str.starts_with(inner, wizard.KIND) == yes) ○○ (str.starts_with(inner, "wizard-") == yes)
             }
             (view.about.open == yes) {
-                own = (inner == about.COPY) ○○ (inner == about.CLOSE)
+                own = (str.starts_with(inner, "about-") == yes)
             }
             ((group.count(said) == 3) ○ (own == yes)) {
                 made = group.add(made, target)

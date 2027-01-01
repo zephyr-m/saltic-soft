@@ -1,22 +1,49 @@
--- renewal — новая версия SalticIDE сама (решение автора 01.01.2027): при запуске
--- IDE молча зовёт keeper из своей папки, тот качает и проверяет новое; открытая IDE
--- остаётся прежней (закон 9), новая — когда её откроют снова. Человек видит одну
--- строку в полосе. Запуск не из выпуска (сборка в проекте) — ничего не делает.
+-- renewal — новая версия SalticIDE (решения автора 01.01.2027): раз в сутки IDE сама
+-- зовёт keeper из своей папки, тот качает и проверяет новое; открытая IDE остаётся
+-- прежней (закон 9), новая — когда её откроют снова. Автообновление выключается в окне
+-- «О программе», там же «обновить» — проверить сейчас, и при выключенном тоже. Свою
+-- сборку выпуск не заменяет. Человек слова tarantul не видит.
 --
--- Renewal { home, began } — began — версия на полке при запуске ("" — не с полки)
---     begin(home) -> "" или строка журнала: позвать keeper в фоне, его слова — в LOG
---     arrived() -> строка для полосы, когда новая версия готова (один раз), иначе ""
--- SHELF — папка нынешней версии от домашней; version() -> её версия или ""
+-- Renewal { home, began, automatic, checked, tried, token, asked, state } — began —
+--     версия на полке при запуске ("" — не с полки); automatic — раз в сутки сама;
+--     checked — день последней удачной проверки, tried — день последней попытки этого
+--     запуска (не вышло — ещё раз при следующем запуске или завтра); token — номер
+--     идущей проверки, 0 — не идёт; asked — её попросил человек; state — итог словами
+--     begin(home) -> "" или строка журнала: вспомнить выбор
+--     arrived(view) -> строка для полосы или "": начать суточную проверку, забрать итог
+--     switched() -> "" или почему не записано: включить или выключить
+--     searched(human) -> строка журнала: проверить сейчас
+--     reflected(view) — сказать окну «О программе» переключатель и итог
+-- SHELF — папка нынешней версии от домашней; MEMORY — выбор и день проверки; DONE —
+--     «номер код» закончившего keeper; version() -> версия на полке или ""
+-- Внутри: choice_kept() — записать MEMORY; concluded(code) — итог по коду и журналу keeper
 
+use io.file
+use core.str
+use core.num
+use core.time
+use core.group
 use core.process
 use soft.development.making.salticide.linux.service.visiting
 
 SHELF = ".local/share/tarantul/apps/salticide/current"
+MEMORY = ".local/share/salticide/renewal.txt"
 LOG = ".cache/salticide-update.log"
+DONE = ".cache/salticide-update.done"
+COMMAND = "\"$0/keeper\" upgrade salticide > \"$1\" 2>&1; echo \"$3 $?\" > \"$2\""
+SPEAKER = "tarantul: "
+LOCAL = "своя"
+OFF = "off"
 
 Renewal = Box {
     home = "",
     began = "",
+    automatic = yes,
+    checked = 0,
+    tried = 0,
+    token = 0,
+    asked = no,
+    state = "",
     visiting_ops = Visiting {}
 
     skill version() {
@@ -26,24 +53,133 @@ Renewal = Box {
     skill begin(place) {
         home = place
         began = version()
+        @kept_text = file.read("{home}/{MEMORY}") rescue |err| {
+            ""
+        }
+        @rows = str.lines(kept_text)
+        (group.count(rows) == 2) {
+            automatic = ((group.get(rows, 0) == OFF) == no)
+            checked = num.from_text(group.get(rows, 1))
+        }
+        state = "сегодня ещё не проверялось"
+        (checked == time.today()) {
+            state = "сегодня проверено"
+        }
         (began == "") {
+            state = "сборка из проекта — обновлять нечего"
             out ""
         }
-        process.open("/bin/sh", ["sh", "-c", "exec \"$0/keeper\" upgrade salticide > \"$1\" 2>&1", "{home}/{SHELF}", "{home}/{LOG}"], home, no, process.environment_with([]), no) rescue |err| {
-            out "обновление не запустилось: {err}"
+        (began == LOCAL) {
+            state = "своя сборка — выпуск её не заменяет"
         }
-        out "версия {began}, ищу новую — {LOG}"
+        out "версия {began}, обновление: {state}"
     }
 
-    skill arrived() {
+    skill choice_kept() {
+        @word = "on"
+        (automatic == no) {
+            word = OFF
+        }
+        process.run(["mkdir", "-p", "{home}/.local/share/salticide"], "", []) rescue |err| {
+            out "выбор автообновления не записан: {err}"
+        }
+        file.write("{home}/{MEMORY}", "{word}\n{checked}\n") rescue |err| {
+            out "выбор автообновления не записан: {err}"
+        }
+        out ""
+    }
+
+    skill switched() {
+        automatic = (automatic == no)
+        out choice_kept()
+    }
+
+    skill searched(human) {
+        ((began == "") ○○ (began == LOCAL)) {
+            out "обновление: {state}"
+        }
+        asked = (asked == yes) ○○ (human == yes)
+        (token > 0) {
+            out "обновление: {state}"
+        }
+        tried = time.today()
+        token = time.now() + 1
+        state = "ищу новую версию…"
+        process.open("/bin/sh", ["sh", "-c", COMMAND, "{home}/{SHELF}", "{home}/{LOG}", "{home}/{DONE}", "{token}"], home, no, process.environment_with([]), no) rescue |err| {
+            token = 0
+            state = "не вышло: {err}"
+        }
+        out "обновление: {state} — {LOG}"
+    }
+
+    skill concluded(code) {
+        @now = version()
+        ((now == "") == no) {
+            ((now == began) == no) {
+                began = now
+                state = "скачана {now} — включится при следующем открытии"
+                out yes
+            }
+        }
+        @said = ""
+        @text = file.read("{home}/{LOG}") rescue |err| {
+            "{SPEAKER}журнал не читается: {err}"
+        }
+        @rows = str.lines(text)
+        drum (rows) {
+            @row = group.get(rows, beat)
+            (str.starts_with(row, SPEAKER) == yes) {
+                said = str.without_prefix(row, SPEAKER)
+            }
+        }
+        state = said
+        (str.ends_with(said, "свежая") == yes) {
+            state = "последняя версия"
+        }
+        ((code == "0") == no) {
+            state = "не вышло: {said}"
+        }
+        out no
+    }
+
+    skill arrived(view) {
         (began == "") {
             out ""
         }
-        @now = version()
-        ((now == "") ○○ (now == began)) {
+        (token == 0) {
+            @today = time.today()
+            ((automatic == yes) ○ ((checked == today) == no) ○ ((tried == today) == no)) {
+                searched(no)
+                reflected(view)
+            }
             out ""
         }
-        began = now
-        out "готова новая версия {now} — включится, когда откроешь SalticIDE снова"
+        @told_text = file.read("{home}/{DONE}") rescue |err| {
+            out ""
+        }
+        @words = str.spaced(str.replaced(told_text, "\n", ""))
+        (((group.count(words) == 2) ○ (group.get(words, 0) == "{token}")) == no) {
+            out ""
+        }
+        token = 0
+        @fresh = concluded(group.get(words, 1))
+        @noted = ""
+        (group.get(words, 1) == "0") {
+            checked = time.today()
+            noted = choice_kept()
+        }
+        @loud = (fresh == yes) ○○ (asked == yes) ○○ (view.about.open == yes) ○○ ((noted == "") == no)
+        asked = no
+        reflected(view)
+        (loud == yes) {
+            out "обновление: {state}{noted}"
+        }
+        out ""
+    }
+
+    skill reflected(view) {
+        view.about.automatic = automatic
+        view.about.renewal = state
+        out none
     }
 }
