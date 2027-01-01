@@ -5,6 +5,7 @@
 --     must(command, what) — выполнить; код не 0 — причина на экран и StepFailed
 --     read_line(path) -> текст файла первой строкой или "", если файла нет
 --     first_line(text) -> первая строка без «\n» или ""
+--     running() -> пути файлов всех запущенных программ, по одному в строке
 --     aside() -> новая папка .new.XXXXXXXX в APPS (та же файловая система —
 --         готовую версию кладёт одно переименование)
 -- APPS — где живут программы, от домашней папки
@@ -42,6 +43,11 @@ Ground = Box {
             out ""
         }
         out first_line(text)
+    }
+
+    skill running() {
+        @shown = process.capture(["sh", "-c", "readlink /proc/[0-9]*/exe"], "", [])
+        out shown.output
     }
 
     skill aside() {
