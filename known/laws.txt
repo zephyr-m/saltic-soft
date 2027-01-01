@@ -66,7 +66,6 @@ soft/development/seeing/check_board/page.saltic box_crowded Page 27
 soft/development/seeing/check_board/probe.saltic error_swallowed - 1
 soft/development/seeing/check_board/receipt.saltic error_swallowed - 1
 soft/development/seeing/check_board/receipt.saltic skill_wall Receipt.parse 78
-soft/development/seeing/index/main.saltic skill_wall Indexer.built 80
 soft/development/seeing/polygon folder_crowded - 11
 soft/development/seeing/polygon/builds/calendar.saltic box_crowded Calendar 13
 soft/development/seeing/polygon/depot/main.saltic skill_wall Depot.refresh 68

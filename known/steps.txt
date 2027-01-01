@@ -84,6 +84,7 @@ soft/development/seeing/check_board/probe.saltic 64
 soft/development/seeing/check_board/receipt.saltic 256
 soft/development/seeing/check_board/sound.saltic 128
 soft/development/seeing/index/chunks.saltic 64
+soft/development/seeing/index/ledger.saltic 64
 soft/development/seeing/index/main.saltic 256
 soft/development/seeing/index/search.saltic 64
 soft/development/seeing/index/vectors.saltic 64
