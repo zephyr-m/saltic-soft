@@ -49,14 +49,18 @@ Hearing = Box {
         (group.count(agent.names) == 0) {
             out none
         }
+
         @name = group.get(agent.names, agent.chosen)
         agent.expected = 0
+
         desk_ops.take_bay(agent, agent.limit)
         @size = programs_ops.load_programs(agent.card.base, name, agent.bay, agent.limit)
         desk_ops.trim_bay(agent, size)
+
         agent.expected = size
         agent.received = size
         agent.spent = no
+
         feed_ops.show_command(agent, "клавиатура", feed_ops.text_bytes_feed("открываю {name}", 64))
         @result = replies_ops.launch(agent)
         out feed_ops.show_reply(agent, feed_ops.text_bytes_feed(result, 200))
@@ -88,6 +92,7 @@ Hearing = Box {
         @parse_ops = Parse {}
         @mrpc_ops = Mrpc {}
         @packet = net_ops.udp(bytes)
+
         (str.starts_with(packet.text, SHOT_PREFIX) == yes) {
             (agent.via == "wifi") {
                 @piece = shot_ops.chunk_frame(agent.wifi.mac, agent.wifi.ip, agent.card.base, agent.shot_bytes, packet, parse_ops.parse_size(str.without_prefix(packet.text, SHOT_PREFIX)))
@@ -105,16 +110,21 @@ Hearing = Box {
                 out trace_ops.note_trace(agent.trace, agent.card.base, "udp 5555: not mRPC, not a command - ignored")
             }
         }
+
         ((packet.text == "shot") == no) {
             desk_ops.wake(agent)
         }
+
         @who = net_ops.ip_text(packet.from_ip)
         @command = packet.text
         desk_ops.log(agent, "command from {who}: {command}")
+
         @asked = journal_ops.cut_journal(journal_ops.first_line(packet.payload), 80)
         trace_ops.note_trace(agent.trace, agent.card.base, "cmd from {who}: {asked}")
+
         feed_ops.show_command(agent, who, packet.payload)
         trace_ops.ask_trace(agent.trace, agent.card.base, packet.payload)
+
         @reply_bytes = []
         (mrpc_ops.is_request(packet.payload) == yes) {
             reply_bytes = replies_ops.mrpc_reply(agent, packet)
@@ -122,26 +132,33 @@ Hearing = Box {
         (mrpc_ops.is_request(packet.payload) == no) {
             @said = replies_ops.execute(agent, command, packet.payload) rescue |err| { "ошибка: {err}" }
             reply_bytes = feed_ops.text_bytes_feed(said, desk.REPLY_LIMIT)
+
             (group.count(agent.output) > 0) {
                 reply_bytes = group.concat(group.add(reply_bytes, 10), agent.output)
             }
             agent.output = []
+
             (group.count(reply_bytes) > desk.REPLY_LIMIT) {
                 reply_bytes = group.slice(reply_bytes, 0, desk.REPLY_LIMIT)
             }
         }
+
         feed_ops.show_reply(agent, reply_bytes)
         trace_ops.say_trace(agent.trace, agent.card.base, reply_bytes)
+
         @frame = net_ops.udp_frame_bytes(inputs_ops.our_mac(agent), inputs_ops.my_ip(agent), packet.from_mac, packet.from_ip, PORT, packet.from_port, reply_bytes)
         @sent = inputs_ops.transmit(agent, frame) rescue |err| { "NOT sent ({err})" }
+
         @size = group.count(reply_bytes)
         desk_ops.log(agent, "  replied {sent} bytes")
         trace_ops.urgent(agent.trace, agent.card.base, "reply to {who}: {size} bytes payload, transmit {sent}")
+
         agent.commands = agent.commands + 1
         ((agent.opening == "") == no) {
             agent.opening = ""
             open_program(agent) rescue |err| { feed_ops.show_reply(agent, feed_ops.text_bytes_feed("не открылась: {err}", 200)) }
         }
+
         (agent.restart == yes) {
             countdown(agent, desk.COUNTDOWN) rescue |err| { none }
             uefi_ops.restart(agent.card.base)
@@ -152,6 +169,7 @@ Hearing = Box {
     skill handle(agent, bytes) {
         agent.frames = agent.frames + 1
         trace_ops.frame(agent.trace, agent.card.base, bytes, agent.via)
+
         (agent.via == "wifi") {
             traffic_ops.answer_arp(agent.wifi, agent.wifi.point, bytes)
             (net_ops.is_udp_to(bytes, PORT) == yes) {
@@ -162,16 +180,20 @@ Hearing = Box {
             }
             out agent
         }
+
         (net_ops.is_arp_request_for(bytes, desk.MY_IP) == yes) {
             @asker = net_ops.ip_text(net_ops.slice_bytes(bytes, 28, 4))
             @told = inputs_ops.transmit(agent, net_ops.arp_reply(agent.card.mac, desk.MY_IP, bytes)) rescue |err| {
                 out trace_ops.urgent(agent.trace, agent.card.base, "arp: reply to {asker} NOT sent ({err})")
             }
+
             agent.arp = agent.arp + 1
             desk_ops.log(agent, "arp: told {asker} that 10.0.0.2 is us")
             trace_ops.note_trace(agent.trace, agent.card.base, "arp: reply to {asker} sent, {told} bytes")
+
             out agent
         }
+
         (net_ops.is_udp_to(bytes, PORT) == yes) {
             out answer(agent, bytes)
         }

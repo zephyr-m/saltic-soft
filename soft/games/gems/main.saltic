@@ -76,10 +76,12 @@ Gems = Box {
         }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
+
         @sheet = file.read_bytes(icons.SHEET)
         @dark = themes_ops.theme_named("soft", canvas)
         @lettered = atoms_ops.with_faces(dark, typeface_of(fonts.REGULAR), typeface_of(fonts.BOLD), typeface_of(fonts.MONO))
         palette = atoms_ops.with_icons(lettered, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+
         clock = time.now()
         game.fresh(clock)
         out shown()
@@ -103,6 +105,7 @@ Gems = Box {
         @tree = atoms_ops.fitted(read_ops.sheet_page(layout.page(game)), no, palette)
         runtime = jtml_ops.mount(canvas, tree)
         atoms_ops.ui_draw(canvas, runtime, palette)
+
         area = field_place()
         pieces.paint(canvas, palette, game, area.x, area.y, area.width, area.height)
         dirty = no
@@ -115,6 +118,7 @@ Gems = Box {
         (spent < 0) {
             spent = spent + time.DAY_MILLISECONDS
         }
+
         clock = now
         out spent
     }
@@ -144,6 +148,7 @@ Gems = Box {
             out no
         }
         screen_ops.pump(link, packet, hold, joined)
+
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
         drum (drained.gestures) {
@@ -156,6 +161,7 @@ Gems = Box {
                 dirty = yes
             }
         }
+
         @spent = elapsed()
         (game.busy == yes) {
             cascade_wait = cascade_wait - spent
@@ -168,6 +174,7 @@ Gems = Box {
         (dirty == yes) {
             shown()
         }
+
         time.sleep(TICK)
         out yes
     }

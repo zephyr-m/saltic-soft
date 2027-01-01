@@ -68,6 +68,7 @@ Offer = Box {
             io.show("tarantul: не скачан {from}/{name} — curl вернул {code}")
             out error.NoOffer
         }
+
         out place
     }
 
@@ -79,9 +80,11 @@ Offer = Box {
             io.show("tarantul: подпись {LIST} не сошлась — список подменён или подписан другим ключом, ничего не ставлю")
             out error.BadSeal
         }
+
         @made = storage_ops.json_of(list, none)
         serial = parse_ops.parse_number(passport_ops.field(made, "serial"))
         entries = []
+
         @members = storage_ops.members(made, "apps")
         drum (members) {
             @member = group.get(members, beat)
@@ -118,6 +121,7 @@ Offer = Box {
             io.show("tarantul: {entry.file} — сумма не та, что в подписанном списке, не ставлю")
             out error.BadSum
         }
+
         out place
     }
 }

@@ -54,6 +54,7 @@ Places = Box {
         @second = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Особые места")]])
         @upper = cards(main)
         @lower = cards(special)
+
         out "\{\"box\": \{\"grow\": 1, \"gap\": 14, \"children\": [{first}, {upper}, {second}, {lower}]\}\}"
     }
 
@@ -67,6 +68,7 @@ Places = Box {
             (str.bytes(entry.rank) > 0) {
                 pairs = group.add(pairs, ["rank", calls_ops.quoted(entry.rank)])
             }
+
             (str.bytes(entry.rank) == 0) {
                 kind = "special-card"
             }
@@ -79,6 +81,7 @@ Places = Box {
         (group.count(made) > 0) {
             rows = group.add(rows, row(made))
         }
+
         @inside = calls_ops.jtml_join(rows)
         out "\{\"box\": \{\"gap\": 12, \"children\": [{inside}]\}\}"
     }

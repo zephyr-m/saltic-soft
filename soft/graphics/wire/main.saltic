@@ -118,6 +118,7 @@ Wire = Box {
         (group.count(words) < 2) {
             out no
         }
+
         scene.turn = parse_ops.parse_size(group.get(words, 0)) % 360
         scene.tilt = parse_ops.parse_size(str.slice(group.get(words, 1), 0, 3)) % 360
         out yes
@@ -130,6 +131,7 @@ Wire = Box {
         scene.keep_view = no
         @turn = scene.turn
         @tilt = scene.tilt
+
         notes_ops.save_note(base, VIEW_NOTE, "{turn} {tilt}") rescue |err| { none }
         out none
     }
@@ -139,6 +141,7 @@ Wire = Box {
         @name = chosen.name
         @turn = scene.turn
         @tilt = scene.tilt
+
         @rate = scene.rate
         @found = ["выбрано: {name}", "камера: облёт {turn}, наклон {tilt}"]
         pick {
@@ -151,6 +154,7 @@ Wire = Box {
                 found = group.add(found, "высота {height}, поворот {turned}")
             }
         }
+
         found = group.add(found, "кадров в секунду {rate}")
         (scene.frozen == yes) {
             found = group.add(found, "пауза")
@@ -170,14 +174,17 @@ Wire = Box {
         @screen = stage.screen
         @panel = stage.panel
         @stamps = stage.stamps
+
         @scene = stage.scene
         @background = stage.background
+
         @lines = panel_lines(stage.shapes, scene)
         @joined = str.join(lines, "|")
         (joined == scene.panel) {
             out none
         }
         scene.panel = joined
+
         @left = screen.width - PANEL_WIDTH
         @height = panel_height()
         graphics_ops.gfx_fill(panel, 0, 0, PANEL_WIDTH, height, background)
@@ -187,6 +194,7 @@ Wire = Box {
                 mem.store32(address.from(stamps.memory), usize.from((row + left + beat) * graphics.PIXEL_BYTES), u32.from(painter.ROOM_MARK))
             }
         }
+
         drum (lines) {
             @color = stage.ink
             (beat == 0) {
@@ -209,6 +217,7 @@ Wire = Box {
         (action == "tab") {
             scene.chosen = (scene.chosen + 1) % (last + 1)
         }
+
         @shape = group.get(shapes, scene.chosen + 1)
         pick {
             (scene.chosen == last) {
@@ -281,10 +290,12 @@ Wire = Box {
         (scene.frames % CLOCK_EVERY > 0) {
             out no
         }
+
         @moment = uefi_ops.uefi_now(base)
         (moment.second == scene.second) {
             out no
         }
+
         (scene.second > -1) {
             scene.rate = scene.counted
         }
@@ -300,15 +311,18 @@ Wire = Box {
         (scene.frozen == yes) {
             frozen = " (пауза)"
         }
+
         @edges = 0
         drum (shapes) {
             @shape = group.get(shapes, beat)
             edges = edges + group.count(shape.edges)
         }
+
         @figures = group.count(shapes) - 2
         @turn = scene.turn
         @tilt = scene.tilt
         @rate = scene.rate
+
         out "каркас{frozen}: {figures} фигур, {edges} рёбер; выбрано: {name}; камера — облёт {turn}°, наклон {tilt}°; кадров в секунду {rate}"
     }
 
@@ -322,6 +336,7 @@ Wire = Box {
                 (group.count(words) > 1) {
                     action = group.get(words, 1)
                 }
+
                 act(shapes, scene, action)
                 remote_ops.reply_text(link, packet, state_text(shapes, scene))
             }
@@ -334,8 +349,10 @@ Wire = Box {
         @scene = stage.scene
         @shapes = stage.shapes
         painter_ops.scene_frame(screen, stage.stamps, shapes, scene, stage.shades, stage.chosen_ink, stage.background, stage.cache)
+
         draw_panel(stage)
         save_view(stage.base, scene)
+
         @link = stage.link
         (count_rate(stage.base, scene) == yes) {
             (link) |link| {
@@ -345,6 +362,7 @@ Wire = Box {
         (link) |link| {
             listen(link, shapes, scene)
         }
+
         @key = uefi_ops.poll_key(stage.base, FRAME_PAUSE)
         (key.scan == SCAN_ESCAPE) {
             out yes
@@ -353,6 +371,7 @@ Wire = Box {
         ((action == "") == no) {
             act(shapes, scene, action)
         }
+
         out no
     }
 }
@@ -362,21 +381,26 @@ program() {
     @gop_ops = Gop {}
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
+
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @solids_ops = Solids {}
+
     @wire_tool = Wire {}
     @paint_tool = Painter {}
     @sides_ops = Sides {}
+
     @base = firmware_ops.guest_base()
     uefi_ops.forget_keys(base)
     @screen = gop_ops.gop_open(base)
     @stamps = gop_ops.buffer_like(base, screen)
+
     @shapes = solids_ops.build_shapes()
     @scene = Scene {
         chosen = group.count(shapes) - 2
     }
     wire_tool.load_view(base, scene)
+
     @link = remote_ops.open_remote() rescue |err| { none }
     @panel_at = uefi_ops.pages_in_window(base, wire_tool.panel_pages())
     @panel = gop_ops.canvas_at(base, panel_at, PANEL_WIDTH, wire_tool.panel_height(), screen)
@@ -384,6 +408,7 @@ program() {
         remote_ops.own(link, stamps.frame, gop_ops.buffer_pages(screen))
         remote_ops.own(link, panel_at, wire_tool.panel_pages())
     }
+
     @stage = Stage {
         base = base,
         screen = screen,

@@ -82,9 +82,11 @@ GraphOwner = Box {
             sign = -1
             first = 1
         }
+
         (str.bytes(text) <= first) {
             out error.NotNumber
         }
+
         @made = 0
         drum (str.bytes(text) - first) {
             @letter = str.get(text, first + beat)

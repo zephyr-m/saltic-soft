@@ -79,6 +79,7 @@ Page = Box {
             theme = str.without_prefix(id, PAINT)
             out yes
         }
+
         pick {
             (section == "devices") {
                 (hardware.choose(id) == yes) {
@@ -94,6 +95,7 @@ Page = Box {
         (str.starts_with(id, MENU) == no) {
             out no
         }
+
         section = str.without_prefix(id, MENU)
         slides.placed(DECK, 0, 0)
         out yes
@@ -106,6 +108,7 @@ Page = Box {
     skill refresh() {
         calendar.refresh()
         registry.refresh()
+
         stock.refresh()
         workshop.reread(stock.packages)
         out language.refresh()
@@ -153,16 +156,19 @@ Page = Box {
             @section_2 = group.get(SECTIONS, beat)
             rows = group.add(rows, menu_row(group.get(section_2, 0), group.get(section_2, 1), group.get(section_2, 2), group.get(section_2, 3), (group.get(section_2, 0) == section)))
         }
+
         rows = group.add(rows, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("проекты")]]))
         drum (PROJECTS) {
             @project_2 = group.get(PROJECTS, beat)
             rows = group.add(rows, menu_row(group.get(project_2, 0), group.get(project_2, 1), group.get(project_2, 2), group.get(project_2, 3), (group.get(project_2, 0) == section)))
         }
+
         rows = group.add(rows, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("витрина")]]))
         drum (SHOWCASE) {
             @entry = group.get(SHOWCASE, beat)
             rows = group.add(rows, menu_row(group.get(entry, 0), group.get(entry, 1), group.get(entry, 2), group.get(entry, 3), (group.get(entry, 0) == section)))
         }
+
         rows = group.add(rows, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("темы")]]))
         drum (themes.NAMES) {
             @name_2 = group.get(themes.NAMES, beat)
@@ -172,6 +178,7 @@ Page = Box {
             }
             rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{PAINT}{name_2}")], ["icon", calls_ops.quoted("palette")], ["text", calls_ops.quoted(name_2)], ["count", calls_ops.quoted("")]]))
         }
+
         rows = group.add(rows, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}")
         rows = group.add(rows, calls_ops.jtml_call("side-foot", [["text", calls_ops.quoted("Обзор, витрина — образец")], ["note", calls_ops.quoted("остальное — живое")]]))
         out calls_ops.listed(rows)
@@ -184,12 +191,14 @@ Page = Box {
 
     skill jtml() {
         @name = title()
+
         @badge = "образец"
         @tone = "mustard"
         (group.contains(LIVE, section) == yes) {
             badge = "живые данные"
             tone = "up"
         }
+
         @top = calls_ops.jtml_call("crumbs", [["path", calls_ops.quoted("полигон / {name}")], ["badge", calls_ops.quoted(badge)], ["tone", calls_ops.quoted(tone)]])
         @content = empty(name)
         pick {
@@ -218,6 +227,7 @@ Page = Box {
                 content = rings.jtml()
             }
         }
+
         @shift = slides.y_of(DECK)
         out calls_ops.jtml_call("polygon-deck", [["side", side()], ["top", top], ["content", content], ["shift", "{shift}"]])
     }

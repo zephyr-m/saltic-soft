@@ -57,6 +57,7 @@ Table = Box {
         (descriptor.resize(fd, bytes) < 0) {
             out error.TableFailed
         }
+
         @place = descriptor.map(fd, bytes, 0)
         (place < 0) {
             out error.TableFailed

@@ -65,6 +65,7 @@ Weave = Box {
         (width / 2 - 30 < reach) {
             reach = width / 2 - 30
         }
+
         @angles = []
         @ends = []
         @slice = geometry.TURN / SPOKES
@@ -73,21 +74,26 @@ Weave = Box {
             (angle < 0) {
                 angle = angle + geometry.TURN
             }
+
             @length = reach * (82 + random(web, 19)) / 100
             angles = group.add(angles, angle)
             ends = group.add(ends, [web.hub_x + length * geometry_ops.cosine(angle) / geometry.ONE, web.hub_y + length * geometry_ops.sine(angle) / geometry.ONE, length])
         }
+
         web.angles = angles
         web.ends = ends
+
         @count = SPOKES * TURNS
         @points = []
         drum (count) {
             @spoke = beat % SPOKES
             @end = group.get(ends, spoke)
             @angle = group.get(angles, spoke)
+
             @distance = group.get(end, 2) * (OUTER * count - (OUTER - INNER) * beat) / (100 * count)
             points = group.add(points, [web.hub_x + distance * geometry_ops.cosine(angle) / geometry.ONE, web.hub_y + distance * geometry_ops.sine(angle) / geometry.ONE])
         }
+
         web.points = points
         out web
     }
@@ -106,6 +112,7 @@ Weave = Box {
         (dx > 0) {
             reach = (web.width - MARGIN - web.hub_x) * geometry.ONE / dx
         }
+
         (dx < 0) {
             reach = (MARGIN - web.hub_x) * geometry.ONE / dx
         }
@@ -116,6 +123,7 @@ Weave = Box {
         (dy < 0) {
             down = (MARGIN - web.hub_y) * geometry.ONE / dy
         }
+
         (down < reach) {
             reach = down
         }
@@ -138,6 +146,7 @@ Weave = Box {
             pieces = geometry_ops.geo_line(pieces, hx, hy, group.get(end, 0), group.get(end, 1), SPOKE, step)
             pieces = geometry_ops.geo_line(pieces, group.get(end, 0), group.get(end, 1), hx, hy, 0, step)
         }
+
         @first = group.get(web.ends, 0)
         pieces = geometry_ops.geo_line(pieces, hx, hy, group.get(first, 0), group.get(first, 1), 0, step)
         drum (SPOKES) {
@@ -150,11 +159,13 @@ Weave = Box {
                 pieces = geometry_ops.geo_line(pieces, group.get(edge, 0), group.get(edge, 1), group.get(from, 0), group.get(from, 1), 0, step)
             }
         }
+
         @start = group.get(web.points, 0)
         pieces = geometry_ops.geo_line(pieces, group.get(first, 0), group.get(first, 1), group.get(start, 0), group.get(start, 1), 0, step)
         drum (group.count(web.points) - 1) {
             pieces = group.concat(pieces, spiral_piece(web, beat, SPIRAL, step))
         }
+
         @last = group.get(web.points, group.count(web.points) - 1)
         out geometry_ops.geo_line(pieces, group.get(last, 0), group.get(last, 1), hx, hy, 0, step)
     }
@@ -167,6 +178,7 @@ Weave = Box {
             @dx = group.get(p, 0) - x
             @dy = group.get(p, 1) - y
             @distance = dx * dx + dy * dy
+
             (best_distance < 0) {
                 best_distance = distance
             }
@@ -187,6 +199,7 @@ Weave = Box {
             }
             out inner
         }
+
         @found = []
         (node > 0) {
             found = group.add(found, node - 1)
@@ -194,6 +207,7 @@ Weave = Box {
         (node < count - 1) {
             found = group.add(found, node + 1)
         }
+
         (node >= SPOKES) {
             found = group.add(found, node - SPOKES)
         }
@@ -213,6 +227,7 @@ Weave = Box {
             bytes.set(parent, beat, UNSEEN)
         }
         bytes.set(parent, from, from)
+
         @queue = [from]
         @head = 0
         drum (count) {
@@ -224,6 +239,7 @@ Weave = Box {
             (node == to) {
                 leave
             }
+
             @next = neighbors(web, node)
             drum (next) {
                 @other = group.get(next, beat)
@@ -233,6 +249,7 @@ Weave = Box {
                 }
             }
         }
+
         @path = [to]
         @at = to
         drum (count) {
@@ -242,6 +259,7 @@ Weave = Box {
             at = bytes.get(parent, at)
             path = group.add(path, at)
         }
+
         @forward = []
         drum (path) {
             forward = group.add(forward, group.get(path, group.count(path) - 1 - beat))

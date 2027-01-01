@@ -124,17 +124,20 @@ SystemPanel = Box {
     skill memory(base) {
         @size_at = firmware_ops.fw_scratch(base, SCRATCH_MAP_SIZE)
         firmware_ops.write64(size_at, base, 0, firmware_ops.number(MAP_BYTES))
+
         @map = firmware_ops.fw_scratch(base, SCRATCH_MAP)
         @step_at = firmware_ops.fw_scratch(base, SCRATCH_MAP_STEP)
         @asked = firmware_ops.fw_call(base, firmware_ops.pointer(uefi_ops.boot_services(base), base, BOOT_GET_MEMORY_MAP), [size_at, map, firmware_ops.fw_scratch(base, SCRATCH_MAP_KEY), step_at, firmware_ops.fw_scratch(base, SCRATCH_MAP_VERSION)])
         (asked.failed == yes) {
             out error.NoMemoryMap
         }
+
         @size = firmware_ops.read16(size_at, base, 0) + firmware_ops.read16(size_at, base, 2) * 65536
         @step = firmware_ops.read16(step_at, base, 0)
         (step < 1) {
             out error.NoMemoryMap
         }
+
         @total = 0
         @free = 0
         drum (size / step) {
@@ -144,6 +147,7 @@ SystemPanel = Box {
             (counted(kind) == yes) {
                 total = total + pages
             }
+
             (kind == CONVENTIONAL) {
                 free = free + pages
             }
@@ -158,6 +162,7 @@ SystemPanel = Box {
         @netlog_ops = Netlog {}
         @log = netlog_ops.find_netlog(base)
         @space = [0, 0]
+
         @root = files_ops.saltic_root(base) rescue |err| { none }
         (root) |root| {
             space = files_ops.volume_space(base, root) rescue |err| { [0, 0] }
@@ -179,6 +184,7 @@ SystemPanel = Box {
         @log = netlog_ops.find_netlog(base)
         add_bytes(base, log, RX_KB, RX_REST, card.received_bytes)
         add_bytes(base, log, TX_KB, TX_REST, card.sent_bytes)
+
         card.received_bytes = 0
         card.sent_bytes = 0
         out none
@@ -191,6 +197,7 @@ SystemPanel = Box {
         (group.count(rates) > RATES) {
             rates = group.slice(rates, group.count(rates) - RATES, group.count(rates))
         }
+
         meter.rates = rates
         out none
     }
@@ -198,21 +205,25 @@ SystemPanel = Box {
     skill tick_system_panel(base, card, meter) {
         @netlog_ops = Netlog {}
         @log = netlog_ops.find_netlog(base)
+
         @moment = uefi_ops.uefi_now(base)
         @mark = moment.minute * 60 + moment.second
         @elapsed = (mark - netlog_ops.number_at(base, log, MARK) + SECONDS_PER_HOUR) % SECONDS_PER_HOUR
         (elapsed == 0) {
             out no
         }
+
         netlog_ops.set_number(base, log, MARK, mark)
         netlog_ops.set_number(base, log, RX_SPEED, card.received_bytes / elapsed)
         netlog_ops.set_number(base, log, TX_SPEED, card.sent_bytes / elapsed)
+
         @received = group.add(meter.received, card.received_bytes / elapsed)
         (group.count(received) > RATES) {
             received = group.slice(received, group.count(received) - RATES, group.count(received))
         }
         meter.received = received
         flush(base, card)
+
         (meter.rounds > 0) {
             record(meter, elapsed)
         }
@@ -240,6 +251,7 @@ SystemPanel = Box {
         (rtl8111_ops.has_bit(status, rtl8111.PHY_FULL_DUPLEX) == yes) {
             duplex = "дуплекс"
         }
+
         @speed = link_speed(status)
         out "подключён · {speed} · {duplex}"
     }
@@ -257,6 +269,7 @@ SystemPanel = Box {
         @log = netlog_ops.find_netlog(base)
         @known = memory(base) rescue |err| { Memory {} }
         @disk_total = netlog_ops.number_at(base, log, DISK_SIZE)
+
         @status = rtl8111_ops.status(card)
         @wifi = handoff_ops.stage(base)
         out Facts {

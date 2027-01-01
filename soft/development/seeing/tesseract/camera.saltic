@@ -52,6 +52,7 @@ Camera = Box {
     skill aimed(width, height) {
         center_x = width * 60 / 100
         center_y = height * 47 / 100
+
         focal = height * 95 / 100
         (width < height) {
             focal = width * 95 / 100
@@ -71,9 +72,11 @@ Camera = Box {
     skill turned() {
         yaw = snapped(yaw_raw)
         pitch = snapped(pitch_raw)
+
         @scale = fraction.from(SCALE)
         cos_yaw = num.round_school(fraction.cos(yaw) * scale)
         sin_yaw = num.round_school(fraction.sin(yaw) * scale)
+
         cos_pitch = num.round_school(fraction.cos(pitch) * scale)
         sin_pitch = num.round_school(fraction.sin(pitch) * scale)
     }
@@ -87,6 +90,7 @@ Camera = Box {
         (pitch_raw < 0.0 - QUARTER) {
             pitch_raw = 0.0 - QUARTER
         }
+
         turned()
     }
 
@@ -101,6 +105,7 @@ Camera = Box {
                 pitch_raw = QUARTER
             }
         }
+
         pan_x = 0
         pan_y = 0
         turned()
@@ -130,6 +135,7 @@ Camera = Box {
         @z1 = (x * sin_yaw + z * cos_yaw) / SCALE
         @y2 = (y * cos_pitch - z1 * sin_pitch) / SCALE
         @z2 = (y * sin_pitch + z1 * cos_pitch) / SCALE
+
         @depth = distance + z2
         (depth < 300) {
             depth = 300
@@ -138,6 +144,7 @@ Camera = Box {
         (flat == yes) {
             lens = distance
         }
+
         out [center_x + pan_x + x1 * focal / lens, center_y + pan_y - y2 * focal / lens, depth]
     }
 }

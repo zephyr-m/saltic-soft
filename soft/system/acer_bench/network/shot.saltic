@@ -45,9 +45,11 @@ Shot = Box {
         (shot_bytes(screen) > room.bytes) {
             out error.ShotTooBig
         }
+
         @width = screen.width / 2
         @height = screen.height / 2
         @place = firmware_ops.guest(firmware_ops.fw_region(base, "shot"), base)
+
         @at = 0
         @red = 2
         @blue = 0
@@ -55,6 +57,7 @@ Shot = Box {
             red = 0
             blue = 2
         }
+
         drum (height) {
             @line = beat * 2 * screen.stride * graphics.PIXEL_BYTES
             drum (width) {
@@ -62,6 +65,7 @@ Shot = Box {
                 mem.store8(place, usize.from(at), u8.from(num.from(mem.load8(address.from(screen.memory), usize.from(pixel + red)))))
                 mem.store8(place, usize.from(at + 1), u8.from(num.from(mem.load8(address.from(screen.memory), usize.from(pixel + 1)))))
                 mem.store8(place, usize.from(at + 2), u8.from(num.from(mem.load8(address.from(screen.memory), usize.from(pixel + blue)))))
+
                 at = at + 3
             }
         }
@@ -73,6 +77,7 @@ Shot = Box {
         @width = screen.width / 2
         @height = screen.height / 2
         @chunks = (total + SHOT_CHUNK - 1) / SHOT_CHUNK
+
         out "снимок {width} {height} {total} {chunks}"
     }
 
@@ -85,12 +90,14 @@ Shot = Box {
         (size < 1) {
             out none
         }
+
         @bytes = net_ops.udp_header(mac, ip, packet.from_mac, packet.from_ip, PORT, packet.from_port, size + 4)
         bytes = net_ops.add16(net_ops.add16(bytes, index / 65536), index % 65536)
         @place = firmware_ops.guest(firmware_ops.fw_region(base, "shot"), base)
         drum (size) {
             bytes = group.add(bytes, num.from(mem.load8(place, usize.from(first + beat))))
         }
+
         out net_ops.pad(bytes)
     }
 
@@ -103,16 +110,19 @@ Shot = Box {
         (size < 1) {
             out none
         }
+
         @header = net_ops.udp_header(card.mac, MY_IP, packet.from_mac, packet.from_ip, PORT, packet.from_port, size + 4)
         header = net_ops.add16(net_ops.add16(header, index / 65536), index % 65536)
         @frame = firmware_ops.guest(card.tx_buffer, card.base)
         @place = firmware_ops.guest(firmware_ops.fw_region(card.base, "shot"), card.base)
+
         drum (SHOT_HEADER) {
             mem.store8(frame, usize.from(beat), u8.from(group.get(header, beat)))
         }
         drum (size) {
             mem.store8(frame, usize.from(SHOT_HEADER + beat), u8.from(num.from(mem.load8(place, usize.from(first + beat)))))
         }
+
         @length = SHOT_HEADER + size
         (length < net.FRAME_MINIMUM) {
             drum (net.FRAME_MINIMUM - length) {

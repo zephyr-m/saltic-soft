@@ -27,9 +27,11 @@ Client = Box {
         @name = calls_ops.jtml_call("figure", [["text", calls_ops.quoted("Почта")], ["size", "20"], ["tone", calls_ops.quoted("ink")]])
         @owner = box.owner
         @where = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("{owner} · образец")], ["tone", calls_ops.quoted("quiet")]])
+
         @search = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted("|")], ["hint", calls_ops.quoted("от кого, тема, текст")], ["tone", calls_ops.quoted("line")]])
         @find = "\{\"box\": \{\"width\": 520, \"gap\": 0, \"children\": [{search}]\}\}"
         @gap = "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}"
+
         @write = calls_ops.jtml_call("button", [["text", calls_ops.quoted("написать")], ["fill", calls_ops.quoted("accent")], ["tone", calls_ops.quoted("ground")]])
         @row = "\{\"box\": \{\"flow\": \"row\", \"gap\": 14, \"align\": \"center\", \"children\": [{name}, {where}, {gap}, {find}, {gap}, {write}]\}\}"
         out calls_ops.jtml_call("top-bar", [["height", "64"], ["children", calls_ops.listed([row])]])
@@ -47,9 +49,11 @@ Client = Box {
     skill jtml() {
         @left = shelf("row", 12, 0, [rail(), box.folders()])
         @body = shelf("row", 12, 1, [left, box.list(), box.opened()])
+
         @folder = box.folder
         @fresh = box.unread("входящие")
         @status = calls_ops.jtml_call("status-bar", [["text", calls_ops.quoted("папка: {folder} · непрочитанных во входящих: {fresh} · образец: почта не подключена")], ["height", "28"]])
+
         @work = "\{\"box\": \{\"grow\": 1, \"gap\": 12, \"padding\": [12, 12, 12, 12], \"children\": [{body}]\}\}"
         @top = head()
         out "\{\"box\": \{\"fill\": \"ground\", \"gap\": 0, \"grow\": 1, \"children\": [{top}, {work}, {status}]\}\}"

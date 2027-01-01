@@ -44,6 +44,7 @@ Journal = Box {
         (count == 0) {
             out 1
         }
+
         @lines = 1
         drum (bytes) {
             @entry = group.get(bytes, beat)
@@ -64,6 +65,7 @@ Journal = Box {
         (group.count(bytes) <= limit) {
             out bytes
         }
+
         @end = limit
         drum (3) {
             @byte = group.get(bytes, end)
@@ -79,12 +81,14 @@ Journal = Box {
         (kind == SAY) {
             mark = " < "
         }
+
         @head = bytes_of(str.concat(moment_text, mark))
         @more = line_count(bytes) - 1
         @tail = []
         (more > 0) {
             tail = bytes_of(" (+{more} строк)")
         }
+
         @room = limit - group.count(head) - group.count(tail)
         out group.concat(group.concat(head, cut_journal(first_line(bytes), room)), tail)
     }
@@ -107,6 +111,7 @@ Journal = Box {
         (count == 0) {
             out [[]]
         }
+
         @rows = []
         @start = 0
         drum (count) {
@@ -121,6 +126,7 @@ Journal = Box {
                         end = end + letter_bytes(group.get(bytes, end))
                     }
                 }
+
                 (end > count) {
                     end = count
                 }

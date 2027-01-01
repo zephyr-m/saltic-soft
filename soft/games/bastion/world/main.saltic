@@ -90,10 +90,12 @@ World = Box {
         drum (path) {
             @entry = group.get(path, beat)
             @column = group.get(entry, 0)
+
             @row = group.get(entry, 1)
             spots = with_spot(spots, column, row - 1)
             spots = with_spot(spots, column, row + 1)
         }
+
         spots = ranked(spots)
         out none
     }
@@ -116,6 +118,7 @@ World = Box {
         drum (found) {
             @entry_2 = group.get(found, beat)
             @score = cover(entry_2)
+
             @placed = no
             @next = []
             @spot = entry_2
@@ -127,6 +130,7 @@ World = Box {
                 }
                 next = group.add(next, entry)
             }
+
             (placed == no) {
                 next = group.add(next, spot)
             }
@@ -166,11 +170,13 @@ World = Box {
             index = last
             share = 0
         }
+
         @here = group.get(path, index)
         @next = here
         (index < last) {
             next = group.get(path, index + 1)
         }
+
         @x = group.get(here, 0) * CELL + (group.get(next, 0) - group.get(here, 0)) * share + CELL / 2
         @y = group.get(here, 1) * CELL + (group.get(next, 1) - group.get(here, 1)) * share + CELL / 2
         out [x, y]
@@ -185,14 +191,17 @@ World = Box {
             out none
         }
         played = played + ms
+
         carry = carry + ms * income()
         gold = gold + carry / 1000
         earned = earned + carry / 1000
         carry = carry % 1000
+
         spawn(ms)
         march(ms)
         shoot(ms)
         bury()
+
         out none
     }
 
@@ -209,6 +218,7 @@ World = Box {
                 (boss == yes) {
                     strength = strength * 10
                 }
+
                 enemies = group.add(enemies, Enemy {
                     health = strength,
                     most = strength,
@@ -223,6 +233,7 @@ World = Box {
         (group.count(enemies) > 0) {
             out none
         }
+
         rest = rest - ms
         (rest <= 0) {
             wave = wave + 1
@@ -246,6 +257,7 @@ World = Box {
             (enemy_2.flash > 0) {
                 enemy_2.flash = enemy_2.flash - ms
             }
+
             enemy_2.step = enemy_2.step + pace * ms / 1000
             pick {
                 (enemy_2.step >= end) {
@@ -259,12 +271,14 @@ World = Box {
                 }
             }
         }
+
         enemies = walking
         (lives <= 0) {
             wave = wave - RETREAT
             (wave < 1) {
                 wave = 1
             }
+
             lives = lives_most
             enemies = []
             spawned = 0
@@ -317,11 +331,13 @@ World = Box {
             selected = there
             out none
         }
+
         (is_spot(column, row) == yes) {
             @moving = group.get(towers, selected)
             moving.column = column
             moving.row = row
             towers = group.replaced(towers, selected, moving)
+
             @name = moving.title()
             news = "{name} переехала"
         }
@@ -369,11 +385,13 @@ World = Box {
         @x = shooter.column * CELL + CELL / 2
         @y = shooter.row * CELL + CELL / 2
         @reach = shooter.reach()
+
         @best = none
         @furthest = -1
         drum (enemies) {
             @enemy_2 = group.get(enemies, beat)
             @place = at(enemy_2.step)
+
             @dx = group.get(place, 0) - x
             @dy = group.get(place, 1) - y
             ((dx * dx + dy * dy <= reach * reach) ○ (enemy_2.step > furthest)) {
@@ -390,11 +408,13 @@ World = Box {
         (shooter.chills() == yes) {
             victim.chill = CHILL
         }
+
         (shooter.splashes() == yes) {
             @center = at(victim.step)
             drum (enemies) {
                 @enemy_2 = group.get(enemies, beat)
                 @place = at(enemy_2.step)
+
                 @dx = group.get(place, 0) - group.get(center, 0)
                 @dy = group.get(place, 1) - group.get(center, 1)
                 (((dx * dx + dy * dy) <= (SPLASH * SPLASH)) ○ ((enemy_2.step == victim.step) == no)) {

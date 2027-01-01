@@ -136,15 +136,18 @@ Mailbox = Box {
         drum (FOLDERS) {
             @folder_2 = group.get(FOLDERS, beat)
             @name = group.get(folder_2, 1)
+
             @kind = "menu-row"
             (name == folder) {
                 kind = "menu-row-current"
             }
+
             @count = ""
             @many = unread(name)
             (many > 0) {
                 count = "{many}"
             }
+
             rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{FOLDER}{name}")], ["icon", calls_ops.quoted(group.get(folder_2, 0))], ["text", calls_ops.quoted(name)], ["count", calls_ops.quoted(count)]]))
         }
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("папки")], ["note", calls_ops.quoted(owner)], ["width", "240"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
@@ -160,6 +163,7 @@ Mailbox = Box {
                 shown = shown + 1
             }
         }
+
         @fresh = unread(folder)
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted(folder)], ["note", calls_ops.quoted("{shown} писем · {fresh} новых · образец")], ["width", "460"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
     }
@@ -167,14 +171,17 @@ Mailbox = Box {
     skill opened() {
         @item = group.get(letters, chosen)
         @made = item.reading()
+
         @answers = []
         drum (REPLIES) {
             @reply_2 = group.get(REPLIES, beat)
             answers = group.add(answers, calls_ops.jtml_call("chip", [["text", calls_ops.quoted(reply_2)], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("accent")]]))
         }
+
         @quick = calls_ops.jtml_join(answers)
         made = group.add(made, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("быстрый ответ")]]))
         made = group.add(made, "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{quick}]\}\}")
+
         made = group.add(made, calls_ops.jtml_call("labeled-field", [["label", calls_ops.quoted("ответ")], ["id", calls_ops.quoted("reply")], ["value", calls_ops.quoted("")]]))
         made = group.add(made, calls_ops.jtml_call("button", [["text", calls_ops.quoted("отправить")], ["fill", calls_ops.quoted("accent")], ["tone", calls_ops.quoted("ground")]]))
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("письмо")], ["note", calls_ops.quoted(item.folder)], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls_ops.listed(made)]])

@@ -43,6 +43,7 @@ Discovery = Box {
         (group.contains(home.learned, name) == yes) {
             out "уже открыто"
         }
+
         @need = group.get(line, 2)
         @have = (group.contains(home.learned, need) ○○ group.contains(home.built, need))
         (((need == "") == no) ○ (have == no)) {
@@ -51,6 +52,7 @@ Discovery = Box {
         (home.knowledge < group.get(line, 1)) {
             out "мало знаний"
         }
+
         out ""
     }
 
@@ -59,6 +61,7 @@ Discovery = Box {
         ((reason == "") == no) {
             out reason
         }
+
         @line = row(name)
         home.knowledge = home.knowledge - group.get(line, 1)
         home.learned = group.add(home.learned, name)

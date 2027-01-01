@@ -110,6 +110,7 @@ BoardOwner = Box {
     skill put_task(desk, column, name) {
         desk.names = group.add(desk.names, name)
         desk.columns = group.add(desk.columns, column)
+
         desk.items = group.add(desk.items, [])
         desk.events = group.add(desk.events, [])
         desk.messages = group.add(desk.messages, [])
@@ -172,6 +173,7 @@ BoardOwner = Box {
         (item > group.count(list)) {
             out error.NoSuchItem
         }
+
         @old = group.get(list, item - 1)
         @done = (group.get(old, 0) == no)
         desk.items = group.replaced(desk.items, number - 1, group.replaced(list, item - 1, [done, group.get(old, 1), stamp]))
@@ -230,6 +232,7 @@ BoardOwner = Box {
         (column > 2) {
             out no
         }
+
         @changed = []
         drum (desk.columns) {
             pick {
@@ -268,6 +271,7 @@ BoardOwner = Box {
         (group.count(desk.names) == 0) {
             out no
         }
+
         @column = group.get(desk.columns, desk.selected - 1)
         @here = tasks_in(desk, column)
         @place = place_of(here, desk.selected)
@@ -285,6 +289,7 @@ BoardOwner = Box {
                 out yes
             }
         }
+
         @aim = column
         pick {
             (scan == SCAN_RIGHT) {
@@ -294,6 +299,7 @@ BoardOwner = Box {
                 aim = column - 1
             }
         }
+
         (aim == column) {
             out no
         }
@@ -306,6 +312,7 @@ BoardOwner = Box {
         (desk.holding == yes) {
             out shift_task(desk, desk.selected, aim)
         }
+
         @there = tasks_in(desk, aim)
         (group.count(there) == 0) {
             aim = aim + (aim - column)
@@ -315,11 +322,13 @@ BoardOwner = Box {
             (aim > 2) {
                 out no
             }
+
             there = tasks_in(desk, aim)
             (group.count(there) == 0) {
                 out no
             }
         }
+
         @row = place
         (row > group.count(there) - 1) {
             row = group.count(there) - 1
@@ -343,6 +352,7 @@ BoardOwner = Box {
                 @number = beat
                 @name = group.get(desk.names, number - 1)
                 told = "{told}  {number}. {name}\n"
+
                 @list = group.get(desk.items, number - 1)
                 drum (list) {
                     @item = group.get(list, beat)
@@ -350,6 +360,7 @@ BoardOwner = Box {
                     (group.get(item, 0) == yes) {
                         mark = "x"
                     }
+
                     @place = beat + 1
                     @text = group.get(item, 1)
                     @when = group.get(item, 2)
@@ -362,12 +373,14 @@ BoardOwner = Box {
                     @what = group.get(event, 1)
                     told = "{told}      @ {when} {what}\n"
                 }
+
                 @messages = group.get(desk.messages, number - 1)
                 drum (messages) {
                     @message = group.get(messages, beat)
                     @when = group.get(message, 0)
                     @who = group.get(message, 1)
                     @said = group.get(message, 2)
+
                     told = "{told}      > {when} {who}: {said}\n"
                 }
             }

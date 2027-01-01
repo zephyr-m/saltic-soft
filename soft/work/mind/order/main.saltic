@@ -65,6 +65,7 @@ Order = Box {
         (piece.kind == board.BASEMENT) {
             kind = "подвал"
         }
+
         @line = "{piece.weight} ч, важность {piece.importance}, {kind}"
         (group.count(piece.after) > 0) {
             @ids = []
@@ -91,6 +92,7 @@ Order = Box {
                 }
             }
         }
+
         @ordered = smith_ops.ranked(waiting) rescue |err| {
             out rejected(looped(sheet))
         }
@@ -112,6 +114,7 @@ Order = Box {
                 ids = group.add(ids, piece.id)
             }
         }
+
         (group.count(ids) < 2) {
             out ""
         }
@@ -147,6 +150,7 @@ Order = Box {
         @text = file.read(rules) rescue |err| {
             out rejected("нет правил порядка {rules}")
         }
+
         @script = "clingo --time-limit={seconds} '{rules}' - <<< '{facts}'"
         @ran = process.capture(["nix-shell", "-p", "clingo", "--run", script], "", []) rescue |err| {
             out rejected("clingo не найден: нет nix-shell ({err})")
@@ -165,6 +169,7 @@ Order = Box {
         (str.bytes(facts) == 0) {
             out solver.failed("мгновенный порядок готов, доводить нечего")
         }
+
         @text = file.read(rules) rescue |err| {
             out solver.failed("нет правил порядка {rules}")
         }
@@ -184,11 +189,13 @@ Order = Box {
         @count = quick(sheet)
         @spent = (time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
         @head = "мгновенный порядок: кусков {count} за {spent} мс"
+
         @facts = facts(sheet)
         (str.bytes(facts) == 0) {
             out "{head}; доводить нечего"
         }
         @heard = Answer {}
+
         @output = solved(facts, seconds)
         heard.read(output) rescue |err| {
             out rejected(heard.cause)
@@ -197,6 +204,7 @@ Order = Box {
             out "{head}; clingo за {seconds} с не нашёл ни одного порядка — номера мгновенные"
         }
         polished(sheet, heard)
+
         (heard.proven == yes) {
             out "{head}; первые {WINDOW} — оптимум clingo доказан (стоимость {heard.cost}, была {heard.was})"
         }
@@ -227,12 +235,14 @@ Order = Box {
                         leads = yes
                     }
                 }
+
                 ((waits == yes) ○ (leads == yes)) {
                     kept = group.add(kept, piece)
                 }
             }
             left = kept
         }
+
         @names = []
         drum (left) {
             @piece = group.get(left, beat)
@@ -256,6 +266,7 @@ Order = Box {
                 }
             }
         }
+
         (group.count(lines) == 0) {
             out "порядка нет: незаконченных кусков нет"
         }

@@ -89,6 +89,7 @@ ChatOwner = Box {
                 }
             }
         }
+
         ((line == "") == no) {
             lines = group.add(lines, line)
         }
@@ -103,6 +104,7 @@ ChatOwner = Box {
         @lines = wrap_chat(message.text, BUBBLE_WIDTH - 2 * BUBBLE_PADDING, skin)
         @line_high = captions_ops.caption_high(skin, TEXT_SIZE)
         @height = group.count(lines) * line_high + 2 * BUBBLE_PADDING
+
         @wide = 0
         drum (lines) {
             @size = captions_ops.caption_width(skin, group.get(lines, beat), TEXT_SIZE)
@@ -111,6 +113,7 @@ ChatOwner = Box {
             }
         }
         wide = wide + 2 * BUBBLE_PADDING
+
         @x = MARGIN
         @fill = canvas.ZINC_100
         @ink = canvas.ZINC_900
@@ -119,8 +122,10 @@ ChatOwner = Box {
             fill = canvas.ZINC_900
             ink = canvas.PAPER
         }
+
         @top = bottom - height
         shapes_ops.rounded(screen, x, top, wide, height, 12, fill, canvas.PAPER)
+
         drum (lines) {
             captions_ops.caption_paint(screen, skin, x + BUBBLE_PADDING, top + BUBBLE_PADDING + beat * line_high, group.get(lines, beat), TEXT_SIZE, canvas_ops.paint(screen, ink))
         }
@@ -130,6 +135,7 @@ ChatOwner = Box {
     skill draw_messages(screen, chat) {
         @floor = screen.height - INPUT - 2 * MARGIN
         graphics_ops.gfx_fill(screen, 0, HEADER, screen.width, floor - HEADER + 8, canvas_ops.paint(screen, canvas.PAPER))
+
         @bottom = floor
         @count = group.count(chat.messages)
         drum (count) {
@@ -138,24 +144,29 @@ ChatOwner = Box {
             (bottom - height < HEADER + MARGIN) {
                 out none
             }
+
             draw_bubble(screen, message, bottom, chat.skin)
             bottom = bottom - height - BUBBLE_GAP
         }
+
         out none
     }
 
     skill draw_input(screen, chat) {
         @top = screen.height - INPUT - MARGIN
         @width = screen.width - 2 * MARGIN
+
         graphics_ops.gfx_fill(screen, 0, top - 4, screen.width, INPUT + 8, canvas_ops.paint(screen, canvas.PAPER))
         shapes_ops.framed_box(screen, MARGIN, top, width, INPUT, 10, canvas.Look {
             fill = canvas.WHITE,
             edge = canvas.ZINC_200,
             framed = yes
         }, canvas.PAPER)
+
         @line_high = captions_ops.caption_high(chat.skin, TEXT_SIZE)
         @text_top = top + (INPUT - line_high) / 2
         @pen = MARGIN + 14
+
         pick {
             (chat.typed == "") {
                 captions_ops.caption_paint(screen, chat.skin, pen, text_top, "Напишите сообщение латиницей…  Enter — отправить, Esc — выход", TEXT_SIZE, canvas_ops.paint(screen, canvas.ZINC_500))
@@ -164,6 +175,7 @@ ChatOwner = Box {
                 pen = captions_ops.caption_paint(screen, chat.skin, pen, text_top, chat.typed, TEXT_SIZE, canvas_ops.paint(screen, canvas.ZINC_900))
             }
         }
+
         graphics_ops.gfx_fill(screen, pen + 1, text_top + 2, 2, line_high - 4, canvas_ops.paint(screen, canvas.ZINC_900))
         out none
     }
@@ -171,11 +183,13 @@ ChatOwner = Box {
     skill draw_header(screen, chat) {
         graphics_ops.gfx_fill(screen, 0, 0, screen.width, HEADER, canvas_ops.paint(screen, canvas.PAPER))
         captions_ops.heading_paint(screen, chat.skin, MARGIN, 18, "Чат с Claude", HEADING_SIZE, canvas_ops.paint(screen, canvas.ZINC_900))
+
         @status = "провод 10.0.0.1 ↔ 10.0.0.2, ждём первого сообщения Claude"
         (chat.peer) |peer| {
             status = "провод 10.0.0.1 ↔ 10.0.0.2, Claude на связи"
         }
         captions_ops.caption_paint(screen, chat.skin, MARGIN + 150, 22, status, TEXT_SIZE, canvas_ops.paint(screen, canvas.ZINC_500))
+
         out shapes_ops.hairline(screen, 0, HEADER - 1, screen.width, canvas.ZINC_200)
     }
 
@@ -202,11 +216,14 @@ ChatOwner = Box {
             text = chat.typed,
             mine = yes
         })
+
         (chat.peer) |peer| {
             remote_ops.send_to(link, peer, HOST_PORT, utf8_ops.encode(chat.typed))
         }
+
         chat.sent = chat.sent + 1
         chat.typed = ""
+
         draw_messages(screen, chat)
         out draw_input(screen, chat)
     }
@@ -219,6 +236,7 @@ ChatOwner = Box {
             chat.quit = yes
             out none
         }
+
         pick {
             (key.char == ENTER) {
                 out send_chat(chat, screen, link)
@@ -230,12 +248,14 @@ ChatOwner = Box {
                 out draw_input(screen, chat)
             }
         }
+
         (key.char < SPACE) {
             out none
         }
         (key.char > 126) {
             out none
         }
+
         chat.typed = str.concat(chat.typed, net_ops.printable(key.char))
         out draw_input(screen, chat)
     }
@@ -268,21 +288,27 @@ program() {
     @gop_ops = Gop {}
     @graphics_ops = Graphics {}
     @uefi_ops = Uefi {}
+
     @firmware_ops = Firmware {}
     @canvas_ops = Canvas {}
     @reply_ops = Reply {}
+
     @remote_ops = remote.RemoteOwner {}
     @chat_tool = ChatOwner {}
     @sides_ops = Sides {}
+
     @base = firmware_ops.guest_base()
     @screen = gop_ops.gop_open(base)
     uefi_ops.forget_keys(base)
+
     @chat = Chat {
         skin = sides_ops.skin(base)
     }
+
     graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, canvas_ops.paint(screen, canvas.PAPER))
     chat_tool.draw_header(screen, chat)
     chat_tool.draw_input(screen, chat)
+
     @link = remote_ops.open_remote()
     always {
         chat_tool.step(chat, screen, base, link) rescue |err| {

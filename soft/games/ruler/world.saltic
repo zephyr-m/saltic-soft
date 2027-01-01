@@ -137,6 +137,7 @@ World = Box {
             wood_net = wood_net - 1
             stone_net = stone_net - 1
         }
+
         out [grain_net, wood_net, stone_net]
     }
 
@@ -147,6 +148,7 @@ World = Box {
         (count > CHRONICLE) {
             chronicle = group.slice(chronicle, count - CHRONICLE, count)
         }
+
         out none
     }
 
@@ -157,10 +159,12 @@ World = Box {
         (tools > 0) {
             tools = tools - 1
         }
+
         grain = grain + grown
         wood = wood + cut
         stone = stone + mined
         knowledge = knowledge + study
+
         note("собрали {grown} зерна, {cut} дерева, {mined} камня")
         (has(building.WORKSHOP) == yes) {
             @made = 1
@@ -195,9 +199,11 @@ World = Box {
         @eaten = smaller(grain, need)
         grain = grain - eaten
         fed = eaten * 100 / need
+
         @burn = wood_need()
         @burned = smaller(wood, burn)
         wood = wood - burned
+
         warm = burned * 100 / burn
         @target = (fed + warm) / 2
         (has(building.WELL) == yes) {
@@ -206,6 +212,7 @@ World = Box {
         (has(discovery.HERBS) == yes) {
             target = target + HEALTH_BONUS
         }
+
         healthy = smaller((healthy * 2 + target) / 3, 100)
         (fed < 100) {
             note("еды не хватило: сыты на {fed}%")
@@ -213,11 +220,13 @@ World = Box {
         (warm < 100) {
             note("дров не хватило: мёрзнут")
         }
+
         @coming = tomorrow()
         @grain_days = stock_days(grain, need)
         ((group.get(coming, 0) < 0) ○ (grain_days < WARN_DAYS)) {
             note("зерна осталось на {grain_days} дн., а поле даёт меньше, чем едят")
         }
+
         @wood_days = stock_days(wood, burn)
         ((group.get(coming, 1) < 0) ○ (wood_days < WARN_DAYS)) {
             note("дров осталось на {wood_days} дн., а лес даёт меньше, чем сгорает")
@@ -244,6 +253,7 @@ World = Box {
         work()
         raise()
         feed()
+
         streak = streak + 1
         (life() < GOOD_LIFE) {
             streak = 0
@@ -253,6 +263,7 @@ World = Box {
             people = people + STEP_PEOPLE
             note("семье доверили двор: +{STEP_PEOPLE} работника")
         }
+
         morning()
         out none
     }
@@ -266,6 +277,7 @@ World = Box {
         drum (days) {
             live()
         }
+
         last = today
         out days
     }

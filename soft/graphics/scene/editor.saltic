@@ -37,6 +37,7 @@ Editor = Box {
         @file = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("комната с садом · образец")], ["tone", calls_ops.quoted("quiet")]])
         @render = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("рендер")], ["fill", calls_ops.quoted("accent_soft")], ["tone", calls_ops.quoted("accent")]])
         @save = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("сохранить")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("quiet")]])
+
         @gap = "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}"
         @modes = shelf("row", 6, 0, world.modes())
         @row = "\{\"box\": \{\"flow\": \"row\", \"gap\": 14, \"align\": \"center\", \"children\": [{name}, {file}, {modes}, {gap}, {render}, {save}]\}\}"
@@ -47,13 +48,16 @@ Editor = Box {
         @triangles = world.triangles()
         @tools = world.tools()
         @left = shelf("row", 12, 0, ["\{\"box\": \{\"padding\": [4, 0, 0, 0], \"gap\": 0, \"children\": [{tools}]\}\}", world.tree()])
+
         view.triangles = triangles
         @middle = shelf("column", 12, 1, [view.jtml(), tape.jtml()])
         @body = shelf("row", 12, 1, [left, middle, world.inspector()])
+
         @counter_spot = calls_ops.jtml_call("gap", [["width", "{frames.WIDE}"], ["height", "{frames.HIGH}"], ["grow", "0"]])
         @bottom = shelf("row", EDGE, 0, [notes.jtml(), notes.summary(triangles), counter_spot])
         @tool = world.tool
         @mode = world.mode
+
         @status = calls_ops.jtml_call("status-bar", [["text", calls_ops.quoted("инструмент: {tool} · режим: {mode} · {triangles} треугольников · образец: движка ещё нет")], ["height", "{STATUS}"]])
         @work = "\{\"box\": \{\"grow\": 1, \"gap\": {EDGE}, \"padding\": [{EDGE}, {EDGE}, {EDGE}, {EDGE}], \"children\": [{body}, {bottom}]\}\}"
         @top = head()

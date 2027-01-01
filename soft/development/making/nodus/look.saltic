@@ -144,6 +144,7 @@ Look = Box {
         (step < 8) {
             step = 8
         }
+
         @first_x = (view.x % step + step) % step
         @first_y = (view.y % step + step) % step
         drum ((screen.height - BAR) / step + 1) {
@@ -162,6 +163,7 @@ Look = Box {
             @step = (beat + 1) * 4
             @angle = (step * geometry.TURN * 2 / width) % geometry.TURN
             @ny = y + height / 2 - geometry_ops.sine(angle) * (height / 2 - 4) / geometry.ONE
+
             strokes_ops.segment(screen, px, py, x + step, ny, color)
             px = x + step
             py = ny
@@ -174,10 +176,12 @@ Look = Box {
         (rows == 0) {
             out none
         }
+
         @columns = group.count(group.get(picture, 0))
         (columns == 0) {
             out none
         }
+
         @cell = width / columns
         (height / rows < cell) {
             cell = height / rows
@@ -185,6 +189,7 @@ Look = Box {
         (cell < 2) {
             cell = 2
         }
+
         drum (rows) {
             @row = group.get(picture, beat)
             @top = y + beat * cell
@@ -210,10 +215,12 @@ Look = Box {
                 high = beat
             }
         }
+
         @span = high - low
         (span == 0) {
             span = 1
         }
+
         @count = group.count(points)
         @px = x
         @py = y + height - 4 - (group.get(points, 0) - low) * (height - 8) / span
@@ -221,10 +228,12 @@ Look = Box {
             @n = beat + 1
             @nx = x + n * width / steps_of(count)
             @ny = y + height - 4 - (group.get(points, n) - low) * (height - 8) / span
+
             strokes_ops.segment(screen, px, py, nx, ny, color)
             px = nx
             py = ny
         }
+
         out none
     }
 
@@ -262,11 +271,14 @@ Look = Box {
 
     skill card(node, chosen, zoom, place) {
         @graph_ops = graph.GraphOwner {}
+
         @width = node.width * zoom / 100
         @header = graph.HEADER * zoom / 100
         @row = graph.ROW * zoom / 100
+
         @rim = "line"
         @border = 1
+
         @ink = "ink"
         @port = "quiet"
         (chosen == yes) {
@@ -275,19 +287,23 @@ Look = Box {
             ink = "mustard"
             port = "mustard"
         }
+
         @words = (zoom >= LABELS)
         @head = []
         (zoom >= TITLES) {
             head = [calls_ops.jtml_call("figure", [["text", calls_ops.quoted(node.title)], ["size", "13"], ["tone", calls_ops.quoted(ink)]])]
+
             @kind = node.kind
             @plain = (kind == graph.PLAIN)
             (kind == graph.RING) {
                 plain = yes
             }
+
             (plain == no) {
                 head = group.add(head, calls_ops.jtml_call("badge", [["text", calls_ops.quoted(group.get(graph.KINDS, kind))], ["tone", calls_ops.quoted("mustard")]]))
             }
         }
+
         @lead = 0 - border - 23
         @wide = width - border - 23
         @rows = []
@@ -300,6 +316,7 @@ Look = Box {
                     left = group.get(node.inputs, beat)
                 }
             }
+
             @right = ""
             @right_tone = ""
             (beat < group.count(node.outputs)) {
@@ -308,14 +325,17 @@ Look = Box {
                     right = group.get(node.outputs, beat)
                 }
             }
+
             rows = group.add(rows, calls_ops.jtml_call("port-row", [["left", calls_ops.quoted(left)], ["right", calls_ops.quoted(right)], ["left_tone", calls_ops.quoted(left_tone)], ["right_tone", calls_ops.quoted(right_tone)], ["label", calls_ops.quoted("quiet")], ["height", "{row}"], ["lead", "{lead}"], ["wide", "{wide}"], ["size", "11"]]))
         }
+
         @footer = graph_ops.height(node) * zoom / 100 - header - 4 - graph_ops.rows(node) * row - 6 - border
         @value = ""
         ((words == yes) ○ (graph_ops.curvy(node) == no) ○ (graph_ops.screen(node) == no)) {
             value = shown_look(node)
         }
         @bottom = calls_ops.jtml_call("value-line", [["text", calls_ops.quoted(value)], ["tone", calls_ops.quoted("ink")], ["height", "{footer}"]])
+
         @top = header - border
         @x = group.get(place, 0)
         @y = group.get(place, 1)
@@ -326,6 +346,7 @@ Look = Box {
         @graph_ops = graph.GraphOwner {}
         @width = node.width * zoom / 100
         @body = sy + (graph.HEADER + graph_ops.rows(node) * graph.ROW + 4) * zoom / 100
+
         (graph_ops.screen(node) == yes) {
             out dots(screen, sx + 12, body + 2, width - 24, (graph.SCREEN_HEIGHT - 8) * zoom / 100, node.picture, palette)
         }
@@ -354,6 +375,7 @@ Look = Box {
     skill programs_list(programs) {
         @names = group.get(programs, 0)
         @open = group.get(programs, 1)
+
         @rows = []
         drum (names) {
             @kind = "file-row"
@@ -362,6 +384,7 @@ Look = Box {
             }
             rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("")], ["name", calls_ops.quoted(group.get(names, beat))], ["indent", "0"]]))
         }
+
         @wide = LIST - 1
         out calls_ops.jtml_call("side-list", [["title", calls_ops.quoted("программы")], ["rows", calls_ops.listed(rows)], ["hint", calls_ops.quoted("[ ] — листать")], ["width", "{wide}"]])
     }
@@ -384,17 +407,21 @@ Look = Box {
         @r = spot(view, node.width) / 2
         @cx = spot(view, node.x) + view.x + r
         @cy = spot(view, node.y) + view.y + r
+
         @rim = palette.edge
         (chosen == yes) {
             rim = palette.chosen
         }
+
         strokes_ops.disc(screen, cx, cy, r, rim)
         strokes_ops.disc(screen, cx, cy, r - 2, palette.back)
+
         @title = node.title
         @ink = palette.label
         (chosen == yes) {
             ink = palette.chosen
         }
+
         label(screen, skin, cx - captions_ops.caption_width(skin, title, RING_SIZE) / 2, cy - r + 10, title, ink)
         (str.bytes(node.value) > 0) {
             label(screen, skin, cx - captions_ops.caption_width(skin, node.value, RING_SIZE) / 2, cy - r + 28, node.value, palette.hint)
@@ -420,6 +447,7 @@ Look = Box {
                     width = node.width
                 }
             }
+
             @index = group.get(left, widest)
             ring(screen, group.get(nodes, index), view, palette, skin, (index == view.chosen))
             left = group.concat(group.slice(left, 0, widest), group.slice(left, widest + 1, group.count(left)))
@@ -431,6 +459,7 @@ Look = Box {
         @screen = canvas_of(base, whole_screen)
         strokes_ops.rect(whole_screen, 0, 0, whole_screen.width, whole_screen.height, palette.back)
         grid(screen, view, palette.dot)
+
         @nodes = nodes_graph.nodes
         rings(screen, nodes, view, palette, skin)
         drum (nodes_graph.links) {
@@ -439,8 +468,10 @@ Look = Box {
                 joint(screen, group.get(nodes, link.from), group.get(nodes, link.to), link, view, palette)
             }
         }
+
         @tree = atoms_ops.fitted(read_ops.sheet_page(page(nodes_graph, view, status, programs)), no, skin)
         atoms_ops.ui_paint(whole_screen, jtml_ops.mount(whole_screen, tree), skin)
+
         drum (nodes) {
             @node = group.get(nodes, beat)
             ((node.kind == graph.RING) == no) {

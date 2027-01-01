@@ -42,23 +42,28 @@ Passport = Box {
             title = "паспорта нет — {err}"
             out none
         }
+
         @parsed = reader_ops.parse(text)
         (parsed.ok == no) {
             title = "паспорт не JSON — {parsed.message}"
             out none
         }
+
         @document = parsed.value
         title = taken(document, "title")
         version = taken(document, "own_version")
         state = taken(document, "state")
+
         made_for = taken(document, "architectures")
         depends = taken(document, "depends_on")
         does = taken(document, "purpose")
         (does == "") {
             does = taken(document, "primitives")
         }
+
         filled = taken(document, "filled_by")
         floor = ""
+
         @cube = value_ops.get(document, "tesseract")
         (cube.found == yes) {
             @cell = value_ops.get(cube.value, "cell")

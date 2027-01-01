@@ -26,28 +26,35 @@ skill snippet() {
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
     @memmap_tool = Memmap {}
+
     @base = firmware_ops.guest_base()
     @size_at = firmware_ops.fw_scratch(base, SIZE_AT)
     firmware_ops.write64(size_at, base, 0, firmware_ops.number(MAP_BYTES))
+
     @map = firmware_ops.fw_scratch(base, MAP_AT)
     @step_at = firmware_ops.fw_scratch(base, STEP_AT)
+
     @asked = firmware_ops.fw_call(base, firmware_ops.pointer(uefi_ops.boot_services(base), base, BOOT_GET_MEMORY_MAP), [size_at, map, firmware_ops.fw_scratch(base, KEY_AT), step_at, firmware_ops.fw_scratch(base, VERSION_AT)])
     (asked.failed == yes) {
         out "карта памяти не ответила"
     }
+
     @size = firmware_ops.read16(size_at, base, 0) + firmware_ops.read16(size_at, base, 2) * 65536
     @step = firmware_ops.read16(step_at, base, 0)
+
     @pages = []
     @pieces = []
     drum (16) {
         pages = group.add(pages, 0)
         pieces = group.add(pieces, 0)
     }
+
     @ours = []
     drum (size / step) {
         @entry = firmware_ops.add(map, beat * step)
         @kind = firmware_ops.read16(entry, base, 0)
         @count = firmware_ops.read16(entry, base, 24) + firmware_ops.read16(entry, base, 26) * 65536
+
         (kind < 15) {
             pages = memmap_tool.put(pages, kind, group.get(pages, kind) + count)
             pieces = memmap_tool.put(pieces, kind, group.get(pieces, kind) + 1)
@@ -57,6 +64,7 @@ skill snippet() {
             ours = group.add(ours, [count, start])
         }
     }
+
     @text = "карта: {size} байт, шаг {step}"
     drum (15) {
         @kind = beat
@@ -68,6 +76,7 @@ skill snippet() {
             text = "{text}\n{name}: {shown} ({parts} кусков)"
         }
     }
+
     text = "{text}\nкрупнейшие куски данных загрузчика:"
     drum (BIGGEST) {
         @best = -1
@@ -83,10 +92,12 @@ skill snippet() {
             @one = group.get(ours, best)
             @shown = memmap_tool.mb(group.get(one, 0))
             @at = firmware_ops.phys_text(group.get(one, 1))
+
             text = "{text}\n  {shown} с {at}"
             ours = memmap_tool.put(ours, best, [0, 0])
         }
     }
+
     out text
 }
 

@@ -45,12 +45,14 @@ Event = Box {
         home.grain = floor(home.grain + group.get(deltas, 0))
         home.wood = floor(home.wood + group.get(deltas, 1))
         home.stone = floor(home.stone + group.get(deltas, 2))
+
         home.tools = floor(home.tools + group.get(deltas, 3))
         home.knowledge = floor(home.knowledge + group.get(deltas, 4))
         home.healthy = floor(home.healthy + group.get(deltas, 5))
         (home.healthy > 100) {
             home.healthy = 100
         }
+
         out none
     }
 
@@ -61,6 +63,7 @@ Event = Box {
         (choice == "a") {
             deltas = group.get(card, 2)
         }
+
         shift(home, deltas)
         home.card = -1
         @said = option(index, choice)

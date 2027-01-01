@@ -86,6 +86,7 @@ Receipt = Box {
         (index >= group.count(parts)) {
             out 0
         }
+
         @digits = group.get(parts, index)
         @value = 0
         drum (str.bytes(digits)) {
@@ -99,12 +100,14 @@ Receipt = Box {
         @ink = color_of(paint, TEXT)
         @paper = 0
         @bold = no
+
         @letters_2 = str.letters(text)
         @at = 0
         always {
             (at >= group.count(letters_2)) {
                 leave
             }
+
             @lead = group.get(letters_2, at)
             @step = 1
             (str.byte(lead, 0) == 27) {
@@ -146,6 +149,7 @@ Receipt = Box {
                                 @red = number_at(parts, index + 2)
                                 @green = number_at(parts, index + 3)
                                 @blue = number_at(parts, index + 4)
+
                                 ink = color_of(paint, "{red};{green};{blue}")
                                 index = index + 4
                             }
@@ -153,6 +157,7 @@ Receipt = Box {
                                 @red = number_at(parts, index + 2)
                                 @green = number_at(parts, index + 3)
                                 @blue = number_at(parts, index + 4)
+
                                 paper = color_of(paint, "{red};{green};{blue}")
                                 index = index + 4
                             }
@@ -162,6 +167,7 @@ Receipt = Box {
                 }
                 step = end + 1 - at
             }
+
             ((str.byte(lead, 0) == 27) == no) {
                 row.cells = group.add(row.cells, Cell {
                     code = str.code_of(lead),
@@ -189,6 +195,7 @@ Receipt = Box {
         ((item.code == 32) ○ (item.paper == 0)) {
             out none
         }
+
         @mask = mask_of(item.code)
         @left = column * 8 * zoom
         @top = row * 16 * zoom
@@ -212,12 +219,14 @@ Receipt = Box {
                 }
             }
         }
+
         out none
     }
 
     skill picture(lines, zoom) {
         @paint = Paint {}
         color_of(paint, BACKGROUND)
+
         @rows = []
         @columns = 0
         drum (lines) {
@@ -228,9 +237,11 @@ Receipt = Box {
             }
             rows = group.add(rows, cells)
         }
+
         @width = (columns + MARGIN * 2) * 8 * zoom
         @height = (group.count(rows) + MARGIN) * 16 * zoom
         @pixels = bytes.new(width * height)
+
         drum (rows) {
             @row = beat
             @cells = group.get(rows, row)
@@ -244,9 +255,11 @@ Receipt = Box {
     skill save(lines, path) {
         @png_ops = Png {}
         @shot = picture(lines, SCALE)
+
         @pixels = group.get(shot, 0)
         @width = group.get(shot, 1)
         @height = group.get(shot, 2)
+
         @palette = []
         @entries = group.get(shot, 3)
         drum (entries) {
@@ -254,6 +267,7 @@ Receipt = Box {
             @parts = group.without(str.split(entry, ";"), "")
             palette = group.add(palette, [number_at(parts, 0), number_at(parts, 1), number_at(parts, 2)])
         }
+
         out file.write_bytes(path, png_ops.printed(pixels, width, height, palette))
     }
 
@@ -261,12 +275,15 @@ Receipt = Box {
         @text = file.read(log) rescue |err| {
             out none
         }
+
         @stamp = process.capture(["date", "+%Y-%m-%d_%H-%M-%S"], "", [])
         @moment = group.get(str.filled_lines(stamp.output), 0)
+
         @verdict = "красный"
         (green == yes) {
             verdict = "зелёный"
         }
+
         process.run(["mkdir", "-p", folder], "", [])
         save(group.add(str.lines(text), "  {moment} · {verdict}"), "{folder}/{moment}_{verdict}.png")
         out rest(folder)
@@ -275,6 +292,7 @@ Receipt = Box {
     skill rest(folder) {
         @resting = "{folder}/{RESTING}"
         @listed = process.capture(["ls", folder], "", [])
+
         @ordered = []
         @names = str.lines(listed.output)
         drum (names) {
@@ -283,10 +301,12 @@ Receipt = Box {
                 ordered = group.add(ordered, entry)
             }
         }
+
         @count = group.count(ordered)
         (count <= KEPT) {
             out none
         }
+
         process.run(["mkdir", "-p", resting], "", [])
         drum (count - KEPT) {
             @name = group.get(ordered, beat)

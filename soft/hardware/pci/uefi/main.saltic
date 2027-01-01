@@ -16,6 +16,7 @@ Uefi = Box {
         @base = firmware_ops.guest_base()
         @space = firmware_ops.ecam(base)
         @start = firmware_ops.phys_text(space.start)
+
         io.show("ECAM at {start}, buses {space.first}..{space.last}")
         io.show("")
         @found = pci_ops.device_lines(base, space)
@@ -23,6 +24,7 @@ Uefi = Box {
             @entry = group.get(found, beat)
             io.show("  {entry}")
         }
+
         io.show("")
         @shown_1 = group.count(found)
         io.show("devices found: {shown_1}")
@@ -37,6 +39,7 @@ program() {
         io.show("FAILED: {err}")
         none
     }
+
     io.show("")
     io.show("This program never exits. Turn the laptop off when done.")
     drum (200000000) {

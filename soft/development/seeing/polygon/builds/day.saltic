@@ -58,8 +58,10 @@ Day = Box {
             many = "коммитов"
         }
         @said = commit.say(commits)
+
         @weekday = weekday_name()
         @when = named()
+
         @shown = calls_ops.jtml_call("tooltip", [["text", calls_ops.quoted(said)], ["note", calls_ops.quoted("{weekday}, {when}")], ["x", "{x}"], ["y", "{y}"]])
         out "\{\"box\": \{\"gap\": 0, \"children\": [{shown}]\}\}"
     }
@@ -68,6 +70,7 @@ Day = Box {
         @year = digits.parse_size(str.slice(text, 0, 4))
         @month = digits.parse_size(str.slice(text, 5, 7))
         @date = digits.parse_size(str.slice(text, 8, 10))
+
         number = time.numbered(year, month, date)
         out none
     }
@@ -82,9 +85,11 @@ Day = Box {
 
     skill named() {
         @parts = date()
+
         @month = group.get(GENITIVE, group.get(parts, 1) - 1)
         @day = group.get(parts, 2)
         @year = group.get(parts, 0)
+
         out "{day} {month} {year}"
     }
 

@@ -60,23 +60,28 @@ Board = Box {
         ink_ops.rect(buffer, width, 0, 0, width, height, CREAM)
         ink_ops.rect(buffer, width, 0, 0, width, 48, CACAO)
         ink_ops.rect(buffer, width, width - 48, 0, 48, 48, CACAO)
+
         ink_ops.body(buffer, width, 16, 16, "SNAKE", CREAM)
         ink_ops.body(buffer, width, width - 28, 16, "x", CREAM)
         drum (model.body) {
             cell(buffer, width, group.get(model.body, beat), CACAO)
         }
+
         food(buffer, width, model.food)
         score(buffer, width, model)
         ink_ops.rect(buffer, width, 216, 348, 64, 40, CACAO)
         ink_ops.rect(buffer, width, 140, 396, 64, 40, CACAO)
+
         ink_ops.rect(buffer, width, 216, 396, 64, 40, CACAO)
         ink_ops.rect(buffer, width, 292, 396, 64, 40, CACAO)
         ink_ops.rect(buffer, width, 380, 396, 96, 40, CACAO)
         ink_ops.body(buffer, width, 236, 360, "W", CREAM)
+
         ink_ops.body(buffer, width, 160, 408, "A", CREAM)
         ink_ops.body(buffer, width, 236, 408, "S", CREAM)
         ink_ops.body(buffer, width, 312, 408, "D", CREAM)
         ink_ops.body(buffer, width, 396, 408, "NEW", CREAM)
+
         out none
     }
 
@@ -106,6 +111,7 @@ Board = Box {
         (y >= top + 40) {
             out no
         }
+
         out yes
     }
 
@@ -122,6 +128,7 @@ Board = Box {
         (button(x, y, 216, 396) == yes) {
             out 108
         }
+
         (button(x, y, 292, 396) == yes) {
             out 106
         }
@@ -171,6 +178,7 @@ Board = Box {
             ((playing(code) == no) ○ (code >= 8)) {
                 code = code - 8
             }
+
             ((code == ENTER) ○ (session.way_model.alive == no)) {
                 session.way_model = snake_ops.new_snake()
                 paint_board(buffer, width, 440, session.way_model)
@@ -187,9 +195,11 @@ Board = Box {
         (session.way_model.alive == no) {
             out no
         }
+
         @tick = snake_ops.step(session.way_model)
         session.way_model = tick.model
         session.way_last = now
+
         move(buffer, width, tick)
         out yes
     }

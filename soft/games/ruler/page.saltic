@@ -73,6 +73,7 @@ Page = Box {
         @life = home.life()
         @title = "Хозяйство · день {home.day}"
         @note = "как живут люди: {life}%"
+
         @stage = home.stage()
         out calls_ops.jtml_call("page-head", [["title", calls_ops.quoted(title)], ["note", calls_ops.quoted(note)], ["badge", calls_ops.quoted("ступень: {stage}")], ["tone", calls_ops.quoted(tone(life))]])
     }
@@ -84,10 +85,12 @@ Page = Box {
         (count > SHOWN) {
             recent = group.slice(recent, count - SHOWN, count)
         }
+
         drum (recent) {
             @line = group.get(recent, beat)
             @parts = str.split(line, ": ")
             @when = group.get(parts, 0)
+
             @what = str.join(group.slice(parts, 1, group.count(parts)), ": ")
             rows = group.add(rows, calls_ops.jtml_call("event-row", [["time", calls_ops.quoted(when)], ["text", calls_ops.quoted(what)]]))
         }
@@ -128,12 +131,14 @@ Page = Box {
         @grain = with_sign(group.get(coming, 0))
         @wood = with_sign(group.get(coming, 1))
         @stone = with_sign(group.get(coming, 2))
+
         @worst = 0
         drum (coming) {
             (group.get(coming, beat) < worst) {
                 worst = group.get(coming, beat)
             }
         }
+
         @shade = "quiet"
         (worst < 0) {
             shade = "down"
@@ -146,6 +151,7 @@ Page = Box {
         @aim = guide.text(home.goal)
         @step = home.goal + 1
         @count = group.count(goal.GOALS)
+
         @aim_line = "цель {step} из {count}: {aim}"
         (aim == "") {
             aim_line = "все цели пройдены — дальше сам"
@@ -158,6 +164,7 @@ Page = Box {
         @name = calls_ops.jtml_call("words", [["text", calls_ops.quoted(label)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "1"]])
         @minus = button("{MINUS}{id}", "−")
         @value = calls_ops.jtml_call("readout", [["text", calls_ops.quoted("{count}")], ["tone", calls_ops.quoted("ink")], ["size", "22"]])
+
         @plus = button("{PLUS}{id}", "+")
         @inside = calls_ops.jtml_join([name, minus, value, plus])
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"align\": \"center\", \"children\": [{inside}]\}\}"
@@ -167,9 +174,11 @@ Page = Box {
         @teller = Event {}
         @told = teller.text(home.card)
         @say = calls_ops.jtml_call("words", [["text", calls_ops.quoted(told)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
+
         @yes_button = calls_ops.jtml_call("button-main", [["id", calls_ops.quoted("{EVENT}a")], ["text", calls_ops.quoted(teller.option(home.card, "a"))]])
         @no_button = calls_ops.jtml_call("button-framed", [["id", calls_ops.quoted("{EVENT}b")], ["text", calls_ops.quoted(teller.option(home.card, "b"))]])
         @choices = calls_ops.jtml_join([yes_button, no_button])
+
         @rows = [say, "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"children\": [{choices}]\}\}"]
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("событие")], ["note", calls_ops.quoted("решить сегодня")], ["width", "0"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
     }
@@ -181,6 +190,7 @@ Page = Box {
         (state == "") {
             tail = button(id, "начать")
         }
+
         @text = calls_ops.jtml_join([title, hint])
         @inside = calls_ops.jtml_join(["\{\"box\": \{\"gap\": 2, \"grow\": 1, \"children\": [{text}]\}\}", tail])
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"align\": \"center\", \"children\": [{inside}]\}\}"
@@ -194,8 +204,10 @@ Page = Box {
             @name = group.get(line, 0)
             @wood = group.get(line, 1)
             @stone = group.get(line, 2)
+
             @days = group.get(line, 3)
             @good = group.get(line, 4)
+
             @state = builder.can(home, name)
             (home.project == name) {
                 state = "строится, ещё {home.project_left} дн."
@@ -212,6 +224,7 @@ Page = Box {
             @line = group.get(discovery.DISCOVERIES, beat)
             @name = group.get(line, 0)
             @cost = group.get(line, 1)
+
             @good = group.get(line, 3)
             rows = group.add(rows, offer("{LEARN}{name}", name, "{good} · {cost} знаний", thinker.can(home, name)))
         }
@@ -221,6 +234,7 @@ Page = Box {
     skill jobs(home) {
         @idle = home.idle()
         @rows = [job_row("field", "поле", home.field), job_row("forest", "лес", home.forest), job_row("quarry", "каменоломня", home.quarry), job_row("study", "учёба", home.study)]
+
         rows = group.add(rows, calls_ops.jtml_call("words", [["text", calls_ops.quoted("без дела: {idle}")], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]]))
         rows = group.add(rows, forecast(home))
         rows = group.add(rows, calls_ops.jtml_call("button-main", [["id", calls_ops.quoted(LIVE)], ["text", calls_ops.quoted("Прожить сутки (проба)")]]))
@@ -231,6 +245,7 @@ Page = Box {
         (id == chosen) {
             out calls_ops.jtml_call("button-main", [["id", calls_ops.quoted("{TAB}{id}")], ["text", calls_ops.quoted(text)]])
         }
+
         @far = (str.starts_with(target, BUILD) ○○ str.starts_with(target, LEARN))
         @label = text
         (((id == WORKS_TAB) ○ (far == yes)) ○○ ((id == HOME_TAB) ○ (far == no) ○ ((target == "") == no))) {
@@ -250,6 +265,7 @@ Page = Box {
     skill jtml(home, tab, tip) {
         target = tip.target
         @tabs = calls_ops.jtml_join([switch(HOME_TAB, "Хозяйство", tab), switch(WORKS_TAB, "Стройка и открытия", tab)])
+
         @blocks = [head(home), "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{tabs}]\}\}", elder(home, tip)]
         @body = ""
         pick {
@@ -264,6 +280,7 @@ Page = Box {
                 body = calls_ops.jtml_join([column(left, 0), column([people(home), stocks(home)], SIDE)])
             }
         }
+
         blocks = group.add(blocks, "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"children\": [{body}]\}\}")
         @parts = calls_ops.jtml_join(blocks)
         out "\{\"box\": \{\"gap\": 12, \"padding\": 16, \"children\": [{parts}]\}\}"

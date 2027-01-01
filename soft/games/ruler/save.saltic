@@ -50,6 +50,7 @@ Save = Box {
             sign = -1
             start = 1
         }
+
         drum (str.bytes(text) - start) {
             value = value * 10 + str.byte(text, start + beat) - ZERO
         }
@@ -70,6 +71,7 @@ Save = Box {
             @line = group.get(home.chronicle, beat)
             pairs = group.add(pairs, "{CHRONICLE_KEY}={line}")
         }
+
         out str.join(pairs, "\n")
     }
 
@@ -173,6 +175,7 @@ Save = Box {
                 (beat == 0) {
                     made = part
                 }
+
                 @seen = yes
                 file.list(made) rescue |err| {
                     seen = no
@@ -189,6 +192,7 @@ Save = Box {
     skill store(home) {
         @where = place()
         ensure(where)
+
         @started = yes
         @past = file.read("{where}/{HISTORY}") rescue |err| {
             started = no
@@ -198,6 +202,7 @@ Save = Box {
         (started == no) {
             lines = home.chronicle
         }
+
         (group.count(lines) > 0) {
             @added = str.join(lines, "\n")
             file.write("{where}/{HISTORY}", "{past}{added}\n")

@@ -49,6 +49,7 @@ Uefi = Box {
             remote_ops.own(link, typed.bold.place, typed.bold.pages)
             remote_ops.own(link, typed.mono.place, typed.mono.pages)
         }
+
         @sheet = typeface_ops.load_icons(base) rescue |err| {
             (link) |link| {
                 stream_ops.send(link.card, "alchemy: значки не загрузились ({err}), рисую без них")
@@ -74,12 +75,15 @@ program() {
     @uefi_ops = uefi.Uefi {}
     @firmware_ops = Firmware {}
     @reply_ops = Reply {}
+
     @remote_ops = remote.RemoteOwner {}
     @uefi_tool = Uefi {}
+
     @base = firmware_ops.guest_base()
     uefi_ops.forget_keys(base)
     @whole = gop_ops.open_whole(base)
     @back = gop_ops.buffer_like(base, whole)
+
     @link = remote_ops.open_remote() rescue |err| { none }
     (link) |link| {
         remote_ops.own(link, back.frame, gop_ops.buffer_pages(whole))
@@ -87,6 +91,7 @@ program() {
         remote_ops.tell(link, "alchemy: гильдия, локации")
     }
     uefi_tool.show(base, whole, back, uefi_tool.dressed(whole, base, link))
+
     always {
         (link) |link| {
             drum (remote_ops.serve(link)) {

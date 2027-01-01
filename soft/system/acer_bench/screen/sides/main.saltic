@@ -67,10 +67,12 @@ Sides = Box {
     skill load_fonts(base) {
         @whole = gop_ops.open_whole(base)
         @typed = atoms_ops.with_fonts(themes_ops.theme_named("soft", whole), base)
+
         @place = uefi_ops.pages_below_4g(base, 1)
         firmware_ops.write_phys32(place, base, 0, typed.regular.place)
         firmware_ops.write_phys32(place, base, 4, typed.bold.place)
         firmware_ops.write_phys32(place, base, 8, typed.mono.place)
+
         uefi_ops.add_table(base, FONTS_GUID, place)
         @sheet = typeface_ops.load_icons(base) rescue |err| {
             out typed
@@ -93,6 +95,7 @@ Sides = Box {
         (place == 0) {
             out plain
         }
+
         @faces = []
         drum (3) {
             @at = firmware_ops.fw_read32(place, base, beat * 4)
@@ -116,6 +119,7 @@ Sides = Box {
         @whole = gop_ops.open_whole(base)
         @side = gop_ops.side_width(whole.width)
         @canvas = netlog_ops.canvas(base, netlog.LEFT_CANVAS, side, whole)
+
         @text = calls_ops.jtml_call("side-deck", [["panel", panels_ops.network(look(whole), netlog_ops.entries(base))]])
         shown_sides(base, canvas, text, palette)
         out gop_ops.gop_put(base, canvas, whole, 0)
@@ -125,19 +129,23 @@ Sides = Box {
         @netlog_ops = Netlog {}
         @told = system_panel_ops.facts(base, card, meter)
         @journal = netlog_ops.find_netlog(base)
+
         @latest = 0
         (group.count(told.rates) > 0) {
             latest = group.get(told.rates, group.count(told.rates) - 1)
         }
+
         @heard = group.count(told.heard)
         @mark = system_panel_ops.signature("{told.heap_used}/{told.escapes}/{told.memory_used}/{told.memory_total}/{told.disk_used}/{told.disk_total}/{told.cable}/{told.incoming}/{told.outgoing}/{told.received}/{told.sent}/{latest}/{heard}/{told.wifi_step}/{told.wifi_text}")
         ((forced == no) ○ (mark == netlog_ops.number_at(base, journal, system_panel.SIGNATURE))) {
             out none
         }
         netlog_ops.set_number(base, journal, system_panel.SIGNATURE, mark)
+
         @whole = gop_ops.open_whole(base)
         @side = gop_ops.side_width(whole.width)
         @canvas = netlog_ops.canvas(base, system_panel.RIGHT_CANVAS, side, whole)
+
         @text = calls_ops.jtml_call("side-deck", [["panel", panels_ops.system(look(whole), told)]])
         shown_sides(base, canvas, text, palette)
         (meter.hidden == yes) {

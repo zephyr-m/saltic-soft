@@ -66,6 +66,7 @@ Sound = Box {
 
     skill prepare() {
         process.run(["mkdir", "-p", FOLDER], "", [])
+
         drum (SOUNDS) {
             @sound_2 = group.get(SOUNDS, beat)
             @name = group.get(sound_2, 0)
@@ -79,6 +80,7 @@ Sound = Box {
                 file.write_bytes(path("ping-{beat}"), render([[TRIANGLE, note, 0, 0, 220, 105], [SINE, note * 2, 0, 0, 120, 36]], 260))
             }
         }
+
         ready = yes
         out none
     }
@@ -101,10 +103,12 @@ Sound = Box {
         (ready == no) {
             out none
         }
+
         @shown = count
         (shown > PINGS) {
             shown = PINGS
         }
+
         @script = ""
         drum (shown) {
             last_ping = (last_ping * 5 + 3) % group.count(PENTA)
@@ -112,6 +116,7 @@ Sound = Box {
             @wav = path("ping-{last_ping}")
             script = "{script}(sleep 0.{wait}; pw-play {wav}) & "
         }
+
         process.run(["bash", "-c", script], "", [])
         out none
     }
@@ -152,6 +157,7 @@ Sound = Box {
                 out -32767
             }
         }
+
         @half = phase % 32768
         @lift = (4 * half * (32768 - half)) / 32768
         (phase < 32768) {
@@ -167,21 +173,27 @@ Sound = Box {
         (to == 0) {
             to = from
         }
+
         @first = group.get(spec, 3) * RATE / 1000
         @count = group.get(spec, 4) * RATE / 1000
         @volume = group.get(spec, 5)
+
         @attack = RATE * 8 / 1000
         @turn = 100 * RATE
         @phase = 0
+
         drum (count) {
             @at = first + beat
+
             @frequency = from + ((to - from) * beat) / count
             phase = (phase + frequency * 65536) % (65536 * turn)
+
             @rest = ((count - beat) * 1000) / count
             @envelope = (rest * rest / 1000) * rest / 1000
             (beat < attack) {
                 envelope = envelope * beat / attack
             }
+
             @value = (wave(kind, phase / turn) * volume / 1000) * envelope / 1000
             @slot = at * 4
             put_sound(store, slot, take(store, slot) + value, 4)
@@ -195,27 +207,33 @@ Sound = Box {
         drum (count) {
             put_sound(store, beat * 4, BIAS, 4)
         }
+
         drum (tones) {
             @tone_2 = group.get(tones, beat)
             tone(store, tone_2)
         }
+
         @made = bytes.new(44 + count * 2)
         @head = "RIFF....WAVEfmt "
         drum (16) {
             bytes.set(made, beat, str.byte(head, beat))
         }
+
         put_sound(made, 4, 36 + count * 2, 4)
         put_sound(made, 16, 16, 4)
         put_sound(made, 20, 1, 2)
         put_sound(made, 22, 1, 2)
+
         put_sound(made, 24, RATE, 4)
         put_sound(made, 28, RATE * 2, 4)
         put_sound(made, 32, 2, 2)
         put_sound(made, 34, 16, 2)
+
         @data = "data"
         drum (4) {
             bytes.set(made, 36 + beat, str.byte(data, beat))
         }
+
         put_sound(made, 40, count * 2, 4)
         drum (count) {
             @value = take(store, beat * 4) - BIAS
@@ -228,8 +246,10 @@ Sound = Box {
             (value < 0) {
                 value = value + 65536
             }
+
             put_sound(made, 44 + beat * 2, value, 2)
         }
+
         out made
     }
 }

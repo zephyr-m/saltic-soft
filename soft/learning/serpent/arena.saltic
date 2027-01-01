@@ -66,6 +66,7 @@ Arena = Box {
                 x = x - 1
             }
         }
+
         out snake.Cell {
             x = x,
             y = y
@@ -113,6 +114,7 @@ Arena = Box {
         model = snake_ops.turn_snake(model, group.get(KEYS, way))
         @tick = snake_ops.step(model)
         model = tick.model
+
         steps = steps + 1
         (tick.died == yes) {
             out -10
@@ -121,6 +123,7 @@ Arena = Box {
             hungry = 0
             out 10
         }
+
         hungry = hungry + 1
         (hungry > (HUNGER + 10 * group.count(model.body))) {
             model.alive = no

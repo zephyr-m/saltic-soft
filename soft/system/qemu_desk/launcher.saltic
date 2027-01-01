@@ -91,6 +91,7 @@ Launcher = Box {
         (y >= top + height) {
             out no
         }
+
         out yes
     }
 
@@ -99,6 +100,7 @@ Launcher = Box {
         @space_ops = Space {}
         @snake_ops = Snake {}
         @colony_ops = Colony {}
+
         @task_model = todo_ops.new()
         out Shell {
             task_model = task_model,
@@ -116,6 +118,7 @@ Launcher = Box {
         graphics_ops.graphics_rect(screen, TASKS_X + 58, CARD_Y + 82, 46, 3, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, TASKS_X + 58, CARD_Y + 104, 46, 3, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, TASKS_X + 58, CARD_Y + 126, 32, 3, graphics.Ink.FOREGROUND)
+
         out none
     }
 
@@ -124,10 +127,12 @@ Launcher = Box {
         @y = CARD_Y + 72
         graphics_ops.graphics_rect(screen, x, y, 24, 24, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, x + 22, y, 24, 24, graphics.Ink.FOREGROUND)
+
         graphics_ops.graphics_rect(screen, x + 44, y, 24, 24, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, x + 44, y + 22, 24, 24, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, x + 66, y + 22, 24, 24, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, x + 84, y + 30, 7, 7, graphics.Ink.BACKGROUND)
+
         out none
     }
 
@@ -135,10 +140,12 @@ Launcher = Box {
         @x = COLONY_X + 42
         @y = CARD_Y + 68
         graphics_ops.graphics_frame(screen, x + 26, y + 16, 46, 46, 3, graphics.Ink.FOREGROUND)
+
         graphics_ops.graphics_rect(screen, x, y + 6, 7, 7, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, x + 10, y + 4, 9, 11, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, x + 22, y + 6, 6, 7, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, x + 76, y + 58, 7, 7, graphics.Ink.FOREGROUND)
+
         graphics_ops.graphics_rect(screen, x + 86, y + 56, 9, 11, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, x + 98, y + 58, 6, 7, graphics.Ink.FOREGROUND)
         out none
@@ -156,10 +163,12 @@ Launcher = Box {
         drum (7) {
             graphics_ops.graphics_frame(screen, left + beat * 15, top, 16, 72, 2, graphics.Ink.FOREGROUND)
         }
+
         graphics_ops.graphics_rect(screen, left + 11, top, 9, 42, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, left + 41, top, 9, 42, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, left + 56, top, 9, 42, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, left + 86, top, 9, 42, graphics.Ink.FOREGROUND)
+
         out none
     }
 
@@ -168,10 +177,12 @@ Launcher = Box {
         @top = SPACE_CARD_Y + 62
         graphics_ops.graphics_frame(screen, left, top + 18, 62, 62, 2, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_frame(screen, left + 28, top, 62, 62, 2, graphics.Ink.FOREGROUND)
+
         graphics_ops.graphics_line(screen, left, top + 18, left + 28, top, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_line(screen, left + 62, top + 18, left + 90, top, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_line(screen, left, top + 80, left + 28, top + 62, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_line(screen, left + 62, top + 80, left + 90, top + 62, graphics.Ink.FOREGROUND)
+
         out none
     }
 
@@ -180,6 +191,7 @@ Launcher = Box {
         font_ops.graphics_text(screen, x + 150, y + 52, title, graphics.Ink.FOREGROUND)
         font_ops.graphics_text(screen, x + 150, y + 100, line, graphics.Ink.FOREGROUND)
         font_ops.graphics_text(screen, x + 150, y + 136, "CLICK TO OPEN", graphics.Ink.FOREGROUND)
+
         out none
     }
 
@@ -191,18 +203,22 @@ Launcher = Box {
         graphics_ops.graphics_fill(screen, graphics.Ink.BACKGROUND)
         font_ops.graphics_text(screen, 864, 150, "# SALTIC", graphics.Ink.FOREGROUND)
         font_ops.graphics_text(screen, 924, 230, "ПРОГРАММЫ", graphics.Ink.FOREGROUND)
+
         draw_card(screen, TASKS_X, "## TASKS", "PLAN AND TRACK")
         draw_tasks_icon(screen)
         draw_card(screen, TYPE_X, "## TYPOGRAPHY", "SPLEEN / MD")
         draw_type_icon(screen)
+
         draw_card(screen, SNAKE_X, "## SNAKE", "PLAY IN MEMORY")
         draw_snake_icon(screen)
         draw_card(screen, COLONY_X, "## COLONY", "A LIVING WORLD")
         draw_colony_icon(screen)
+
         draw_card_at(screen, PIANO_CARD_X, PIANO_CARD_Y, "## PIANO", "21 LIVE KEYS")
         draw_piano_icon(screen)
         draw_card_at(screen, SPACE_CARD_X, SPACE_CARD_Y, "## SPACE", "TWO FORMS")
         draw_space_icon(screen)
+
         font_ops.graphics_text(screen, 880, 1000, "ГОЛОЕ ЖЕЛЕЗО / RV32I", graphics.Ink.FOREGROUND)
         out none
     }
@@ -219,6 +235,7 @@ Launcher = Box {
         @space_ops = Space {}
         @snake_ops = Snake {}
         @colony_ops = Colony {}
+
         pick {
             (shell.active == App.HOME) {
                 draw_home(screen)
@@ -270,6 +287,7 @@ Launcher = Box {
             draw(screen, shell)
             out shell
         }
+
         (inside(x, y, TYPE_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
             shell.active = App.TYPOGRAPHY
             shell.type_ui = jtml_ops.mount(screen, typography_ops.view_typography())
@@ -306,6 +324,7 @@ Launcher = Box {
                 jtml_ops.draw_root_grandchild(screen, shell.task_ui, 1, 1)
             }
         }
+
         draw_home_button(screen)
         out none
     }
@@ -338,6 +357,7 @@ Launcher = Box {
             draw_home(screen)
             out shell
         }
+
         pick {
             (shell.active == App.TASKS) {
                 out task_click(screen, shell, x, y)
@@ -368,6 +388,7 @@ Launcher = Box {
                 shell.task_ui = jtml_ops.mount(screen, todo_ops.view(shell.task_model, ""))
                 jtml_ops.draw_root_child(screen, shell.task_ui, 0)
                 jtml_ops.draw_root_grandchild(screen, shell.task_ui, 1, 1)
+
                 jtml_ops.draw_focused(screen, shell.task_ui)
                 draw_home_button(screen)
             }
@@ -391,6 +412,7 @@ Launcher = Box {
             }
             out shell
         }
+
         (value == 0) {
             out shell
         }
@@ -451,11 +473,13 @@ Launcher = Box {
         @space_ops = Space {}
         @snake_ops = Snake {}
         @colony_ops = Colony {}
+
         pick {
             (shell.active == App.SNAKE) {
                 @result = snake_ops.step(shell.snake_model)
                 shell.snake_model = result.model
                 shell.last_tick = now
+
                 snake_ops.draw_tick(screen, result)
                 out shell
             }

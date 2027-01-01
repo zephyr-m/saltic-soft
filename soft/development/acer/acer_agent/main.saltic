@@ -154,6 +154,7 @@ AcerAgent = Box {
     skill dream(agent, seen) {
         poll_wifi(agent)
         press(agent, uefi_ops.poll_key(agent.card.base, 0))
+
         (agent.saver == no) {
             out none
         }
@@ -173,10 +174,12 @@ AcerAgent = Box {
         (agent.lent == yes) {
             out desk_ops.clear_screen(agent)
         }
+
         @count = group.count(agent.names)
         (count == 0) {
             out none
         }
+
         pick {
             (key.scan == SCAN_RIGHT) {
                 agent.chosen = (agent.chosen + 1) % count
@@ -199,6 +202,7 @@ AcerAgent = Box {
             desk_ops.log(agent, "wifi: the access point dropped us, joining again")
             trace_ops.urgent(agent.trace, agent.card.base, "wifi: access point dropped us, joining again")
             inputs_ops.wifi_stage(agent, 0, "точка пропала, ищу заново")
+
             inputs_ops.wifi_up(agent, desk.WIFI_NETWORK, desk.VERSION) rescue |err| { none }
             out none
         }
@@ -207,6 +211,7 @@ AcerAgent = Box {
             (bytes == none) {
                 leave
             }
+
             agent.via = "wifi"
             hearing_ops.handle(agent, bytes) rescue |err| {
                 agent.via = "cable"
@@ -228,12 +233,14 @@ AcerAgent = Box {
         (now == agent.linked) {
             out none
         }
+
         agent.linked = now
         (now == yes) {
             desk_ops.log(agent, "link: cable is back, listening")
             greet(agent.card)
             out none
         }
+
         desk_ops.log(agent, "link: cable lost, waiting")
         feed_ops.banner(agent.card.base, agent.trace.skin, "нет связи по кабелю — агент работает и ждёт")
         out none
@@ -251,6 +258,7 @@ AcerAgent = Box {
         (agent.saver == yes) {
             dream(agent, seen)
         }
+
         agent.rounds = agent.rounds + 1
         (agent.rounds % TRACE_EVERY == 0) {
             trace_ops.second(agent.trace, agent.card, TRACE_EVERY)
@@ -261,6 +269,7 @@ AcerAgent = Box {
         (agent.rounds % KEY_EVERY == 0) {
             press(agent, uefi_ops.poll_key(agent.card.base, 0))
         }
+
         (agent.rounds == CLOCK_EVERY) {
             agent.rounds = 0
             watch_link(agent)
@@ -292,8 +301,10 @@ AcerAgent = Box {
             (agent.restart == yes) {
                 uefi_ops.restart(agent.card.base)
             }
+
             agent.failures = agent.failures + 1
             agent.last_error = "{err}"
+
             trace_ops.urgent(agent.trace, agent.card.base, "loop error: {err}")
             feed_ops.banner(agent.card.base, agent.trace.skin, "сбой в цикле: {err} (агент продолжает работу)")
             none
@@ -312,27 +323,34 @@ AcerAgent = Box {
         @screen = uefi_ops.wide_console(firmware_ops.guest_base())
         @columns = screen.columns
         @rows = screen.rows
+
         @tracer = trace_ops.open_trace(firmware_ops.guest_base())
         trace_ops.urgent(tracer, firmware_ops.guest_base(), "agent {desk.VERSION} starting")
+
         @card = rtl8111_ops.rtl_open() rescue |err| {
             trace_ops.urgent(tracer, firmware_ops.guest_base(), "card: open failed ({err})")
             out err
         }
+
         @mmio = firmware_ops.phys_text(card.mmio)
         @mac = net_ops.mac_text(card.mac)
         trace_ops.event(tracer, card.base, "card: mmio {mmio}, mac {mac}")
+
         rtl8111_ops.configure(card) rescue |err| {
             trace_ops.urgent(tracer, card.base, "card: configure failed ({err})")
             out err
         }
+
         trace_ops.wire(tracer, card)
         trace_ops.link(tracer, card)
         tracer.skin = sides_ops.load_fonts(card.base) rescue |err| {
             trace_ops.urgent(tracer, card.base, "fonts: TTF for side panels failed ({err}), Spleen")
             themes_ops.theme_named("soft", gop_ops.open_whole(card.base))
         }
+
         arena_map_ops.check()
         @bay = firmware_ops.fw_region(card.base, "bay")
+
         @agent = Agent {
             card = card,
             columns = columns,
@@ -341,17 +359,22 @@ AcerAgent = Box {
             limit = UPLOAD_LIMIT,
             trace = tracer
         }
+
         agent.active_at = desk_ops.day_second(card.base)
         system_panel_ops.measure_disk(card.base) rescue |err| { none }
+
         desk_ops.clear_screen(agent)
         feed_ops.show_reply(agent, feed_ops.text_bytes_feed("Wi-Fi выключен — поднять командой wifi", 200))
         watch_link(agent)
+
         netlog_ops.say_text(card.base, "агент Saltic {desk.VERSION} слушает 10.0.0.2:5555")
         sides_ops.log(card.base, tracer.skin) rescue |err| { none }
+
         serve(agent) rescue |err| {
             last_cry(card, tracer.skin, "агент остановился: {err}")
             out err
         }
+
         last_cry(card, tracer.skin, "агент остановился: главный цикл закончился")
         out none
     }
@@ -361,12 +384,14 @@ program() {
     @firmware_ops = Firmware {}
     @feed_ops = Feed {}
     @agent_tool = AcerAgent {}
+
     io.show("Saltic agent: commands over the network")
     @done = agent_tool.run() rescue |err| {
         io.show("FAILED: {err}")
         feed_ops.banner(firmware_ops.guest_base(), atoms.Palette {}, "агент не запустился: {err}") rescue |again| { none }
         none
     }
+
     io.show("")
     io.show("This program never exits. Turn the laptop off when done.")
     drum (200000000) {

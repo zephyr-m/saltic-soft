@@ -70,13 +70,16 @@ program() {
     @jtml_ops = Jtml {}
     @atoms_ops = Atoms {}
     @page_ops = Page {}
+
     @android_tool = Android {}
     @screen = android_tool.canvas()
     @palette = android_tool.dressed(screen)
+
     @view = page_ops.narrow()
     @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
     @runtime = jtml_ops.mount(screen, tree)
     io.show("alchemy: окно {screen.width}×{screen.height}")
+
     always {
         atoms_ops.ui_draw(android_tool.canvas(), runtime, palette)
         cpu.wait()

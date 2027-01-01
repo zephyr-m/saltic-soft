@@ -33,6 +33,7 @@ Stage = Box {
         (toward_key > 0.82) {
             value = value + (toward_key - 0.82) * 30.0
         }
+
         @toward_rim = math.dot(direction, rim)
         (toward_rim > 0.88) {
             value = value + (toward_rim - 0.88) * 30.0
@@ -41,6 +42,7 @@ Stage = Box {
         (toward_side > 0.9) {
             value = value + (toward_side - 0.9) * 25.0
         }
+
         @up = math.part(direction, 1)
         (up > 0.75) {
             value = value + (up - 0.75) * 12.0
@@ -60,6 +62,7 @@ Stage = Box {
         (t < 0.0) {
             out 0.0
         }
+
         @x = math.part(origin, 0) + math.part(direction, 0) * t
         @z = math.part(origin, 2) + math.part(direction, 2) * t
         out GLOW / (1.0 + SPREAD * (x * x + z * z))

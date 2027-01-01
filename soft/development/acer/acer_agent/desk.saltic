@@ -103,6 +103,7 @@ Desk = Box {
         @base = agent.card.base
         @spare = arena_map_ops.arena_region("bay")
         @pages = (bytes + PAGE_BYTES - 1) / PAGE_BYTES
+
         ((bytes > spare.bytes) ○ (agent.bay_pages == pages)) {
             out none
         }
@@ -110,13 +111,16 @@ Desk = Box {
             uefi_ops.free_pages(base, agent.bay, agent.bay_pages)
             agent.bay_pages = 0
         }
+
         agent.bay = firmware_ops.fw_region(base, "bay")
         (bytes <= spare.bytes) {
             out none
         }
+
         @place = uefi_ops.pages_in_window(base, pages) rescue |err| {
             out error.NoUploadRoom
         }
+
         agent.bay = place
         agent.bay_pages = pages
         out none
@@ -153,14 +157,17 @@ Desk = Box {
         @screen = gop_ops.gop_open(agent.card.base)
         graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, feed_ops.paper(screen))
         feed_ops.draw_header(agent, VERSION, "10.0.0.2:5555")
+
         agent.line = 0
         agent.cursor = feed.TOP
         agent.console = no
         agent.lent = no
+
         refresh_shelf(agent)
         @tracer = agent.trace
         sides_ops.log(agent.card.base, tracer.skin) rescue |err| { none }
         sides_ops.system_sides(agent.card.base, agent.card, agent.meter, yes, tracer.skin) rescue |err| { none }
+
         out "экран очищен"
     }
 
@@ -187,9 +194,11 @@ Desk = Box {
         (agent.saver == no) {
             out no
         }
+
         agent.saver = no
         agent.meter.hidden = no
         clear_screen(agent)
+
         out yes
     }
 
@@ -198,12 +207,14 @@ Desk = Box {
         (idle < SAVER_AFTER) {
             out none
         }
+
         (agent.dream) |dream| {
             saver_ops.again(dream, agent.card.base)
         }
         (agent.dream == none) { agent.dream = saver_ops.start(agent.card.base) rescue |err| {
             out none
         } }
+
         agent.saver = yes
         agent.meter.hidden = yes
         out none
@@ -215,6 +226,7 @@ Desk = Box {
         (size > group.count(bytes) - 46) {
             size = group.count(bytes) - 46
         }
+
         ((agent.expected > 0) ○ (offset == agent.received)) {
             (offset + size > agent.expected) {
                 size = agent.expected - offset
@@ -224,6 +236,7 @@ Desk = Box {
                 firmware_ops.write8(agent.bay, agent.card.base, offset + beat, value)
                 agent.total = (agent.total + value) % 65536
             }
+
             agent.received = offset + size
             (agent.received % REPORT_EVERY < size) {
                 @received = agent.received
@@ -235,15 +248,18 @@ Desk = Box {
                 draw_progress(agent)
             }
         }
+
         @said = "ok {agent.received}"
         @to_mac = net_ops.slice_bytes(bytes, 6, 6)
         @to_ip = net_ops.slice_bytes(bytes, 26, 4)
         inputs_ops.transmit(agent, net_ops.udp_frame(inputs_ops.our_mac(agent), inputs_ops.my_ip(agent), to_mac, to_ip, DATA_PORT, net_ops.net_word(bytes, 34), said))
+
         out agent
     }
 
     skill gather(agent) {
         @status = rtl8111_ops.status(agent.card)
+
         @mbps = 0
         (rtl8111_ops.has_bit(status, rtl8111.PHY_10) == yes) {
             mbps = 10
@@ -254,6 +270,7 @@ Desk = Box {
         (rtl8111_ops.has_bit(status, rtl8111.PHY_1000) == yes) {
             mbps = 1000
         }
+
         out Info {
             mac = net_ops.mac_text(agent.card.mac),
             ip = net_ops.ip_text(MY_IP),
@@ -278,10 +295,12 @@ Desk = Box {
 
     skill info_fields(info) {
         @data_ops = Data {}
+
         @duplex = "half"
         (info.full == yes) {
             duplex = "full"
         }
+
         @link = [data_ops.answer_member("up", info.up), data_ops.number_member("mbps", info.mbps), data_ops.text_member("duplex", duplex)]
         @screen = [data_ops.number_member("columns", info.columns), data_ops.number_member("rows", info.rows)]
         out [
@@ -313,6 +332,7 @@ Desk = Box {
         (rtl8111_ops.has_bit(status, rtl8111.PHY_LINK) == no) {
             out "нет"
         }
+
         @speed = "?"
         (rtl8111_ops.has_bit(status, rtl8111.PHY_10) == yes) {
             speed = "10"
@@ -323,6 +343,7 @@ Desk = Box {
         (rtl8111_ops.has_bit(status, rtl8111.PHY_1000) == yes) {
             speed = "1000"
         }
+
         @duplex = "полудуплекс"
         (rtl8111_ops.has_bit(status, rtl8111.PHY_FULL_DUPLEX) == yes) {
             duplex = "полный дуплекс"

@@ -109,6 +109,7 @@ Nodus = Box {
         @nodes = group.count(desk.nodes.nodes)
         @links = group.count(desk.nodes.links)
         @view = desk.view
+
         @chosen = "холст"
         @hint = "стрелки — двигать холст"
         (view.chosen >= 0) {
@@ -116,6 +117,7 @@ Nodus = Box {
             chosen = node.title
             hint = "стрелки — двигать узел"
         }
+
         @entry = catalog_ops.entry_at(desk.catalog, desk.catalog.open)
         out "{entry.name}  |  узлов {nodes}  |  связей {links}  |  выбрано: {chosen}  |  {hint}  |  Tab — выбор  |  Esc — выход"
     }
@@ -135,11 +137,13 @@ Nodus = Box {
         @graph_ops = graph.GraphOwner {}
         @disk_ops = Disk {}
         @catalog_ops = catalog.CatalogOwner {}
+
         @entry = catalog_ops.entry_at(registry, registry.open)
         @loaded = disk_ops.load(base, entry.file, view) rescue |err| { none }
         (loaded) |loaded| {
             out loaded
         }
+
         (entry.file == catalog.FIRST) {
             out graph_ops.example()
         }
@@ -149,19 +153,24 @@ Nodus = Box {
     skill switch(desk) {
         @catalog_ops = catalog.CatalogOwner {}
         @registry = desk.catalog
+
         @wanted = desk.wanted
         desk.wanted = -1
         (desk.unsaved == yes) {
             save_now(desk)
             desk.unsaved = no
         }
+
         registry.open = wanted
         catalog_ops.save_catalog(desk.base, registry)
+
         @view = look.View {}
         desk.nodes = opened(desk.base, registry, view)
         desk.view = view
+
         desk.shelf = run.Shelf {}
         recount(desk, no)
+
         desk.dirty = yes
         out none
     }
@@ -180,6 +189,7 @@ Nodus = Box {
     skill touched(desk) {
         desk.shelf = run.Shelf {}
         recount(desk, no)
+
         desk.dirty = yes
         desk.unsaved = yes
         desk.changed = moment(desk.base)
@@ -188,12 +198,14 @@ Nodus = Box {
 
     skill shift(desk, dx, dy) {
         touched(desk)
+
         @view = desk.view
         (view.chosen < 0) {
             view.x = view.x + dx * PAN
             view.y = view.y + dy * PAN
             out none
         }
+
         @node = group.get(desk.nodes.nodes, view.chosen)
         node.x = node.x + dx * NUDGE
         node.y = node.y + dy * NUDGE
@@ -209,6 +221,7 @@ Nodus = Box {
         (view.zoom > ZOOM_MOST) {
             view.zoom = ZOOM_MOST
         }
+
         out touched(desk)
     }
 
@@ -219,6 +232,7 @@ Nodus = Box {
         (key.scan == SCAN_ESCAPE) {
             out yes
         }
+
         desk.dirty = yes
         @view = desk.view
         pick {
@@ -238,6 +252,7 @@ Nodus = Box {
                 zoom(desk, ZOOM_STEP)
             }
         }
+
         @count = group.count(desk.catalog.entries)
         pick {
             (key.char == BACK) {
@@ -247,6 +262,7 @@ Nodus = Box {
                 desk.wanted = (desk.catalog.open + 1) % count
             }
         }
+
         pick {
             (key.scan == SCAN_LEFT) {
                 shift(desk, -1, 0)
@@ -283,6 +299,7 @@ Nodus = Box {
     skill show_nodus(desk) {
         @look_ops = Look {}
         desk.dirty = no
+
         @screen = desk.back
         @text = status(desk)
         @names = []
@@ -290,8 +307,10 @@ Nodus = Box {
             @entry = group.get(desk.catalog.entries, beat)
             names = group.add(names, entry.name)
         }
+
         look_ops.draw_look(desk.base, screen, desk.nodes, desk.view, desk.palette, desk.skin, text, [names, desk.catalog.open])
         gop_ops.gop_push(desk.base, desk.whole, screen)
+
         @link = desk.link
         (link) |link| {
             remote_ops.tell(link, "nodus: {text}")
@@ -302,11 +321,13 @@ Nodus = Box {
     skill answer_nodus(desk, link, packet) {
         @commands_ops = Commands {}
         @mrpc_ops = Mrpc {}
+
         @call = mrpc_ops.decode(packet.text)
         @text = commands_ops.run(desk, call) rescue |err| {
             remote_ops.fail_mrpc(link, packet, "{err}")
             out none
         }
+
         desk.dirty = yes
         @asked = (call.cmd == "nodes")
         (call.cmd == "programs") {
@@ -315,6 +336,7 @@ Nodus = Box {
         (asked == no) {
             touched(desk)
         }
+
         out remote_ops.reply_mrpc(link, packet, text)
     }
 }
@@ -323,22 +345,28 @@ program() {
     @gop_ops = Gop {}
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
+
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
+
     @nodus_tool = Nodus {}
     @look_ops = Look {}
     @catalog_ops = catalog.CatalogOwner {}
     @run_ops = run.NodusRun {}
+
     @base = firmware_ops.guest_base()
     uefi_ops.forget_keys(base)
+
     @whole = gop_ops.open_whole(base)
     @back = gop_ops.buffer_like(base, whole)
+
     @link = remote_ops.open_remote() rescue |err| { none }
     (link) |link| {
         remote_ops.own(link, back.frame, gop_ops.buffer_pages(whole))
         remote_ops.offer_remote(link, COMMANDS)
         remote_ops.hide_panels(link)
     }
+
     @view = look.View {}
     @registry = catalog_ops.load_catalog(base)
     @nodes = nodus_tool.opened(base, registry, view)
@@ -353,6 +381,7 @@ program() {
         skin = nodus_tool.dressed(whole, base, link),
         link = link
     }
+
     nodus_tool.recount(desk, no)
     always {
         (link) |link| {
@@ -370,8 +399,10 @@ program() {
             reply_ops.home("nodus: вышла")
             out none
         }
+
         desk.rounds = desk.rounds + 1
         @rounds = desk.rounds
+
         (desk.wanted >= 0) {
             nodus_tool.switch(desk)
         }
@@ -379,6 +410,7 @@ program() {
             nodus_tool.recount(desk, yes)
             desk.dirty = yes
         }
+
         ((desk.unsaved == yes) ○ (rounds % CLOCK_EVERY == 0) ○ ((nodus_tool.moment(base) - desk.changed + DAY) % DAY >= SAVE_AFTER)) {
             nodus_tool.save_now(desk)
             desk.unsaved = no

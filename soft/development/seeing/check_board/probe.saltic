@@ -53,10 +53,12 @@ Probe = Box {
         (branch.since < 0) {
             branch.since = time.now()
         }
+
         @count = group.count(fields)
         (count < 8) {
             out none
         }
+
         branch.ok = number(group.get(fields, 2))
         branch.bad = number(group.get(fields, 3))
         branch.last = str.join(group.slice(fields, 7, count), " ")
@@ -73,6 +75,7 @@ Probe = Box {
                         })
                     }
                 }
+
                 @current = group.get(fields, 6)
                 @reached = -1
                 drum (branch.steps) {
@@ -81,6 +84,7 @@ Probe = Box {
                         reached = beat
                     }
                 }
+
                 drum (reached + 1) {
                     @item = group.get(branch.steps, beat)
                     (item.seen == no) {
@@ -93,6 +97,7 @@ Probe = Box {
                 scan(branch)
             }
         }
+
         @code = group.get(fields, 4)
         (str.bytes(code) > 0) {
             branch.code = number(code)
@@ -111,6 +116,7 @@ Probe = Box {
         @text = file.read(branch.log) rescue |err| {
             out none
         }
+
         @lines_2 = str.filled_lines(text)
         drum (lines_2) {
             @line = group.get(lines_2, beat)

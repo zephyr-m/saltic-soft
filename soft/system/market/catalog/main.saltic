@@ -30,6 +30,7 @@ Catalog = Box {
         @categorys = str.in_order(file.list(root))
         drum (categorys) {
             @category = group.get(categorys, beat)
+
             @shelf = "{root}/{category}"
             @names = file.list(shelf) rescue |err| {
                 []
@@ -61,6 +62,7 @@ Catalog = Box {
             ((place == "") == no) {
                 where = "{folder}/{place}"
             }
+
             @files = file.list(where) rescue |err| {
                 []
             }
@@ -78,6 +80,7 @@ Catalog = Box {
                 }
             }
         }
+
         @checks = file.list("{folder}/checks") rescue |err| {
             []
         }
@@ -107,6 +110,7 @@ Catalog = Box {
         @text = file.read(path) rescue |err| {
             ""
         }
+
         (str.starts_with(text, "program(") == yes) {
             out text
         }
@@ -135,6 +139,7 @@ Catalog = Box {
             (str.bytes(line) == 0) {
                 out lines
             }
+
             (group.count(lines) == 0) {
                 @dash = " — "
                 @parts = str.split(line, dash)
@@ -159,6 +164,7 @@ Catalog = Box {
                 out "esp32"
             }
         }
+
         (str.contains(text, "use tarantul.qemu_virt") == yes) {
             out "qemu_virt"
         }
@@ -171,6 +177,7 @@ Catalog = Box {
         (str.contains(text, "use tarantul.i2c_esp32") == yes) {
             out "esp32"
         }
+
         out "linux"
     }
 
@@ -189,6 +196,7 @@ Catalog = Box {
                 }
             }
         }
+
         out names
     }
 

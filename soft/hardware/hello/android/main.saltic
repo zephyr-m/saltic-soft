@@ -102,20 +102,24 @@ Android = Box {
         (y < 0) {
             out none
         }
+
         (x + size > canvas.width) {
             out none
         }
         (y + size > canvas.height) {
             out none
         }
+
         out block(canvas, x, y, size, color)
     }
 
     skill line(canvas, a, b, size, color) {
         @x0 = group.get(a, 0)
         @y0 = group.get(a, 1)
+
         @dx = group.get(b, 0) - x0
         @dy = group.get(b, 1) - y0
+
         @steps = dx
         (steps < 0) {
             steps = 0 - steps
@@ -124,12 +128,14 @@ Android = Box {
         (other < 0) {
             other = 0 - other
         }
+
         (other > steps) {
             steps = other
         }
         (steps == 0) {
             out dot(canvas, x0, y0, size, color)
         }
+
         drum (steps + 1) {
             dot(canvas, x0 + dx * beat / steps, y0 + dy * beat / steps, size, color)
         }
@@ -139,14 +145,18 @@ Android = Box {
     skill corner(point, turn, size, center) {
         @sine = group.get(SINE, turn % 64)
         @cosine = group.get(SINE, (turn + 16) % 64)
+
         @x = group.get(point, 0) * size
         @y = group.get(point, 1) * size
         @z = group.get(point, 2) * size
+
         @x1 = (x * cosine - z * sine) / 127
         @z1 = (x * sine + z * cosine) / 127
+
         @tilt = turn / 2
         @y2 = (y * group.get(SINE, (tilt + 16) % 64) - z1 * group.get(SINE, tilt % 64)) / 127
         @z2 = (y * group.get(SINE, tilt % 64) + z1 * group.get(SINE, (tilt + 16) % 64)) / 127
+
         @depth = size * 4
         out [group.get(center, 0) + x1 * depth / (z2 + depth + size * 2), group.get(center, 1) + y2 * depth / (z2 + depth + size * 2)]
     }
@@ -191,12 +201,14 @@ Android = Box {
         (y < button.y) {
             out no
         }
+
         (x >= button.x + button.width) {
             out no
         }
         (y >= button.y + button.height) {
             out no
         }
+
         out yes
     }
 
@@ -206,14 +218,17 @@ Android = Box {
         (scale < 1) {
             scale = 1
         }
+
         @top = canvas.height / 3
         @left = scale * 16
         cube(canvas, turn, canvas.width / 6, [canvas.width / 2, top / 2 + left], scale)
         text(canvas, left, top, "Привет, Зэф!", scale, ink())
+
         @small = scale / 2
         (small < 1) {
             small = 1
         }
+
         text(canvas, left, top + 40 * scale, "Saltic на Android", small, accent())
         @button = Button {
             x = left,
@@ -221,10 +236,13 @@ Android = Box {
             width = canvas.width - 2 * left,
             height = 32 * small + 2 * left
         }
+
         rect(canvas, button.x, button.y, button.width, button.height, accent())
         text(canvas, button.x + left, button.y + left, "Нажми", small, background())
+
         @below = button.y + button.height + 16 * scale
         text(canvas, left, below, "нажатий: {count}", small, ink())
+
         (rate >= 0) {
             text(canvas, left, below + 48 * small, "кадр/с {rate}", small, accent())
         }
@@ -234,16 +252,20 @@ Android = Box {
 
 program() {
     @android_tool = Android {}
+
     @count = 0
     @seen = cpu.firmware(6)
+
     @turn = 0
     @frames = 0
     @rate = -1
     @since = time.now()
+
     io.show("куб крутится")
     always {
         @button = android_tool.draw_android(android_tool.canvas(), count, turn, rate)
         cpu.wait()
+
         @touches = cpu.firmware(6)
         ((touches == seen) == no) {
             seen = touches
@@ -251,6 +273,7 @@ program() {
                 count = count + 1
             }
         }
+
         turn = turn + 1
         frames = frames + 1
         (time.elapsed(since, time.now()) >= SECOND) {

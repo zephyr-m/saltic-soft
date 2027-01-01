@@ -95,6 +95,7 @@ Piano = Box {
         (y >= top + height) {
             out no
         }
+
         out yes
     }
 
@@ -109,6 +110,7 @@ Piano = Box {
         @left = note_left(note)
         graphics_ops.graphics_rect(screen, left, PIANO_Y, WHITE_WIDTH, WHITE_HEIGHT, graphics.Ink.BACKGROUND)
         graphics_ops.graphics_frame(screen, left, PIANO_Y, WHITE_WIDTH, WHITE_HEIGHT, 2, graphics.Ink.FOREGROUND)
+
         font_ops.graphics_body_text(screen, left + 48, PIANO_Y + 446, note.name, graphics.Ink.FOREGROUND)
         font_ops.graphics_body_text(screen, left + 56, PIANO_Y + 474, note.shortcut, graphics.Ink.FOREGROUND)
         out none
@@ -119,6 +121,7 @@ Piano = Box {
         graphics_ops.graphics_rect(screen, left, PIANO_Y, BLACK_WIDTH, BLACK_HEIGHT, graphics.Ink.FOREGROUND)
         font_ops.graphics_body_text(screen, left + 24, PIANO_Y + 238, note.name, graphics.Ink.BACKGROUND)
         font_ops.graphics_body_text(screen, left + 36, PIANO_Y + 266, note.shortcut, graphics.Ink.BACKGROUND)
+
         out none
     }
 
@@ -131,6 +134,7 @@ Piano = Box {
             }
             index = index + 1
         }
+
         index = 0
         drum (NOTES) {
             @note = group.get(NOTES, index)
@@ -174,6 +178,7 @@ Piano = Box {
         font_ops.graphics_text(screen, PIANO_X, 140, "## SALTIC PIANO", graphics.Ink.FOREGROUND)
         font_ops.graphics_body_text(screen, PIANO_X, 214, "21 KEYS / A3 TO F5", graphics.Ink.FOREGROUND)
         font_ops.graphics_body_text(screen, PIANO_X, 246, "MOUSE OR 1...= AND Q...O", graphics.Ink.FOREGROUND)
+
         draw_keys(screen)
         (str.bytes(model.last) > 0) {
             draw_status(screen, "LAST NOTE  {model.last}")
@@ -197,6 +202,7 @@ Piano = Box {
             }
             index = index + 1
         }
+
         index = 0
         drum (NOTES) {
             @note = group.get(NOTES, index)
@@ -218,6 +224,7 @@ Piano = Box {
         @note = group.get(NOTES, index)
         draw_indicator(screen, note, yes)
         draw_status(screen, "PLAYING    {note.name}")
+
         @played = sound_ops.sound_note_on(audio, index, note.half_frames)
         model.last = note.name
         (played == no) {
@@ -231,6 +238,7 @@ Piano = Box {
         sound_ops.sound_note_off(audio, index)
         draw_indicator(screen, note, no)
         draw_status(screen, "LAST NOTE  {note.name}")
+
         model.last = note.name
         out model
     }

@@ -38,6 +38,7 @@ Building = Box {
         (group.contains(home.built, name) == yes) {
             out "уже есть"
         }
+
         (home.project == name) {
             out "уже строится"
         }
@@ -50,6 +51,7 @@ Building = Box {
         (home.stone < group.get(line, 2)) {
             out "мало камня"
         }
+
         out ""
     }
 
@@ -59,10 +61,12 @@ Building = Box {
             out reason
         }
         @line = row(name)
+
         home.wood = home.wood - group.get(line, 1)
         home.stone = home.stone - group.get(line, 2)
         home.project = name
         home.project_left = group.get(line, 3)
+
         out "заложили: {name}"
     }
 }

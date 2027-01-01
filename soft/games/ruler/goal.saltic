@@ -64,10 +64,12 @@ Goal = Box {
         (met(home, index) == no) {
             out no
         }
+
         @line = group.get(GOALS, index)
         @shifter = Event {}
         shifter.shift(home, group.get(line, 2))
         home.goal = index + 1
+
         @said = group.get(line, 0)
         @prize = group.get(line, 1)
         home.note("цель выполнена: {said} — {prize}")

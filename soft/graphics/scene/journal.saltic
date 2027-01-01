@@ -25,6 +25,7 @@ Journal = Box {
         @memory = calls_ops.jtml_call("gauge", [["label", calls_ops.quoted("видеопамять")], ["fill", "150"], ["tone", calls_ops.quoted("accent")], ["text", calls_ops.quoted("1.2 из 2 ГБ")], ["size", "13"], ["small", "11"]])
         @share = triangles * 220 / 50000
         @budget = calls_ops.jtml_call("gauge", [["label", calls_ops.quoted("треугольники")], ["fill", "{share}"], ["tone", calls_ops.quoted("mustard")], ["text", calls_ops.quoted("{triangles} из 50 000")], ["size", "13"], ["small", "11"]])
+
         @gauges = "\{\"box\": \{\"width\": 220, \"gap\": 14, \"children\": [{memory}, {budget}]\}\}"
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("сводка")], ["note", calls_ops.quoted("образец")], ["width", "0"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed([gauges])]])
     }

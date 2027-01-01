@@ -21,17 +21,22 @@ Desk = Box {
         ink_ops.rect(buffer, width, 0, 0, width, height, PAPER)
         ink_ops.rect(buffer, width, 0, 0, width, BAR, NIGHT)
         ink_ops.rect(buffer, width, width - BAR, 0, BAR, BAR, CLOSE)
+
         ink_ops.body(buffer, width, 16, 16, "Saltic", LIGHT)
         ink_ops.body(buffer, width, width - 28, 16, "x", LIGHT)
+
         @label = num.text(count)
         @label_x = (width - str.bytes(label) * 16) / 2
         ink_ops.large(buffer, width, label_x, 112, label, INK)
         ink_ops.body(buffer, width, (width - 32) / 2, 156, "счёт", INK)
+
         @minus_x = 40
         @plus_x = width - 40 - BUTTON_W
+
         @button_y = height - 28 - BUTTON_H
         ink_ops.rect(buffer, width, minus_x, button_y, BUTTON_W, BUTTON_H, KEY)
         ink_ops.rect(buffer, width, plus_x, button_y, BUTTON_W, BUTTON_H, KEY)
+
         ink_ops.large(buffer, width, minus_x + 48, button_y + 12, "-", INK)
         ink_ops.large(buffer, width, plus_x + 48, button_y + 12, "+", INK)
         out none
@@ -45,6 +50,7 @@ Desk = Box {
         (ink_ops.inside(x, y, 40, button_y, BUTTON_W, BUTTON_H) == yes) {
             out 2
         }
+
         @plus_x = width - 40 - BUTTON_W
         (ink_ops.inside(x, y, plus_x, button_y, BUTTON_W, BUTTON_H) == yes) {
             out 3

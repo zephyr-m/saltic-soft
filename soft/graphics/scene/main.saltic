@@ -69,15 +69,19 @@ Scene = Box {
     skill build() {
         @began = time.now()
         @source = studio.jtml()
+
         @written = time.now()
         @page = read_ops.sheet_page(source)
         page.children = group.add(page.children, read_ops.sheet_page(counter.frame_jtml(canvas.width - editor.EDGE - frames.WIDE, canvas.height - editor.STATUS - editor.EDGE - frames.HIGH)))
+
         @parsed_at = time.now()
         @tree = atoms_ops.fitted(page, no, palette)
         @fitted_at = time.now()
         runtime = jtml_ops.mount(canvas, tree)
+
         @mounted_at = time.now()
         atoms_ops.ui_draw(canvas, runtime, palette)
+
         @drawer = palette.pen
         counter.drawer = drawer.name
         counter.frame_counted([["текст", written - began], ["разбор", parsed_at - written], ["мерка", fitted_at - parsed_at], ["места", mounted_at - fitted_at], ["рисунок", time.now() - mounted_at]])
@@ -91,8 +95,10 @@ Scene = Box {
         }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
+
         @sheet = file.read_bytes(icons.SHEET)
         palette = atoms_ops.with_icons(atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO)), icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+
         @world = studio.world
         world.sample()
         out drawn()
@@ -106,8 +112,10 @@ Scene = Box {
             out no
         }
         screen_ops.pump(link, packet, hold, joined)
+
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
+
         @changed = no
         @closing = no
         drum (drained.gestures) {
@@ -125,6 +133,7 @@ Scene = Box {
         (closing == yes) {
             out no
         }
+
         (changed == yes) {
             drawn()
         }

@@ -66,10 +66,12 @@ Project = Box {
             trouble = "git не запустился в {root} — {err}"
             out [name, 0, 0, 0, 0, []]
         }
+
         @parts = []
         drum (group.count(AREAS) + 1) {
             parts = group.add(parts, 0)
         }
+
         @seen = 0
         @many = 0
         @paths = str.lines(listed.output)
@@ -80,6 +82,7 @@ Project = Box {
                 @size = str.line_count(text)
                 seen = seen + 1
                 many = many + size
+
                 @top = group.get(str.split(path, "/"), 0)
                 @slot = group.count(AREAS)
                 drum (AREAS) {
@@ -87,9 +90,11 @@ Project = Box {
                         slot = beat
                     }
                 }
+
                 parts = group.replaced(parts, slot, group.get(parts, slot) + size)
             }
         }
+
         out [name, seen, many, git_ops.tallied(["rev-list", "--count", "HEAD"], root), git_ops.tallied(["rev-list", "--count", "--since=7.days", "HEAD"], root), parts]
     }
 
@@ -97,23 +102,28 @@ Project = Box {
         trouble = ""
         @root = home()
         @found = []
+
         files = 0
         lines = 0
         commits = 0
         week = 0
+
         drum (REPOS) {
             @repo = group.get(REPOS, beat)
             @place = group.get(repo, 1)
             (place == "") {
                 place = root
             }
+
             @made = counted(group.get(repo, 0), place)
             found = group.add(found, made)
+
             files = files + group.get(made, 1)
             lines = lines + group.get(made, 2)
             commits = commits + group.get(made, 3)
             week = week + group.get(made, 4)
         }
+
         repos = found
         areas = group.get(group.get(found, 0), 5)
         shelf_of(file.list("{root}/bootstrap"))
@@ -130,6 +140,7 @@ Project = Box {
                 (group.contains(found, chip) == no) {
                     found = group.add(found, chip)
                 }
+
                 @raw = str.slice(group.get(parts, 0), str.bytes(PREFIX), str.bytes(group.get(parts, 0)))
                 version = str.replaced(raw, "-", ":")
             }
@@ -148,6 +159,7 @@ Project = Box {
             @level = group.get(library.LEVELS, beat)
             counts = group.replaced(counts, level, group.get(counts, level) + 1)
         }
+
         @rows = []
         drum (FLOORS) {
             @floor_2 = group.get(FLOORS, beat)
@@ -194,9 +206,11 @@ Project = Box {
             @failed = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Saltic")], ["note", calls_ops.quoted(trouble)], ["badge", calls_ops.quoted("нет данных")], ["tone", calls_ops.quoted("down")]])
             out calls_ops.listed([failed])
         }
+
         @residents = group.count(library.NAMES)
         @targets = group.count(compilers)
         @spaced = num.grouped(lines)
+
         @stats = layout_ops.shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("строк Saltic")], ["value", calls_ops.quoted(spaced)], ["tone", calls_ops.quoted("accent")], ["size", "64"], ["note", calls_ops.quoted("в {files} файлах .saltic трёх репозиториев")], ["grow", "2"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("жителей UIEngine")], ["value", calls_ops.quoted("{residents}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("строго по этажам")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("коммитов")], ["value", calls_ops.quoted("{commits}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("за неделю {week}")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("процессоров на полке")], ["value", calls_ops.quoted("{targets}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted(str.join(compilers, ", "))], ["grow", "1"]])])
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Saltic")], ["note", calls_ops.quoted("весь Saltic — язык, реестр и софт")], ["badge", calls_ops.quoted("полка {version}")], ["tone", calls_ops.quoted("mustard")]])
         out calls_ops.listed([head, stats, layout_ops.shelf("row", 14, [spread(), pace()]), layout_ops.shelf("row", 14, [code(), floors()])])

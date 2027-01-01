@@ -104,11 +104,13 @@ Land = Box {
             (mix > 100) {
                 mix = 100
             }
+
             @red = top.red + (haze.red - top.red) * mix / 100
             @green = top.green + (haze.green - top.green) * mix / 100
             @blue = top.blue + (haze.blue - top.blue) * mix / 100
             graphics_ops.gfx_fill(screen, 0, y, screen.width, 1, graphics_ops.color(screen, red, green, blue))
         }
+
         out none
     }
 
@@ -122,31 +124,38 @@ Land = Box {
         @back = scene.back
         @height = back.height
         gop_ops.copy_rect(base, back, scene.sky, 0, 0, back.width, height)
+
         @columns = scene.columns
         drum (columns) {
             mem.store32(address.from(scene.ybuffer), usize.from(YBUFFER + beat * 4), u32.from(height))
         }
+
         @sine = geometry_ops.sine(flight.angle)
         @cosine = geometry_ops.cosine(flight.angle)
         @ground = terrain_ops.height(scene.land, flight.x / geometry.ONE, flight.y / geometry.ONE)
         (ground < terrain.WATER) {
             ground = terrain.WATER
         }
+
         @eye = ground + flight.lift
         @horizon = height / 2
         @shades = terrain.BANDS * terrain.SHADES
+
         @z = 2
         always {
             (z >= FAR) {
                 leave
             }
+
             @left_x = flight.x + (-cosine - sine) * z
             @left_y = flight.y + (sine - cosine) * z
             @right_x = flight.x + (cosine - sine) * z
             @right_y = flight.y + (-sine - cosine) * z
+
             @dx = (right_x - left_x) / columns
             @dy = (right_y - left_y) / columns
             @fog = z * terrain.FOG_STEPS / FAR * shades
+
             @px = left_x
             @py = left_y
             drum (columns) {
@@ -154,15 +163,18 @@ Land = Box {
                 @by = py + BIAS
                 @fx = bx % geometry.ONE / 256
                 @fy = by % geometry.ONE / 256
+
                 @x0 = bx / geometry.ONE % terrain.SIZE
                 @x1 = (x0 + 1) % terrain.SIZE
                 @r0 = by / geometry.ONE % terrain.SIZE * terrain.SIZE
                 @r1 = (r0 + terrain.SIZE) % terrain.CELLS
+
                 @memory = address.from(scene.land.memory)
                 @value = blend(num.from(mem.load8(memory, usize.from(r0 + x0))), num.from(mem.load8(memory, usize.from(r0 + x1))), num.from(mem.load8(memory, usize.from(r1 + x0))), num.from(mem.load8(memory, usize.from(r1 + x1))), fx, fy)
                 (value < WATER_LEVEL) {
                     value = WATER_LEVEL
                 }
+
                 @top = (eye * SMOOTH - value) * SCALE / z / SMOOTH + horizon
                 (top < 0) {
                     top = 0
@@ -171,11 +183,13 @@ Land = Box {
                 (top < lowest) {
                     @c = terrain.CELLS
                     @shade = blend(num.from(mem.load8(memory, usize.from(c + r0 + x0))) % terrain.SHADES, num.from(mem.load8(memory, usize.from(c + r0 + x1))) % terrain.SHADES, num.from(mem.load8(memory, usize.from(c + r1 + x0))) % terrain.SHADES, num.from(mem.load8(memory, usize.from(c + r1 + x1))) % terrain.SHADES, fx, fy) / SMOOTH
+
                     @band = num.from(mem.load8(memory, usize.from(terrain.BAND_TABLE + value / SMOOTH)))
                     @color = group.get(scene.colors, fog + band * terrain.SHADES + shade)
                     graphics_ops.gfx_fill(back, beat * COLUMN, top, COLUMN, lowest - top, color)
                     mem.store32(address.from(scene.ybuffer), usize.from(YBUFFER + beat * 4), u32.from(top))
                 }
+
                 px = px + dx
                 py = py + dy
             }
@@ -203,6 +217,7 @@ Land = Box {
         (flight.angle >= geometry.TURN) {
             flight.angle = flight.angle - geometry.TURN
         }
+
         pick {
             (key.scan == SCAN_UP) {
                 flight.lift = flight.lift + LIFT_STEP
@@ -217,6 +232,7 @@ Land = Box {
         (flight.lift > 400) {
             flight.lift = 400
         }
+
         (key.char == SPACE) {
             flight.paused = (flight.paused == no)
         }
@@ -226,6 +242,7 @@ Land = Box {
     skill count_rate(flight, base) {
         flight.frames = flight.frames + 1
         flight.counted = flight.counted + 1
+
         @moment = uefi_ops.uefi_now(base)
         ((moment.second == flight.second) == no) {
             flight.rate = flight.counted
@@ -244,8 +261,10 @@ Land = Box {
             flight.x = terrain_ops.wrap_terrain(flight.x / geometry.ONE) * geometry.ONE + flight.x % geometry.ONE
             flight.y = terrain_ops.wrap_terrain(flight.y / geometry.ONE) * geometry.ONE + flight.y % geometry.ONE
         }
+
         render(scene, flight, base)
         count_rate(flight, base)
+
         @rate = flight.rate
         @frames = flight.frames
         @lift = flight.lift
@@ -257,6 +276,7 @@ Land = Box {
         graphics_ops.gfx_fill(front, 0, 0, front.width, 40, graphics_ops.color(front, 20, 22, 28))
         captions_ops.caption_paint(front, sides_ops.skin(base), 16, 12, "Пейзаж упал: {problem} · Esc — выход", NOTE_SIZE, graphics_ops.color(front, 250, 204, 21))
         remote_ops.tell(link, "пейзаж упал: {problem}")
+
         always {
             remote_ops.serve(link)
             @key = uefi_ops.poll_key(base, PAUSE)
@@ -274,25 +294,32 @@ program() {
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
     @captions_ops = Captions {}
+
     @sides_ops = Sides {}
     @canvas_ops = Canvas {}
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
+
     @terrain_ops = Terrain {}
     @land_tool = Land {}
+
     @base = firmware_ops.guest_base()
     @front = gop_ops.gop_open(base)
     uefi_ops.forget_keys(base)
+
     @link = remote_ops.open_remote()
     @sky = gop_ops.buffer_like(base, front)
     @back = gop_ops.buffer_like(base, front)
+
     @pages = gop_ops.buffer_pages(front)
     remote_ops.own(link, sky.frame, pages)
     remote_ops.own(link, back.frame, pages)
+
     @columns = front.width / COLUMN
     @map_pages = (terrain.BAND_TABLE + 256) / 4096 + 1
     @map = uefi_ops.pages_in_window(base, map_pages)
     remote_ops.own(link, map, map_pages)
+
     @memory = firmware_ops.guest(map, base)
     @moment = uefi_ops.uefi_now(base)
     @land = terrain.Land {
@@ -301,10 +328,12 @@ program() {
         seed = moment.minute * 60 + moment.second + 1
     }
     captions_ops.caption_paint(front, sides_ops.skin(base), 16, 12, "Пейзаж: расту горы…", NOTE_SIZE, canvas_ops.paint(front, canvas.ZINC_900))
+
     terrain_ops.grow(land)
     terrain_ops.paint_terrain(land)
     terrain_ops.bands(land)
     land_tool.draw_sky(sky)
+
     @scene = Scene {
         front = front,
         sky = sky,
@@ -324,6 +353,7 @@ program() {
             uefi_ops.free_pages(base, sky.frame, pages)
             uefi_ops.free_pages(base, back.frame, pages)
             uefi_ops.free_pages(base, map, map_pages)
+
             @frames = flight.frames
             reply_ops.home("пейзаж: кадров {frames}")
             out none

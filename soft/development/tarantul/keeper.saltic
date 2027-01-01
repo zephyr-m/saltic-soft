@@ -33,6 +33,7 @@ Keeper = Box {
     skill live_in(home) {
         shelf.home = home
         card.home = home
+
         shelf.steps.home = home
         card.steps.home = home
         steps.home = home
@@ -53,6 +54,7 @@ Keeper = Box {
         shelf.put(name, fresh)
         @place = shelf.folder(name)
         card.shown(name, "{place}/current")
+
         @now = shelf.version(name, shelf.CURRENT)
         out io.show("tarantul: {name} {now} — на месте; запущенная останется прежней, пока её не закроют")
     }
@@ -60,6 +62,7 @@ Keeper = Box {
     skill set_up(name, folder) {
         @entry = offer.offered(name)
         @archive = offer.carried(entry, folder)
+
         @fresh = steps.aside()
         steps.must(["tar", "-xzf", archive, "--strip-components=1", "-C", fresh], "распаковать {entry.file}")
         out settled(name, fresh)
@@ -70,6 +73,7 @@ Keeper = Box {
         (now == shelf.LOCAL) {
             out io.show("tarantul: {name} — своя сборка, не трогаю; выпуск поставит install {name}")
         }
+
         @entry = offer.offered(name) rescue |err| {
             out io.show("tarantul: {name} в выпуске нет ({err}) — стоит как есть")
         }
@@ -120,6 +124,7 @@ Keeper = Box {
         shelf.back(name)
         @place = shelf.folder(name)
         card.shown(name, "{place}/current")
+
         @back = shelf.version(name, shelf.CURRENT)
         out io.show("tarantul: {name} — снова {back}; запущенная останется прежней, пока её не закроют")
     }
@@ -138,6 +143,7 @@ Keeper = Box {
         (welcome(have, passport_ops.field(made, "version")) == no) {
             out io.show("tarantul: {name} {have} уже стоит")
         }
+
         @fresh = steps.aside()
         steps.must(["cp", "-r", "{folder}/.", fresh], "копия {folder}")
         out settled(name, fresh)
@@ -152,6 +158,7 @@ Keeper = Box {
             ((was == "") == no) {
                 was = ", прошлая {was}"
             }
+
             io.show("  {name} {now}{was}")
         }
         (group.count(names) == 0) {

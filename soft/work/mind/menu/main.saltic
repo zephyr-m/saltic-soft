@@ -61,12 +61,14 @@ Menu = Box {
         @tall = count * ROW + EDGE
         @left = spot_x
         @top = spot_y
+
         (left + WIDE > wide) {
             left = wide - WIDE
         }
         (top + tall > high) {
             top = high - tall
         }
+
         shown = (count > 0)
         x = left
         y = top
@@ -83,6 +85,7 @@ Menu = Box {
         (str.starts_with(id, "menu-") == yes) {
             now = id
         }
+
         (now == hover) {
             out no
         }

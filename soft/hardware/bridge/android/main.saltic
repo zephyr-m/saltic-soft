@@ -70,6 +70,7 @@ Android = Box {
         @got = clib_ops.small(clib_ops.clib_call(bridge, pid, [])) rescue |err| {
             out group.add(lines, line("getpid: ответ не число ({err})"))
         }
+
         lines = group.add(lines, line("getpid -> {got}"))
         @length = clib_ops.clib_find(bridge, "libc.so", "strlen") rescue |err| {
             out group.add(lines, line("strlen не найдена: {err}"))
@@ -77,6 +78,7 @@ Android = Box {
         @counted = clib_ops.small(clib_ops.clib_call(bridge, length, [clib_ops.put_text(bridge, GREETING)])) rescue |err| {
             out group.add(lines, line("strlen: ответ не число ({err})"))
         }
+
         lines = group.add(lines, line("strlen -> {counted} байт"))
         @camera = clib_ops.clib_find(bridge, "libcamera2ndk.so", "ACameraManager_create") rescue |err| {
             out group.add(lines, line("камера: {err}"))
@@ -90,15 +92,19 @@ program() {
     @calls_ops = Calls {}
     @jtml_ops = Jtml {}
     @atoms_ops = Atoms {}
+
     @clib_ops = Clib {}
     @android_tool = Android {}
+
     @bridge = clib_ops.clib_open() rescue |err| {
         out io.show("bridge: нет памяти под мост ({err})")
     }
     @lines = android_tool.tried(bridge)
     @card = calls_ops.jtml_call("card", [["gap", "10"], ["padding", "16"], ["children", calls_ops.listed(group.slice(lines, 1, group.count(lines)))]])
+
     @title = group.get(lines, 0)
     @page = "\{\"box\": \{\"fill\": \"ground\", \"padding\": [56, 16, 16, 16], \"gap\": 14, \"children\": [{title}, {card}]\}\}"
+
     @screen = android_tool.canvas()
     @palette = android_tool.dressed(screen)
     @runtime = jtml_ops.mount(screen, atoms_ops.fitted(read_ops.sheet_page(page), no, palette))
@@ -106,5 +112,6 @@ program() {
         atoms_ops.ui_draw(android_tool.canvas(), runtime, palette)
         cpu.wait()
     }
+
     out none
 }

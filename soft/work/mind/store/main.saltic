@@ -110,9 +110,11 @@ Store = Box {
         @shelf = sheet.pages
         shelf.founded(sheet.left, sheet.top, sheet.notch)
         shelf.camera_kept(sheet)
+
         @written = sheet
         @text = ""
         @temporary = spare()
+
         @settled = no
         drum (RETRIES) {
             (settled == no) {
@@ -124,8 +126,10 @@ Store = Box {
                 ((str.bytes(source) > 0) ○ ((source == last) == no)) {
                     written = merge_ops.reconciled(base, sheet, board_of(source))
                 }
+
                 text = format_ops.encoded(written)
                 file.write(temporary, text)
+
                 @now = ""
                 (on_disk() == yes) {
                     now = file.read(where())
@@ -133,6 +137,7 @@ Store = Box {
                 settled = (now == source)
             }
         }
+
         file.rename(temporary, where())
         last = text
         base = snapshot(written)
@@ -145,10 +150,12 @@ Store = Box {
             sample.seeded()
             out store(sample)
         }
+
         @source = file.read(where())
         @sheet = board_of(source)
         last = source
         base = snapshot(sheet)
+
         out sheet
     }
 
@@ -158,6 +165,7 @@ Store = Box {
         (gap < PERIOD) {
             out no
         }
+
         checked = now
         out touched()
     }

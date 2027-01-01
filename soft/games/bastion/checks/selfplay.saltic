@@ -22,6 +22,7 @@ program() {
     @realm = World {}
     realm.fresh()
     @store = Shop {}
+
     @steps = SECONDS * 1000 / STEP
     drum (steps) {
         realm.step(STEP)
@@ -33,9 +34,11 @@ program() {
             io.show("{second} с: волна {realm.wave}, золото {realm.gold}, заработано {realm.earned}, жизни {realm.lives}, башен {towers}, врагов {foes}")
         }
     }
+
     exam.confirms("мастер поставил башни", (group.count(realm.towers) >= 2))
     exam.confirms("враги гибнут — золото заработано боем", (realm.earned > 0))
     exam.confirms("волны идут", (realm.wave > 3))
     exam.equal("ядро цело", realm.lives, realm.lives_most)
+
     out exam.done()
 }

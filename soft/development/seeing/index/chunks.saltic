@@ -73,10 +73,12 @@ Chunks = Box {
     skill file_chunks(path, text) {
         @lines = str.lines(text)
         @made = []
+
         @head = header_chunk(path, lines)
         (str.bytes(head.text) > (str.bytes(path) + 1)) {
             made = group.add(made, head)
         }
+
         @count = group.count(lines)
         drum (count) {
             @line = group.get(lines, beat)
@@ -87,12 +89,15 @@ Chunks = Box {
                 (open > 6) {
                     name = str.slice(bare, 6, open)
                 }
+
                 @owner = owner_at(lines, beat)
                 @indent = str.slice(line, 0, str.find(line, "skill", 0))
+
                 @last = beat + BODY
                 (last > count) {
                     last = count
                 }
+
                 @from = beat + 1
                 drum (last - from) {
                     @next = group.get(lines, from + beat)
@@ -101,11 +106,13 @@ Chunks = Box {
                         leave
                     }
                 }
+
                 @body = str.join(group.slice(lines, beat, last), "\n")
                 @where = path
                 (str.bytes(owner) > 0) {
                     where = "{path} · {owner}"
                 }
+
                 made = group.add(made, Chunk {
                     path = path,
                     name = name,

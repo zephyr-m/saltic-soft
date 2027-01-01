@@ -55,9 +55,11 @@ Programs = Box {
                 @cells = str.split(line, "\", \"")
                 (group.count(cells) >= 3) {
                     @binary = str.slice(group.get(cells, 0), 6, str.bytes(group.get(cells, 0)))
+
                     @source = group.get(cells, 1)
                     @parts = str.split(source, "/")
                     @folder = str.join(group.slice(parts, 0, 3), "/")
+
                     found = group.add(found, [group.get(cells, 2), folder, binary])
                 }
             }
@@ -68,6 +70,7 @@ Programs = Box {
     skill behind_of(text, packages) {
         @found = []
         @inside = no
+
         @lines = str.lines(text)
         drum (lines) {
             @line = group.get(lines, beat)
@@ -96,8 +99,10 @@ Programs = Box {
     skill reread(packages) {
         trouble = ""
         @found = []
+
         listed = 0
         phone = 0
+
         @names = file.list("soft") rescue |err| {
             trouble = "нет папки soft — {err}"
             out none
@@ -105,6 +110,7 @@ Programs = Box {
         drum (names) {
             @kind = group.get(names, beat)
             @inside = file.list("soft/{kind}") rescue |err| { [] }
+
             @many = 0
             drum (inside) {
                 @app = group.get(inside, beat)
@@ -121,9 +127,11 @@ Programs = Box {
                 listed = listed + many
             }
         }
+
         kinds = found
         @installer = file.read(INSTALLER) rescue |err| { "" }
         menu = menu_of(installer)
+
         @manifest = file.read(MANIFEST) rescue |err| { "" }
         behind = behind_of(manifest, packages)
         out none
@@ -133,12 +141,14 @@ Programs = Box {
         @root = home()
         @name = group.get(row, 2)
         @binary = "{root}/{BIN}/{name}"
+
         @day = process.capture(["date", "-r", binary, "+%d.%m"], "", []) rescue |err| {
             out ["не собрана", yes]
         }
         ((day.code == 0) == no) {
             out ["не собрана", yes]
         }
+
         @newer = process.capture(["find", group.get(row, 1), "-name", "*.saltic", "-newer", binary, "-print", "-quit"], "", []) rescue |err| {
             out [group.get(str.lines(day.output), 0), no]
         }
@@ -161,6 +171,7 @@ Programs = Box {
             @late = group.get(behind, beat)
             @ours = group.get(late, 1)
             @theirs = group.get(late, 2)
+
             @gap = theirs - ours
             rows = group.add(rows, calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted(group.get(late, 0))], ["value", calls_ops.quoted("{ours} → {theirs}  ⇧ {gap}")]]))
         }
@@ -176,11 +187,13 @@ Programs = Box {
             @row = group.get(menu, beat)
             @folder = group.get(row, 1)
             @kind = group.get(str.split(folder, "/"), 1)
+
             @parts = file.list(folder) rescue |err| { [] }
             @mobile = "—"
             (group.contains(parts, "android") == yes) {
                 mobile = "телефон ✓"
             }
+
             @made = built(row)
             @state = "✓ свежая"
             @tone = "up"
@@ -188,6 +201,7 @@ Programs = Box {
                 state = "⚠ пересобрать"
                 tone = "down"
             }
+
             rows = group.add(rows, calls_ops.jtml_call("build-row", [["name", calls_ops.quoted(group.get(row, 0))], ["target", calls_ops.quoted(kind)], ["state", calls_ops.quoted(state)], ["tone", calls_ops.quoted(tone)], ["author", calls_ops.quoted(mobile)], ["time", calls_ops.quoted(group.get(made, 0))]]))
         }
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("программы в меню")], ["note", calls_ops.quoted("название · категория · сборка · телефон · собрана")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 0, rows)])]])
@@ -198,6 +212,7 @@ Programs = Box {
             @failed = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Софт")], ["note", calls_ops.quoted(trouble)], ["badge", calls_ops.quoted("нет данных")], ["tone", calls_ops.quoted("down")]])
             out calls_ops.listed([failed])
         }
+
         @late = group.count(behind)
         @badge = "пакеты свежие"
         @tone = "up"
@@ -205,8 +220,10 @@ Programs = Box {
             badge = "отстало пакетов: {late}"
             tone = "mustard"
         }
+
         @installed = group.count(menu)
         @groups = group.count(kinds)
+
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Софт")], ["note", calls_ops.quoted("программы Saltic — числа из saltic-soft")], ["badge", calls_ops.quoted(badge)], ["tone", calls_ops.quoted(tone)]])
         @stats = layout_ops.shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("программ")], ["value", calls_ops.quoted("{listed}")], ["tone", calls_ops.quoted("accent")], ["size", "34"], ["note", calls_ops.quoted("папок в soft/")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("в меню")], ["value", calls_ops.quoted("{installed}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("ставит just install")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("на телефоне")], ["value", calls_ops.quoted("{phone}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted("есть android/")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("категорий")], ["value", calls_ops.quoted("{groups}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("верхние папки soft/")], ["grow", "1"]])])
         out calls_ops.listed([head, stats, layout_ops.shelf("row", 14, [kinds_panel(), packages_panel()]), table()])

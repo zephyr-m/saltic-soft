@@ -27,6 +27,7 @@ Stream = Box {
         (group.count(bytes) > LIMIT) {
             bytes = group.slice(bytes, 0, LIMIT)
         }
+
         rtl8111_ops.rtl_send(card, net_ops.udp_frame_bytes(card.mac, SELF, EVERYONE, HOST, PORT, PORT, bytes)) rescue |err| { none }
         out none
     }

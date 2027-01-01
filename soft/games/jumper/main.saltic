@@ -153,16 +153,19 @@ Jumper = Box {
         captions_ops.heading_paint(screen, game.skin, 24, 16, "Паучок-скакун: охота", HEADING_SIZE, canvas.ZINC_900)
         @score = game.score
         @lives = game.lives
+
         captions_ops.caption_paint(screen, game.skin, 320, 20, "Мух: {score}", TEXT_SIZE, canvas.ZINC_900)
         captions_ops.caption_paint(screen, game.skin, 420, 20, "Жизни: {lives}", TEXT_SIZE, canvas.RED_500)
         captions_ops.caption_paint(screen, game.skin, screen.width - 420, 20, "← → бег, ↑ или пробел — прыжок, Esc — выход", TEXT_SIZE, canvas.ZINC_500)
         shapes_ops.hairline(screen, 0, HUD - 1, screen.width, canvas.ZINC_200)
+
         out none
     }
 
     skill draw_scene(screen, game) {
         clear_box(screen, 0, 0, screen.width, screen.height)
         draw_hud(screen, game)
+
         @line = ground(screen)
         shapes_ops.stroke(screen, 0, line, screen.width - 1, line, 2, canvas.ZINC_500, canvas.PAPER)
         out none
@@ -215,6 +218,7 @@ Jumper = Box {
                 game.running = RUN_FRAMES
             }
         }
+
         @line = ground(screen)
         @standing = (game.y == line - SPIDER_HEIGHT)
         (standing == yes) {
@@ -260,6 +264,7 @@ Jumper = Box {
         (fly.x < 4) {
             fly.speed = -fly.speed
         }
+
         (fly.x > screen.width - BUG_WIDTH - 4) {
             fly.speed = -fly.speed
         }
@@ -279,6 +284,7 @@ Jumper = Box {
         (wasp.y > ground(screen) - BUG_HEIGHT) {
             game.wasp = new_wasp(game, screen)
         }
+
         (touches(game, game.wasp) == yes) {
             game.lives = game.lives - 1
             game.wasp = new_wasp(game, screen)
@@ -301,6 +307,7 @@ Jumper = Box {
             game.y = line - SPIDER_HEIGHT
             game.rise = 0
         }
+
         @moved = ((old_x == game.x) == no)
         ((old_y == game.y) == no) {
             moved = yes
@@ -315,10 +322,12 @@ Jumper = Box {
         @old_x = game.x
         @old_y = game.y
         read_keys(game, screen, base)
+
         run(game, screen)
         move_fly(game, screen)
         move_wasp(game, screen)
         move_spider(game, screen, old_x, old_y)
+
         remote_ops.serve(link)
         steer(game, screen, uefi_ops.poll_key(base, PAUSE))
         out none
@@ -327,6 +336,7 @@ Jumper = Box {
     skill game_over(screen, game) {
         @width = 420
         @height = 150
+
         @x = (screen.width - width) / 2
         @y = (screen.height - height) / 2
         shapes_ops.shadow(screen, x, y, width, height, 12, canvas.PAPER, 10)
@@ -335,10 +345,12 @@ Jumper = Box {
             edge = canvas.ZINC_200,
             framed = yes
         }, canvas.PAPER)
+
         @score = game.score
         captions_ops.heading_paint(screen, game.skin, x + 24, y + 24, "Игра окончена", HEADING_SIZE, canvas.ZINC_900)
         captions_ops.caption_paint(screen, game.skin, x + 24, y + 60, "Поймано мух: {score}", TEXT_SIZE, canvas.ZINC_900)
         captions_ops.caption_paint(screen, game.skin, x + 24, y + 100, "Enter — ещё раз, Esc — выход", TEXT_SIZE, canvas.ZINC_500)
+
         out none
     }
 
@@ -350,6 +362,7 @@ Jumper = Box {
         game.y = ground(screen) - SPIDER_HEIGHT
         game.fly = new_fly(game, screen)
         game.wasp = new_wasp(game, screen)
+
         draw_scene(screen, game)
         draw_grid(screen, SPIDER, SPIDER_TOP, game.x, game.y, SCALE)
         always {
@@ -393,15 +406,19 @@ program() {
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
     @reply_ops = Reply {}
+
     @remote_ops = remote.RemoteOwner {}
     @jumper_tool = Jumper {}
+
     @base = firmware_ops.guest_base()
     @screen = gop_ops.gop_open(base)
     uefi_ops.forget_keys(base)
+
     @link = remote_ops.open_remote()
     @moment = uefi_ops.uefi_now(base)
     @seed = moment.minute * 60 + moment.second + 1
     @best = 0
+
     @rounds = 0
     always {
         @score = jumper_tool.round_score(screen, base, seed + rounds * 7, link)
@@ -410,6 +427,7 @@ program() {
         (quit == yes) {
             score = -1 - score
         }
+
         (score > best) {
             best = score
         }

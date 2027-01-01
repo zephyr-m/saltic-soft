@@ -174,6 +174,7 @@ Snake = Box {
                 x = x - 1
             }
         }
+
         out Cell {
             x = x,
             y = y
@@ -201,6 +202,7 @@ Snake = Box {
                 model = model
             }
         }
+
         @head = next_head(model)
         @outside = no
         (head.x < 0) {
@@ -209,6 +211,7 @@ Snake = Box {
         (head.y < 0) {
             outside = yes
         }
+
         (head.x >= BOARD_COLUMNS) {
             outside = yes
         }
@@ -229,6 +232,7 @@ Snake = Box {
         (grew == yes) {
             collision_limit = count
         }
+
         (contains(model.body, head, collision_limit) == yes) {
             model.alive = no
             out Tick {
@@ -242,6 +246,7 @@ Snake = Box {
         (grew == yes) {
             copy_count = count
         }
+
         @body = group.add([], head)
         drum (copy_count) {
             body = group.add(body, group.get(model.body, beat))
@@ -251,6 +256,7 @@ Snake = Box {
             model.score = model.score + 1
             model.food = next_food(model, body)
         }
+
         out Tick {
             model = model,
             tail = tail,
@@ -314,12 +320,14 @@ Snake = Box {
             2,
             graphics.Ink.FOREGROUND
         )
+
         @index = 0
         @count = group.count(model.body)
         drum (count) {
             cell_rect(screen, group.get(model.body, index), graphics.Ink.FOREGROUND)
             index = index + 1
         }
+
         draw_food_snake(screen, model.food)
         font_ops.graphics_text(screen, BOARD_X, 820, "ARROWS OR WASD", graphics.Ink.FOREGROUND)
         (model.alive == no) {

@@ -15,6 +15,7 @@ program() {
             found = found + 1
         }
     }
+
     io.show("ответили: {found}")
     out none
 }

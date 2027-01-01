@@ -51,6 +51,7 @@ Shelf = Box {
             counts = group.add(counts, 0)
             roots = group.add(roots, 0)
         }
+
         @root = REGISTRY
         drum (LISTS) {
             @list = group.get(LISTS, beat)
@@ -113,6 +114,7 @@ Shelf = Box {
         (value_ops.is_kind(found.value, json.JsonKind.STRING) == no) {
             out 0 - 1
         }
+
         drum (shape.dimension_size(dimension)) {
             @label = shape.value_label(dimension, beat)
             @code = group.get(str.split(label, " · "), 0)
@@ -133,6 +135,7 @@ Shelf = Box {
             lost = lost + 1
             out none
         }
+
         @cube = value_ops.get(parsed.value, "tesseract")
         (cube.found == no) {
             lost = lost + 1
@@ -143,6 +146,7 @@ Shelf = Box {
             lost = lost + 1
             out none
         }
+
         @floor = found_in(0, cell.value, "floor")
         @sector = found_in(1, cell.value, "sector")
         @rhythm = found_in(2, cell.value, "rhythm")
@@ -150,6 +154,7 @@ Shelf = Box {
             lost = lost + 1
             out none
         }
+
         @index = (floor * shape.dimension_size(1) + sector) * shape.dimension_size(2) + rhythm
         @shown = name
         (seed == yes) {
@@ -161,6 +166,7 @@ Shelf = Box {
             counts = group.replaced(counts, index, group.get(counts, index) + 1)
             total = total + 1
         }
+
         @before = names_at(index)
         (str.is_empty(before) == no) {
             before = "{before}, "

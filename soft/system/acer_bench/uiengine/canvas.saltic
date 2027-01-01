@@ -186,6 +186,7 @@ Canvas = Box {
                 blue = high
             }
         }
+
         out Rgb {
             red = high,
             green = middle,

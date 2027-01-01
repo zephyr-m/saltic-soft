@@ -105,6 +105,7 @@ Pages = Box {
         }
         camera_kept(sheet)
         current = id
+
         @page = group.get(records, spot)
         sheet.left = page.left
         sheet.top = page.top

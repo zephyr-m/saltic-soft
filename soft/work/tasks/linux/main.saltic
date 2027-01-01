@@ -41,6 +41,7 @@ Linux = Box {
         @tree = atoms_ops.fitted(read_ops.sheet_page(page_ops.source(desk, view)), no, palette)
         @runtime = jtml_ops.mount(canvas, tree)
         atoms_ops.ui_draw(canvas, runtime, palette)
+
         out runtime
     }
 }
@@ -50,25 +51,31 @@ program() {
     @jtml_ops = Jtml {}
     @atoms_ops = Atoms {}
     @screen_ops = Screen {}
+
     @window_ops = Window {}
     @linux_tool = Linux {}
+
     @wire_ops = Wire {}
     @page_ops = Page {}
     @mirror_ops = Mirror {}
+
     @host = window_ops.window_opened(screen.TITLE, screen.WIDTH, screen.HEIGHT)
     (group.count(host) == 0) {
         out none
     }
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
+
     @palette = atoms_ops.with_faces(themes_ops.theme_named("light", canvas), linux_tool.face(fonts.REGULAR), linux_tool.face(fonts.BOLD), linux_tool.face(fonts.MONO))
     @desk = mirror.Desk {
         link = wire_ops.open_wire(HOST, PORT)
     }
     @view = page.View {}
+
     mirror_ops.refresh(desk)
     @runtime = linux_tool.drawn(canvas, desk, view, palette)
     window_ops.window_shown(canvas, link)
+
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)
     @joined = bytes.new(12288)
@@ -87,8 +94,10 @@ program() {
                 window_ops.window_shown(canvas, link)
             }
         }
+
         screen_ops.pump(link, packet, hold, joined)
         time.sleep(50)
     }
+
     out none
 }

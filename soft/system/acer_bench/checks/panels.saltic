@@ -14,6 +14,7 @@ program() {
     @sizes_ops = Sizes {}
     @journal_ops = Journal {}
     @exam = Mantis {}
+
     @ask = journal_ops.entry_journal(journal.ASK, "12:03:44", journal_ops.bytes_of("info"), 100)
     exam.confirms("journal: запрос со знаком >", (ask == journal_ops.bytes_of("12:03:44 > info")))
     @say = journal_ops.entry_journal(journal.SAY, "12:03:45", journal_ops.bytes_of("ok"), 100)
@@ -23,12 +24,14 @@ program() {
     exam.confirms("journal: первая строка", (journal_ops.first_line(lines) == journal_ops.bytes_of("первая")))
     exam.equal("journal: три строки, хвостовой перевод не в счёт", journal_ops.line_count(lines), 3)
     exam.equal("journal: пустой текст — одна строка", journal_ops.line_count([]), 1)
+
     @long = journal_ops.entry_journal(journal.SAY, "00:00:00", lines, 100)
     exam.confirms("journal: остальные строки счётом", (long == journal_ops.bytes_of("00:00:00 < первая (+2 строк)")))
 
     @word = journal_ops.bytes_of("жук")
     exam.confirms("journal: обрезка не рвёт букву", (journal_ops.cut_journal(word, 3) == journal_ops.bytes_of("ж")))
     exam.confirms("journal: обрезка по границе буквы", (journal_ops.cut_journal(word, 4) == journal_ops.bytes_of("жу")))
+
     exam.confirms("journal: короткое не режется", (journal_ops.cut_journal(word, 6) == word))
     exam.confirms("journal: нет места — пусто", (journal_ops.cut_journal(word, 0) == []))
     @tight = journal_ops.entry_journal(journal.ASK, "00:00:00", journal_ops.bytes_of("abcdef"), 14)
@@ -38,6 +41,7 @@ program() {
     exam.equal("journal: перенос по пробелу — два ряда", group.count(rows), 2)
     exam.confirms("journal: первый ряд до пробела", (group.get(rows, 0) == journal_ops.bytes_of("один ")))
     exam.confirms("journal: второй ряд", (group.get(rows, 1) == journal_ops.bytes_of("два три")))
+
     @solid = journal_ops.wrap_journal(journal_ops.bytes_of("абвгде"), 4)
     exam.confirms("journal: слово без пробела рвётся по буквам", (group.get(solid, 0) == journal_ops.bytes_of("абвг")))
     exam.equal("journal: пустой текст — один ряд", group.count(journal_ops.wrap_journal([], 10)), 1)
@@ -46,10 +50,12 @@ program() {
     exam.equal("sizes: мегабайты с запятой", sizes_ops.kb_text(3482), "3,4 МБ")
     exam.equal("sizes: гигабайты", sizes_ops.kb_text(1258292), "1,2 ГБ")
     exam.equal("sizes: целые мегабайты", sizes_ops.mb_text(512), "512 МБ")
+
     exam.equal("sizes: гигабайты памяти", sizes_ops.mb_text(7782), "7,5 ГБ")
     exam.equal("sizes: десятки гигабайт целыми", sizes_ops.mb_text(30720), "30 ГБ")
     exam.equal("sizes: байты в секунду", sizes_ops.speed_text(300), "300 Б/с")
     exam.equal("sizes: килобайты в секунду", sizes_ops.speed_text(12800), "12 КБ/с")
+
     exam.equal("sizes: мегабайты в секунду", sizes_ops.speed_text(1572864), "1,5 МБ/с")
     exam.equal("sizes: доля", sizes_ops.percent(1, 4), 25)
     exam.equal("sizes: доля от нуля", sizes_ops.percent(5, 0), 0)

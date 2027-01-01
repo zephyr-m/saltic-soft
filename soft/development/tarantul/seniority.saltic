@@ -19,6 +19,7 @@ Seniority = Box {
             io.show("tarantul: версия «{version}» — не мажор.минор.патч")
             out error.BadVersion
         }
+
         @sum = 0
         drum (parts) {
             sum = sum * 1000 + parse_ops.parse_number(group.get(parts, beat))

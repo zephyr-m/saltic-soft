@@ -41,6 +41,7 @@ Bake = Box {
             glyphs = group.add(glyphs, glyph)
             width = width + glyph.advance
         }
+
         @dots = bytes.new(width * BAND)
         @pen = GAP
         drum (glyphs) {
@@ -103,6 +104,7 @@ Bake = Box {
                         }
                     }
                 }
+
                 @tail = ","
                 (end == count) {
                     tail = ""
@@ -111,6 +113,7 @@ Bake = Box {
                 at = end
             }
         }
+
         lines = group.add(lines, "]")
         out str.join(lines, "\n")
     }
@@ -120,10 +123,12 @@ program() {
     @bake_tool = Bake {}
     @ttf_ops = Ttf {}
     @font = ttf_ops.ttf_open(ttf_ops.from_bytes(file.read_bytes(FONT)))
+
     @made = bake_tool.band(font)
     @width = group.get(made, 0)
     @values = bake_tool.columns(width, group.get(made, 1))
     @text = bake_tool.written(width, values)
+
     file.write(OUTPUT, "{text}\n")
     @count = group.count(values)
     io.show("bake: {width} столбцов, {count} байт → {OUTPUT}")

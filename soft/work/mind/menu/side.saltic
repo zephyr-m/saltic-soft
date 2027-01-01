@@ -51,6 +51,7 @@ Side = Box {
         (str.starts_with(id, PAGE) == yes) {
             now = id
         }
+
         (now == hover) {
             out no
         }
@@ -93,6 +94,7 @@ Side = Box {
             (piece.archived == yes) {
                 key = "{pages.ARCHIVE}"
             }
+
             @before = 0
             (dict.has(counts, key) == yes) {
                 before = dict.get(counts, key)
@@ -100,6 +102,7 @@ Side = Box {
             dict.set(counts, key, before + 1)
         }
         @rows = []
+
         @hint = ""
         @line = WIDE - 16
         @archive = ""
@@ -111,6 +114,7 @@ Side = Box {
                 @many = dict.get(counts, key)
                 count = "{many}"
             }
+
             pick {
                 (page.id == pages.ARCHIVE) {
                     archive = entry("{PAGE}{page.id}", "archive", page.name, count, (page.id == book.current))
@@ -120,6 +124,7 @@ Side = Box {
                 }
             }
         }
+
         rows = group.add(rows, calls_ops.jtml_call("divider", [["width", "{line}"], ["height", "1"]]))
         (str.bytes(archive) > 0) {
             rows = group.add(rows, archive)
@@ -133,6 +138,7 @@ Side = Box {
                 rows = group.add(rows, entry(NEW, "plus", "Новая страница", "", no))
             }
         }
+
         @edge = calls_ops.jtml_call("divider", [["width", "1"], ["height", "0"]])
         @list = calls_ops.jtml_call("side-list", [["title", calls_ops.quoted("Страницы")], ["rows", calls_ops.listed(rows)], ["hint", calls_ops.quoted(hint)], ["width", "{WIDE}"]])
         out "\{\"box\": \{\"at\": [0, 0], \"height\": {high}, \"flow\": \"row\", \"align\": \"stretch\", \"gap\": 0, \"children\": [{list}, {edge}]\}\}"

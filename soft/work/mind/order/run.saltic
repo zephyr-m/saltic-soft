@@ -54,6 +54,7 @@ Run = Box {
         failure = why
         shown = yes
         running = no
+
         out none
     }
 
@@ -62,17 +63,21 @@ Run = Box {
         rest = ""
         taken = no
         voiced = no
+
         failure = ""
         shown = yes
+
         size = size_now
         began = time.now()
         told = -1
+
         @script = "clingo --time-limit={limit} '{rules}' - <<< '{facts}'"
         @talk = process.lines(["nix-shell", "-p", "clingo", "--run", script], "", []) rescue |err| {
             out failed("clingo не найден: нет nix-shell ({err})")
         }
         @stream = talk.stream
         pid = stream.pid
+
         pipe = stream.pipe
         running = yes
         out none
@@ -100,6 +105,7 @@ Run = Box {
                         @code = process.wait(pid)
                         open = no
                         fresh = yes
+
                         @why = ""
                         (voiced == no) {
                             why = "clingo не найден: nix-shell -p clingo — код {code}"
@@ -149,6 +155,7 @@ Run = Box {
         (running == no) {
             out no
         }
+
         @now = seconds()
         (now == told) {
             out no

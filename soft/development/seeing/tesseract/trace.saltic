@@ -90,12 +90,14 @@ Trace = Box {
         ((x >= canvas.width) ○○ (y >= canvas.height)) {
             out none
         }
+
         @at = usize.from((y * canvas.stride + x) * graphics.PIXEL_BYTES)
         @field = address.from(marks.memory)
         @was = num.from(mem.load32(field, at))
         (was == FOREVER) {
             out none
         }
+
         (lit == yes) {
             mem.store32(field, at, u32.from(stamp))
             mem.store32(address.from(canvas.memory), at, u32.from(value))
@@ -146,21 +148,26 @@ Trace = Box {
             dx = 0 - dx
             step_x = -1
         }
+
         @dy = y1 - y0
         @step_y = 1
         (dy < 0) {
             dy = 0 - dy
             step_y = -1
         }
+
         @count = dx + 1
         (dy > dx) {
             count = dy + 1
         }
+
         @x = x0
         @y = y0
         @drift = dx - dy
+
         @base = address.from(canvas.memory)
         @field = address.from(marks.memory)
+
         @point = u32.from(value)
         @mark = u32.from(stamp)
         @blank = u32.from(0)
@@ -178,6 +185,7 @@ Trace = Box {
                     mem.store32(base, at, point)
                 }
             }
+
             @twice = drift * 2
             (twice > 0 - dy) {
                 drift = drift - dy
@@ -212,6 +220,7 @@ Trace = Box {
         (descriptor.resize(fd, bytes) < 0) {
             out error.CanvasFailed
         }
+
         @memory = descriptor.map(fd, bytes, 0)
         (memory < 0) {
             out error.CanvasFailed
@@ -231,6 +240,7 @@ Trace = Box {
     skill copied(from, to, x, y, width, height) {
         @source = address.from(from.memory)
         @target = address.from(to.memory)
+
         @left = x
         @right = x + width
         (left < 0) {
@@ -239,6 +249,7 @@ Trace = Box {
         (right > from.width) {
             right = from.width
         }
+
         drum (height) {
             @row = y + beat
             ((row >= 0) ○ (row < from.height) ○ (left < right)) {

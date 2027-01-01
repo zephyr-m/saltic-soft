@@ -29,6 +29,7 @@ Checks = Box {
         home.live()
         exam.equal("сутки: все сыты", home.fed, 100)
         exam.equal("сутки: в тепле", home.warm, 100)
+
         exam.equal("сутки: зерно 20 + 9 − 12", home.grain, 17)
         exam.equal("сутки: знания от одного ученика", home.knowledge, 1)
         exam.confirms("сутки: в летописи есть запись", (group.count(home.chronicle) > 0))
@@ -42,6 +43,7 @@ Checks = Box {
         drum (4) {
             home.live()
         }
+
         exam.confirms("без поля: сытость упала", (home.fed < 100))
         exam.equal("без поля: зерно кончилось", home.grain, 0)
         exam.confirms("без поля: жизнь хуже хорошей", (home.life() < world.GOOD_LIFE))
@@ -53,6 +55,7 @@ Checks = Box {
         drum (world.STEP_DAYS) {
             home.live()
         }
+
         exam.equal("лестница: семь хороших суток — двор", home.stage(), "двор")
         exam.equal("лестница: +2 работника", home.people, 8)
         exam.equal("лестница: новые люди пока без дела", home.idle(), 2)
@@ -63,10 +66,12 @@ Checks = Box {
         @home =World {}
         exam.equal("досчёт: первый заход — 0 суток", home.catch_up(TODAY), 0)
         exam.equal("досчёт: день запомнен", home.last, TODAY)
+
         exam.equal("досчёт: через три дня — три сутки", home.catch_up(TODAY + 3), 3)
         exam.equal("досчёт: прожито 3", home.day, 3)
         exam.equal("досчёт: через сто дней — не больше потолка", home.catch_up(TODAY + 103), world.CATCH_UP)
         exam.equal("досчёт: в тот же день — 0", home.catch_up(TODAY + 103), 0)
+
         out none
     }
 
@@ -75,9 +80,11 @@ Checks = Box {
         exam.denies("люди: всех уже заняли — + нельзя", home.assign("field", 1))
         exam.confirms("люди: − с поля", home.assign("field", -1))
         exam.equal("люди: один без дела", home.idle(), 1)
+
         exam.confirms("люди: + в лес", home.assign("forest", 1))
         exam.equal("люди: в лесу трое", home.forest, 3)
         exam.denies("люди: чужое дело", home.assign("war", -1))
+
         @empty = World {
             study = 0
         }
@@ -92,12 +99,14 @@ Checks = Box {
             stone = 10
         }
         exam.equal("стройка: мало камня на мастерскую", builder.can(home, building.WORKSHOP), "мало камня")
+
         exam.equal("стройка: изба заложена", builder.start(home, building.HUT), "заложили: изба")
         exam.equal("стройка: дерево ушло", home.wood, 15)
         exam.equal("стройка: вторую не начать", builder.can(home, building.WELL), "сначала достроить: изба")
         drum (3) {
             home.live()
         }
+
         exam.confirms("стройка: через 3 суток изба стоит", home.has(building.HUT))
         exam.equal("стройка: в избе дров нужно вдвое меньше", home.wood_need(), 1)
         exam.equal("стройка: второй раз — уже есть", builder.can(home, building.HUT), "уже есть")
@@ -110,10 +119,12 @@ Checks = Box {
             knowledge = 20
         }
         exam.equal("открытия: кирка без топора", thinker.can(home, discovery.PICK), "сначала: острый топор")
+
         exam.equal("открытия: топор", thinker.learn(home, discovery.AXE), "открыли: острый топор")
         exam.equal("открытия: знания ушли", home.knowledge, 14)
         exam.equal("открытия: теперь кирка можно", thinker.can(home, discovery.PICK), "")
         exam.equal("открытия: кузнечное дело без мастерской", thinker.can(home, discovery.SMITH), "сначала: мастерская")
+
         home.live()
         exam.equal("открытия: с топором лес даёт 2 × 3", home.wood, 10 + 6 - 2)
         out none
@@ -125,15 +136,19 @@ Checks = Box {
         }
         home.live()
         exam.equal("мастерская: сделала инструмент", home.tools, 1)
+
         home.live()
         exam.equal("инструменты: зерно с бонусом 3 × (3 + 1)", home.grain, 20 + 9 - 12 + 12 - 12)
         @teller = Event {}
+
         home.card = 0
         @before = home.grain
+
         exam.equal("событие: купили у торговца", teller.resolve(home, "a"), "решили: Купить")
         exam.equal("событие: зерно −6", home.grain, before - 6)
         exam.equal("событие: снято", home.card, -1)
         @calm = World {}
+
         @seen = 0
         drum (60) {
             calm.live()
@@ -150,37 +165,47 @@ Checks = Box {
         @elder = Advice {}
         @guide = Goal {}
         @home = World {}
+
         @coming = home.tomorrow()
         exam.equal("прогноз: зерно 9 − 12", group.get(coming, 0), -3)
         exam.equal("прогноз: дерево 4 − 2", group.get(coming, 1), 2)
+
         @tip = elder.counsel(home)
         exam.equal("совет: зерно убывает, свободных нет — снять с учёбы", tip.target, "minus:study")
+
         home.assign("study", -1)
         tip = elder.counsel(home)
         exam.equal("совет: свободный есть — на поле", tip.target, "plus:field")
+
         home.assign("field", 1)
         coming = home.tomorrow()
         exam.equal("прогноз: на поле 4 — зерно ровно", group.get(coming, 0), 0)
         exam.denies("цели: сразу не выполнена", guide.attained(home))
+
         home.streak = 3
         exam.confirms("цели: 3 сытых дня", guide.attained(home))
         exam.equal("цели: награда +3 знания", home.knowledge, 3)
         exam.equal("цели: следующая — каменоломня", guide.text(home.goal), "поставь человека в каменоломню")
+
         home.assign("forest", -1)
         home.assign("quarry", 1)
         exam.confirms("цели: каменоломня", guide.attained(home))
+
         home.wood = 20
         home.stone = 6
         tip = elder.counsel(home)
         exam.equal("совет: на избу хватает — заложить", tip.target, "build:изба")
+
         home.built = [building.HUT]
         @before = home.grain
         exam.confirms("цели: изба", guide.attained(home))
         exam.equal("цели: награда +5 зерна", home.grain, before + 5)
+
         home.card = 2
         tip = elder.counsel(home)
         exam.equal("совет: сначала событие", tip.text, "Утром случилось событие — реши его.")
         exam.equal("цели: после всех — пусто", guide.text(6), "")
+
         out none
     }
 
@@ -195,34 +220,42 @@ Checks = Box {
             home.live()
         }
         home.assign("field", -1)
+
         home.built = [building.HUT]
         home.learned = [discovery.AXE, discovery.HERBS]
         home.project = building.WELL
         home.project_left = 2
+
         keeper.store(home)
         @back = keeper.load()
         exam.equal("сохранение: прожито суток", back.day, 3)
         exam.equal("сохранение: день захода", back.last, TODAY)
+
         exam.equal("сохранение: зерно", back.grain, home.grain)
         exam.equal("сохранение: на поле", back.field, 2)
         exam.equal("сохранение: летопись целиком", group.count(back.chronicle), group.count(home.chronicle))
         exam.confirms("сохранение: постройка", back.has(building.HUT))
+
         exam.equal("сохранение: открытий два", group.count(back.learned), 2)
         exam.equal("сохранение: стройка идёт", back.project, building.WELL)
         exam.equal("сохранение: стройке осталось", back.project_left, 2)
+
         @where = keeper.place()
         @history = file.read("{where}/{save.HISTORY}")
         exam.equal("летопись: файл начат с сохранённой", group.count(str.lines(history)), group.count(home.chronicle))
         exam.equal("летопись: новые строки отданы", group.count(home.fresh), 0)
+
         home.live()
         @fresh_count = group.count(home.fresh)
         keeper.store(home)
+
         history = file.read("{where}/{save.HISTORY}")
         exam.equal("летопись: дописано, а не затёрто", group.count(str.lines(history)), group.count(back.chronicle) + fresh_count)
         @steady = World {
             field = 4
         }
         steady.live()
+
         @warned = no
         drum (steady.chronicle) {
             (str.contains(group.get(steady.chronicle, beat), "зерна осталось") == yes) {
@@ -231,6 +264,7 @@ Checks = Box {
         }
         exam.denies("предупреждение: поле кормит ровно — не пугать", warned)
         exam.equal("сохранение: число с минусом", keeper.number("-42"), -42)
+
         @fresh = Save {
             folder = exam.scratch("ruler-none")
         }
@@ -245,13 +279,16 @@ program() {
     @checks = Checks {}
     checks.round_trip(exam)
     checks.builds(exam)
+
     checks.learns(exam)
     checks.tools_and_cards(exam)
     checks.guides(exam)
     checks.fed_day(exam)
+
     checks.hunger(exam)
     checks.ladder(exam)
     checks.days(exam)
     checks.jobs(exam)
+
     out exam.done()
 }

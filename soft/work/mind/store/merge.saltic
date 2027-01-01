@@ -87,6 +87,7 @@ Merge = Box {
         ((ours.y == before.y) == no) {
             made.y = ours.y
         }
+
         ((ours.title == before.title) == no) {
             made.title = ours.title
         }
@@ -99,6 +100,7 @@ Merge = Box {
         ((ours.importance == before.importance) == no) {
             made.importance = ours.importance
         }
+
         ((ours.kind == before.kind) == no) {
             made.kind = ours.kind
         }
@@ -111,6 +113,7 @@ Merge = Box {
         ((ours.page == before.page) == no) {
             made.page = renumbered(ours.page)
         }
+
         ((ours.archived == before.archived) == no) {
             made.archived = ours.archived
         }
@@ -142,6 +145,7 @@ Merge = Box {
                 notch = page.notch
             }
             @old = before.spot_of(page.id)
+
             @own = ours.spot_of(page.id)
             ((old >= 0) ○ (own >= 0)) {
                 @was = group.get(before.records, old)
@@ -152,6 +156,7 @@ Merge = Box {
                 ((mine.left == was.left) == no) {
                     kept.left = mine.left
                 }
+
                 ((mine.top == was.top) == no) {
                     kept.top = mine.top
                 }
@@ -184,6 +189,7 @@ Merge = Box {
                 }
             }
         }
+
         ((ours.current == before.current) == no) {
             made.current = renumbered(ours.current)
         }
@@ -214,10 +220,12 @@ Merge = Box {
             next = mine.next_id(),
             pages = shelf
         }
+
         @open = group.get(shelf.records, shelf.spot_of(shelf.current))
         result.left = open.left
         result.top = open.top
         result.notch = open.notch
+
         @far = theirs.next_id()
         (far > result.next) {
             result.next = far
@@ -229,6 +237,7 @@ Merge = Box {
                 (result.index_of(id) >= 0) {
                     id = result.next_id()
                 }
+
                 @copy = copied(our, id)
                 copy.page = renumbered(our.page)
                 result.pieces = group.add(result.pieces, copy)

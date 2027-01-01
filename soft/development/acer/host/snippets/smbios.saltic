@@ -20,9 +20,11 @@ use tarantul.net
 skill snippet() {
     @firmware_ops = Firmware {}
     @smbios_tool = Smbios {}
+
     @base = firmware_ops.guest_base()
     @entry = smbios_tool.find_smbios(base)
     @item = firmware_ops.fw_read32(entry, base, 24)
+
     @lines = []
     @total = 0
     drum (firmware_ops.read16(entry, base, 28)) {
@@ -50,10 +52,13 @@ skill snippet() {
             }
             (kind == 4) {
                 @cpu_name = smbios_tool.field(base, item, 16)
+
                 @top_speed = firmware_ops.read16(item, base, 20)
                 @speed = firmware_ops.read16(item, base, 22)
+
                 @cores = firmware_ops.read8(item, base, 35)
                 @threads = firmware_ops.read8(item, base, 37)
+
                 lines = group.add(lines, "процессор: {cpu_name}")
                 lines = group.add(lines, "  ядер {cores}, потоков {threads}, частота {speed} МГц, до {top_speed} МГц")
             }
@@ -61,16 +66,19 @@ skill snippet() {
                 @size = firmware_ops.read16(item, base, 12)
                 ((size > 0) ○ (size < 32767)) {
                     total = total + size
+
                     @slot = smbios_tool.field(base, item, 16)
                     @rate = firmware_ops.read16(item, base, 21)
                     @maker = smbios_tool.field(base, item, 23)
                     @part = smbios_tool.field(base, item, 26)
+
                     lines = group.add(lines, "память: {slot} — {size} МБ, {rate} МГц, {maker} {part}")
                 }
             }
         }
         item = smbios_tool.next_item(base, item)
     }
+
     lines = group.add(lines, "всего памяти: {total} МБ")
     out str.join(lines, "\n")
 }
@@ -95,6 +103,7 @@ Smbios = Box {
         (index == 0) {
             out ""
         }
+
         @at = firmware_ops.read8(item, base, 1)
         @current = 1
         @text = ""
@@ -111,6 +120,7 @@ Smbios = Box {
                 text = str.concat(text, net_ops.printable(code))
             }
         }
+
         out text
     }
 

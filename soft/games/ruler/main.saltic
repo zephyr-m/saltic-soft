@@ -54,6 +54,7 @@ Ruler = Box {
             tab = str.without_prefix(id, page.TAB)
             out yes
         }
+
         @changed = no
         pick {
             (id == page.LIVE) {
@@ -97,27 +98,33 @@ program() {
     @read_ops = Read {}
     @jtml_ops = Jtml {}
     @atoms_ops = Atoms {}
+
     @screen_ops = Screen {}
     @window_ops = Window {}
     @ruler = Ruler {}
     @view = Page {}
+
     @keeper = ruler.keeper
     @home = keeper.load()
     home.catch_up(time.today())
+
     @guide = ruler.guide
     guide.attained(home)
     keeper.store(home)
     @elder = ruler.elder
+
     @host = window_ops.window_opened(screen.TITLE, screen.WIDTH, screen.HEIGHT)
     (group.count(host) == 0) {
         out none
     }
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
+
     @palette = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), ruler.face(fonts.REGULAR), ruler.face(fonts.BOLD), ruler.face(fonts.MONO))
     @reader = gestures.Reader {}
     @runtime = jtml.Runtime {}
     @dirty = yes
+
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)
     @joined = bytes.new(12288)
@@ -126,6 +133,7 @@ program() {
             @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml(home, ruler.tab, elder.counsel(home))), no, palette)
             runtime = jtml_ops.mount(canvas, tree)
             atoms_ops.ui_draw(canvas, runtime, palette)
+
             window_ops.window_shown(canvas, link)
             dirty = no
         }
@@ -136,6 +144,7 @@ program() {
             leave
         }
         screen_ops.pump(link, packet, hold, joined)
+
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
         drum (drained.gestures) {
@@ -149,5 +158,6 @@ program() {
         }
         time.sleep(PAUSE)
     }
+
     out none
 }

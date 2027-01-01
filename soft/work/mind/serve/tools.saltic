@@ -57,6 +57,7 @@ Tools = Box {
         (index < 0) {
             out rejected("нет куска {id} (список — mind_list)")
         }
+
         @piece = group.get(sheet.pieces, index)
         (piece.archived == yes) {
             out rejected("кусок {id} в архиве (вернуть — mind_restore)")
@@ -78,6 +79,7 @@ Tools = Box {
         (str.bytes(word) == 0) {
             out 0 - 1
         }
+
         @book = sheet.pages
         drum (book.records) {
             @page = group.get(book.records, beat)
@@ -92,6 +94,7 @@ Tools = Box {
         @sheet = keeper.load()
         @page = chosen_page(sheet, arguments)
         @book = sheet.pages
+
         @shown = []
         drum (sheet.pieces) {
             @piece = group.get(sheet.pieces, beat)
@@ -124,9 +127,11 @@ Tools = Box {
         (str.bytes(asked) == 0) {
             out rejected("нет аргумента «text»")
         }
+
         @sheet = keeper.load()
         @page = chosen_page(sheet, arguments)
         @book = sheet.pages
+
         @shown = []
         drum (sheet.pieces) {
             @piece = group.get(sheet.pieces, beat)
@@ -134,6 +139,7 @@ Tools = Box {
             (page >= 0) {
                 looked = book.holds(piece, page)
             }
+
             @lines = []
             drum (piece.rows) {
                 @row = group.get(piece.rows, beat)
@@ -166,20 +172,24 @@ Tools = Box {
         @made = rows_ops.rows_of(wire.words(arguments, "rows")) rescue |err| {
             out rejected(rows_ops.cause)
         }
+
         @sheet = keeper.load()
         @book = sheet.pages
         @given = chosen_page(sheet, arguments)
         (given == pages.ARCHIVE) {
             out rejected("в архив новый кусок не кладётся: сначала mind_add, потом mind_archive")
         }
+
         @page = given
         (page < 0) {
             page = pages.FIRST
         }
+
         @x = START * board.HUNDRED
         @y = START * board.HUNDRED
         @near = wire.words(arguments, "near")
         @placed = (str.bytes(wire.words(arguments, "x")) > 0) ○○ (str.bytes(wire.words(arguments, "y")) > 0)
+
         @beside = 0 - 1
         pick {
             (placed == yes) {
@@ -209,11 +219,14 @@ Tools = Box {
             x = neighbour.x + (board.WIDTH + GAP) * board.HUNDRED
             y = neighbour.y
         }
+
         @id = sheet.next_id()
         @piece = sheet.piece_of(id, x, y, title, made)
         piece.page = page
+
         sheet.pieces = group.add(sheet.pieces, piece)
         sheet.next = id + 1
+
         @written = keeper.store(sheet)
         out rows_ops.shown(group.get(written.pieces, written.index_of(id)))
     }
@@ -224,14 +237,17 @@ Tools = Box {
         (known == no) {
             out rejected("action «{action}»: нужно add, edit или remove")
         }
+
         @given = rows_ops.rows_of(wire.words(arguments, "rows")) rescue |err| {
             out rejected(rows_ops.cause)
         }
         @sheet = keeper.load()
+
         @index = target(sheet, arguments)
         @piece = group.get(sheet.pieces, index)
         @body = piece.rows
         @count = group.count(body)
+
         pick {
             (action == "add") {
                 @at = count
@@ -243,6 +259,7 @@ Tools = Box {
                     @limit = count + 1
                     out rejected("add: место {spot} вне 1…{limit} у куска {piece.id}")
                 }
+
                 (group.count(given) == 0) {
                     out rejected("add: нет строк в «rows»")
                 }
@@ -275,16 +292,19 @@ Tools = Box {
         @sheet = keeper.load()
         @index = target(sheet, arguments)
         @piece = group.get(sheet.pieces, index)
+
         @at = whole(arguments, "row") - 1
         @count = group.count(piece.rows)
         ((at < 0) ○○ (at >= count)) {
             @spot = at + 1
             out rejected("нет строки {spot}: у куска {piece.id} строк {count}")
         }
+
         @done = wire.words(arguments, "done")
         (((done == "yes") ○○ (done == "no")) == no) {
             out rejected("done «{done}»: нужно yes или no")
         }
+
         @row = group.get(piece.rows, at)
         row.done = (done == "yes")
         out saved(sheet, piece.id)
@@ -294,6 +314,7 @@ Tools = Box {
         @sheet = keeper.load()
         @index = target(sheet, arguments)
         @piece = group.get(sheet.pieces, index)
+
         piece.x = whole(arguments, "x") * board.HUNDRED
         piece.y = whole(arguments, "y") * board.HUNDRED
         out saved(sheet, piece.id)

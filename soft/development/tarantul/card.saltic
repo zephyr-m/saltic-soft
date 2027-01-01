@@ -38,11 +38,13 @@ Card = Box {
         @title = passport_ops.field(card, "title")
         @comment = passport_ops.field(card, "comment")
         @kinds = passport_ops.field(card, "categories")
+
         @arguments = passport_ops.field(card, "arguments")
         @folder = passport_ops.field(card, "folder")
         (folder == "") {
             folder = home
         }
+
         @line = str.trimmed("{home}/.local/bin/{name} {arguments}")
         out str.join(["[Desktop Entry]", "Type=Application", "Name={title}", "Comment={comment}", "Exec={line}", "Path={folder}", "Icon=saltic-{name}", "Terminal=false", "Categories={kinds}", ""], "\n")
     }
@@ -52,22 +54,27 @@ Card = Box {
         steps.must(["mkdir", "-p", "{home}/.local/bin"], "папка команд")
         steps.must(["ln", "-sfn", "{place}/run", "{home}/.local/bin/.{name}"], "команда {name}")
         file.rename("{home}/.local/bin/.{name}", "{home}/.local/bin/{name}")
+
         @icon = passport_ops.field(card, "icon")
         (icon == "") {
             out none
         }
+
         @size = passport_ops.field(card, "size")
         @kind = str.after_last(icon, ".")
         steps.must(["install", "-Dm644", "{place}/{icon}", "{home}/.local/share/icons/hicolor/{size}/apps/saltic-{name}.{kind}"], "значок {name}")
+
         @text = visiting(card, name)
         @menu = "{home}/.local/share/applications"
         @table = desk()
         steps.must(["mkdir", "-p", menu, table], "папки меню и стола")
+
         @known = steps.read_line("{menu}/saltic-{name}.desktop")
         file.write_program("{menu}/saltic-{name}.desktop", str.to_bytes(text))
         (known == "") {
             file.write_program("{table}/saltic-{name}.desktop", str.to_bytes(text))
         }
+
         process.run(["kbuildsycoca6"], "", []) rescue |err| {
             out io.show("tarantul: меню KDE не обновлено ({err}) — другое окружение найдёт визитку само")
         }

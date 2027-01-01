@@ -42,6 +42,7 @@ Samples = Box {
         (at < 0) {
             out ["text", ""]
         }
+
         @head = str.trimmed(str.slice(text, 0, at))
         (str.ends_with(head, ":") == yes) {
             out ["value", key_before(head)]
@@ -67,6 +68,7 @@ Samples = Box {
             }
             out ["list", ""]
         }
+
         out ["text", ""]
     }
 
@@ -90,6 +92,7 @@ Samples = Box {
         @where = context(text, param)
         @kind = group.get(where, 0)
         @key = group.get(where, 1)
+
         pick {
             (kind == "list") {
                 out calls_ops.listed([calls_ops.jtml_call("label", [["text", calls_ops.quoted("образец")]])])
@@ -118,6 +121,7 @@ Samples = Box {
                         out calls_ops.quoted(group.get(variant, 1))
                     }
                 }
+
                 (key == "at") {
                     out number_of(param, "0")
                 }
@@ -191,12 +195,14 @@ Samples = Box {
             }
             out found
         }
+
         ((value.kind == reader.Kind.JTML_OBJECT) == no) {
             out 0
         }
         drum (value.keys) {
             @key = group.get(value.keys, beat)
             @inner = group.get(value.items, beat)
+
             ((group.contains(["text", "field", "slider", "circle"], key) == yes) ○ (inner.kind == reader.Kind.JTML_OBJECT)) {
                 found = found + 1
             }
@@ -214,6 +220,7 @@ Samples = Box {
                     found = found + 1
                 }
             }
+
             found = found + drawing(inner)
         }
         out found
@@ -222,6 +229,7 @@ Samples = Box {
     skill atoms_in(text) {
         @root = reader_ops.read_jtml(text)
         @about = group.get(root.items, 0)
+
         @body = none
         drum (about.keys) {
             (group.get(about.keys, beat) == "body") {

@@ -34,6 +34,7 @@ Queue = Box {
         (words == CLEAR) {
             out ids
         }
+
         @parts = str.split(words, ",")
         drum (parts) {
             @word = str.trimmed(group.get(parts, beat))
@@ -46,6 +47,7 @@ Queue = Box {
             (sheet.index_of(id) < 0) {
                 out work.rejected("after: нет куска {id} (список — mind_list)")
             }
+
             @first = group.get(sheet.pieces, sheet.index_of(id))
             (first.archived == yes) {
                 out work.rejected("after: кусок {id} в архиве")
@@ -62,11 +64,13 @@ Queue = Box {
         @weight = wire.words(arguments, "weight")
         @importance = wire.words(arguments, "importance")
         @kind = wire.words(arguments, "kind")
+
         @after = wire.words(arguments, "after")
         @given = str.bytes(weight) + str.bytes(importance) + str.bytes(kind) + str.bytes(after)
         (given == 0) {
             out work.rejected("нет полей: нужно weight, importance, kind или after")
         }
+
         @sheet = keeper.load()
         @index = work.target(sheet, arguments)
         @piece = group.get(sheet.pieces, index)
@@ -76,6 +80,7 @@ Queue = Box {
                 out work.rejected("weight {piece.weight}: нужен 1 час и больше")
             }
         }
+
         (str.bytes(importance) > 0) {
             piece.importance = work.whole(arguments, "importance")
             ((piece.importance < board.LEAST) ○○ (piece.importance > board.MOST)) {
@@ -102,9 +107,11 @@ Queue = Box {
                 out work.rejected("seconds {seconds}: нужна 1 секунда и больше")
             }
         }
+
         @sheet = keeper.load()
         @book = sheet.pages
         @open = book.current
+
         @page = work.chosen_page(sheet, arguments)
         (page == pages.ARCHIVE) {
             out work.rejected("в архиве порядка нет")
@@ -113,14 +120,17 @@ Queue = Box {
             page = open
         }
         book.current = page
+
         @said = order_ops.arranged(sheet, seconds) rescue |err| {
             out work.rejected(order_ops.cause)
         }
         book.current = open
+
         @written = keeper.store(sheet)
         @kept = written.pages
         @now = kept.current
         kept.current = page
+
         @chain = order_ops.chain(written)
         kept.current = now
         @name = kept.title_of(page)

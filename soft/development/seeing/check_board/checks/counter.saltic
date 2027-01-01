@@ -36,8 +36,10 @@ Checks = Box {
 program() {
     @exam = Mantis {}
     @checks = Checks {}
+
     @fd = descriptor.memory("check-board-counter-check")
     descriptor.resize(fd, WIDE * HIGH * graphics.PIXEL_BYTES)
+
     @window = check_board.CheckBoard {}
     window.canvas = graphics.Screen {
         width = WIDE,
@@ -50,13 +52,17 @@ program() {
         vsync = no
     }
     window.build()
+
     @x = WIDE - page.MARGIN - frames.WIDE
     @y = HIGH - page.MARGIN - frames.HIGH
     exam.equal("счётчик — в правом нижнем углу, в полях журнала", checks.spoken(checks.last_spot(window)), "{x} {y} {frames.WIDE} {frames.HIGH}")
+
     exam.equal("кадр записан по шести частям", group.count(window.counter.parts), 6)
     exam.equal("первая часть — текст JTML", group.get(group.get(window.counter.parts, 0), 0), "текст")
+
     window.build()
     @counter = window.counter
+
     exam.equal("второй кадр — в истории", group.count(counter.history()), 2)
     exam.equal("счётчик остался в углу", checks.spoken(checks.last_spot(window)), "{x} {y} {frames.WIDE} {frames.HIGH}")
     out exam.done()

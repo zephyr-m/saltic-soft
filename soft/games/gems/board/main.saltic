@@ -69,6 +69,7 @@ Board = Box {
     skill no_runs_at(made, index) {
         @column = index % width
         @row = index / width
+
         @kind = group.get(made, index)
         ((column >= 2) ○ (group.get(made, index - 1) == kind) ○ (group.get(made, index - 2) == kind)) {
             out no
@@ -99,6 +100,7 @@ Board = Box {
         cells = dealt()
         level = 1
         score = 0
+
         log = []
         begin_level()
         out none
@@ -109,6 +111,7 @@ Board = Box {
         moves = LEVEL_MOVES + level
         target = score + LEVEL_TARGET * level
         busy = no
+
         selected = -1
         hint = []
         (group.count(possible()) == 0) {
@@ -134,6 +137,7 @@ Board = Box {
             @a = beat
             @right = a + 1
             @down = a + width
+
             ((((a % width) + 1) < width) ○ (group.count(finder.runs(swapped(cells, a, right), width, height)) > 0)) {
                 out [a, right]
             }
@@ -157,6 +161,7 @@ Board = Box {
             out none
         }
         hint = []
+
         (selected < 0) {
             selected = index
             out none
@@ -169,8 +174,10 @@ Board = Box {
             selected = index
             out none
         }
+
         @a = selected
         selected = -1
+
         @star_a = (power_of(group.get(cells, a)) == STAR)
         @star_b = (power_of(group.get(cells, index)) == STAR)
         ((star_a == yes) ○○ (star_b == yes)) {
@@ -180,6 +187,7 @@ Board = Box {
                 other = group.get(cells, a)
                 star = index
             }
+
             @kind = kind_of(other)
             @marks = [star]
             drum (width * height) {
@@ -187,18 +195,22 @@ Board = Box {
                     marks = group.add(marks, beat)
                 }
             }
+
             moves = moves - 1
             chain = 1
             clear_marks(marks)
+
             busy = yes
             out note("звезда: убраны все камни вида {kind}")
         }
+
         @trial = swapped(cells, a, index)
         (group.count(finder.runs(trial, width, height)) == 0) {
             out note("так ряда нет")
         }
         cells = trial
         last = index
+
         moves = moves - 1
         chain = 0
         busy = yes
@@ -234,6 +246,7 @@ Board = Box {
                 }
             }
         }
+
         drum (gone) {
             @entry = group.get(gone, beat)
             cells = group.replaced(cells, entry, runs.EMPTY)
@@ -279,6 +292,7 @@ Board = Box {
             fall()
             out yes
         }
+
         @found = finder.runs(cells, width, height)
         (group.count(found) == 0) {
             busy = no
@@ -295,12 +309,14 @@ Board = Box {
                 begin_level()
                 out yes
             }
+
             (group.count(possible()) == 0) {
                 cells = dealt()
                 note("ходов нет — поле перемешано")
             }
             out yes
         }
+
         chain = chain + 1
         @marks = []
         @specials = []
@@ -313,28 +329,33 @@ Board = Box {
                 (group.contains(run, last) == yes) {
                     keep = last
                 }
+
                 @kind = kind_of(group.get(cells, keep))
                 @power = LINE_ROW
                 ((group.get(run, 1) - group.get(run, 0)) == width) {
                     power = LINE_COLUMN
                 }
+
                 (length >= 5) {
                     power = STAR
                 }
                 specials = group.add(specials, [keep, kind + power * runs.POWER_STEP])
             }
         }
+
         @gained = clear_marks(marks)
         drum (specials) {
             @special_2 = group.get(specials, beat)
             cells = group.replaced(cells, group.get(special_2, 0), group.get(special_2, 1))
         }
+
         last = -1
         @word = ""
         (chain > 1) {
             word = " · цепочка ×{chain}"
         }
         note("ряды: +{gained}{word}")
+
         drum (specials) {
             @special = group.get(specials, beat)
             @power = power_of(group.get(special, 1))

@@ -43,10 +43,12 @@ Field = Box {
         (paddle >= WIDE) {
             paddle = WIDE - 1
         }
+
         ball_y = ball_y + 1
         (ball_y < (HIGH - 1)) {
             out 0
         }
+
         @gap = ball_x - paddle
         ((gap * gap) <= 1) {
             out 1

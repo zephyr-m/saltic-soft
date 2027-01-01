@@ -42,6 +42,7 @@ Field = Box {
         (down < across) {
             cell = down
         }
+
         left = x + (width - cell * realm.columns) / 2
         top = y + (height - cell * realm.rows) / 2
         out none
@@ -51,6 +52,7 @@ Field = Box {
         ((x < left) ○○ (y < top)) {
             out []
         }
+
         @column = (x - left) / cell
         @row = (y - top) / cell
         ((column >= realm.columns) ○○ (row >= realm.rows)) {
@@ -72,6 +74,7 @@ Field = Box {
                 shapes_ops.shape_ring(canvas, left + column * cell + 8, top + row * cell + 8, cell - 16, cell - 16, 8, 2, mark)
             }
         }
+
         @chosen = group.get(realm.towers, realm.selected)
         out shapes_ops.shape_ring(canvas, left + chosen.column * cell + 2, top + chosen.row * cell + 2, cell - 4, cell - 4, (cell - 4) / 2, 4, mark)
     }
@@ -81,6 +84,7 @@ Field = Box {
         shapes_ops.shape(canvas, x, y, width, height, 12, colour(palette, "well"))
         paint_path(canvas, palette, realm)
         paint_core(canvas, palette, realm)
+
         paint_towers(canvas, palette, realm)
         paint_choice(canvas, palette, realm)
         paint_enemies(canvas, palette, realm)
@@ -107,6 +111,7 @@ Field = Box {
         @last = group.get(realm.path, group.count(realm.path) - 1)
         @x = left + group.get(last, 0) * cell
         @y = top + group.get(last, 1) * cell
+
         @edge = colour(palette, "mustard")
         shapes_ops.shape_ring(canvas, x - cell / 4, y - cell / 4, cell * 3 / 2, cell * 3 / 2, cell * 3 / 4, 4, edge)
         shapes_ops.shape(canvas, x + cell / 4, y + cell / 4, cell / 2, cell / 2, cell / 4, edge)
@@ -122,8 +127,10 @@ Field = Box {
             @x = left + tower_2.column * cell + 5
             @y = top + tower_2.row * cell + 5
             shapes_ops.shape(canvas, x, y, size, size, size / 2, colour(palette, tower_2.tone()))
+
             shapes_ops.shape_ring(canvas, x, y, size, size, size / 2, 2, rim)
             @dots = (tower_2.level - 1) % 5 + 1
+
             @stage = colour(palette, group.get(STAGES, ((tower_2.level - 1) / 5) % group.count(STAGES)))
             @span = dots * pip + (dots - 1) * 3
             @start = x + (size - span) / 2
@@ -131,6 +138,7 @@ Field = Box {
                 shapes_ops.shape(canvas, start + beat * (pip + 3), y + size + 1, pip, pip, 2, stage)
             }
         }
+
         out none
     }
 
@@ -139,6 +147,7 @@ Field = Box {
         @boss_body = colour(palette, "watermelon")
         @well = colour(palette, "well")
         @alive = colour(palette, "up")
+
         @frost = colour(palette, "info")
         @spark = colour(palette, "ink")
         @pen = typeface.Brush {
@@ -151,27 +160,32 @@ Field = Box {
             @place = realm.at(enemy_2.step)
             @middle_x = left + group.get(place, 0) * cell / world.CELL
             @middle_y = top + group.get(place, 1) * cell / world.CELL
+
             @size = cell / 2
             @shade = body
             (enemy_2.boss == yes) {
                 size = cell * 3 / 4
                 shade = boss_body
             }
+
             @x = middle_x - size / 2
             @y = middle_y - size / 2
             shapes_ops.shape(canvas, x, y, size, size, size / 2, shade)
             (enemy_2.chill > 0) {
                 shapes_ops.shape_ring(canvas, x - 3, y - 3, size + 6, size + 6, size / 2 + 3, 2, frost)
             }
+
             (enemy_2.flash > 0) {
                 shapes_ops.shape_ring(canvas, x, y, size, size, size / 2, 2, spark)
             }
             shapes_ops.shape(canvas, x, y - 7, size, 4, 2, well)
             shapes_ops.shape(canvas, x, y - 7, size * enemy_2.health / enemy_2.most, 4, 2, alive)
+
             @number = "{enemy_2.health}"
             @wide = typeface_ops.face_measure(palette.mono, number, LABEL, 0)
             typeface_ops.face_paint(canvas, palette.mono, middle_x - wide / 2, y - 9 - typeface_ops.line_height(palette.mono, LABEL), number, pen)
         }
+
         out none
     }
 }

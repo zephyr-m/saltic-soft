@@ -59,6 +59,7 @@ Terminal = Box {
                 out WORKER
             }
         }
+
         (colony_ops.wall_at(model, x, y) == yes) {
             out WALL
         }
@@ -74,9 +75,11 @@ Terminal = Box {
     skill frame(desk) {
         @colony_ops = Colony {}
         @model = desk.model
+
         @bar = str.repeat("=", colony.BOARD_COLUMNS + 2)
         bar = "{bar}{bar}"
         @lines = [bar]
+
         @mark = escape("7m")
         @plain = escape("0m")
         drum (colony.BOARD_ROWS) {
@@ -92,12 +95,15 @@ Terminal = Box {
             }
             lines = group.add(lines, "{line}{EDGE}")
         }
+
         lines = group.add(lines, bar)
         @workers = group.count(model.workers)
         @food = colony_ops.food_total(model)
         @tool = colony_ops.tool_name(model.tool)
+
         lines = group.add(lines, "рабочих {workers}  запас {model.stored}  доставлено {model.delivered}  еды на поле {food}  инструмент {tool}        ")
         lines = group.add(lines, "стрелки — курсор, пробел — применить, 1 еда, 2 стена, 3 стереть, r — заново, q — выход")
+
         @home = escape("H")
         @joined = str.join(lines, "\n")
         out "{home}{joined}"
@@ -123,6 +129,7 @@ Terminal = Box {
         (str.contains(pressed, "r") == yes) {
             desk.model = colony_ops.new()
         }
+
         @model = desk.model
         (str.contains(pressed, "1") == yes) {
             model.tool = colony.Tool.FOOD
@@ -133,6 +140,7 @@ Terminal = Box {
         (str.contains(pressed, "3") == yes) {
             model.tool = colony.Tool.ERASE
         }
+
         (str.contains(pressed, "[A") == yes) {
             desk.y = clamp(desk.y - 1, colony.BOARD_ROWS)
         }
@@ -145,6 +153,7 @@ Terminal = Box {
         (str.contains(pressed, "[D") == yes) {
             desk.x = clamp(desk.x - 1, colony.BOARD_COLUMNS)
         }
+
         (str.contains(pressed, " ") == yes) {
             colony_ops.edit(model, desk.x, desk.y)
         }
@@ -160,9 +169,11 @@ program() {
     @terminal_tool = Terminal {}
     @colony_ops = Colony {}
     terminal_tool.terminal("-icanon -echo min 0 time 1")
+
     @clear = terminal_tool.escape("2J")
     @hide = terminal_tool.escape("?25l")
     io.show("{clear}{hide}")
+
     @desk = Desk {
         model = colony_ops.new()
     }
@@ -172,6 +183,7 @@ program() {
             leave
         }
     }
+
     terminal_tool.terminal("sane")
     @show_cursor = terminal_tool.escape("?25h")
     io.show(show_cursor)

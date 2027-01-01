@@ -41,6 +41,7 @@ Choice = Box {
             offset = 0
             out yes
         }
+
         (str.starts_with(id, PROGRAM) == yes) {
             opened = str.without_prefix(id, PROGRAM)
             out yes
@@ -59,6 +60,7 @@ Choice = Box {
             query = str.without_last(query)
             out none
         }
+
         query = str.concat(query, text)
         out none
     }

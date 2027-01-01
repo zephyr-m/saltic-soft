@@ -28,6 +28,7 @@ Item = Box {
         @needle = str.lower(query)
         @told = str.join(about, " ")
         @text = str.lower("{name} {category} {told}")
+
         (str.contains(text, needle) == no) {
             out no
         }

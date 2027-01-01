@@ -93,6 +93,7 @@ Circles = Box {
             @entry = group.get(people, beat)
             faces = group.add(faces, entry.jtml())
         }
+
         @words = []
         drum (states) {
             @state = group.get(states, beat)
@@ -107,11 +108,13 @@ Circles = Box {
             @ring_2 = group.get(rings, beat)
             progress = group.add(progress, ring_2.jtml())
         }
+
         @gauges = []
         drum (dials) {
             @dial_2 = group.get(dials, beat)
             gauges = group.add(gauges, dial_2.jtml())
         }
+
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Круги")], ["note", calls_ops.quoted("пятый атом circle и жители на нём — числа образец")], ["badge", calls_ops.quoted("атом 5")], ["tone", calls_ops.quoted("info")]])
         out calls_ops.listed([head, panel("кольца прогресса", progress), panel("спидометры", gauges), panel("бублик, круговая, мишень, аватары, статусы", shapes())])
     }

@@ -125,12 +125,15 @@ Pack = Box {
         @ay = group.get(line, 1) * 2 + 24
         @bx = group.get(line, 2) * 2 + 8
         @by = group.get(line, 3) * 2 + 24
+
         @abx = bx - ax
         @aby = by - ay
+
         @apx = px - ax
         @apy = py - ay
         @dot = apx * abx + apy * aby
         @length = abx * abx + aby * aby
+
         (dot <= 0) {
             out (apx * apx + apy * apy <= PEN)
         }
@@ -162,6 +165,7 @@ Pack = Box {
             must(process.run(["cp", "tools/icons/{icon}", "{place}/icon.png"], "", []), "значок tools/icons/{icon}")
             out ["icon.png", "256x256"]
         }
+
         must(process.run(["cp", "{ICONS}/{icon}.svg", "{place}/icon.svg"], "", []), "значок {ICONS}/{icon}.svg")
         out ["icon.svg", "scalable"]
     }
@@ -175,6 +179,7 @@ Pack = Box {
             ((px - SIZE) * (px - SIZE) + (py - SIZE) * (py - SIZE) > SIZE * SIZE) {
                 color = 3
             }
+
             (painted(px, py, CORAL) == yes) {
                 color = 1
             }
@@ -213,30 +218,38 @@ program(name, version) {
         out error.PackFailed
     }
     @source = group.get(found, 1)
+
     @place = "{FOLDER}/{name}"
     @saltic = pack_tool.variable("SALTIC_HOME")
     (str.bytes(saltic) == 0) {
         saltic = "../saltic"
     }
+
     @root = ""
     @number = version
     (version == "") {
         root = pack_tool.folder_of(["pwd"])
         number = "своя"
     }
+
     pack_tool.must(process.run(["rm", "-rf", place], "", []), "чистая папка {place}")
     pack_tool.must(process.run(["mkdir", "-p", place], "", []), "папка {place}")
+
     io.show("1/3 собираю {source} (компилятор — {saltic}/bootstrap/saltic)")
     pack_tool.must(process.run(["{saltic}/bootstrap/saltic", source, "{place}/run", HEAP, "x86_64"], "", []), "сборка")
     pack_tool.must(process.run(["{saltic}/bootstrap/saltic", KEEPER, "{place}/keeper", HEAP, "x86_64"], "", []), "сборка {KEEPER}")
+
     @title = group.get(found, 2)
     file.write_program("{place}/{title}", str.to_bytes(str.replaced(START, "NAME", name)))
     io.show("2/3 значок, шрифты")
+
     @icon = pack_tool.picture(found, place)
     pack_tool.must(process.run(group.concat(group.concat(["cp", "--parents"], ASSETS), [place]), "", []), "шрифты и значки")
     pack_tool.must(process.run(group.concat(group.concat(["cp"], PAPERS), [place]), "", []), "лицензия")
+
     @compiler = pack_tool.folder_of(["cat", "{saltic}/VERSION"])
     io.show("3/3 визитка {place}/app.json")
+
     @values = [["name", name], ["version", number], ["title", title], ["comment", group.get(found, 3)], ["categories", group.get(found, 4)], ["icon", group.get(icon, 0)], ["size", group.get(icon, 1)], ["arguments", group.get(found, 6)], ["folder", root], ["tag", pack_tool.last_tag()], ["commit", pack_tool.commit()], ["built", pack_tool.folder_of(["date", "+%F"])], ["compiler", "Saltic {compiler}"], ["attacus", pack_tool.attacus()]]
     @rows = []
     drum (values) {
@@ -245,6 +258,7 @@ program(name, version) {
         @text = pack_tool.quoted(group.get(pair, 1))
         rows = group.add(rows, "  \"{key}\": \"{text}\"")
     }
+
     @inside = str.join(rows, ",\n")
     file.write("{place}/app.json", "\{\n{inside}\n\}\n")
     out io.show("готово: {place}")

@@ -59,6 +59,7 @@ Saver = Box {
 
     skill due(dream, base) {
         @now = stage_ops.ticks(dream.set)
+
         @round_size = TICKS
         @pace = PACE
         @scale = 1
@@ -68,6 +69,7 @@ Saver = Box {
             pace = 1
             scale = SECOND_TICKS
         }
+
         @passed = pace
         (dream.shown >= 0) {
             passed = (now - dream.shown + round_size) % round_size
@@ -75,6 +77,7 @@ Saver = Box {
         (passed < pace) {
             out 0
         }
+
         dream.shown = now
         passed = passed * scale
         (passed > CATCH) {
@@ -88,10 +91,12 @@ Saver = Box {
         (passed == 0) {
             out none
         }
+
         ((stage_ops.moment(base) - dream.made + DAY) % DAY >= RENEW) {
             stage_ops.remake(dream.set, base)
             dream.made = stage_ops.moment(base)
         }
+
         stage_ops.render(dream.set, dream.angle, dream.lift, base)
         dream.angle = forms_ops.wrap(dream.angle + TURN * passed)
         out none

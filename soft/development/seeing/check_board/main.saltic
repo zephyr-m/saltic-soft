@@ -120,17 +120,23 @@ CheckBoard = Box {
         (group.count(host) == 0) {
             out error.NoWindow
         }
+
         canvas = group.get(host, 0)
         link = group.get(host, 1)
+
         @sheet = file.read_bytes(icons.SHEET)
         @faced = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO))
         palette = atoms_ops.with_icons(faced, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+
         checks.lay("../saltic")
         checks.ask()
+
         counted_at = time.now()
         spun_at = time.now()
+
         count()
         ask_log()
+
         build()
         out show()
     }
@@ -139,20 +145,26 @@ CheckBoard = Box {
         @began = time.now()
         @source = page_ops.jtml(checks, first, picked, tick, shown / 1000, log, voice.on)
         @written = time.now()
+
         @parsed = read_ops.sheet_page(source)
         parsed.children = group.add(parsed.children, read_ops.sheet_page(counter.frame_jtml(canvas.width - page.MARGIN - frames.WIDE, canvas.height - page.MARGIN - frames.HIGH)))
         @read_at_ms = time.now()
+
         @tree = atoms_ops.fitted(parsed, no, palette)
         @fitted_at = time.now()
+
         runtime = jtml_ops.mount(canvas, tree)
         @mounted_at = time.now()
+
         @now_spots = regions_ops.spots(runtime)
         parts = [[0, 0, canvas.width, canvas.height]]
         (whole == no) {
             parts = regions_ops.changes(spots_before, now_spots, canvas.width, canvas.height)
         }
+
         spots_before = now_spots
         @compared_at = time.now()
+
         pick {
             (whole == yes) {
                 atoms_ops.ui_draw(canvas, runtime, palette)
@@ -162,6 +174,7 @@ CheckBoard = Box {
             }
         }
         whole = no
+
         @drawer = palette.pen
         counter.drawer = drawer.name
         counter.frame_counted([["текст", written - began], ["разбор", read_at_ms - written], ["мерка", fitted_at - read_at_ms], ["места", mounted_at - fitted_at], ["сверка", compared_at - mounted_at], ["рисунок", time.now() - compared_at]])
@@ -198,16 +211,20 @@ CheckBoard = Box {
         }
         (str.bytes(asked) > 0) {
             checks.start(asked)
+
             heard = [0, 0, 0, 0]
             went = no
             ended = no
+
             shown = 0
             target = 0
             pace = 0
+
             picked = []
             first = 0
             out yes
         }
+
         pick {
             (id == page.CLOSE) {
                 picked = []
@@ -227,11 +244,13 @@ CheckBoard = Box {
         (str.starts_with(id, page.CELL) == no) {
             out no
         }
+
         @pieces = str.split(str.without_prefix(id, page.CELL), "-")
         @head = group.get(pieces, 0)
         (head == "p") {
             out no
         }
+
         picked = [number(head)]
         fresh_log()
         out yes
@@ -254,11 +273,13 @@ CheckBoard = Box {
         (log_pending == yes) {
             out none
         }
+
         @path = checks.driver.log
         (group.count(picked) > 0) {
             @branch = group.get(checks.field, group.get(picked, 0))
             path = branch.log
         }
+
         @sifted = "grep -av '\\[ok\\]' \"$1\""
         pick {
             (log.filter == page.FILTER_FAILS) {
@@ -268,11 +289,13 @@ CheckBoard = Box {
                 sifted = "cat \"$1\""
             }
         }
+
         log_asked = time.now()
         @script = "( echo \"seq $2\"; if [ -e \"$1\" ]; then wc -c < \"$1\"; {sifted} | grep -av '^[[:space:]]*$' | tail -n {page.LOG_LINES}; fi ) > \"$0.part\" && mv -f \"$0.part\" \"$0\" &"
         process.run(["bash", "-c", script, TAIL_ANSWER, path, "{log_asked}"], "", []) rescue |err| {
             out none
         }
+
         log_pending = yes
         out none
     }
@@ -284,6 +307,7 @@ CheckBoard = Box {
         @text = file.read(TAIL_ANSWER) rescue |err| {
             out no
         }
+
         @lines = str.lines(text)
         (group.count(lines) == 0) {
             out no
@@ -291,14 +315,17 @@ CheckBoard = Box {
         ((group.get(lines, 0) == "seq {log_asked}") == no) {
             out no
         }
+
         log_pending = no
         log.lines = []
         log.bytes = 0
         (group.count(lines) < 2) {
             out yes
         }
+
         log.bytes = number(group.get(lines, 1))
         log.lines = group.without(group.slice(lines, 2, group.count(lines)), "")
+
         hear_pulse()
         out yes
     }
@@ -314,6 +341,7 @@ CheckBoard = Box {
                 newest = line
             }
         }
+
         (str.bytes(newest) == 0) {
             out none
         }
@@ -328,6 +356,7 @@ CheckBoard = Box {
         (checks.launched == no) {
             out none
         }
+
         @tally = checks.counts()
         @prepared = 0
         drum (checks.prep) {
@@ -336,6 +365,7 @@ CheckBoard = Box {
                 prepared = prepared + 1
             }
         }
+
         @launched_now = no
         drum (checks.field) {
             @entry = group.get(checks.field, beat)
@@ -344,10 +374,12 @@ CheckBoard = Box {
             }
         }
         @finished_now = checks.finished()
+
         @was_ok = group.get(heard, 0)
         @was_bad = group.get(heard, 1)
         @was_prep = group.get(heard, 2)
         @was_branches = group.get(heard, 3)
+
         @branches_now = checks.branches_ok()
         (prepared > was_prep) {
             voice.play("prep")
@@ -355,6 +387,7 @@ CheckBoard = Box {
         ((launched_now == yes) ○ (went == no) ○ (group.count(checks.prep) > 0)) {
             voice.play("launch")
         }
+
         @fresh = group.get(tally, 0) - was_ok - (prepared - was_prep)
         (fresh > 0) {
             voice.pings(fresh)
@@ -362,11 +395,13 @@ CheckBoard = Box {
         (group.get(tally, 1) > was_bad) {
             voice.play("fail")
         }
+
         (branches_now > was_branches) {
             voice.play("branch")
         }
         ((finished_now == yes) ○ (ended == no)) {
             @made = checks.checks()
+
             @verdict = "win"
             (group.get(tally, 1) > 0) {
                 verdict = "lose"
@@ -374,10 +409,12 @@ CheckBoard = Box {
             (group.get(made, 1) > 0) {
                 verdict = "lose"
             }
+
             voice.play(verdict)
             @driver = checks.driver
             cheque.run_receipt(driver.log, "{checks.home}/.cache/build/workbench/чеки", (verdict == "win"))
         }
+
         heard = [group.get(tally, 0), group.get(tally, 1), prepared, branches_now]
         went = launched_now
         ended = finished_now
@@ -387,12 +424,14 @@ CheckBoard = Box {
     skill count() {
         @made = checks.checks()
         @now_target = (group.get(made, 0) + group.get(made, 1)) * 1000
+
         @spent = gone(counted_at)
         counted_at = time.now()
         ((now_target > target) ○ (spent > 0)) {
             @measured = (now_target - target) / spent
             pace = (pace * 3 + measured) / 4
         }
+
         target = now_target
         out none
     }
@@ -403,6 +442,7 @@ CheckBoard = Box {
             shown = target
             out no
         }
+
         @step = pace * spent + (gap * spent) / 1500
         (step < spent * 10) {
             step = spent * 10
@@ -410,6 +450,7 @@ CheckBoard = Box {
         (step > gap) {
             step = gap
         }
+
         shown = shown + step
         out yes
     }
@@ -432,9 +473,11 @@ CheckBoard = Box {
         (link.way_failed == yes) {
             out no
         }
+
         screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
+
         @changed = no
         drum (drained.gestures) {
             @gesture = group.get(drained.gestures, beat)
@@ -450,24 +493,29 @@ CheckBoard = Box {
                     (first < 0) {
                         first = 0
                     }
+
                     @last = group.count(checks.field) - 1
                     (first > last) {
                         first = last
                     }
+
                     changed = yes
                 }
             }
         }
+
         @running = live()
         (changed == yes) {
             build()
             show()
             changed = no
         }
+
         (gone(read_at) >= READ) {
             read_at = time.now()
             checks.ask()
             ask_log()
+
             @indexing = file.read(PROGRESS) rescue |err| {
                 ""
             }
@@ -476,6 +524,7 @@ CheckBoard = Box {
                 changed = yes
             }
         }
+
         (checks.collect() == yes) {
             count()
             listen()
@@ -484,11 +533,13 @@ CheckBoard = Box {
         (take_log() == yes) {
             changed = yes
         }
+
         @frame = gone(spun_at)
         spun_at = time.now()
         (glide(frame) == yes) {
             changed = yes
         }
+
         (running == yes) {
             tick = ((time.now() % TURN) * 360) / TURN
             changed = yes
@@ -498,6 +549,7 @@ CheckBoard = Box {
             show()
             out yes
         }
+
         time.sleep(16)
         out yes
     }

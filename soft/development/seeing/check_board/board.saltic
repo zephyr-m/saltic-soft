@@ -85,8 +85,10 @@ Board = Box {
     skill lay(root) {
         home = root
         pending = no
+
         @work = "{home}/{WORK}"
         @kept = file.read("{work}/{MODE}") rescue |err| { GLOBAL }
+
         mode = GLOBAL
         (str.starts_with(kept, QUICK) == yes) {
             mode = QUICK
@@ -94,13 +96,16 @@ Board = Box {
         (str.starts_with(kept, REFRESH) == yes) {
             mode = REFRESH
         }
+
         driver = Branch {
             name = "just {mode}",
             proc = "x86-64",
             log = "{work}/board.log"
         }
+
         @known = file.read("{work}/{EXPECTED}-{mode}") rescue |err| { "" }
         expected = probe_ops.number(known)
+
         prep = []
         field = []
         pick {
@@ -113,6 +118,7 @@ Board = Box {
                 out none
             }
         }
+
         prep = lineup_ops.prep(work)
         field = lineup_ops.global_field(work)
         out none
@@ -121,6 +127,7 @@ Board = Box {
     skill start(wanted) {
         file.write("{home}/{WORK}/{MODE}", "{wanted}\n")
         lay(home)
+
         @gone = []
         @entries = group.concat(prep, field)
         drum (entries) {
@@ -128,6 +135,7 @@ Board = Box {
             gone = group.add(gone, entry.log)
             gone = group.add(gone, "{entry.log}.code")
         }
+
         process.run(group.concat(["rm", "-f", "{home}/{WORK}/board.log", "{home}/{WORK}/board.log.code"], gone), "", [])
         @recipe = "global-check"
         drum (RECIPES) {
@@ -136,13 +144,16 @@ Board = Box {
                 recipe = group.get(recipe_2, 1)
             }
         }
+
         @wrapped = "nice -n 19 ionice -c 3 just {recipe} > \"$0\" 2>&1; echo $? > \"$0.code\""
         @bash = process.locate("bash")
         process.open(bash, ["bash", "-c", wrapped, "{WORK}/board.log"], home, no, process.environment_with(["SALTIC_PLAIN=1"]), no)
+
         lay(home)
         started = time.now()
         ended = -1
         launched = yes
+
         out none
     }
 
@@ -150,6 +161,7 @@ Board = Box {
         (pending == yes) {
             out none
         }
+
         @open_ones = []
         @entries = group.concat([driver], group.concat(prep, field))
         drum (entries) {
@@ -158,12 +170,15 @@ Board = Box {
                 open_ones = group.add(open_ones, entry.log)
             }
         }
+
         (group.count(open_ones) == 0) {
             out none
         }
+
         asked = time.now()
         @script = "( echo \"seq $1\"; shift; {PROBE} ) > \"$0.part\" && mv -f \"$0.part\" \"$0\" &"
         process.run(group.concat(["bash", "-c", script, "{home}/{WORK}/{ANSWER}", "{asked}"], open_ones), "", [])
+
         pending = yes
         out none
     }
@@ -175,6 +190,7 @@ Board = Box {
         @text = file.read("{home}/{WORK}/{ANSWER}") rescue |err| {
             out no
         }
+
         @lines = str.filled_lines(text)
         (group.count(lines) == 0) {
             out no
@@ -182,12 +198,15 @@ Board = Box {
         ((group.get(lines, 0) == "seq {asked}") == no) {
             out no
         }
+
         pending = no
         @lines_2 = group.slice(lines, 1, group.count(lines))
         drum (lines_2) {
             @line = group.get(lines_2, beat)
+
             @fields = str.split(line, "\t")
             @path = group.get(fields, 0)
+
             @entries = group.concat([driver], group.concat(prep, field))
             drum (entries) {
                 @entry = group.get(entries, beat)
@@ -196,6 +215,7 @@ Board = Box {
                 }
             }
         }
+
         ((finished() == yes) ○ (launched == yes)) {
             ended = probe_ops.since(started)
             @made = checks()
@@ -252,10 +272,12 @@ Board = Box {
         (launched == no) {
             out -1
         }
+
         @item = group.get(branch.steps, index)
         (item.seen == no) {
             out -1
         }
+
         drum (group.count(branch.steps) - index - 1) {
             @later = group.get(branch.steps, index + 1 + beat)
             (later.seen == yes) {
@@ -276,6 +298,7 @@ Board = Box {
         @tally = [0, 0, 0, 0]
         drum (prep) {
             @entry = group.get(prep, beat)
+
             @slot = 3
             @state = state(entry)
             pick {
@@ -289,6 +312,7 @@ Board = Box {
                     slot = 2
                 }
             }
+
             tally = group.replaced(tally, slot, group.get(tally, slot) + 1)
         }
         drum (field) {
@@ -327,6 +351,7 @@ Board = Box {
     skill checks() {
         @ok = 0
         @bad = 0
+
         @entries = group.concat(prep, field)
         drum (entries) {
             @entry = group.get(entries, beat)
@@ -361,12 +386,14 @@ Board = Box {
                     broken = broken + 1
                 }
             }
+
             @all = group.count(field)
             (broken > 0) {
                 out "итог · ✕ упало {broken} — щёлкни по красной ветке, там хвост журнала"
             }
             out "итог · ✓ всё зелёное: {all} из {all} веток — проверка кончилась, время остановлено"
         }
+
         pick {
             (mode == REFRESH) {
                 @shelf = group.get(field, 0)
@@ -374,6 +401,7 @@ Board = Box {
                 (at < 0) {
                     out "рефреш · сборка инструмента самосборки"
                 }
+
                 @step = group.get(shelf.steps, at)
                 out "рефреш · {step.name}"
             }
@@ -385,6 +413,7 @@ Board = Box {
                 out "быстрая · случаи языка на x86-64"
             }
         }
+
         @builds = 0
         drum (lineup.TOOLS) {
             (state(group.get(prep, beat)) == "run") {
@@ -394,12 +423,14 @@ Board = Box {
         (builds > 0) {
             out "подготовка · собираю инструменты проверки: идёт {builds} из 8"
         }
+
         (state(group.get(prep, 8)) == "run") {
             out "подготовка · лимиты канона"
         }
         (state(group.get(prep, 9)) == "run") {
             out "подготовка · самосборка компилятора"
         }
+
         @going = 0
         drum (field) {
             @entry_2 = group.get(field, beat)
@@ -407,6 +438,7 @@ Board = Box {
                 going = going + 1
             }
         }
+
         @all = group.count(field)
         (going > 0) {
             out "ветки разом · идёт {going} из {all}"
@@ -435,6 +467,7 @@ Board = Box {
         @text = file.read(branch.log) rescue |err| {
             out []
         }
+
         @kept = []
         @lines_2 = str.filled_lines(text)
         drum (lines_2) {
@@ -443,6 +476,7 @@ Board = Box {
                 kept = group.add(kept, line)
             }
         }
+
         @start = group.count(kept) - TAIL
         (start < 0) {
             start = 0

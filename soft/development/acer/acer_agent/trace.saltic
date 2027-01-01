@@ -94,12 +94,15 @@ TraceOwner = Box {
         @root = files_ops.open_root(base, handle)
         @home = files_ops.files_create(base, root, FOLDER, files.DIRECTORY)
         @file = files_ops.files_create(base, home, NAME, 0)
+
         files_ops.close_file(base, home)
         files_ops.close_file(base, root)
+
         @moved = firmware_ops.call_wide(base, firmware_ops.pointer(file, base, FILE_SET_POSITION), [file, LOW], [0, LOW])
         (moved.failed == yes) {
             out error.SeekFailed
         }
+
         write_file(base, file, journal_ops.bytes_of("\n"))
         out file
     }
@@ -107,6 +110,7 @@ TraceOwner = Box {
     skill write_file(base, file, bytes) {
         @buffer = firmware_ops.fw_scratch(base, CHUNK_AT)
         @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)
+
         @done = 0
         @total = group.count(bytes)
         drum ((total + CHUNK - 1) / CHUNK) {
@@ -114,16 +118,20 @@ TraceOwner = Box {
             (size > CHUNK) {
                 size = CHUNK
             }
+
             drum (size) {
                 firmware_ops.write8(buffer, base, beat, group.get(bytes, done + beat))
             }
+
             firmware_ops.write64(size_at, base, 0, firmware_ops.number(size))
             @written = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_WRITE), [file, size_at, buffer])
             (written.failed == yes) {
                 out error.WriteFailed
             }
+
             done = done + size
         }
+
         @flushed = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_FLUSH), [file])
         (flushed.failed == yes) {
             out error.FlushFailed
@@ -157,17 +165,21 @@ TraceOwner = Box {
             }
         }
         set_clock(trace, uefi_ops.uefi_now(base)) rescue |err| { none }
+
         @handles = files_ops.file_systems(base)
         @seen = ""
         drum (handles) {
             @handle_3 = group.get(handles, beat)
+
             @kind = "usb"
             (files_ops.fixed_volume(base, handle_3) == yes) {
                 kind = "internal"
             }
+
             @label = label_of(base, handle_3)
             seen = "{seen} {kind}:'{label}'"
         }
+
         drum (FLASH_LABELS) {
             @wanted = group.get(FLASH_LABELS, beat)
             drum (handles) {
@@ -183,10 +195,12 @@ TraceOwner = Box {
                 attempt(trace, base, handle, "internal disk (no writable flash)")
             }
         }
+
         @place = trace.place
         (trace.file == 0) {
             place = "nowhere, screen only"
         }
+
         urgent(trace, base, "log file: \\SALTIC\\agent.log on {place}; volumes{seen}")
         out trace
     }
@@ -196,6 +210,7 @@ TraceOwner = Box {
         trace.hour = local.hour
         trace.minute = local.minute
         trace.second = moment.second
+
         out none
     }
 
@@ -239,6 +254,7 @@ TraceOwner = Box {
             @now = level_text(trace)
             out "журнал на экране: {now} (quiet, important, all; в файл — всё)"
         }
+
         @wanted = group.get(words, 1)
         @known = -1
         drum (LEVELS) {
@@ -249,11 +265,13 @@ TraceOwner = Box {
         (known < 0) {
             out "не знаю уровень '{wanted}': quiet, important, all"
         }
+
         trace.screen = known
         (wanted == "quiet") {
             netlog_ops.clear(base) rescue |err| { none }
             sides_ops.log(base, trace.skin) rescue |err| { none }
         }
+
         urgent(trace, base, "log: screen level {wanted}")
         out "журнал на экране: {wanted}"
     }
@@ -267,8 +285,10 @@ TraceOwner = Box {
     skill line_trace(trace, base, text, shown) {
         trace.count = trace.count + 1
         @moment = clock_text(trace)
+
         @count = trace.count
         @bytes = journal_ops.bytes_of("{moment} #{count} {text}")
+
         (trace.wired == yes) {
             stream_ops.send(trace.card, "агент: {moment} #{count} {text}")
         }
@@ -309,6 +329,7 @@ TraceOwner = Box {
         (length < 14) {
             out note_trace(trace, base, "rx {via}: runt frame, {length} bytes")
         }
+
         @from = net_ops.mac_text(net_ops.slice_bytes(bytes, 6, 6))
         @kind = net_ops.net_word(bytes, 12)
         pick {
@@ -316,18 +337,22 @@ TraceOwner = Box {
                 (length < 42) {
                     out note_trace(trace, base, "rx {via}: ARP short, {length} bytes from {from}")
                 }
+
                 @op = net_ops.net_word(bytes, 20)
                 @sender = ip(bytes, 28)
                 @wanted = ip(bytes, 38)
+
                 out note_trace(trace, base, "rx {via}: ARP op {op} {sender} asks {wanted}, from {from}, {length} bytes")
             }
             (kind == net.TYPE_IPV4) {
                 (length < 38) {
                     out note_trace(trace, base, "rx {via}: IPv4 short, {length} bytes from {from}")
                 }
+
                 @source = ip(bytes, 26)
                 @target = ip(bytes, 30)
                 @protocol = group.get(bytes, 23)
+
                 (protocol == net.PROTOCOL_UDP) {
                     @source_port = net_ops.net_word(bytes, 34)
                     @port = net_ops.net_word(bytes, 36)
@@ -339,6 +364,7 @@ TraceOwner = Box {
                 out note_trace(trace, base, "rx {via}: IPv4 proto {protocol} {source} -> {target}, {length} bytes")
             }
         }
+
         @code = num.hex_wide(kind, 4)
         out note_trace(trace, base, "rx {via}: other type 0x{code} from {from}, {length} bytes")
     }
@@ -354,10 +380,12 @@ TraceOwner = Box {
         (raw == trace.phy) {
             out none
         }
+
         @before = "unknown"
         (trace.phy >= 0) {
             before = phy_text(trace.phy)
         }
+
         trace.phy = raw
         @now = phy_text(raw)
         out urgent(trace, card.base, "link: {before} -> {now}")
@@ -366,23 +394,30 @@ TraceOwner = Box {
     skill counters(trace, card) {
         @isr = num.hex_wide(rtl8111_ops.interrupts(card), 4)
         @rings = rtl8111_ops.rtl_rings(card)
+
         @sent = card.sent_bytes
         @got = card.received_bytes
         @rounds = trace.rounds
+
         @heap_used = mem.heap(0)
         @heap_escapes = mem.heap(1)
         note_trace(trace, card.base, "heap: used {heap_used} escapes {heap_escapes} bytes")
+
         @head = "card: isr 0x{isr} {rings}, driver tx {sent} rx {got} bytes, {rounds} rounds/s"
         @count = rtl8111_ops.tally(card) rescue |err| {
             out note_trace(trace, card.base, "{head}, tally failed ({err})")
         }
+
         @tx = count.tx_ok
         @rx = count.rx_ok
+
         @tx_err = count.tx_errors
         @rx_err = count.rx_errors
         @missed = count.missed
+
         @align = count.align
         @broad = count.broadcast
+
         @abort = count.tx_aborted
         @under = count.tx_underrun
         out note_trace(trace, card.base, "{head}; tally tx {tx} rx {rx} txerr {tx_err} rxerr {rx_err} missed {missed} align {align} bcast {broad} abort {abort} underrun {under}")
@@ -394,9 +429,11 @@ TraceOwner = Box {
         (moment.second == trace.second) {
             out no
         }
+
         set_clock(trace, moment)
         link(trace, card) rescue |err| { event(trace, card.base, "link: read failed ({err})") }
         counters(trace, card) rescue |err| { event(trace, card.base, "card: counters failed ({err})") }
+
         trace.rounds = 0
         flush(trace, card.base)
         out yes

@@ -100,12 +100,15 @@ NodusRun = Box {
                 out group.get(shelf.graphs, beat)
             }
         }
+
         @spot = look.View {}
         @loaded = disk_ops.load(base, file, spot) rescue |err| { none }
+
         @inside = Graph {}
         (loaded) |loaded| {
             inside = loaded
         }
+
         shelf.files = group.add(shelf.files, file)
         shelf.graphs = group.add(shelf.graphs, inside)
         out inside
@@ -120,6 +123,7 @@ NodusRun = Box {
         (group.count(args) == 0) {
             out none
         }
+
         @a = group.get(args, 0)
         (title == "длина") {
             (a.kind == node_values.TEXT) {
@@ -130,6 +134,7 @@ NodusRun = Box {
             }
             out none
         }
+
         (group.count(args) < 2) {
             out none
         }
@@ -162,6 +167,7 @@ NodusRun = Box {
                 ((b.kind == node_values.NUMBER) == no) {
                     out none
                 }
+
                 @at = b.number / node_values.MILLI
                 (at < 0) {
                     out none
@@ -169,9 +175,11 @@ NodusRun = Box {
                 (at >= group.count(a.items)) {
                     out none
                 }
+
                 out [group.get(a.items, at)]
             }
         }
+
         (values_ops.numbers(args, 2) == yes) {
             pick {
                 (title == "меньше") {
@@ -210,10 +218,12 @@ NodusRun = Box {
         (group.count(args) < 2) {
             out none
         }
+
         @source_text = group.get(args, 0)
         ((source_text.kind == node_values.TEXT) == no) {
             out none
         }
+
         @inside = shelved(run.base, run.shelf, node.called)
         @states = group.slice(args, 1, group.count(args))
         drum (str.bytes(source_text.text)) {
@@ -225,6 +235,7 @@ NodusRun = Box {
                 }
             }
         }
+
         out states
     }
 
@@ -236,14 +247,18 @@ NodusRun = Box {
             now = now,
             depth = depth
         }
+
         @values = []
         @states = []
         @slots = []
+
         @inputs_seen = 0
         drum (nodes_graph.nodes) {
             @node = group.get(nodes_graph.nodes, beat)
+
             values = group.add(values, [])
             states = group.add(states, WAITING)
+
             @slot = []
             (node.kind == graph.IN) {
                 (inputs_seen < group.count(bound)) {
@@ -251,8 +266,10 @@ NodusRun = Box {
                 }
                 inputs_seen = inputs_seen + 1
             }
+
             slots = group.add(slots, slot)
         }
+
         run.values = values
         run.states = states
         run.slots = slots
@@ -270,12 +287,15 @@ NodusRun = Box {
         (group.count(node.inside) > 0) {
             out group.get(node.inside, 0)
         }
+
         @spot = look.View {}
         @loaded = disk_ops.load(run.base, node.called, spot) rescue |err| { none }
+
         @inside = Graph {}
         (loaded) |loaded| {
             inside = loaded
         }
+
         node.inside = [inside]
         out inside
     }
@@ -338,6 +358,7 @@ NodusRun = Box {
                 out outputs_from(inner)
             }
         }
+
         pick {
             (title == "число") {
                 @value = values_ops.number_of(node.value) rescue |err| {
@@ -355,18 +376,22 @@ NodusRun = Box {
                 out fold(run, node, args)
             }
         }
+
         @shaped = values_ops.shapes(title, args)
         (shaped) |shaped| {
             out shaped
         }
+
         @counted = values_ops.arithmetic(title, args)
         (counted) |counted| {
             out counted
         }
+
         @worded = words(title, args)
         (worded) |worded| {
             out worded
         }
+
         (group.count(args) > 0) {
             pick {
                 (title == "показать") {
@@ -407,6 +432,7 @@ NodusRun = Box {
                 out none
             }
         }
+
         @args = []
         drum (node.inputs) {
             @arg = input(run, index, beat)
@@ -430,16 +456,20 @@ NodusRun = Box {
         ((state == WAITING) == no) {
             out none
         }
+
         run.states = put(run.states, index, BUSY)
         @made = work(run, index)
+
         @final = FAILED
         @kept = []
         (made) |made| {
             final = DONE
             kept = made
         }
+
         run.states = put(run.states, index, final)
         run.values = put(run.values, index, kept)
+
         (final == FAILED) {
             out none
         }
@@ -492,6 +522,7 @@ NodusRun = Box {
             }
             latched = group.add(latched, next)
         }
+
         drum (run.nodes.nodes) {
             @node = group.get(run.nodes.nodes, beat)
             @next = group.get(latched, beat)
@@ -499,6 +530,7 @@ NodusRun = Box {
                 node.memory = next
             }
         }
+
         drum (run.children) {
             @child = group.get(run.children, beat)
             latch(child)

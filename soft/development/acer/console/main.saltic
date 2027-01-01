@@ -80,6 +80,7 @@ Console = Box {
             remote_ops.own(link, typed.bold.place, typed.bold.pages)
             remote_ops.own(link, typed.mono.place, typed.mono.pages)
         }
+
         @sheet = typeface_ops.load_icons(base) rescue |err| {
             (link) |link| {
                 stream_ops.send(link.card, "пульт: значки не загрузились ({err}), рисую без них")
@@ -97,6 +98,7 @@ Console = Box {
         (look.armor == yes) {
             skin = themes_ops.theme_named("armor", desk.whole)
         }
+
         @fonted = desk.fonted
         (fonted.typed == yes) {
             skin = atoms_ops.with_faces(skin, fonted.regular, fonted.bold, fonted.mono)
@@ -104,6 +106,7 @@ Console = Box {
         (fonted.iconed == yes) {
             skin = atoms_ops.with_icons(skin, fonted.icons)
         }
+
         out skin
     }
 
@@ -127,11 +130,13 @@ Console = Box {
         (key.scan == SCAN_ESCAPE) {
             out yes
         }
+
         @count = group.count(page.LOOKS)
         @asked = key.char - FIRST_DIGIT
         ((asked >= 0) ○ (asked < count)) {
             desk.chosen = asked
         }
+
         pick {
             (key.scan == SCAN_RIGHT) {
                 desk.chosen = (desk.chosen + 1) % count
@@ -140,6 +145,7 @@ Console = Box {
                 desk.chosen = (desk.chosen + count - 1) % count
             }
         }
+
         desk.mark = ""
         out no
     }
@@ -147,15 +153,19 @@ Console = Box {
     skill show_console(desk) {
         @look = group.get(page.LOOKS, desk.chosen)
         @palette = skinned(desk, look)
+
         @told = none
         @link = desk.link
         (link) |link| {
             told = system_panel_ops.facts(desk.base, link.card, link.meter)
         }
+
         @source = page_ops.deck(look, desk.chosen, clock_text(desk, look), netlog_ops.entries(desk.base), told)
         @tree = atoms_ops.fitted(read_ops.sheet_page(source), no, palette)
+
         atoms_ops.ui_draw(desk.back, jtml_ops.mount(desk.back, tree), palette)
         gop_ops.gop_push(desk.base, desk.whole, desk.back)
+
         (link) |link| {
             remote_ops.tell(link, "пульт: вид «{look.name}»")
         }
@@ -167,18 +177,23 @@ program() {
     @gop_ops = Gop {}
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
+
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @console_tool = Console {}
+
     @base = firmware_ops.guest_base()
     uefi_ops.forget_keys(base)
+
     @whole = gop_ops.open_whole(base)
     @back = gop_ops.buffer_like(base, whole)
+
     @link = remote_ops.open_remote() rescue |err| { none }
     (link) |link| {
         remote_ops.own(link, back.frame, gop_ops.buffer_pages(whole))
         remote_ops.own_panels(link)
     }
+
     @desk = Desk {
         base = base,
         whole = whole,
@@ -187,19 +202,23 @@ program() {
         fonted = console_tool.dressed(whole, base, link),
         chosen = SOFT
     }
+
     always {
         (link) |link| {
             drum (remote_ops.serve(link)) {
                 
             }
         }
+
         (console_tool.steer(desk, uefi_ops.poll_key(base, PAUSE)) == yes) {
             uefi_ops.free_pages(base, back.frame, gop_ops.buffer_pages(whole))
             reply_ops.home("пульт: вышел")
             out none
         }
+
         @mark = console_tool.clock_text(desk, group.get(page.LOOKS, desk.chosen))
         @log = console_tool.heard(base)
+
         @changed = ((mark == desk.mark) == no)
         ((log == desk.heard) == no) {
             changed = yes

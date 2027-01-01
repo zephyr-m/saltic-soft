@@ -28,6 +28,7 @@ Panel = Box {
         @top = head(realm)
         @right = side(realm)
         @bottom = tape(realm)
+
         @field = "\{\"box\": \{\"id\": \"{FIELD}\", \"grow\": 1, \"fill\": \"well\", \"radius\": 12, \"gap\": 0\}\}"
         @body = "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 12, \"padding\": [12, 12, 0, 12], \"children\": [{field}, {right}]\}\}"
         out "\{\"box\": \{\"fill\": \"ground\", \"grow\": 1, \"gap\": 0, \"children\": [{top}, {body}, {bottom}]\}\}"
@@ -38,14 +39,17 @@ Panel = Box {
         @wave = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("Волна {realm.wave}")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("ink")]])
         @money = num.grouped(realm.gold)
         @income = num.grouped(realm.income())
+
         @gold = calls_ops.jtml_call("gold-pill", [["icon", calls_ops.quoted("coins")], ["text", calls_ops.quoted("{money}  +{income}/с")]])
         @health = num.grouped(realm.strength())
         @foe = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("враг ♥ {health}")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("down")]])
         @lives = calls_ops.jtml_call("status", [["icon", calls_ops.quoted("heart")], ["text", calls_ops.quoted("{realm.lives}/{realm.lives_most}")], ["tone", calls_ops.quoted("down")], ["mono", calls_ops.quoted("no")]])
+
         @word = "Пауза"
         (realm.paused == yes) {
             word = "Дальше"
         }
+
         @pause = clicked("pause", calls_ops.jtml_call("button", [["text", calls_ops.quoted(word)], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("ink")]]))
         @row = "\{\"box\": \{\"flow\": \"row\", \"gap\": 14, \"align\": \"center\", \"children\": [{title}, {wave}, {foe}, {gold}, {lives}, {pause}]\}\}"
         out calls_ops.jtml_call("top-bar", [["height", "64"], ["children", calls_ops.listed([row])]])
@@ -56,12 +60,14 @@ Panel = Box {
         @count = group.count(realm.towers)
         @fire = num.grouped(realm.firepower())
         @field_line = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("на поле {count} · урон {fire}/с")]])
+
         @cards = []
         @entries = store.towers_on_sale(realm)
         drum (entries) {
             @entry = group.get(entries, beat)
             cards = group.add(cards, tower_card(entry))
         }
+
         @upgrades_title = calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("Улучшения")]])
         @rows = []
         @upgrade_2s = store.upgrades(realm)
@@ -69,8 +75,10 @@ Panel = Box {
             @upgrade_2 = group.get(upgrade_2s, beat)
             rows = group.add(rows, upgrade(upgrade_2))
         }
+
         @shelf = calls_ops.listed(cards)
         @lines = calls_ops.listed(rows)
+
         @card_box = "\{\"box\": \{\"gap\": 10, \"children\": {shelf}\}\}"
         @row_box = "\{\"box\": \{\"gap\": 8, \"children\": {lines}\}\}"
         out calls_ops.jtml_call("side-plate", [["width", "{SIDE_WIDTH}"], ["children", calls_ops.listed([towers_title, field_line, card_box, upgrades_title, row_box])]])
@@ -81,9 +89,11 @@ Panel = Box {
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(offer.title)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "1"]])
         @owned = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("{offer.count}")], ["tone", calls_ops.quoted("accent")]])
         @top = "\{\"box\": \{\"flow\": \"row\", \"gap\": 10, \"align\": \"center\", \"children\": [{crest}, {title}, {owned}]\}\}"
+
         @power = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("урон {offer.power}")]])
         @cost = num.grouped(offer.price)
         @buy = clicked(offer.id, calls_ops.jtml_call("button", [["text", calls_ops.quoted("купить {cost}")], ["fill", calls_ops.quoted("accent")], ["tone", calls_ops.quoted("ground")]]))
+
         @bottom = "\{\"box\": \{\"flow\": \"row\", \"gap\": 10, \"align\": \"center\", \"justify\": \"between\", \"children\": [{power}, {buy}]\}\}"
         out calls_ops.jtml_call("card", [["gap", "10"], ["padding", "12"], ["width", "0"], ["grow", "0"], ["children", calls_ops.listed([top, bottom])]])
     }
@@ -95,6 +105,7 @@ Panel = Box {
         (offer.done == yes) {
             buy = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("✓")], ["tone", calls_ops.quoted("up")]])
         }
+
         out "\{\"box\": \{\"flow\": \"row\", \"gap\": 10, \"align\": \"center\", \"children\": [{title}, {buy}]\}\}"
     }
 
@@ -106,6 +117,7 @@ Panel = Box {
             @minutes = realm.away_minutes % 60
             line = "{hours} ч {minutes} мин: +{money} золота дохода"
         }
+
         @when = "пока тебя не было"
         (str.bytes(realm.news) > 0) {
             when = "сейчас"
