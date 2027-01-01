@@ -22,8 +22,8 @@
 --     пересборка экрана; save() — записать правку активного файла; go() —
 --     Ctrl+щелчок; resumed() -> yes, если запуск ушёл в последний проект (memo.resume)
 -- CODE_SIZE — кегль кода (как у жителя code-token): по нему ширина буквы
--- program() — вход; у Linux: face(path) -> typeface.Fount из файла; drawn() -> runtime
---     нарисованной страницы (свои canvas, view, palette); pressed(touch)
+-- program() — вход; у Linux: face(path) -> typeface.Fount из файла; painted() — страница
+--     нарисована и показана, раскладка в runtime, время кадра в pace (service/pace); pressed(touch)
 --     -> yes, если щелчок что-то поменял (в слое меню — ему; дерево — здесь,
 --     note(text) — строка в журнал со временем; сверка с диском (refreshed, spoken_view,
 --     flat_text) и rowed — service/upkeep (upkeep_ops); просьбы страницы (view.wanted) —
@@ -40,7 +40,7 @@ use core.time
 use core.mem
 use core.process
 use io.clock
-use tarantul.uiengine.jtml.read
+use soft.development.making.adapter.uiengine
 use soft.development.making.salticide.components.project
 use soft.development.making.salticide.linux.disk
 use soft.development.making.salticide.linux.session
@@ -53,6 +53,7 @@ use soft.development.making.salticide.linux.service.wishes
 use soft.development.making.salticide.linux.service.upkeep
 use soft.development.making.salticide.linux.service.joystick
 use soft.development.making.salticide.linux.service.renewal
+use soft.development.making.salticide.linux.service.pace
 use tarantul.luciola.focus
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.jtml
@@ -108,8 +109,8 @@ Linux = Box {
     icons_ops = icons.IconSet {},
     atoms_ops = Atoms {},
     typeface_ops = Typeface {},
-    jtml_ops = Jtml {},
-    read_ops = Read {},
+    attacus_ops = uiengine.Attacus {},
+    pace = Pace {},
     themes_ops = Themes {},
     pen = Marks {},
     crowd = Agents {},
@@ -156,8 +157,7 @@ Linux = Box {
         ((mustered == "") == no) {
             note(mustered)
         }
-        runtime = drawn()
-        window_ops.window_shown(canvas, link)
+        painted()
         @renewing = fresher.begin(memo.home())
         ((renewing == "") == no) {
             note(renewing)
@@ -202,12 +202,10 @@ Linux = Box {
     }
 
     skill step() {
-        (link.way_failed == yes) {
+        ((link.way_failed == yes) ○○ (link.way_closed == yes)) {
             out no
         }
-        (link.way_closed == yes) {
-            out no
-        }
+        pace.turn_begun(time.now())
         screen_ops.pump(link, packet, hold, joined)
         view.mark(glow, canvas.width, canvas.height)
         @felt = glow.sense(link.way_events, runtime)
@@ -332,7 +330,7 @@ Linux = Box {
         (wishes_ops.forged(view) == yes) {
             changed = yes
         }
-        @care = upkeep_ops.tended(view, files, voice, fresher)
+        @care = upkeep_ops.tended(view, files, voice, fresher, changed)
         (group.get(care, 0) == yes) {
             changed = yes
         }
@@ -349,14 +347,10 @@ Linux = Box {
         ((stick.said == "") == no) {
             note(stick.said)
         }
-        ((moved == yes) ○ (changed == no)) {
-            runtime = drawn()
-            window_ops.window_shown(canvas, link)
+        ((moved == yes) ○○ (changed == yes)) {
+            painted()
         }
         (changed == yes) {
-            runtime = drawn()
-            window_ops.window_shown(canvas, link)
-            note("перерисовка")
             @said = memo.jot(view, files)
             ((said == "") == no) {
                 note(said)
@@ -373,7 +367,11 @@ Linux = Box {
                 note(sent)
             }
         }
-        time.sleep(16)
+        @paced = pace.frames_told(time.now())
+        ((paced == "") == no) {
+            note(paced)
+        }
+        time.sleep(pace.turn_rest(time.now()))
         out yes
     }
 
@@ -404,7 +402,8 @@ Linux = Box {
         out made
     }
 
-    skill drawn() {
+    skill painted() {
+        @began = time.now()
         ((view.pane.striped == view.pane.active) == no) {
             view.pane.striped = view.pane.active
             view.pane.stripes = files.stripes(view.pane.active, group.count(view.pane.lines))
@@ -419,8 +418,7 @@ Linux = Box {
             tone = crowd.colored(canvas, lead)
         }
         shown.corner = stick.shown
-        @tree = atoms_ops.fitted(read_ops.sheet_page(shown.jtml()), no, palette)
-        @mounted = jtml_ops.mount(canvas, tree)
+        @mounted = attacus_ops.page_staged(canvas, shown.jtml(), palette)
         atoms_ops.ui_draw(canvas, mounted, palette)
         @usable = ops.usable(shown, mounted.targets)
         guide.land(usable)
@@ -444,7 +442,10 @@ Linux = Box {
                 pen.avatar(canvas, agent.name, row.x + row.width - 44 - seated * 16, row.y + (row.height - 14) / 2, crowd.colored(canvas, agent))
             }
         }
-        out mounted
+        runtime = mounted
+        @inked = time.now()
+        window_ops.window_shown(canvas, link)
+        out pace.frame_counted(palette.pen, window_ops, [began, inked, time.now()])
     }
 
     skill note(text) {

@@ -1,0 +1,93 @@
+-- pace — ход кадров SalticIDE (ребёнок main, ZEP-448): кто рисует и кто показывает кадр, почему не
+-- видеокарта, сколько миллисекунд он занял — строкой в журнал; и сколько спать до следующего оборота.
+--
+-- Pace { began, since, frames, inked, shown, longest, seat, reasons, told } — began — начало оборота;
+--     since — с какого времени счёт; frames — кадров с тех пор; inked и shown — миллисекунд на рисунок
+--     и показ вместе; longest — самый долгий кадр; seat — кто рисует и показывает; reasons — почему не
+--     видеокарта; told — о ком журнал уже знает
+-- turn_begun(now) — оборот начался; turn_rest(now) -> сколько спать: TURN без уже прожитого, не меньше 1
+--     (долгий кадр не ждёт ещё TURN сверху)
+-- frame_counted(drawer, host, spans) — кадр нарисован: drawer — Pen палитры, host — window.Window,
+--     spans — [начало, нарисован, показан]
+-- frames_told(now) -> строка журнала или "": сразу, когда сменился рисующий, и раз в REPORT, если
+--     кадры были
+-- Внутри: since_then(before, now) -> миллисекунд, полночь учтена
+
+use core.group
+use core.time
+
+TURN = 16
+REPORT = 5000
+
+Pace = Box {
+    began = 0,
+    since = 0,
+    frames = 0,
+    inked = 0,
+    shown = 0,
+    longest = 0,
+    seat = "",
+    reasons = "",
+    told = ""
+
+    skill since_then(before, now) {
+        out (now - before + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
+    }
+
+    skill turn_begun(now) {
+        began = now
+        out none
+    }
+
+    skill turn_rest(now) {
+        @left = TURN - since_then(began, now)
+        (left < 1) {
+            out 1
+        }
+        out left
+    }
+
+    skill frame_counted(drawer, host, spans) {
+        @start = group.get(spans, 0)
+        @ink = since_then(start, group.get(spans, 1))
+        @whole = since_then(start, group.get(spans, 2))
+        (frames == 0) {
+            since = start
+        }
+        frames = frames + 1
+        inked = inked + ink
+        shown = shown + whole - ink
+        (whole > longest) {
+            longest = whole
+        }
+        seat = "рисует {drawer.name}, показывает {host.name}"
+        reasons = ""
+        ((host.cause == "") == no) {
+            reasons = "; видеокарта не показывает: {host.cause}"
+        }
+        (drawer.declines > 0) {
+            reasons = "{reasons}; видеокарта отказала кадров: {drawer.declines}, причина: {drawer.cause}"
+        }
+        out none
+    }
+
+    skill frames_told(now) {
+        (frames == 0) {
+            out ""
+        }
+        @span = since_then(since, now)
+        ((told == seat) ○ (span < REPORT)) {
+            out ""
+        }
+        told = seat
+        @mean = (inked + shown) / frames
+        @ink = inked / frames
+        @show = shown / frames
+        @line = "кадр: {seat}; кадров {frames} за {span} мс, средний {mean} мс (рисунок {ink}, показ {show}), дольше всего {longest} мс{reasons}"
+        frames = 0
+        inked = 0
+        shown = 0
+        longest = 0
+        out line
+    }
+}

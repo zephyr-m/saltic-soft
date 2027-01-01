@@ -20,7 +20,7 @@ use soft.development.making.salticide.components.status
 use soft.development.making.salticide.components.about
 use soft.development.making.salticide.linux.service.facts
 use soft.development.making.salticide.building.smith
-use soft.development.making.salticide.linux.service.clipboard
+use soft.development.making.salticide.linux.service.outside.clipboard
 
 Wishes = Box {
     facts = Facts {},
