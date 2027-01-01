@@ -299,7 +299,7 @@ soft/development/making/nodus/catalog.saltic skill_twin CatalogOwner.plain 4
 soft/development/making/nodus/disk.saltic skill_twin Disk.plain 4
 soft/development/making/salticide/components/folders.saltic skill_twin Folders.button 6
 soft/development/making/salticide/components/wizard.saltic skill_twin Wizard.button 6
-soft/development/making/salticide/linux/disk.saltic skill_twin Disk.toggle 13
+soft/development/making/salticide/linux/disk/main.saltic skill_twin Disk.toggle 13
 soft/development/making/salticide/linux/session.saltic skill_twin Session.home 4
 soft/development/seeing/check_board/main.saltic skill_twin CheckBoard.gone 5
 soft/development/seeing/check_board/main.saltic skill_twin CheckBoard.number 5
