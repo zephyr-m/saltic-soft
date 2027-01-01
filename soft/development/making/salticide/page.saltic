@@ -11,7 +11,8 @@
 -- что подключатся после ОК автора.
 --
 -- Page { head, tree, pane, foot, menus, builder, maker, chooser, finder, table, drift,
---     wanted } — finder — поиск файла (search); wanted: ещё language (кнопка «язык»:
+--     wanted, corner } — corner — JTML окошка геймпада поверх страницы (хозяин окна; "" — нет);
+--     finder — поиск файла (search); wanted: ещё language (кнопка «язык»:
 --     русский вид кода — хозяин окна), theme (кнопка темы — хозяин окна), search (дать файлы: hunt), found
 --     (finder.chosen — открыть)
 --     — wanted — для хозяина: new (мастер со своими папками: maker.launch),
@@ -97,6 +98,7 @@ Page = Box {
     review = Changes {},
     drift = Motion {},
     wanted = "",
+    corner = "",
     syntax_ops = Syntax {},
     parse_ops = Parse {},
     calls_ops = Calls {}
@@ -476,6 +478,9 @@ Page = Box {
         @parts = [head.titled(menus.titles(), builder.aimed()), line, body, line, foot.jtml()]
         ((menus.open == "") == no) {
             parts = group.add(parts, menus.drop(builder.target))
+        }
+        ((corner == "") == no) {
+            parts = group.add(parts, corner)
         }
         @inside = calls_ops.jtml_join(parts)
         out "\{\"box\": \{\"fill\": \"ground\", \"edge\": \"line\", \"border\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"

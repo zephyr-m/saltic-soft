@@ -1,0 +1,33 @@
+-- adapter/evdev — переходник к пакету evdev (закон 28): только здесь IDE читает геймпад.
+-- Переводит в примитивы: имена кнопок, стики, курки.
+--
+-- Joypad — хозяин: joypad_polled(now) -> yes, если что-то изменилось; joypad_here() -> подключён;
+--     joypad_name() -> имя от ядра; joypad_trouble() -> почему не читается ("" — всё хорошо);
+--     joypad_felt() -> [имена зажатых, [x, y] левого стика, [x, y] правого, [LT, RT]]
+
+use tarantul.evdev
+
+Joypad = Box {
+    live = Evdev {}
+
+    skill joypad_polled(now) {
+        out live.pad_polled(now)
+    }
+
+    skill joypad_here() {
+        out live.attached
+    }
+
+    skill joypad_name() {
+        out live.name
+    }
+
+    skill joypad_trouble() {
+        out live.trouble
+    }
+
+    skill joypad_felt() {
+        @hands = live.pad
+        out [hands.pad_pressed(), hands.stick_at("L"), hands.stick_at("R"), [hands.trigger_at("LT"), hands.trigger_at("RT")]]
+    }
+}

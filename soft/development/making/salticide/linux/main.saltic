@@ -27,7 +27,7 @@
 --     -> yes, если щелчок что-то поменял (в слое меню — ему; дерево — здесь,
 --     note(text) — строка в журнал со временем; сверка с диском (refreshed, spoken_view,
 --     flat_text) и rowed — service/upkeep (upkeep_ops); просьбы страницы (view.wanted) —
---     service/wishes (wishes_ops)
+--     service/wishes (wishes_ops); окошко геймпада справа внизу — service/joystick (stick)
 
 use core.bytes
 use core.group
@@ -50,6 +50,7 @@ use soft.development.making.salticide.linux.agents
 use soft.development.making.salticide.linux.parrot
 use soft.development.making.salticide.linux.service.wishes
 use soft.development.making.salticide.linux.service.upkeep
+use soft.development.making.salticide.linux.service.joystick
 use tarantul.luciola.focus
 use tarantul.uiengine.draw.typeface
 use tarantul.uiengine.jtml
@@ -115,7 +116,8 @@ Linux = Box {
     following = "",
     padded = no,
     wishes_ops = Wishes {},
-    upkeep_ops = Upkeep {}
+    upkeep_ops = Upkeep {},
+    stick = Joystick {}
 
     skill start() {
         @host = window_ops.window_opened(TITLE, WIDE, HIGH)
@@ -318,6 +320,14 @@ Linux = Box {
             }
             out no
         }
+        @moved = stick.watched(time.now(), canvas.width, canvas.height)
+        ((stick.said == "") == no) {
+            note(stick.said)
+        }
+        ((moved == yes) ○ (changed == no)) {
+            runtime = drawn()
+            window_ops.window_shown(canvas, link)
+        }
         (changed == yes) {
             runtime = drawn()
             window_ops.window_shown(canvas, link)
@@ -383,6 +393,7 @@ Linux = Box {
             guide = lead.aim
             tone = crowd.colored(canvas, lead)
         }
+        shown.corner = stick.shown
         @tree = atoms_ops.fitted(read_ops.sheet_page(shown.jtml()), no, palette)
         @mounted = jtml_ops.mount(canvas, tree)
         atoms_ops.ui_draw(canvas, mounted, palette)
@@ -428,7 +439,7 @@ Linux = Box {
             view.told("перестала следить — твой вид")
             out CHANGED
         }
-        @who = pen.hit(touch.x, touch.y)
+        @who = pen.avatar_hit(touch.x, touch.y)
         ((who == "") == no) {
             following = who
             view.told("слежу за агентом {who}: вижу его вид; щелчок — отцепиться")
