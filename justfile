@@ -28,6 +28,13 @@ entries: _dirs (tarantul "get")
     {{compiler}} {{saltic}}/workbench/check/global/entries.saltic .cache/build/tools/entries-check 268435456 x86_64
     SALTIC_ENTRIES="soft/*.saltic tools/*.saltic" .cache/build/tools/entries-check
 
+# Лимиты канона и законы по всему репозиторию (инструмент языка, храповик — known/laws.txt): ловит и
+# копию навыка в соседней программе и в пакете (закон 31), которых сборка одной программы не видит.
+# В checks пока не входит: soft/music/piano не проходит закон 14 («литералов в строку»)
+limits: _dirs (tarantul "get")
+    {{compiler}} {{saltic}}/workbench/check/limits/main.saltic .cache/build/tools/limits 536870912 x86_64
+    .cache/build/tools/limits
+
 # Проверки программ (soft/**/checks/*.saltic): собрать и прогнать каждую;
 # у каждой своя чистая временная папка SALTIC_SCRATCH (exam.scratch), чтобы
 # прошлый прогон не подмешивал свои файлы
