@@ -3,7 +3,8 @@
 -- значок, файлы программы. Ссылки current и previous смотрят на нынешнюю и прошлую;
 -- held — версия, от которой откатились: обновление её больше не ставит. Смена
 -- версии — одна замена ссылки: запущенная программа живёт дальше (закон 9), новая —
--- когда её откроют снова. Прошлая остаётся для отката, более старые стираются.
+-- когда её откроют снова. Прошлая остаётся для отката, более старые стираются,
+-- кроме ещё открытых: их уберёт установка после того, как их закроют.
 --
 -- Shelf { home, steps } — home — домашняя папка, steps — шаги (ground)
 --     folder(name) -> папка программы; standing() -> группа поставленных имён
@@ -112,10 +113,13 @@ Shelf = Box {
     skill swept(name) {
         @place = folder(name)
         @kept = [CURRENT, PREVIOUS, HELD, linked(name, CURRENT), linked(name, PREVIOUS)]
+        @real = process.capture(["readlink", "-f", place], "", [])
+        @root = steps.first_line(real.output)
+        @open = steps.running()
         @found = file.list(place)
         drum (found) {
             @entry = group.get(found, beat)
-            (group.contains(kept, entry) == no) {
+            ((group.contains(kept, entry) ○○ str.contains(open, "{root}/{entry}/")) == no) {
                 steps.must(["rm", "-rf", "{place}/{entry}"], "убрать старую версию {entry}")
             }
         }
