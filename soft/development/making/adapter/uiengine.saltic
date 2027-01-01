@@ -1,8 +1,10 @@
 -- adapter/uiengine — переходник к витрине Attacus (закон 28). Пока через него — окошко
--- геймпада; остальная IDE берёт uiengine прямо (known/adapter.txt, храповик).
+-- геймпада и страница на экран; остальная IDE берёт uiengine прямо (known/adapter.txt, храповик).
 --
 -- Attacus — хозяин: pad_window() -> окошко геймпада, одно на хозяина (pad_called, pad_turned,
 --     pad_felt, pad_lost, gamepad_corner)
+-- page_staged(canvas, source, palette) -> jtml.Runtime: страница текстом JTML разобрана, измерена
+--     шрифтами палитры и разложена на canvas; рисует её atoms.ui_draw
 
 use core.group
 use tarantul.uiengine
@@ -16,5 +18,9 @@ Attacus = Box {
             kept = [uiengine_ops.gamepad_made()]
         }
         out group.get(kept, 0)
+    }
+
+    skill page_staged(canvas, source, palette) {
+        out uiengine_ops.staged(canvas, source, palette)
     }
 }

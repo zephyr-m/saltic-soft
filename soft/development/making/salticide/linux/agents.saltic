@@ -22,8 +22,7 @@ use core.str
 use core.group
 use tarantul.graphics
 use tarantul.uiengine.jtml
-use tarantul.uiengine.jtml.read
-use tarantul.uiengine.draw.atoms
+use soft.development.making.adapter.uiengine
 use tarantul.luciola.focus
 use tarantul.luciola
 use soft.development.making.salticide.components.builds
@@ -52,9 +51,7 @@ Agents = Box {
     height = 1000,
     advance = 8,
     trouble = "",
-    atoms_ops = Atoms {},
-    jtml_ops = Jtml {},
-    read_ops = Read {},
+    attacus_ops = uiengine.Attacus {},
     graphics_ops = Graphics {}
 
     skill find(name) {
@@ -74,8 +71,7 @@ Agents = Box {
 
     skill mounted(agent, canvas, palette) {
         @shown = agent.view
-        @tree = atoms_ops.fitted(read_ops.sheet_page(shown.jtml()), no, palette)
-        agent.runtime = jtml_ops.mount(canvas, tree)
+        agent.runtime = attacus_ops.page_staged(canvas, shown.jtml(), palette)
         out none
     }
 

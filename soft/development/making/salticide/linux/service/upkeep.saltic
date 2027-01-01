@@ -1,13 +1,15 @@
 -- upkeep — уход за окном SalticIDE: сверка с диском и строка под путь (ребёнок main,
 -- 08.12.2026: main перерос 512 строк).
 --
--- Upkeep { fresh } — когда сверялись в прошлый раз:
---     tended(view, files, voice, fresher) -> [экран поменялся, строка журнала]: раз в REFRESH —
---         новая версия IDE (service/renewal) и refreshed
+-- Upkeep { fresh, stirred } — когда сверялись в прошлый раз; когда экран в последний раз менялся:
+--     tended(view, files, voice, fresher, busy) -> [экран поменялся, строка журнала]: раз в REFRESH —
+--         новая версия IDE (service/renewal) и refreshed; busy — экран меняется сейчас: сверка ждёт,
+--         пока он CALM мс не меняется, — git держит окно десятки миллисекунд, и прокрутка дёргалась
 --     refreshed(view, files, voice) -> yes, если что-то поменялось (правки, полоски,
 --         глоссарий) и экран надо перерисовать
 --     spoken_view(view, voice) -> yes, если глоссарий русского вида поменялся (voice.reload)
---     stored_edit(view, files) -> "" или причина: правка активного файла — на диск
+--     stored_edit(view, files) -> "" или причина: правка активного файла — на диск; полоски правок
+--         обновит ближайшая сверка, а не каждая буква
 --     flat_text(items) -> группа групп строкой, для сравнения
 --     rowed(targets, path) -> цель-строка дерева, под которой лежит path (самая длинная)
 
@@ -19,15 +21,24 @@ use soft.development.making.salticide.components.project
 use soft.development.making.salticide.components.status
 
 REFRESH = 2000
+CALM = 300
 
 Upkeep = Box {
-    fresh = 0
+    fresh = 0,
+    stirred = 0
 
-    skill tended(view, files, voice, fresher) {
-        ((time.now() - fresh <= REFRESH) ○ (time.now() >= fresh)) {
+    skill tended(view, files, voice, fresher, busy) {
+        @now = time.now()
+        (busy == yes) {
+            stirred = now
+        }
+        ((now - stirred < CALM) ○ (now >= stirred)) {
             out [no, ""]
         }
-        fresh = time.now()
+        ((now - fresh <= REFRESH) ○ (now >= fresh)) {
+            out [no, ""]
+        }
+        fresh = now
         @arrived = fresher.arrived(view)
         ((arrived == "") == no) {
             view.told(arrived)
@@ -58,7 +69,7 @@ Upkeep = Box {
             view.told("не записан {path}: {err}")
             out "не записан {path}: {err}"
         }
-        view.pane.striped = ""
+        fresh = 0
         view.saved()
         out ""
     }
