@@ -315,7 +315,7 @@ Linux = Box {
         (view.wanted == title.THEME) {
             repaint(view.theme_after())
         }
-        @wish = wishes_ops.granted(view, files, memo, voice, aim)
+        @wish = wishes_ops.granted(view, files, memo, voice, aim, fresher)
         (group.get(wish, 0) == yes) {
             closing = yes
         }
@@ -328,7 +328,7 @@ Linux = Box {
         }
         ((time.now() - fresh > REFRESH) ○○ (time.now() < fresh)) {
             fresh = time.now()
-            @arrived = fresher.arrived()
+            @arrived = fresher.arrived(view)
             ((arrived == "") == no) {
                 note(arrived)
                 view.told(arrived)

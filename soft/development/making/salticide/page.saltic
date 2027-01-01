@@ -18,7 +18,8 @@
 --     — wanted — для хозяина: new (мастер со своими папками: maker.launch),
 --     open (выбор папки: chooser.unveil), browse (chooser.place сменилась —
 --     дать её папки), reopen (выбрана chooser.chosen — проект оттуда), quit,
---     about (дать сведения: about_shown(upper, lower)), copy (about_text() — в буфер обмена)
+--     about (дать сведения: about_shown(upper, lower)), about.COPY (about_text() — в буфер
+--     обмена), about.RENEWAL и about.UPDATE (автообновление и «обновить»)
 -- act(name) — действие меню: new, open, close, quit, build, run; offer(places)
 --     — открыть мастер нового проекта с папками хозяина; unroll(name, left) —
 --     раскрыть меню name у края left (кнопка start геймпада); entries() -> пункты
@@ -391,8 +392,8 @@ Page = Box {
     skill click(touch) {
         (about.open == yes) {
             @pushed = about.about_routed(touch.id)
-            (pushed == about.COPY) {
-                wanted = "copy"
+            ((pushed == about.COPY) ○○ (pushed == about.RENEWAL) ○○ (pushed == about.UPDATE)) {
+                wanted = pushed
             }
             out ((pushed == "") == no)
         }
