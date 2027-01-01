@@ -168,16 +168,10 @@ Linux = Box {
     }
 
     skill save() {
-        @path = view.pane.active
-        ((path == "") ○○ (view.pane.dirty == no) ○○ (view.pane.writable == no)) {
-            out none
+        @said = upkeep_ops.stored_edit(view, files)
+        ((said == "") == no) {
+            note(said)
         }
-        files.write(path, view.pane.lines) rescue |err| {
-            note("не записан {path}: {err}")
-            out view.told("не записан {path}: {err}")
-        }
-        view.pane.striped = ""
-        out view.saved()
     }
 
     skill resumed() {
@@ -308,6 +302,17 @@ Linux = Box {
                     closing = yes
                 }
             }
+        }
+        @nudge = stick.stick_letter(link.way_focused, time.now())
+        ((nudge.id == "") == no) {
+            @done = handled(nudge)
+            changed = yes
+            (done == "нажата close") {
+                closing = yes
+            }
+        }
+        (stick.stick_rolled(view, ops, aim, runtime.targets, link.way_focused, time.now()) == yes) {
+            changed = yes
         }
         ((view.wanted == "") == no) {
             changed = yes
@@ -476,6 +481,10 @@ Linux = Box {
             (touch.id == "minimize") {
                 screen_ops.minimize(link)
             }
+            (touch.id == joystick.TURN) {
+                note(stick.head_turned())
+                out CHANGED
+            }
         }
         @done = ""
         (pressed(touch) == yes) {
@@ -490,7 +499,7 @@ Linux = Box {
 
     skill handled(letter) {
         padded = yes
-        note("ящик: {letter.cmd} «{letter.id}» (seq {letter.seq})")
+        note("кнопка геймпада: {letter.cmd} «{letter.id}» (seq {letter.seq}, 0 — живой геймпад)")
         ((letter.cmd == "button") == no) {
             out "unknown_cmd: {letter.cmd} — есть только button"
         }
@@ -513,15 +522,7 @@ Linux = Box {
             aim.id = "{editor.TAB}{front}"
         }
         ((letter.text == "") == no) {
-            (view.finder.open == yes) {
-                view.typed(letter.text)
-                out "напечатано «{letter.text}» в поиск"
-            }
-            (view.maker.open == yes) {
-                view.typed(letter.text)
-                out "напечатано «{letter.text}» в имя проекта (оно — на втором шаге мастера)"
-            }
-            out "печатать некуда: поле ввода не открыто (поиск — кнопка Y)"
+            out ops.texted(view, letter.text)
         }
         out group.get(verdict, 0)
     }

@@ -5,6 +5,7 @@
 --     refreshed(view, files, voice) -> yes, если что-то поменялось (правки, полоски,
 --         глоссарий) и экран надо перерисовать
 --     spoken_view(view, voice) -> yes, если глоссарий русского вида поменялся (voice.reload)
+--     stored_edit(view, files) -> "" или причина: правка активного файла — на диск
 --     flat_text(items) -> группа групп строкой, для сравнения
 --     rowed(targets, path) -> цель-строка дерева, под которой лежит path (самая длинная)
 
@@ -26,6 +27,20 @@ Upkeep = Box {
             made = "{made}\n"
         }
         out made
+    }
+
+    skill stored_edit(view, files) {
+        @path = view.pane.active
+        ((path == "") ○○ (view.pane.dirty == no) ○○ (view.pane.writable == no)) {
+            out ""
+        }
+        files.write(path, view.pane.lines) rescue |err| {
+            view.told("не записан {path}: {err}")
+            out "не записан {path}: {err}"
+        }
+        view.pane.striped = ""
+        view.saved()
+        out ""
     }
 
     skill spoken_view(view, voice) {

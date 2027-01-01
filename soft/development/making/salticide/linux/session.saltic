@@ -17,6 +17,8 @@
 --     строка: запуск из меню ушёл в последний проект («проект: …») или почему нет
 -- themed() -> имя темы прошлого раза (THEME) или ""; theme_kept(name) -> "" или причина,
 --     почему не записала
+-- pad_kind(id) -> раскладка, что человек выбрал геймпаду id (PADS), или ""; pad_kept(id, kind) -> ""
+--     или причина, почему не записала
 -- Внутри: stored(tail) -> файл памяти проекта с окончанием tail; written(place,
 --     text) -> "" или причина; bloom(view, files) -> "" или причина — раскрыть папки
 
@@ -30,6 +32,7 @@ OPEN = ".local/share/salticide/open"
 SELF = "/proc/self/exe"
 LAST = ".local/share/salticide/last.txt"
 THEME = ".local/share/salticide/theme.txt"
+PADS = ".local/share/salticide/gamepad"
 HERE = "SALTICIDE_HERE=1"
 ASSETS = "SALTICIDE_ASSETS="
 FONTS = "tarantul/fonts"
@@ -138,6 +141,19 @@ Session = Box {
     skill theme_kept(name) {
         @place = home()
         out written("{place}/{THEME}", name)
+    }
+
+    skill pad_kind(id) {
+        @place = home()
+        @saved = file.read("{place}/{PADS}/{id}.txt") rescue |err| {
+            out ""
+        }
+        out str.trimmed(saved)
+    }
+
+    skill pad_kept(id, kind) {
+        @place = home()
+        out written("{place}/{PADS}/{id}.txt", kind)
     }
 
     skill written(place, text) {

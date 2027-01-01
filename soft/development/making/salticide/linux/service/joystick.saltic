@@ -1,35 +1,62 @@
 -- joystick — окошко геймпада справа внизу (решение автора 01.01.2027): подключил геймпад —
--- окошко есть, жмёшь — видно, отключил — нет. Только показывает: IDE с геймпада не водит.
+-- окошко есть, жмёшь — видно, отключил — нет. И ведёт IDE: нажатие уходит в тот же обработчик,
+-- что и кнопка агента из MCP (решение автора 01.01.2027: «неважно, агент или я»).
 -- Чтение — adapter/evdev, вид — житель gamepad (adapter/uiengine).
+--
+-- Шапка — имя от ядра; буквы — по имени и номеру (evdev/kinds). Дешёвый геймпад называет себя
+-- Xbox 360 — щелчок по шапке меняет раскладку, и session помнит её для этого номера.
 --
 -- Joystick { shown, said } — shown — JTML окошка ("" — геймпада нет); said — что записать в
 --     журнал: подключён, отключён, почему не читается ("" — нечего)
 --     watched(now, width, height) -> yes, если окошко стало другим; width, height — окно IDE
+--     head_turned() -> строка для журнала: щелчок по шапке (id TURN) — следующая раскладка
+--     stick_letter(live, now) -> письмо, как от агента (mailbox): кнопка, которую пора нажать; id "" —
+--         нечего; stick_rolled(view, ops, aim, targets, live, now) -> yes, если правый стик пролистал; live — окно активно (service/drive)
+-- raw — зажатые, как их дал evdev: раскладка в шапке меняет только вид, не управление
+-- Внутри: redrawn() — нажатия в окошко и JTML заново
 -- RIGHT, BELOW — от окошка до края окна: прокрутка кода и нижняя полоса не закрыты
 
 use core.group
 use soft.development.making.adapter.evdev
 use soft.development.making.adapter.uiengine
+use soft.development.making.salticide.linux.session
+use soft.development.making.salticide.linux.mailbox
+use soft.development.making.salticide.linux.service.drive
 
 RIGHT = 32
 BELOW = 62
+TURN = "gamepad-turn"
 
 Joystick = Box {
     shown = "",
     said = "",
     here = no,
+    raw = [],
     trouble = "",
+    wide = 0,
+    high = 0,
     hands = evdev.Joypad {},
-    attacus_ops = uiengine.Attacus {}
+    attacus_ops = uiengine.Attacus {},
+    memo_ops = Session {},
+    drive_ops = Drive {}
 
     skill watched(now, width, height) {
         said = ""
+        wide = width
+        high = height
         (hands.joypad_polled(now) == no) {
             out no
         }
         @name = hands.joypad_name()
+        @id = hands.joypad_id()
         ((here == no) ○ (hands.joypad_here() == yes)) {
-            said = "геймпад подключён: {name}"
+            @kind = memo_ops.pad_kind(id)
+            (kind == "") {
+                kind = hands.joypad_kind()
+            }
+            @window = attacus_ops.pad_window()
+            window.pad_called(name, kind)
+            said = "геймпад подключён: {name} ({id}), раскладка {kind}"
         }
         ((here == yes) ○ (hands.joypad_here() == no)) {
             said = "геймпад отключён"
@@ -40,13 +67,53 @@ Joystick = Box {
             said = reason
         }
         trouble = reason
+        @before = shown
+        redrawn()
+        out ((shown == before) == no)
+    }
+
+    skill head_turned() {
         @window = attacus_ops.pad_window()
+        @kind = window.pad_turned()
+        @id = hands.joypad_id()
+        redrawn()
+        @failed = memo_ops.pad_kept(id, kind)
+        (failed == "") {
+            out "раскладка геймпада {id}: {kind}"
+        }
+        out failed
+    }
+
+    skill stick_letter(live, now) {
+        @window = attacus_ops.pad_window()
+        out mailbox.Letter {
+            cmd = "button",
+            id = drive_ops.button_due(raw, window.left, live, now)
+        }
+    }
+
+    skill stick_rolled(view, ops, aim, targets, live, now) {
+        @window = attacus_ops.pad_window()
+        @steps = drive_ops.scroll_due(window.right, live, now)
+        (steps == 0) {
+            out no
+        }
+        ops.scrolled(view, aim.held(ops.usable(view, targets)), steps, now)
+        out yes
+    }
+
+    skill redrawn() {
+        @window = attacus_ops.pad_window()
+        raw = []
+        (here == no) {
+            window.pad_lost()
+        }
         (here == yes) {
             @felt = hands.joypad_felt()
+            raw = group.get(felt, 0)
             window.pad_felt(group.get(felt, 0), group.get(felt, 1), group.get(felt, 2), group.get(felt, 3))
         }
-        @before = shown
-        shown = window.gamepad_corner(width, height, RIGHT, BELOW)
-        out ((shown == before) == no)
+        shown = window.gamepad_corner(wide, high, RIGHT, BELOW)
+        out none
     }
 }

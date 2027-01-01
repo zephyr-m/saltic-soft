@@ -1,0 +1,141 @@
+-- drive — что зажато на живом геймпаде → нажатия протокола «геймпад» (SBL-0017 §3, §6): те же
+-- имена, что шлёт агент через MCP; исполняет их один обработчик (linux/main: handled).
+-- Нажатие — один раз на кнопку; крестовина, левый стик и курки, если держать, повторяются.
+-- Курок ждёт CHORD мс второго: вместе они — «LT+RT», а не две прокрутки.
+--
+-- Drive {} — хозяин: button_due(names, lean, live, now) -> кнопка, которую пора нажать, или "" — не
+--     больше одной за кадр, остальные ждут в очереди; names — зажатые по месту, lean — левый
+--     стик [x, y]; live = no (окно не активно) — всё зажатое забыто и нажатием не станет
+--     scroll_due(lean, live, now) -> шагов прокрутки правым стиком, вниз — плюс; 0 — не пора
+-- Внутри: with_stick(names, lean) — стик дальше STICK — сторона крестовины; came(name, now) —
+--     кнопку только что зажали; repeats(held, now) — ждущий курок и повтор; since(now, moment) — мс
+-- DELAY — до первого повтора, PACE — между повторами, мс
+
+use core.group
+use core.time
+
+STICK = 50
+CHORD = 100
+DELAY = 400
+PACE = 90
+SIDES = ["up", "down", "left", "right"]
+PULLS = ["LT", "RT"]
+
+Drive = Box {
+    before = [],
+    queue = [],
+    lone = "",
+    lone_from = 0,
+    again = "",
+    again_from = 0,
+    again_wait = 0,
+    scrolled_from = 0
+
+    skill since(now, moment) {
+        out (now - moment + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
+    }
+
+    skill with_stick(names, lean) {
+        @x = group.get(lean, 0)
+        @y = group.get(lean, 1)
+        @side = ""
+        pick {
+            ((y < 0 - STICK) ○ (y * y >= x * x)) {
+                side = "up"
+            }
+            ((y > STICK) ○ (y * y >= x * x)) {
+                side = "down"
+            }
+            (x < 0 - STICK) {
+                side = "left"
+            }
+            (x > STICK) {
+                side = "right"
+            }
+        }
+        ((side == "") ○○ (group.contains(names, side) == yes)) {
+            out names
+        }
+        out group.add(names, side)
+    }
+
+    skill button_due(names, lean, live, now) {
+        @held = with_stick(names, lean)
+        (live == no) {
+            before = held
+            queue = []
+            lone = ""
+            again = ""
+            out ""
+        }
+        drum (held) {
+            (group.contains(before, group.get(held, beat)) == no) {
+                came(group.get(held, beat), now)
+            }
+        }
+        before = held
+        repeats(held, now)
+        (group.count(queue) == 0) {
+            out ""
+        }
+        @first = group.get(queue, 0)
+        @rest = []
+        drum (group.count(queue) - 1) {
+            rest = group.add(rest, group.get(queue, beat + 1))
+        }
+        queue = rest
+        out first
+    }
+
+    skill came(name, now) {
+        (group.contains(PULLS, name) == no) {
+            queue = group.add(queue, name)
+            (group.contains(SIDES, name) == yes) {
+                again = name
+                again_from = now
+                again_wait = DELAY
+            }
+            out none
+        }
+        (lone == "") {
+            lone = name
+            lone_from = now
+            out none
+        }
+        queue = group.add(queue, "LT+RT")
+        lone = ""
+        again = ""
+        out none
+    }
+
+    skill repeats(held, now) {
+        (((lone == "") == no) ○ ((since(now, lone_from) >= CHORD) ○○ (group.contains(held, lone) == no))) {
+            queue = group.add(queue, lone)
+            again = lone
+            again_from = now
+            again_wait = DELAY
+            lone = ""
+        }
+        (group.contains(held, again) == no) {
+            again = ""
+        }
+        (((again == "") == no) ○ (group.count(queue) == 0) ○ (since(now, again_from) >= again_wait)) {
+            queue = group.add(queue, again)
+            again_from = now
+            again_wait = PACE
+        }
+        out none
+    }
+
+    skill scroll_due(lean, live, now) {
+        @y = group.get(lean, 1)
+        ((live == no) ○○ (y == 0) ○○ (since(now, scrolled_from) < PACE)) {
+            out 0
+        }
+        scrolled_from = now
+        (y < 0) {
+            out y / 50 - 1
+        }
+        out y / 50 + 1
+    }
+}
