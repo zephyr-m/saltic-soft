@@ -93,6 +93,7 @@ About = Box {
             ["value", calls_ops.quoted(habit)],
             ["id", calls_ops.quoted(RENEWAL)],
             ["mark", mark],
+            ["height", "30"],
             ["button", button]
         ])
         @result = rowed(calls_ops, [["Обновление", renewal]])
