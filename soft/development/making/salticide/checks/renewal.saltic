@@ -1,0 +1,53 @@
+-- renewal — проверка: что написано в строке «Обновление» окна «О программе». Домашняя
+-- папка — своя (SALTIC_SCRATCH): визитка на полке и журнал keeper лежат в ней, сети нет.
+--
+-- Shelved { home } — card(version, built) — положить визитку этой версии;
+--     said(text) — последняя строка журнала keeper
+-- program() -> none; TestsFailed
+
+use io.file
+use core.process
+use craft.mantis
+use soft.development.making.salticide.linux.service.renewal
+
+Shelved = Box {
+    home = ""
+
+    skill card(version, built) {
+        process.run(["mkdir", "-p", "{home}/{renewal.SHELF}", "{home}/.cache"], "", [])
+        out file.write("{home}/{renewal.SHELF}/app.json", "\{\n  \"version\": \"{version}\",\n  \"built\": \"{built}\"\n\}\n")
+    }
+
+    skill said(text) {
+        out file.write("{home}/{renewal.LOG}", "{renewal.SPEAKER}{text}\n")
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @place = exam.scratch("home")
+    @shelved = Shelved {
+        home = place
+    }
+    @fresher = Renewal {}
+    shelved.card("0.1.0", "2027-01-01")
+    fresher.begin(place)
+    exam.equal("открыли — номер и день", fresher.state, "0.1.0 · 1 января 2027")
+    shelved.said("salticide 0.1.0 — свежая")
+    fresher.concluded("0")
+    exam.equal("новее нет — номер и день", fresher.state, "0.1.0 · 1 января 2027")
+    shelved.said("не скачан apps.json — curl вернул 6")
+    fresher.concluded("1")
+    exam.equal("нет сети — причина", fresher.state, "не вышло: не скачан apps.json — curl вернул 6")
+    shelved.card("0.1.1", "2027-12-31")
+    @changed = fresher.concluded("0")
+    exam.equal("скачана новая — её номер и её день", fresher.state, "0.1.1 · 31 декабря 2027 — после перезапуска")
+    exam.equal("и об этом сказано вслух", changed, yes)
+    shelved.card("0.1.2", "")
+    fresher.begin(place)
+    exam.equal("дня в визитке нет — один номер", fresher.state, "0.1.2")
+    shelved.card("своя", "2027-01-01")
+    fresher.begin(place)
+    exam.equal("из исходников — как было", fresher.state, "собрана из исходников — сама не обновляется")
+    out exam.done()
+}
