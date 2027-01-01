@@ -3,7 +3,8 @@
 -- Ставит, обновляет и откатывает её только tarantul (решение автора 01.01.2027).
 -- Папка — FOLDER/<имя>: run (бинарник), keeper (tarantul, человек его не видит),
 -- <Название> — чем человек запускает скачанное в первый раз (сценарий START: keeper
--- ставит, программа открывается), app.json (визитка: что и где показать),
+-- ставит, программа открывается), app.json (визитка: что и где показать;
+-- commit, built, compiler, attacus — для окна «О программе»), LICENSE и NOTICE,
 -- значок — цветной SVG Fluent Color из ICONS (Microsoft, MIT, лицензия рядом), у
 -- SalticIDE — логотип языка `<>` PNG 64×64 в круге, — и шрифты со значками ASSETS,
 -- которые программа читает на ходу. Компилятор и язык — из дома Saltic
@@ -20,7 +21,8 @@
 --     (толщина пера PEN); logo() -> буфер точек иконки; must(code, what) — провал
 --     шага → PackFailed; picture(found, place) -> [имя файла значка, папка темы]
 --     (панель задач Plasma на Wayland берёт значок по имени, не по пути);
---     quoted(text) -> строка JSON
+--     quoted(text) -> строка JSON; commit() -> короткий номер коммита, есть незаписанное —
+--     «… + правки»; attacus() -> версия uiengine из замка tarantul
 
 use io
 use io.file
@@ -28,6 +30,8 @@ use core.str
 use core.group
 use core.bytes
 use core.process
+use workbench.tarantul.passport
+use craft.protocols.data.json.value
 use workbench.check.global.view.png
 
 PROGRAMS = [
@@ -54,12 +58,16 @@ ICONS = "tools/icons/fluent"
 FOLDER = ".cache/pack"
 KEEPER = "soft/development/tarantul/main.saltic"
 START = "#!/bin/sh\n# Первый запуск: поставить программу в меню и открыть её\nhere=\"$(dirname \"$(readlink -f \"$0\")\")\"\n\"$here/keeper\" place \"$here\" && cd \"$HOME\" && exec \"$HOME/.local/bin/NAME\"\n"
+PAPERS = ["LICENSE", "NOTICE"]
 ASSETS = ["tarantul/fonts/inter/Inter-Regular.ttf", "tarantul/fonts/inter/Inter-Bold.ttf", "tarantul/fonts/jetbrains-mono/JetBrainsMono-Regular.ttf", "tarantul/icons/lucide/icons.txt"]
 INK = [[47, 38, 33], [233, 128, 95], [63, 166, 184], [0, 0, 0, 0]]
 CORAL = [[20, 6, 6, 20], [6, 20, 20, 34]]
 TEAL = [[36, 6, 50, 20], [50, 20, 36, 34]]
 
 Pack = Box {
+    passport_ops = Passport {},
+    value_ops = Value {}
+
     skill entry(name) {
         drum (PROGRAMS) {
             @program_2 = group.get(PROGRAMS, beat)
@@ -91,6 +99,21 @@ Pack = Box {
             text = str.slice(text, 0, str.bytes(text) - 1)
         }
         out text
+    }
+
+    skill commit() {
+        @short = folder_of(["git", "rev-parse", "--short=7", "HEAD"])
+        (folder_of(["git", "status", "--porcelain"]) == "") {
+            out short
+        }
+        out "{short} + правки"
+    }
+
+    skill attacus() {
+        @lock = passport_ops.read("tarantul.lock")
+        @packages = value_ops.get(lock, "packages")
+        @found = value_ops.get(packages.value, "uiengine")
+        out passport_ops.field(found.value, "version")
     }
 
     skill covered(px, py, line) {
@@ -207,8 +230,10 @@ program(name, version) {
     io.show("2/3 значок, шрифты")
     @icon = pack_tool.picture(found, place)
     pack_tool.must(process.run(group.concat(group.concat(["cp", "--parents"], ASSETS), [place]), "", []), "шрифты и значки")
+    pack_tool.must(process.run(group.concat(group.concat(["cp"], PAPERS), [place]), "", []), "лицензия")
+    @compiler = pack_tool.folder_of(["cat", "{saltic}/VERSION"])
     io.show("3/3 визитка {place}/app.json")
-    @values = [["name", name], ["version", number], ["title", title], ["comment", group.get(found, 3)], ["categories", group.get(found, 4)], ["icon", group.get(icon, 0)], ["size", group.get(icon, 1)], ["arguments", group.get(found, 6)], ["folder", root]]
+    @values = [["name", name], ["version", number], ["title", title], ["comment", group.get(found, 3)], ["categories", group.get(found, 4)], ["icon", group.get(icon, 0)], ["size", group.get(icon, 1)], ["arguments", group.get(found, 6)], ["folder", root], ["commit", pack_tool.commit()], ["built", pack_tool.folder_of(["date", "+%F"])], ["compiler", "Saltic {compiler}"], ["attacus", pack_tool.attacus()]]
     @rows = []
     drum (values) {
         @pair = group.get(values, beat)

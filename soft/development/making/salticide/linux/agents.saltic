@@ -191,6 +191,9 @@ Agents = Box {
             (shown.wanted == "open") {
                 note = "агент не может сменить проект: проект общий"
             }
+            (shown.wanted == "about") {
+                note = "«О программе» открывает человек: окно общее"
+            }
             (shown.wanted == "quit") {
                 note = "агент ушёл"
             }

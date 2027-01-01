@@ -1,0 +1,31 @@
+-- clipboard — положить текст в буфер обмена рабочего стола. Сам Wayland требует принять
+-- дескриптор от того, кто вставляет, а core.socket дескрипторы только шлёт, — поэтому
+-- готовые программы из COMMANDS по очереди: wl-copy (wl-clipboard), потом Klipper (Plasma).
+--
+-- Clipboard — хозяин, без полей: to_clipboard(text) -> "" или причина, почему не легло
+
+use core.group
+use core.process
+
+COMMANDS = [["wl-copy", "--"], ["busctl", "--user", "call", "org.kde.klipper", "/klipper", "org.kde.klipper.klipper", "setClipboardContents", "s"]]
+
+Clipboard = Box {
+    skill to_clipboard(text) {
+        @reasons = ""
+        drum (COMMANDS) {
+            @command = group.get(COMMANDS, beat)
+            @tool = group.get(command, 0)
+            @code = process.run(group.add(command, text), "", []) rescue |err| {
+                reasons = "{reasons} {tool}: {err};"
+                -1
+            }
+            (code == 0) {
+                out ""
+            }
+            (code > 0) {
+                reasons = "{reasons} {tool}: код {code};"
+            }
+        }
+        out "не скопировано —{reasons} поставь wl-clipboard"
+    }
+}

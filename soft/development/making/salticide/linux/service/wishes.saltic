@@ -2,17 +2,29 @@
 -- выйти, открыть проект, найти, посмотреть правки, включить русский вид (ребёнок
 -- main, 08.12.2026: main перерос 512 строк).
 --
--- Wishes — хозяин, без полей:
+-- Wishes { facts, clip_ops } — сведения «О программе» и буфер обмена:
+--     wishes_ready(view, width, height) — при запуске: узнать сборку, сказать окну его размер
 --     granted(view, files, memo, voice, aim) -> [закрыться, строка журнала]: исполняет
 --         view.wanted (quit, new, open, browse, search, found, review, language,
---         reach, reopen); закрыться — yes для quit и reopen; строка журнала — "" или
+--         reach, reopen, about, copy); закрыться — yes для quit и reopen; строка журнала — "" или
 --         что записать (reopen — ответ memo.move)
 
 use core.group
 use soft.development.making.salticide.components.editor
 use soft.development.making.salticide.components.status
+use soft.development.making.salticide.linux.service.facts
+use soft.development.making.salticide.linux.service.clipboard
 
 Wishes = Box {
+    facts = Facts {},
+    clip_ops = Clipboard {}
+
+    skill wishes_ready(view, width, height) {
+        view.about.wide = width
+        view.about.tall = height
+        out facts.learn()
+    }
+
     skill granted(view, files, memo, voice, aim) {
         @closing = no
         @said = ""
@@ -75,6 +87,17 @@ Wishes = Box {
                 view.reach(view.review.chosen, text.lines, text.whole, line, 0)
                 view.foot.mode = status.CODE
                 aim.id = "{editor.TAB}{view.review.chosen}"
+            }
+            (view.wanted == "about") {
+                view.about_shown(facts.upper, group.concat(facts.lower, facts.machine()))
+                aim.id = ""
+            }
+            (view.wanted == "copy") {
+                said = clip_ops.to_clipboard(view.about_text())
+                view.told(said)
+                (said == "") {
+                    view.told("скопировано: сведения о программе в буфере обмена")
+                }
             }
             (view.wanted == "reopen") {
                 @moved = memo.move(view.chooser.chosen)
