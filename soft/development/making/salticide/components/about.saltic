@@ -8,9 +8,12 @@
 -- About { open, main, technical, wide, tall, automatic, renewal } — открыто ли; строки [подпись, значение]
 --     верхней и нижней части; размер окна IDE — карточка встаёт посередине; automatic — автообновление включено;
 --     renewal — итог проверки словами
--- COPY, CLOSE, RENEWAL (переключатель), UPDATE — id кнопок
+-- COPY, CLOSE, RENEWAL (переключатель), UPDATE — id кнопок; CARD — сама карточка; OWN — начало всех своих id
 -- about_opened(upper, lower) — открыть с этими строками; about_routed(id) -> id своей
---     кнопки (CLOSE — уже закрыто) или "" — не его; about_plain() -> всё текстом для буфера обмена
+--     кнопки (CLOSE — уже закрыто; щелчок мимо карточки, id "", — тоже CLOSE) или "" — не его;
+--     about_plain() -> всё текстом для буфера обмена
+-- about_reach(mounted) -> раскладка страницы для мыши: пока окно открыто, в ней только свои цели —
+--     jtml_hit отдаёт первый узел под точкой, а код под окном в странице раньше
 -- card(calls_ops) -> JTML; calls_ops — Calls страницы
 -- Внутри: renewing(calls_ops) — строки обновления; rowed(calls_ops, facts) — строки detail-row; about_button(calls_ops, id, text, kind)
 
@@ -21,6 +24,8 @@ COPY = "about-copy"
 CLOSE = "about-close"
 RENEWAL = "about-renewal"
 UPDATE = "about-update"
+CARD = "about-card"
+OWN = "about-"
 LABEL = 150
 NAME = "SalticIDE"
 WIDTH = 540
@@ -45,11 +50,26 @@ About = Box {
         ((id == COPY) ○○ (id == RENEWAL) ○○ (id == UPDATE)) {
             out id
         }
-        (id == CLOSE) {
+        ((id == CLOSE) ○○ (id == "")) {
             open = no
             out CLOSE
         }
         out ""
+    }
+
+    skill about_reach(mounted) {
+        (open == no) {
+            out mounted
+        }
+        @own = []
+        drum (mounted.targets) {
+            @target = group.get(mounted.targets, beat)
+            (str.starts_with(target.id, OWN) == yes) {
+                own = group.add(own, target)
+            }
+        }
+        mounted.targets = own
+        out mounted
     }
 
     skill about_plain() {
@@ -107,7 +127,7 @@ About = Box {
         @lower = calls_ops.jtml_join(group.concat([caption], rowed(calls_ops, technical)))
         @buttons = calls_ops.jtml_join(["\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", about_button(calls_ops, CLOSE, "закрыть", "pill"), about_button(calls_ops, COPY, "скопировать", "pill-go")])
         @parts = calls_ops.jtml_join([head, "\{\"box\": \{\"gap\": 2, \"children\": [{upper}]\}\}", line, "\{\"box\": \{\"gap\": 2, \"children\": [{lower}]\}\}", "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{buttons}]\}\}"])
-        @inside = "\{\"box\": \{\"width\": {WIDTH}, \"padding\": 24, \"gap\": 16, \"children\": [{parts}]\}\}"
+        @inside = "\{\"box\": \{\"id\": \"{CARD}\", \"width\": {WIDTH}, \"padding\": 24, \"gap\": 16, \"children\": [{parts}]\}\}"
         @sheet = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("panel")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
         out "\{\"box\": \{\"at\": [0, 0], \"width\": {wide}, \"height\": {tall}, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{sheet}]\}\}"
     }

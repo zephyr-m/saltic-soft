@@ -442,7 +442,8 @@ Linux = Box {
                 pen.avatar(canvas, agent.name, row.x + row.width - 44 - seated * 16, row.y + (row.height - 14) / 2, crowd.colored(canvas, agent))
             }
         }
-        runtime = mounted
+        @sheet = shown.about
+        runtime = sheet.about_reach(mounted)
         @inked = time.now()
         window_ops.window_shown(canvas, link)
         out pace.frame_counted(palette.pen, window_ops, [began, inked, time.now()])
