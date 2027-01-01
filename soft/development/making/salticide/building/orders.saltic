@@ -1,17 +1,59 @@
 -- orders — что делать по кнопкам сборки: «собрать» и «запустить» — под эту машину, «собрать
 -- кастом» — открыть окошко целей, «собрать» в нём — под выбранную (решение автора 01.01.2027).
 --
--- Orders {} — ordered(view, files, memo, smithy) -> строка журнала окна: исполнить view.wanted;
+-- Orders { choice } — choice — что собирать (building/choice)
+--     orderly(wanted) -> yes, если просьба страницы wanted — про сборку
+--     ordered(view, files, memo, smithy) -> строка журнала окна: исполнить view.wanted;
 --         smithy — building/smith
---     reached(active, shelf_ops) -> имена целей, для которых у программы открытого файла active
+--     reached(active, shelf_ops) -> имена целей, для которых у программы файла active
 --         есть вход; shelf_ops — building/shelf
+-- BUILDING — просьбы о сборке, CHOOSING — о выборе программы
+-- Внутри: choosing(wanted) -> yes, если просьба — о выборе программы; programmed(view, files) -> строка журнала: просьба про выбор программы
 
+use core.str
 use core.group
 use soft.development.making.salticide.building.aims
+use soft.development.making.salticide.building.choice
 use soft.development.making.salticide.building.custom
 use soft.development.making.salticide.components.builds
+use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.search
+
+BUILDING = [builds.BUILD, builds.RUN, custom.OPEN, custom.GO]
+CHOOSING = [menu.ALL, search.TAKEN]
 
 Orders = Box {
+    choice = Choice {}
+
+    skill choosing(wanted) {
+        out (group.contains(CHOOSING, wanted) == yes) ○○ (str.starts_with(wanted, menu.PICKED) == yes)
+    }
+
+    skill orderly(wanted) {
+        out (group.contains(BUILDING, wanted) == yes) ○○ (choosing(wanted) == yes)
+    }
+
+    skill programmed(view, files) {
+        @finder = view.finder
+        (view.wanted == menu.ALL) {
+            @sources = choice.choice_found(files)
+            @titles = []
+            drum (sources) {
+                @source = group.get(sources, beat)
+                titles = group.add(titles, choice.program_named(source))
+            }
+            finder.programs_offered(sources, titles)
+            out ""
+        }
+
+        @picked = str.without_prefix(view.wanted, menu.PICKED)
+        (view.wanted == search.TAKEN) {
+            picked = finder.chosen
+        }
+        choice.choice_taken(picked)
+        out ""
+    }
+
     skill reached(active, shelf_ops) {
         @able = []
         drum (aims.TARGETS) {
@@ -25,11 +67,17 @@ Orders = Box {
     }
 
     skill ordered(view, files, memo, smithy) {
+        (choosing(view.wanted) == yes) {
+            out programmed(view, files)
+        }
+        @origin = choice.choice_origin(view)
+
         @window = view.custom
         @goals = window.goals
         (view.wanted == custom.OPEN) {
-            goals.able = reached(view.pane.active, smithy.shelf_ops)
+            goals.able = reached(origin, smithy.shelf_ops)
             window.custom_opened()
+            choice.choice_missed(view)
             out ""
         }
         @works = view.builder
@@ -41,7 +89,13 @@ Orders = Box {
                 works.target = goals.home
             }
         }
-        smithy.begun(view, files, memo, (view.wanted == builds.RUN))
-        out "сборка: {smithy.source} {view.foot.note}"
+        smithy.begun(view, files, memo, (view.wanted == builds.RUN), origin)
+        @said = "сборка: {smithy.source} {view.foot.note}"
+        (view.foot.note == "") {
+            @source = choice.own_source(origin)
+            choice.choice_built(source)
+            choice.choice_missed(view)
+        }
+        out said
     }
 }

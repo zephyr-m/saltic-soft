@@ -34,7 +34,7 @@
 --     yes, если клавиша что-то сделала (Esc — меню, мастер; F5 — собрать);
 --     saved() — хозяин записал правку; told(text) — в полосу
 -- sample(lines) — открыть образец lines (code.PATH) только для чтения (UEFI)
--- jtml() -> текст страницы: слева дерево, справа код; цель сборки и «собрать» — в шапке
+-- jtml() -> текст страницы: слева дерево, справа код; «собрать» — в шапке режима «сборка»
 --     (title), в режиме «сборка» — журнал
 -- fit(height) — экран высотой height: строк кода — сколько влезет между
 --     заголовком, вкладками и полосой (CHROME точек на них), дереву — всё
@@ -456,7 +456,7 @@ Page = Box {
         (finder.open == yes) {
             @picked = finder.routed(touch.id)
             (picked == search.FOUND) {
-                wanted = "found"
+                wanted = finder.wish
             }
             out ((picked == "") == no)
         }
@@ -537,6 +537,7 @@ Page = Box {
         (finder.open == yes) {
             body = finder.jtml()
         }
+        head.building = (foot.mode == status.BUILD)
         @parts = [head.titled(menus.titles()), line, body, line, foot.jtml()]
         ((menus.open == "") == no) {
             parts = group.add(parts, menus.drop(head.theme))

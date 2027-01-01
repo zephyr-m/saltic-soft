@@ -117,6 +117,6 @@ program() {
     view.press("escape")
     exam.equal("Esc закрывает список", view.menus.open, "")
     @list = view.menus
-    exam.equal("нынешняя тема отмечена", [list.theme_state("{menu.THEME}lab", "lab"), list.theme_state("{menu.THEME}cream", "lab")], ["selected", ""])
+    exam.equal("нынешняя тема отмечена", [list.item_state("{menu.THEME}lab", "lab"), list.item_state("{menu.THEME}cream", "lab")], ["selected", ""])
     out exam.done()
 }

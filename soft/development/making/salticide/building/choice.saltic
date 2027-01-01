@@ -1,0 +1,160 @@
+-- choice — что собирать: программа открытого файла или та, что человек выбрал в шапке (решение
+-- автора 01.01.2027). Выбор один на «собрать», «запустить» и «собрать кастом», живёт, пока IDE
+-- открыта. Какая программа соберётся, решает building/shelf — тем же правилом, что сборка.
+--
+-- Choice { folder, pinned, recent, lost } — folder — папка входа под эту машину (из рецепта building/shelf,
+--     даёт хозяин окна), pinned — вход выбранной программы ("" — как открытый
+--     файл), recent — последние, что собирали (до KEPT), lost — имя выбранной, чей файл пропал
+--     choice_origin(view) -> файл, от которого искать вход: выбранная или открытый
+--     choice_taken(source) — выбрать ("" — как открытый файл)
+--     choice_built(source) — запомнить в последних
+--     choice_shown(view, files) — в режиме «сборка» сказать шапке имя, раскрытому списку — строки
+--     choice_tuned(view, files) -> yes, если пересчитала: сменились режим, меню, файл или выбор
+--     choice_missed(view) — сказать в полосе, что выбранной больше нет
+--     choice_found(files) -> входы всех программ проекта под эту машину (читает диск)
+-- Внутри: own_source(active) -> вход под эту машину; program_named(active) -> имя или NOTHING;
+--     choice_rows(active) -> строки списка
+
+use core.str
+use core.group
+use soft.development.making.salticide.building.shelf
+use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.status
+
+NOTHING = "нет программы"
+KEPT = 3
+
+Choice = Box {
+    shelf_ops = Shelf {},
+    folder = "linux",
+    pinned = "",
+    recent = [],
+    lost = "",
+    seen = "",
+    programs = []
+
+    skill choice_taken(source) {
+        pinned = source
+        out none
+    }
+
+    skill choice_built(source) {
+        (source == "") {
+            out none
+        }
+        @others = group.without(recent, source)
+        @joined = group.concat([source], others)
+        recent = joined
+        (group.count(joined) > KEPT) {
+            recent = group.slice(joined, 0, KEPT)
+        }
+        out none
+    }
+
+    skill choice_origin(view) {
+        (pinned == "") {
+            out view.pane.active
+        }
+        (shelf_ops.runs(pinned) == yes) {
+            out pinned
+        }
+
+        lost = shelf_ops.program_titled(pinned)
+        choice_taken("")
+        out view.pane.active
+    }
+
+    skill choice_missed(view) {
+        (lost == "") {
+            out none
+        }
+        view.told("программы «{lost}» больше нет — собираю как открытый файл")
+        lost = ""
+        out none
+    }
+
+    skill own_source(active) {
+        out shelf_ops.source_for(active, folder)
+    }
+
+    skill program_named(active) {
+        @source = own_source(active)
+        (source == "") {
+            out NOTHING
+        }
+        out shelf_ops.program_titled(source)
+    }
+
+    skill choice_found(files) {
+        @made = []
+        @all = files.everything(".")
+        drum (all) {
+            @path = group.get(all, beat)
+            @name = str.after_last(path, "/")
+            ((name == shelf.MAIN) ○ (own_source(path) == path)) {
+                made = group.add(made, path)
+            }
+        }
+        out made
+    }
+
+    skill choice_rows(active) {
+        @opened = program_named(active)
+        @rows = [[menu.PICKED, "file-code", "Как открытый файл", opened]]
+
+        @listed = recent
+        (((pinned == "") ○○ (group.contains(recent, pinned) == yes)) == no) {
+            listed = group.concat([pinned], recent)
+        }
+        drum (listed) {
+            @source = group.get(listed, beat)
+            @title = shelf_ops.program_titled(source)
+            (shelf_ops.runs(source) == yes) {
+                rows = group.add(rows, ["{menu.PICKED}{source}", "package", title, ""])
+            }
+        }
+
+        @total = group.count(programs)
+        out group.add(rows, [menu.ALL, "search", "Все программы…", "{total}"])
+    }
+
+    skill choice_shown(view, files) {
+        ((view.foot.mode == status.BUILD) == no) {
+            out none
+        }
+        @active = view.pane.active
+        @origin = pinned
+        (origin == "") {
+            origin = active
+        }
+        @head = view.head
+        head.program_name = program_named(origin)
+
+        @list = view.menus
+        (list.open == menu.PROGRAM) {
+            programs = choice_found(files)
+            list.programs = choice_rows(active)
+            list.pinned = pinned
+        }
+        out none
+    }
+
+    skill choice_tuned(view, files) {
+        @mode = view.foot.mode
+        @open = view.menus.open
+        @active = view.pane.active
+        @now = "{mode}|{open}|{active}|{pinned}"
+        (now == seen) {
+            out no
+        }
+        seen = now
+        ((mode == status.BUILD) == no) {
+            out no
+        }
+
+        choice_origin(view)
+        choice_shown(view, files)
+        choice_missed(view)
+        out yes
+    }
+}

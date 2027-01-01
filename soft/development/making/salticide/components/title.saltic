@@ -1,11 +1,12 @@
 -- title — заголовок окна SalticIDE: значок, меню программы (components/menu) и «О программе» сразу за ними, поиск
--- файла посередине, «собрать» и «запустить» — под эту машину, «собрать кастом» (building/custom), вид кода, тема и значки окна
+-- файла посередине, в режиме «сборка» — что собирать, «собрать», «запустить» и «собрать кастом»
+-- (building/custom; решение автора 01.01.2027: на экране кода они лишние), вид кода, тема и значки окна
 -- (minimize, close). Всё — готовые жители Attacus (01.01.2027, решение автора: без
 -- кастомизации): кнопка — mode, главная — pill-go, поиск — search-box, значок — glyph.
 --
--- Title { russian, glossed, theme } — русский ли вид кода, подстрочник ли, имя темы из
---     menu.THEMES (ставит хозяин окна); titled(menus) -> текст JTML, menus — имена меню
---     (menu.titles)
+-- Title { russian, glossed, building, program_name, theme } — русский ли вид кода, подстрочник ли, открыт ли
+--     режим «сборка» (ставит page), имя программы, что соберётся (building/choice), имя темы из menu.THEMES (ставит хозяин окна); titled(menus) -> текст
+--     JTML, menus — имена меню (menu.titles)
 -- LANGUAGE, SEARCH, ABOUT — id кнопок вида кода, поиска и «о программе»
 -- Внутри: button(id, text, icon) — кнопка-житель mode; sign(id, icon) — значок окна;
 --     finding() — поиск; themed() — кнопка темы, раскрывает список тем (menu.LOOK);
@@ -25,6 +26,8 @@ FINDER = 360
 Title = Box {
     russian = no,
     glossed = no,
+    building = no,
+    program_name = "",
     theme = "lab",
     calls_ops = Calls {}
 
@@ -71,7 +74,12 @@ Title = Box {
         @go = calls_ops.jtml_call("pill-go", [["text", calls_ops.quoted("собрать")]])
         @build = "\{\"box\": \{\"id\": \"{builds.BUILD}\", \"gap\": 0, \"children\": [{go}]\}\}"
         @items = [calls_ops.jtml_call("coin", []), menus, telling(), space, finding(), space]
-        items = group.concat(items, [build, button(builds.RUN, "запустить", "play"), button(custom.OPEN, custom.TITLE, "settings-2")])
+        (building == yes) {
+            @chosen = button("{menu.NAME}{menu.PROGRAM}", program_name, "package")
+            @launch = button(builds.RUN, "запустить", "play")
+            @special = button(custom.OPEN, custom.TITLE, "settings-2")
+            items = group.concat(items, [chosen, build, launch, special])
+        }
         items = group.concat(items, [button(LANGUAGE, language, "languages"), themed(), sign("minimize", "minus"), sign("close", "x")])
         @inside = calls_ops.jtml_join(items)
         out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"flow\": \"row\", \"height\": {menu.TOP}, \"padding\": [0, 10, 0, 14], \"gap\": 4, \"align\": \"center\", \"children\": [{inside}]\}\}]\}\}"
