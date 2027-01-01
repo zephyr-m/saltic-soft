@@ -129,7 +129,7 @@ Buttons = Box {
                 (group.get(row, 0) == action) {
                     @text = group.get(row, 2)
                     @list = view.menus
-                    @state = list.theme_state(action, view.head.theme)
+                    @state = list.item_state(action, view.head.theme)
                     out ["button", "пункт меню: {text}", state]
                 }
             }

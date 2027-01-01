@@ -282,7 +282,7 @@ Linux = Box {
             ((mustered == "") == no) {
                 note(mustered)
             }
-            @served = crowd.serve(canvas, palette, ops, memo.root, time.now())
+            @served = crowd.serve(canvas, palette, ops, memo.root, time.now(), wishes_ops.orders_ops)
             drum (served) {
                 note(group.get(served, beat))
             }
@@ -326,7 +326,7 @@ Linux = Box {
         (view.drifting(time.now()) == yes) {
             changed = yes
         }
-        (wishes_ops.forged(view) == yes) {
+        (wishes_ops.forged(view, files) == yes) {
             changed = yes
         }
         @care = upkeep_ops.tended(view, files, voice, fresher, changed)

@@ -10,7 +10,8 @@
 --     IDLE, BUILDING или RUNNING, began — когда начата, seen — сколько строк журнала уже
 --     показано, marked — время файла журнала, каким его читали
 --     machine_known(view) — узнать машину; цель по умолчанию — она сама
---     begun(view, files, memo, launch) -> строка журнала окна: начать; нечем или нечего —
+--     begun(view, files, memo, launch, origin) -> строка журнала окна: начать, вход искать от
+--         файла origin (building/choice); нечем или нечего —
 --         причина в полосу
 --     build_watched(view) -> yes, если в журнале новое — экран пора перерисовать
 -- SCRIPT — что делает процесс: привезти пакеты, если их папки нет; собрать сборщик цели; собрать
@@ -90,7 +91,7 @@ Smith = Box {
         out none
     }
 
-    skill begun(view, files, memo, open_after) {
+    skill begun(view, files, memo, open_after, origin) {
         @works = view.builder
         (phase == BUILDING) {
             out view.told("уже собираю — подожди итога в журнале")
@@ -98,9 +99,9 @@ Smith = Box {
         @recipe = shelf_ops.recipe(view.builder.target)
         @goals = view.custom.goals
         @aim = goals.detailed(works.target)
-        @found = shelf_ops.source_for(view.pane.active, group.get(recipe, 1))
+        @found = shelf_ops.source_for(origin, group.get(recipe, 1))
         (found == "") {
-            out view.told("нечего собирать: для цели «{aim}» не нашла program() — открой файл программы или возьми «собрать кастом»")
+            out view.told("нечего собирать: для цели «{aim}» не нашла program() — открой её файл, выбери программу в шапке или возьми «собрать кастом»")
         }
         @spot = files.root_of(found)
         @lacking = shelf_ops.shelf_found(memo.root, group.get(spot, 0))

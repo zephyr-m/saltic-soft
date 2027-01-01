@@ -5,10 +5,10 @@
 -- Wishes { facts, smithy, clip_ops } — сведения «О программе», сборка и буфер обмена:
 --     wishes_ready(view, width, height) — при запуске: узнать сборку, сказать окну его размер,
 --         цель по умолчанию — эта машина
---     forged(view) -> yes, если в журнале сборки новое
+--     forged(view, files) -> yes, если в журнале сборки новое или сменилось, что собирать
 --     granted(view, files, memo, voice, aim, fresher) -> [закрыться, строка журнала]: исполняет
 --         view.wanted (quit, new, open, browse, search, found, review, language,
---         reach, build, run, custom, custom-go, ошибка журнала, reopen, about и кнопки его окна: копия,
+--         reach, просьбы о сборке (building/orders), ошибка журнала, reopen, about и кнопки его окна: копия,
 --         автообновление, «обновить» — fresher, service/renewal); закрыться — yes для quit и reopen; строка журнала — "" или
 --         что записать (reopen — ответ memo.move)
 
@@ -20,7 +20,6 @@ use soft.development.making.salticide.components.status
 use soft.development.making.salticide.components.about
 use soft.development.making.salticide.linux.service.facts
 use soft.development.making.salticide.building.smith
-use soft.development.making.salticide.building.custom
 use soft.development.making.salticide.building.orders
 use soft.development.making.salticide.linux.service.outside.clipboard
 
@@ -38,11 +37,18 @@ Wishes = Box {
         view.menus.wide = width
         view.builder.wide = (width - builds.SIDE - builds.MARGIN) / builds.LETTER
         smithy.machine_known(view)
+        @shelf = smithy.shelf_ops
+        @recipe = shelf.recipe(shelf.own_target())
+        @choice = orders_ops.choice
+        choice.folder = group.get(recipe, 1)
         out facts.learn()
     }
 
-    skill forged(view) {
-        out smithy.build_watched(view)
+    skill forged(view, files) {
+        @choice = orders_ops.choice
+        @tuned = choice.choice_tuned(view, files)
+        @written = smithy.build_watched(view)
+        out (tuned == yes) ○○ (written == yes)
     }
 
     skill led(view, files, aim, spot) {
@@ -123,7 +129,7 @@ Wishes = Box {
                 @works = view.builder
                 led(view, files, aim, works.faulted(view.wanted))
             }
-            (group.contains([builds.BUILD, builds.RUN, custom.OPEN, custom.GO], view.wanted) == yes) {
+            (orders_ops.orderly(view.wanted) == yes) {
                 said = orders_ops.ordered(view, files, memo, smithy)
                 aim.id = ""
             }
