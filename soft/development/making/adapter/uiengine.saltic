@@ -5,6 +5,8 @@
 --     pad_felt, pad_lost, gamepad_corner)
 -- page_staged(canvas, source, palette) -> jtml.Runtime: страница текстом JTML разобрана, измерена
 --     шрифтами палитры и разложена на canvas; рисует её atoms.ui_draw
+-- page_shown(canvas, source, palette) -> jtml.Runtime: то же и сразу нарисована; для страницы каждого кадра —
+--     неизменившееся берётся из памяти Attacus
 
 use core.group
 use tarantul.uiengine
@@ -22,5 +24,9 @@ Attacus = Box {
 
     skill page_staged(canvas, source, palette) {
         out uiengine_ops.staged(canvas, source, palette)
+    }
+
+    skill page_shown(canvas, source, palette) {
+        out uiengine_ops.page_shown(canvas, source, palette)
     }
 }

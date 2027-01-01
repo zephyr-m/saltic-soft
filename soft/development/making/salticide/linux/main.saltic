@@ -422,8 +422,7 @@ Linux = Box {
             tone = crowd.colored(canvas, lead)
         }
         shown.corner = stick.shown
-        @mounted = attacus_ops.page_staged(canvas, shown.jtml(), palette)
-        atoms_ops.ui_draw(canvas, mounted, palette)
+        @mounted = attacus_ops.page_shown(canvas, shown.jtml(), palette)
         @usable = ops.usable(shown, mounted.targets)
         guide.land(usable)
         @here = guide.held(usable)
