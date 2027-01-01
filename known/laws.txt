@@ -49,8 +49,8 @@ soft/development/making/salticide/linux/buttons.saltic skill_wall Buttons.pushed
 soft/development/making/salticide/linux/disk.saltic box_crowded Disk 20
 soft/development/making/salticide/linux/disk.saltic skill_wall Disk.pairs 67
 soft/development/making/salticide/linux/main.saltic box_crowded Linux 13
-soft/development/making/salticide/linux/main.saltic skill_wall Linux.step 175
-soft/development/making/salticide/linux/service/wishes.saltic skill_wall Wishes.granted 90
+soft/development/making/salticide/linux/main.saltic skill_wall Linux.step 173
+soft/development/making/salticide/linux/service/wishes.saltic skill_wall Wishes.granted 88
 soft/development/making/salticide/linux/session.saltic box_crowded Session 15
 soft/development/making/salticide/page.saltic box_crowded Page 34
 soft/development/making/salticide/page.saltic skill_wall Page.click 98

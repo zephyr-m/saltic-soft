@@ -2,29 +2,62 @@
 -- выйти, открыть проект, найти, посмотреть правки, включить русский вид (ребёнок
 -- main, 08.12.2026: main перерос 512 строк).
 --
--- Wishes { facts, clip_ops } — сведения «О программе» и буфер обмена:
---     wishes_ready(view, width, height) — при запуске: узнать сборку, сказать окну его размер
+-- Wishes { facts, smithy, clip_ops } — сведения «О программе», сборка и буфер обмена:
+--     wishes_ready(view, width, height) — при запуске: узнать сборку, сказать окну его размер,
+--         цель по умолчанию — эта машина
+--     forged(view) -> yes, если в журнале сборки новое
 --     granted(view, files, memo, voice, aim, fresher) -> [закрыться, строка журнала]: исполняет
 --         view.wanted (quit, new, open, browse, search, found, review, language,
---         reach, reopen, about и кнопки его окна: копия,
+--         reach, build, run, ошибка журнала, reopen, about и кнопки его окна: копия,
 --         автообновление, «обновить» — fresher, service/renewal); закрыться — yes для quit и reopen; строка журнала — "" или
 --         что записать (reopen — ответ memo.move)
 
+use core.str
 use core.group
+use soft.development.making.salticide.components.builds
 use soft.development.making.salticide.components.editor
 use soft.development.making.salticide.components.status
 use soft.development.making.salticide.components.about
 use soft.development.making.salticide.linux.service.facts
+use soft.development.making.salticide.building.smith
 use soft.development.making.salticide.linux.service.clipboard
 
 Wishes = Box {
     facts = Facts {},
+    smithy = Smith {},
     clip_ops = Clipboard {}
 
     skill wishes_ready(view, width, height) {
         view.about.wide = width
         view.about.tall = height
+        view.builder.wide = (width - builds.SIDE - builds.MARGIN) / builds.LETTER
+        smithy.machine_known(view)
         out facts.learn()
+    }
+
+    skill forged(view) {
+        out smithy.build_watched(view)
+    }
+
+    skill led(view, files, aim, spot) {
+        @path = group.get(spot, 0)
+        @text = files.read(path)
+        view.reach(path, text.lines, text.whole, group.get(spot, 1), group.get(spot, 2) - 1)
+        view.foot.mode = status.CODE
+        aim.id = "{editor.TAB}{path}"
+        out none
+    }
+
+    skill reviewed(view, files) {
+        files.changed = files.changes()
+        view.review.files = files.changed
+        view.review.repos = files.repos()
+        ((view.review.chosen == "") ○ (group.count(files.changed) > 0)) {
+            view.review.chosen = group.get(group.get(files.changed, 0), 0)
+        }
+        view.review.pairs = files.pairs(view.review.chosen)
+        view.files(files.rows())
+        out none
     }
 
     skill granted(view, files, memo, voice, aim, fresher) {
@@ -55,14 +88,7 @@ Wishes = Box {
                 aim.id = "{editor.TAB}{found}"
             }
             (view.wanted == "review") {
-                files.changed = files.changes()
-                view.review.files = files.changed
-                view.review.repos = files.repos()
-                ((view.review.chosen == "") ○ (group.count(files.changed) > 0)) {
-                    view.review.chosen = group.get(group.get(files.changed, 0), 0)
-                }
-                view.review.pairs = files.pairs(view.review.chosen)
-                view.files(files.rows())
+                reviewed(view, files)
             }
             (view.wanted == "language") {
                 (voice.folder == "") {
@@ -85,10 +111,15 @@ Wishes = Box {
                 (line == 0) {
                     line = 1
                 }
-                @text = files.read(view.review.chosen)
-                view.reach(view.review.chosen, text.lines, text.whole, line, 0)
-                view.foot.mode = status.CODE
-                aim.id = "{editor.TAB}{view.review.chosen}"
+                led(view, files, aim, [view.review.chosen, line, 1])
+            }
+            (str.starts_with(view.wanted, builds.FAULT) == yes) {
+                @works = view.builder
+                led(view, files, aim, works.faulted(view.wanted))
+            }
+            ((view.wanted == builds.BUILD) ○○ (view.wanted == builds.RUN)) {
+                smithy.begun(view, files, memo, (view.wanted == builds.RUN))
+                said = "сборка: {smithy.source} {view.foot.note}"
             }
             (view.wanted == "about") {
                 view.about_shown(facts.upper, group.concat(facts.lower, facts.machine()))

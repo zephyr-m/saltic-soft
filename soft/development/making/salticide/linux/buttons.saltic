@@ -22,7 +22,7 @@
 --     scrolled(view, here, steps, now) -> что сказать: прокрутить дерево или код — где фокус here;
 --     texted(view, text) -> что сказать: набрать текст в открытое поле (G-23, G-24);
 --     described(view, aim, targets, app, note) -> JSON ответа
--- Внутри: tail(id, head) -> id без начала head; base(path) -> последняя часть пути;
+-- Внутри: erred(view, id) — то же, что labeled, для ошибки журнала сборки; tail(id, head) -> id без начала head; base(path) -> последняя часть пути;
 --     quoted(text) -> строка JSON (экранирует только «"», «\\» и управляющие)
 
 use core.str
@@ -199,7 +199,18 @@ Buttons = Box {
             @place = base(tail(id, folders.GO))
             out ["listitem", "выбор папки: зайти в {place}", ""]
         }
-        out []
+        out erred(view, id)
+    }
+
+    skill erred(view, id) {
+        (str.starts_with(id, builds.FAULT) == no) {
+            out []
+        }
+        @works = view.builder
+        @spot = works.faulted(id)
+        @place = group.get(spot, 0)
+        @line = group.get(spot, 1)
+        out ["listitem", "ошибка: {place}:{line}", ""]
     }
 
     skill usable(view, targets) {

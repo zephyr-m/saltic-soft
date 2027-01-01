@@ -3,21 +3,28 @@
 -- (RUN) — в шапке окна (title, menu; 01.01.2027: были карточками справа). Пока сборок не было — пустой список и подсказка,
 -- как собрать.
 --
--- Run { time, ok, seconds, lines } — сборка: время начала «чч:мм:сс», прошла ли,
---     секунд, строки журнала [время, текст, тон]
--- Builds { runs, target } — сборки и цель (linux); jtml() -> текст JTML
--- demo(path) -> отметка для полосы («✗1» / «✓»): ДЕМО-сборка макета — новая
---     запись сверху, нечётная падает с ошибкой, чётная проходит; настоящий
---     компилятор подключится после ОК автора
+-- Run { time, ok, going, seconds, lines } — сборка: время начала «чч:мм:сс», прошла ли,
+--     идёт ли ещё, секунд, строки журнала [время, текст, тон, файл, строка, столбец] (файл
+--     "" — строка никуда не ведёт)
+-- Builds { runs, target, shown, above } — сборки и цель; shown — сколько строк журнала
+--     влезает, wide — сколько букв в строке (длиннее — продолжение строкой ниже, время у неё
+--     REST), above — на сколько строк журнал отмотан вверх от конца; jtml() -> текст JTML
+-- Ведёт сборку хозяин окна (building/smith): opened(text) — новая запись; journal_put(text, tone) —
+--     строка в её журнал; fault(text, path, line, column) — строка-ошибка; closed(ok, seconds) ->
+--     отметка для полосы («✓», «✗3»). FAULT — начало id ошибки (дальше номер строки журнала):
+--     faulted(id) -> [файл, строка, столбец]; scroll(steps) — мотать журнал
 -- BUILD, RUN — id кнопок; AIM — начало id цели (дальше имя из TARGETS), щелчок
 --     — выбрать (пункт меню «Цель»). Цель — где программа живёт (система и устройство), а не
 --     процессор: процессор — подписью справа (решение автора 27.11.2026); сборщик
 --     по цели — главный, android, esp32, wasm или qemu_virt
 -- TARGETS — [имя, процессор, система, устройство, значок]; aimed() -> подпись цели для шапки
--- Внутри: side() — список запусков; journal() — журнал последней
+-- Внутри: side() — список запусков; journal() — журнал последней; journal_row(line, number) — её
+--     строка; added(line) — дописать
 
 use io.clock
+use core.str
 use core.group
+use craft.text.parse
 use tarantul.uiengine.jtml.calls
 
 BUILD = "build"
@@ -25,46 +32,114 @@ RUN = "run"
 AIM = "aim:"
 TARGETS = [["linux", "x86", "Linux", "ноутбук", "laptop"], ["acer", "UEFI", "Acer", "без ОС", "monitor"], ["android", "A64", "Android", "телефон, APK", "smartphone"], ["esp32", "LX", "ESP32", "плата, без ОС", "microchip"], ["browser", "wasm", "Браузер", "WebAssembly", "globe"], ["qemu-virt", "RV32", "qemu-virt", "наша ОС", "square-terminal"], ["linux-rv64", "RV64", "Linux", "RISC-V 64", "server"], ["linux-arm64", "A64", "Linux", "ARM64", "server"]]
 SIDE = 230
+KEPT = 19
+FAULT = "fault:"
+REST = "        "
+ROW = 23
+EDGE = 32
+MARGIN = 110
+LETTER = 7
 
 Run = Box {
     time = "",
     ok = no,
-    seconds = "",
+    going = yes,
+    seconds = "…",
     lines = []
 }
 
 Builds = Box {
     runs = [],
     target = "linux",
-    calls_ops = Calls {}
+    shown = 37,
+    wide = 180,
+    above = 0,
+    calls_ops = Calls {},
+    parse_ops = Parse {}
 
-    skill demo(path) {
-        @time = clock.stamp()
-        @name = path
-        (name == "") {
-            name = "main.saltic"
+    skill opened(text) {
+        above = 0
+        (group.count(runs) > KEPT) {
+            runs = group.slice(runs, 0, KEPT)
         }
-        @lines = [[time, "демо: saltic {name} → {target}", "quiet"], [time, "читаю, проверяю, собираю", "quiet"]]
-        ((group.count(runs) % 2) == 0) {
-            lines = group.add(lines, [time, "{name}:41:12  неизвестное имя «spot» — щелчок, и ты на строке", "down"])
-            lines = group.add(lines, [time, "✗ не собралось · 1 ошибка · 0,8 с", "down"])
-            runs = group.concat([Run {
-                time = time,
-                ok = no,
-                seconds = "0,8 с",
-                lines = lines
-            }], runs)
-            out "✗1"
-        }
-        lines = group.add(lines, [time, "пишу {target}: .cache/build/program", "quiet"])
-        lines = group.add(lines, [time, "✓ собралось · 69 760 байт · 6,4 с", "up"])
         runs = group.concat([Run {
-            time = time,
-            ok = yes,
-            seconds = "6,4 с",
-            lines = lines
+            time = clock.stamp()
         }], runs)
-        out "✓"
+        out journal_put(text, "ink")
+    }
+
+    skill journal_put(text, tone) {
+        out added([clock.stamp(), text, tone, "", 0, 0])
+    }
+
+    skill fault(text, path, line, column) {
+        out added([clock.stamp(), text, "down", path, line, column])
+    }
+
+    skill added(line) {
+        (group.count(runs) > 0) {
+            @run_2 = group.get(runs, 0)
+            @text = group.get(line, 1)
+            @size = str.count(text)
+            drum (size / wide + 1) {
+                @from = beat * wide
+                @until = from + wide
+                (until > size) {
+                    until = size
+                }
+                @piece = group.replaced(line, 1, str.letter_slice(text, from, until))
+                (beat > 0) {
+                    piece = group.replaced(piece, 0, REST)
+                }
+                ((beat == 0) ○○ (from < size)) {
+                    run_2.lines = group.add(run_2.lines, piece)
+                }
+            }
+        }
+        out none
+    }
+
+    skill closed(ok, seconds) {
+        @run_2 = group.get(runs, 0)
+        run_2.ok = ok
+        run_2.going = no
+        run_2.seconds = seconds
+        (ok == yes) {
+            out "✓"
+        }
+        @wrong = 0
+        drum (run_2.lines) {
+            @line = group.get(run_2.lines, beat)
+            ((group.get(line, 4) > 0) ○ ((group.get(line, 0) == REST) == no)) {
+                wrong = wrong + 1
+            }
+        }
+        (wrong == 0) {
+            out "✗"
+        }
+        out "✗{wrong}"
+    }
+
+    skill faulted(id) {
+        @run_2 = group.get(runs, 0)
+        @line = group.get(run_2.lines, parse_ops.parse_size(str.without_prefix(id, FAULT)))
+        out group.slice(line, 3, 6)
+    }
+
+    skill scroll(steps) {
+        (group.count(runs) == 0) {
+            out none
+        }
+        @run_2 = group.get(runs, 0)
+        @most = group.count(run_2.lines) - shown
+        above = above - steps
+        (above > most) {
+            above = most
+        }
+        (above < 0) {
+            above = 0
+        }
+        out none
     }
 
     skill side() {
@@ -75,6 +150,9 @@ Builds = Box {
             (run_2.ok == yes) {
                 icon = "circle-check"
             }
+            (run_2.going == yes) {
+                icon = "loader"
+            }
             rows = group.add(rows, calls_ops.jtml_call("menu-row", [["id", calls_ops.quoted("")], ["icon", calls_ops.quoted(icon)], ["text", calls_ops.quoted(run_2.time)], ["count", calls_ops.quoted(run_2.seconds)]]))
         }
         @hint = "ещё не собирали"
@@ -84,14 +162,26 @@ Builds = Box {
         out calls_ops.jtml_call("side-list", [["title", calls_ops.quoted("запуски")], ["rows", calls_ops.listed(rows)], ["hint", calls_ops.quoted(hint)], ["width", "{SIDE}"]])
     }
 
+    skill journal_row(line, number) {
+        @look = calls_ops.jtml_call("log-line", [["time", calls_ops.quoted(group.get(line, 0))], ["text", calls_ops.quoted(group.get(line, 1))], ["tone", calls_ops.quoted(group.get(line, 2))]])
+        (group.get(line, 3) == "") {
+            out look
+        }
+        out "\{\"box\": \{\"id\": \"{FAULT}{number}\", \"gap\": 0, \"children\": [{look}]\}\}"
+    }
+
     skill journal() {
         @lines = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("LT+RT или «собрать» в шапке — журнал сборки появится здесь, ошибка — щелчком к строке")]])]
         (group.count(runs) > 0) {
             lines = []
             @last = group.get(runs, 0)
-            drum (last.lines) {
-                @line_2 = group.get(last.lines, beat)
-                lines = group.add(lines, calls_ops.jtml_call("log-line", [["time", calls_ops.quoted(group.get(line_2, 0))], ["text", calls_ops.quoted(group.get(line_2, 1))], ["tone", calls_ops.quoted(group.get(line_2, 2))]]))
+            @until = group.count(last.lines) - above
+            @from = until - shown
+            (from < 0) {
+                from = 0
+            }
+            drum (until - from) {
+                lines = group.add(lines, journal_row(group.get(last.lines, from + beat), from + beat))
             }
         }
         @inside = calls_ops.jtml_join(lines)

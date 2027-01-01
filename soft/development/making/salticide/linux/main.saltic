@@ -3,7 +3,7 @@
 -- «×» — выход, «–» — свернуть, щелчок по
 -- коду — курсор, колесо — дерево или код, Ctrl+щелчок — к определению (lens/jump),
 -- набор — правка, и каждая правка сразу пишется на диск; Esc — выход (сначала меню,
--- мастер, выбор папки); F5 — сборка (макет); новый проект, открыть папку, закрыть
+-- мастер, выбор папки); F5 — сборка (building/smith); новый проект, открыть папку, закрыть
 -- вкладку, запуск — меню и геймпад (X, select), Ctrl-сочетаний нет. Тяга с пустого места шапки — окно тащит
 -- композитор. Проект — папка запуска: другая папка —
 -- запустить себя (/proc/self/exe) там и выйти; она пишется в LAST, следующий
@@ -79,7 +79,6 @@ CLOSING = "closing"
 CHANGED = "changed"
 CHECK = 6
 RING = 2
-REFRESH = 2000
 
 
 
@@ -102,7 +101,6 @@ Linux = Box {
     mail = Mailbox {},
     ops = Buttons {},
     turns = 0,
-    fresh = 0,
     assets = "",
     screen_ops = Screen {},
     window_ops = Window {},
@@ -331,17 +329,15 @@ Linux = Box {
         (view.drifting(time.now()) == yes) {
             changed = yes
         }
-        ((time.now() - fresh > REFRESH) ○○ (time.now() < fresh)) {
-            fresh = time.now()
-            @arrived = fresher.arrived(view)
-            ((arrived == "") == no) {
-                note(arrived)
-                view.told(arrived)
-                changed = yes
-            }
-            (upkeep_ops.refreshed(view, files, voice) == yes) {
-                changed = yes
-            }
+        (wishes_ops.forged(view) == yes) {
+            changed = yes
+        }
+        @care = upkeep_ops.tended(view, files, voice, fresher)
+        (group.get(care, 0) == yes) {
+            changed = yes
+        }
+        ((group.get(care, 1) == "") == no) {
+            note(group.get(care, 1))
         }
         (closing == yes) {
             ((letter.seq == 0) == no) {
