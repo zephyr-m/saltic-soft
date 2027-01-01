@@ -1,4 +1,4 @@
-# Выпуск программ (решение автора 01.01.2027): тег v<номер> — собрать, подписать,
+# Выпуск программ (решение автора 01.01.2027): тег v<мажор.минор.патч> — собрать, подписать,
 # выложить в GitHub Releases. Поставленные программы находят его сами: keeper внутри
 # них читает apps.json последнего выпуска. Секрет RELEASE_KEY — ключ подписи.
 
@@ -15,7 +15,37 @@ permissions:
 concurrency: release
 
 jobs:
+  # Мажор поднимает только автор (его решение 01.01.2027): такой выпуск ждёт его
+  # подтверждения в среде major. Нет среды или подтверждающего в ней — выпуска нет.
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      name: ${{ steps.pick.outputs.name }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tags="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')"
+          last="$(printf '%s\n' "$tags" | sed -nE 's/^v([0-9]+)\..*/\1/p' | sort -n | tail -1)"
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "тег $GITHUB_REF_NAME — не v<мажор.минор.патч>" >&2; exit 1; }
+          major="${GITHUB_REF_NAME#v}"
+          major="${major%%.*}"
+          if (( major <= ${last:-0} )); then
+            echo "name=release" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          people="$(gh api "repos/$GITHUB_REPOSITORY/environments/major" --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length')"
+          (( people > 0 )) || { echo "среда major без подтверждающего — мажор не выпускаю" >&2; exit 1; }
+          echo "name=major" >> "$GITHUB_OUTPUT"
+
   publish:
+    needs: gate
+    environment: ${{ needs.gate.outputs.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

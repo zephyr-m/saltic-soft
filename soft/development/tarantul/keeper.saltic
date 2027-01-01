@@ -15,12 +15,12 @@
 use io
 use core.str
 use core.group
-use craft.text.parse
 use workbench.tarantul.passport
 use soft.development.tarantul.offer
 use soft.development.tarantul.shelf
 use soft.development.tarantul.card
 use soft.development.tarantul.ground
+use soft.development.tarantul.seniority
 
 Keeper = Box {
     offer = Offer {},
@@ -28,7 +28,7 @@ Keeper = Box {
     card = Card {},
     steps = Ground {},
     passport_ops = Passport {},
-    parse_ops = Parse {}
+    seniority = Seniority {}
 
     skill live_in(home) {
         shelf.home = home
@@ -124,18 +124,18 @@ Keeper = Box {
         out io.show("tarantul: {name} — снова {back}; запущенная останется прежней, пока её не закроют")
     }
 
-    skill newer(have, wanted) {
+    skill welcome(have, wanted) {
         ((have == "") ○○ (have == shelf.LOCAL) ○○ (wanted == shelf.LOCAL)) {
             out yes
         }
-        out (parse_ops.parse_number(have) < parse_ops.parse_number(wanted))
+        out seniority.newer(have, wanted)
     }
 
     skill place(folder) {
         @made = passport_ops.read("{folder}/app.json")
         @name = passport_ops.field(made, "name")
         @have = shelf.version(name, shelf.CURRENT)
-        (newer(have, passport_ops.field(made, "version")) == no) {
+        (welcome(have, passport_ops.field(made, "version")) == no) {
             out io.show("tarantul: {name} {have} уже стоит")
         }
         @fresh = steps.aside()

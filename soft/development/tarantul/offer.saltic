@@ -3,7 +3,7 @@
 -- свой сервер — поменять ADDRESS и выпустить tarantul, машины перейдут сами);
 -- TARANTUL_APPS=<адрес> подменяет его — подпись проверяется всё равно. Качает curl.
 --
--- apps.json: {"serial": номер выпуска, "apps": {имя: {"version", "file", "sha256"}}}
+-- apps.json: {"serial": вес версии выпуска, "apps": {имя: {"version", "file", "sha256"}}}
 --
 -- Entry { name, version, file, sum } — одна программа выпуска
 -- Offer { address, key, serial, entries } — key — открытый ключ Ed25519 (hex)

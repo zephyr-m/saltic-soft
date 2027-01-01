@@ -1,0 +1,32 @@
+-- seniority — какая версия новее: «мажор.минор.патч» (решение автора 01.01.2027),
+-- 0.10.0 новее 0.9.0. Вес — мажор, минор и патч тройками цифр, части меньше 1000;
+-- так же считает serial .github/release.sh.
+--
+-- Seniority { } — weighed(version) -> число; BadVersion — это не мажор.минор.патч
+--     newer(have, wanted) -> yes, если wanted новее have
+
+use io
+use core.str
+use core.group
+use craft.text.parse
+
+Seniority = Box {
+    parse_ops = Parse {}
+
+    skill weighed(version) {
+        @parts = str.split(version, ".")
+        ((group.count(parts) == 3) == no) {
+            io.show("tarantul: версия «{version}» — не мажор.минор.патч")
+            out error.BadVersion
+        }
+        @sum = 0
+        drum (parts) {
+            sum = sum * 1000 + parse_ops.parse_number(group.get(parts, beat))
+        }
+        out sum
+    }
+
+    skill newer(have, wanted) {
+        out (weighed(have) < weighed(wanted))
+    }
+}
