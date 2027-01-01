@@ -5,7 +5,7 @@
     "i2c_esp32": "5",
     "ssd1306": "9",
     "camera_android": "7",
-    "uiengine": "67",
+    "uiengine": "68",
     "rtl8111": "8",
     "intel_gpu": "30",
     "qca9377": "14",
