@@ -1,0 +1,52 @@
+-- joystick — окошко геймпада справа внизу (решение автора 01.01.2027): подключил геймпад —
+-- окошко есть, жмёшь — видно, отключил — нет. Только показывает: IDE с геймпада не водит.
+-- Чтение — adapter/evdev, вид — житель gamepad (adapter/uiengine).
+--
+-- Joystick { shown, said } — shown — JTML окошка ("" — геймпада нет); said — что записать в
+--     журнал: подключён, отключён, почему не читается ("" — нечего)
+--     watched(now, width, height) -> yes, если окошко стало другим; width, height — окно IDE
+-- RIGHT, BELOW — от окошка до края окна: прокрутка кода и нижняя полоса не закрыты
+
+use core.group
+use soft.development.making.adapter.evdev
+use soft.development.making.adapter.uiengine
+
+RIGHT = 32
+BELOW = 62
+
+Joystick = Box {
+    shown = "",
+    said = "",
+    here = no,
+    trouble = "",
+    hands = evdev.Joypad {},
+    attacus_ops = uiengine.Attacus {}
+
+    skill watched(now, width, height) {
+        said = ""
+        (hands.joypad_polled(now) == no) {
+            out no
+        }
+        @name = hands.joypad_name()
+        ((here == no) ○ (hands.joypad_here() == yes)) {
+            said = "геймпад подключён: {name}"
+        }
+        ((here == yes) ○ (hands.joypad_here() == no)) {
+            said = "геймпад отключён"
+        }
+        here = hands.joypad_here()
+        @reason = hands.joypad_trouble()
+        (((reason == trouble) == no) ○ ((reason == "") == no)) {
+            said = reason
+        }
+        trouble = reason
+        @window = attacus_ops.pad_window()
+        (here == yes) {
+            @felt = hands.joypad_felt()
+            window.pad_felt(group.get(felt, 0), group.get(felt, 1), group.get(felt, 2), group.get(felt, 3))
+        }
+        @before = shown
+        shown = window.gamepad_corner(width, height, RIGHT, BELOW)
+        out ((shown == before) == no)
+    }
+}

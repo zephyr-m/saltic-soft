@@ -1,0 +1,14 @@
+-- adapter/uiengine — переходник к витрине Attacus (закон 28). Пока через него — окошко
+-- геймпада; остальная IDE берёт uiengine прямо (known/adapter.txt, храповик).
+--
+-- Attacus — хозяин: pad_window() -> окошко геймпада (pad_felt, pad_lost, gamepad_corner)
+
+use tarantul.uiengine
+
+Attacus = Box {
+    uiengine_ops = Uiengine {}
+
+    skill pad_window() {
+        out uiengine_ops.gamepad_made()
+    }
+}
