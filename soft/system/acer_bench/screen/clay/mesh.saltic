@@ -24,7 +24,7 @@
 -- project(camera, point) -> [x, y, глубина]; глубина < NEAR — за камерой
 -- draw_mesh(screen, camera, body) — тело в screen; ground(…) — земля рядами;
 --     order(camera, bodies) -> тела от дальних к ближним
--- fill_quad(screen, points) — заливка выпуклого четырёхугольника цветом
+-- fill_quad(screen, points, color) — заливка выпуклого четырёхугольника цветом
 -- visible(camera, body, quad, seen) -> углы на экране или none (спиной, сзади)
 -- collect(painter, camera, body) / collect_ground(…) — как draw / ground, но
 --     грани не красит, а складывает треугольниками для видеокарты

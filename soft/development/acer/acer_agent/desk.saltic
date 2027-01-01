@@ -5,6 +5,20 @@
 -- link_russian, has_link). Нижний слой: зовут replies и main.
 --
 -- Desk — хозяин: log, day_second, take_bay, trim_bay, refresh_shelf, draw_progress, clear_screen, upload_state, wifi_keep, wake, doze, store_chunk, gather, info_fields, information, link_russian, has_link
+-- wifi_keep(agent) -> текст — посылку из причала на диск
+-- day_second(base) -> секунда суток / wake(agent) -> yes, если снят хранитель;
+--     отмечает активность / doze(agent) — хранитель после SAVER_AFTER секунд простоя
+-- log(agent, message) — в консоль, пока console = yes
+-- Info { mac, ip, … } / gather(agent) -> Info — что знает о себе агент;
+--     information(agent) -> текст / info_fields(info) -> члены mrpc.data
+-- link_russian(status) -> текст линка / has_link(card) -> yes/no
+-- refresh_shelf(agent) — полка
+-- store_chunk(agent, bytes) -> agent — кусок программы в bay, ответ "ok N"
+-- draw_progress(agent) — полоса приёма, если экран наш
+-- take_bay(agent, bytes) — причал под программу: до участка арены "bay" —
+--     он, больше — страницы в окне агента ровно по размеру; свои страницы того
+--     же размера остаются на месте (snippet.py узнаёт адрес до сборки), иные
+--     отдаются; NoUploadRoom / trim_bay(agent, size) — отдать хвост
 
 use core.str
 use core.group
