@@ -45,12 +45,11 @@ checks: _dirs (tarantul "get")
     done
 
 # Поставить свою сборку программы: pack собирает папку, tarantul ставит (~/.local/bin,
-# иконка, визитка в меню). Выпуск вместо неё — `tarantul install <имя>`
+# иконка, визитка в меню); выпуск её не заменяет сам
 install name: _dirs (tarantul "get")
     {{compiler}} tools/pack.saltic .cache/build/tools/pack 268435456 x86_64
     .cache/build/tools/pack "$1" ""
-    {{compiler}} soft/development/tarantul/main.saltic .cache/build/tools/keeper 268435456 x86_64
-    .cache/build/tools/keeper place ".cache/pack/$1"
+    ".cache/pack/$1/keeper" place ".cache/pack/$1"
 
 # Стол qemu-virt с программами в окне QEMU: сборщик qemu-virt родным x86-64
 # (soul/toolchains/qemu_virt) собирает стол голым ELF

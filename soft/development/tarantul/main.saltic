@@ -1,175 +1,18 @@
 -- tarantul — установщик Saltic на компьютере человека, один на всё (решение
--- автора 01.01.2027): программы — своими командами, пакеты проекта — get, update,
--- list, check из saltic/workbench/tarantul (тот же код). Сам он — тоже программа
--- выпуска и обновляет себя вместе с другими.
+-- автора 01.01.2027): программы — keeper, пакеты проекта — get, update, list,
+-- check — тот же код, что в saltic/workbench/tarantul. Человек его не видит:
+-- программа выпуска носит его в себе и зовёт сама.
 --
--- Keeper { offer, shelf, card } — offer — что выпущено, shelf — что стоит,
---     card — меню и значки
---     obtain(name) — install: поставить из выпуска (и сам tarantul, если его нет);
---         своя сборка заменяется выпуском
---     upgrade(name) — обновить name и tarantul, "" — все; свои сборки и версию, от
---         которой откатились, не трогает; OldOffer — выпуск старее виденного
---     rollback(name) — прошлая версия с прошлого раза; NoPrevious
---     place(folder) — поставить готовую папку версии, собранную здесь (tools/pack)
---     apps() — что стоит
--- program(command, subject) — subject — имя программы или папка; UnknownCommand
+-- program(command, subject) — subject — имя программы или папка (install, upgrade,
+--     rollback, place, apps — навыки keeper); UnknownCommand
 
 use io
-use core.str
 use core.group
 use core.process
 use workbench.tarantul
-use workbench.tarantul.passport
-use soft.development.tarantul.offer
-use soft.development.tarantul.shelf
-use soft.development.tarantul.card
-use soft.development.tarantul.ground
+use soft.development.tarantul.keeper
 
-SELF = "tarantul"
 PACKAGES = ["get", "update", "list", "check"]
-
-Keeper = Box {
-    offer = Offer {},
-    shelf = Shelf {},
-    card = Card {},
-    steps = Ground {},
-    passport_ops = Passport {}
-
-    skill live_in(home) {
-        shelf.home = home
-        card.home = home
-        shelf.steps.home = home
-        card.steps.home = home
-        steps.home = home
-        out none
-    }
-
-    skill version(name, which) {
-        @place = shelf.folder(name)
-        @made = passport_ops.read("{place}/{which}/app.json") rescue |err| {
-            out "?"
-        }
-        out passport_ops.field(made, "version")
-    }
-
-    skill asked(folder) {
-        offer.brought(folder)
-        @seen = shelf.serial()
-        (offer.serial < seen) {
-            io.show("tarantul: выпуск {offer.serial} старее виденного {seen} — не ставлю")
-            out error.OldOffer
-        }
-        out shelf.remember(offer.serial)
-    }
-
-    skill set_up(name, folder) {
-        @entry = offer.offered(name)
-        @archive = offer.carried(entry, folder)
-        @fresh = steps.aside()
-        steps.must(["tar", "-xzf", archive, "-C", fresh], "распаковать {entry.file}")
-        shelf.put(name, fresh, entry.sum)
-        @place = shelf.folder(name)
-        card.shown(name, "{place}/current")
-        out io.show("tarantul: {name} {entry.version} — на месте; запущенная останется прежней, пока её не закроют")
-    }
-
-    skill obtain(name) {
-        (name == "") {
-            io.show("tarantul: какую программу? tarantul install <имя>")
-            out error.UnknownApp
-        }
-        @folder = steps.aside()
-        @done = installed(name, folder) rescue |err| {
-            steps.must(["rm", "-rf", folder], "убрать {folder}")
-            out err
-        }
-        out steps.must(["rm", "-rf", folder], "убрать {folder}")
-    }
-
-    skill installed(name, folder) {
-        asked(folder)
-        set_up(name, folder)
-        ((shelf.seal(SELF, shelf.CURRENT) == "") ○ ((name == SELF) == no)) {
-            set_up(SELF, folder)
-        }
-        out none
-    }
-
-    skill upgrade(name) {
-        @folder = steps.aside()
-        @done = upgraded(name, folder) rescue |err| {
-            steps.must(["rm", "-rf", folder], "убрать {folder}")
-            out err
-        }
-        out steps.must(["rm", "-rf", folder], "убрать {folder}")
-    }
-
-    skill upgraded(name, folder) {
-        asked(folder)
-        @names = shelf.standing()
-        drum (names) {
-            @entry = group.get(names, beat)
-            ((name == "") ○○ (entry == name) ○○ (entry == SELF)) {
-                renew(entry, folder)
-            }
-        }
-        out none
-    }
-
-    skill renew(name, folder) {
-        @now = shelf.seal(name, shelf.CURRENT)
-        (now == shelf.LOCAL) {
-            out io.show("tarantul: {name} — своя сборка, не трогаю; выпуск поставит tarantul install {name}")
-        }
-        @entry = offer.offered(name) rescue |err| {
-            out io.show("tarantul: {name} в выпуске нет ({err}) — стоит как есть")
-        }
-        (entry.sum == now) {
-            out io.show("tarantul: {name} {entry.version} — свежая")
-        }
-        (entry.sum == shelf.held(name)) {
-            out io.show("tarantul: {name} {entry.version} — от неё откатились, жду следующую")
-        }
-        out set_up(name, folder)
-    }
-
-    skill rollback(name) {
-        shelf.back(name)
-        @place = shelf.folder(name)
-        card.shown(name, "{place}/current")
-        @back = version(name, shelf.CURRENT)
-        out io.show("tarantul: {name} — снова {back}; запущенная останется прежней, пока её не закроют")
-    }
-
-    skill place(folder) {
-        @made = passport_ops.read("{folder}/app.json")
-        @name = passport_ops.field(made, "name")
-        @fresh = steps.aside()
-        steps.must(["cp", "-r", "{folder}/.", fresh], "копия {folder}")
-        shelf.put(name, fresh, shelf.LOCAL)
-        @home = shelf.folder(name)
-        card.shown(name, "{home}/current")
-        out io.show("tarantul: {name} — своя сборка на месте")
-    }
-
-    skill apps() {
-        @names = shelf.standing()
-        drum (names) {
-            @name = group.get(names, beat)
-            @now = version(name, shelf.CURRENT)
-            @was = ""
-            ((shelf.seal(name, shelf.PREVIOUS) == "") == no) {
-                @old = version(name, shelf.PREVIOUS)
-                was = ", прошлая {old}"
-            }
-            io.show("  {name} {now}{was}")
-        }
-        (group.count(names) == 0) {
-            io.show("tarantul: программ пока нет")
-        }
-        out none
-    }
-}
 
 program(command, subject) {
     (group.contains(PACKAGES, command) == yes) {
@@ -189,23 +32,23 @@ program(command, subject) {
             }
         }
     }
-    @keeper = Keeper {}
-    keeper.live_in(process.variable("HOME"))
+    @owner = Keeper {}
+    owner.live_in(process.variable("HOME"))
     pick {
         (command == "install") {
-            out keeper.obtain(subject)
+            out owner.obtain(subject)
         }
         (command == "upgrade") {
-            out keeper.upgrade(subject)
+            out owner.upgrade(subject)
         }
         (command == "rollback") {
-            out keeper.rollback(subject)
+            out owner.rollback(subject)
         }
         (command == "place") {
-            out keeper.place(subject)
+            out owner.place(subject)
         }
         (command == "apps") {
-            out keeper.apps()
+            out owner.apps()
         }
     }
     io.show("tarantul — программы: install <имя>, upgrade [имя], rollback <имя>, apps, place <папка сборки>")

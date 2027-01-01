@@ -11,7 +11,7 @@
 -- recall(view, files) — открыть вкладки и раскрыть папки прошлого раза
 -- ensure(place) — создать папки до файла place
 -- home() -> $HOME; here() -> папка проекта (pwd); stock() -> папка шрифтов и значков
---     (ASSETS в окружении, иначе here); move(folder) -> строка для журнала — запустить
+--     (ASSETS в окружении; here, если там есть FONTS; иначе SHELF — поставленная версия); move(folder) -> строка для журнала — запустить
 --     IDE в folder (запомнив её в LAST) — HERE и ASSETS новой копии; resume() -> "" или
 --     строка: запуск из меню ушёл в последний проект («проект: …») или почему нет
 -- themed() -> имя темы прошлого раза (THEME) или ""; theme_kept(name) -> "" или причина,
@@ -31,6 +31,8 @@ LAST = ".local/share/salticide/last.txt"
 THEME = ".local/share/salticide/theme.txt"
 HERE = "SALTICIDE_HERE=1"
 ASSETS = "SALTICIDE_ASSETS="
+FONTS = "tarantul/fonts"
+SHELF = ".local/share/tarantul/apps/salticide/current"
 
 Session = Box {
     root = "",
@@ -49,6 +51,10 @@ Session = Box {
 
     skill stock() {
         @found = process.variable("SALTICIDE_ASSETS") rescue |err| {
+            file.list(FONTS) rescue |absent| {
+                @place = home()
+                out "{place}/{SHELF}"
+            }
             out here()
         }
         out found

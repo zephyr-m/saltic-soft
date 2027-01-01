@@ -1,0 +1,58 @@
+# Выпуск программ (решение автора 01.01.2027): тег v<номер> — собрать, подписать,
+# выложить в GitHub Releases. Поставленные программы находят его сами: keeper внутри
+# них читает apps.json последнего выпуска. Секрет RELEASE_KEY — ключ подписи.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Saltic — компилятор и tarantul
+        uses: actions/checkout@v6.0.2
+        with:
+          repository: zephyr-m/saltic
+          path: .cache/saltic
+          persist-credentials: false
+
+      - name: Пакеты по tarantul.lock
+        run: |
+          echo "SALTIC_HOME=$PWD/.cache/saltic" >> "$GITHUB_ENV"
+          export SALTIC_HOME="$PWD/.cache/saltic"
+          mkdir -p .cache/build/tools
+          "$SALTIC_HOME/bootstrap/saltic" "$SALTIC_HOME/workbench/tarantul/main.saltic" .cache/build/tools/tarantul 268435456 x86_64
+          .cache/build/tools/tarantul get
+
+      - name: Проверка установщика
+        run: |
+          "$SALTIC_HOME/bootstrap/saltic" soft/development/tarantul/checks/releases.saltic .cache/build/tools/releases 1073741824 x86_64
+          mkdir -p "$RUNNER_TEMP/scratch"
+          SALTIC_SCRATCH="$RUNNER_TEMP/scratch" .cache/build/tools/releases
+
+      - name: Собрать и подписать
+        env:
+          RELEASE_KEY: ${{ secrets.RELEASE_KEY }}
+        run: .github/release.sh "${GITHUB_REF_NAME#v}"
+
+      - name: Выложить
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" .cache/release/* --verify-tag --latest
+          --title "Программы Saltic $GITHUB_REF_NAME"
+          --notes "Скачай SalticIDE-x86_64-linux.tar.gz, распакуй и открой SalticIDE. Дальше она обновляется сама."

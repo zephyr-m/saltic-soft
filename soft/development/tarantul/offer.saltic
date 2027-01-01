@@ -23,6 +23,7 @@ use core.process
 use craft.text.parse
 use workbench.tarantul.passport
 use workbench.tarantul.storage
+use soft.development.tarantul.ground
 use soft.development.tarantul.adapter.ed25519
 
 ADDRESS = "https://github.com/zephyr-m/saltic-soft/releases/latest/download"
@@ -46,7 +47,8 @@ Offer = Box {
     seal = ed25519.Seal {},
     storage_ops = Storage {},
     passport_ops = Passport {},
-    parse_ops = Parse {}
+    parse_ops = Parse {},
+    steps = Ground {}
 
     skill source_address() {
         @chosen = process.variable(ELSEWHERE) rescue |err| {
@@ -72,7 +74,7 @@ Offer = Box {
     skill brought(folder) {
         @list = fetched(LIST, folder)
         @data = file.read_bytes(list)
-        @mark = str.trimmed(file.read(fetched(MARK, folder)))
+        @mark = steps.first_line(file.read(fetched(MARK, folder)))
         (seal.genuine(key, data, mark) == no) {
             io.show("tarantul: подпись {LIST} не сошлась — список подменён или подписан другим ключом, ничего не ставлю")
             out error.BadSeal

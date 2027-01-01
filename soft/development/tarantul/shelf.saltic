@@ -1,15 +1,15 @@
 -- shelf — полка поставленных программ: ~/.local/share/tarantul/apps/<имя>/.
--- Версия — своя папка: run (бинарник), app.json (визитка), значок, файлы
--- программы и seal (SHA-256 архива или LOCAL — сборка этого компьютера). Ссылки
--- current и previous смотрят на нынешнюю и прошлую; held — seal версии, от которой
--- откатились: обновление её больше не ставит. Смена версии — одна замена ссылки:
--- запущенная программа живёт дальше (закон 9), новая — когда её откроют снова.
--- Прошлая остаётся для отката, более старые стираются.
+-- Версия — своя папка: run (бинарник), app.json (визитка), keeper (сам tarantul),
+-- значок, файлы программы. Ссылки current и previous смотрят на нынешнюю и прошлую;
+-- held — версия, от которой откатились: обновление её больше не ставит. Смена
+-- версии — одна замена ссылки: запущенная программа живёт дальше (закон 9), новая —
+-- когда её откроют снова. Прошлая остаётся для отката, более старые стираются.
 --
 -- Shelf { home, steps } — home — домашняя папка, steps — шаги (ground)
 --     folder(name) -> папка программы; standing() -> группа поставленных имён
---     seal(name, which) -> seal у current / previous или ""; held(name) -> seal или ""
---     put(name, from, seal) — from (готовая папка версии) становится current
+--     version(name, which) -> версия в current / previous (LOCAL — сборка этого
+--         компьютера) или "", если её нет; held(name) -> версия или ""
+--     put(name, from) — from (готовая папка версии) становится current
 --     back(name) — вернуть previous; NoPrevious
 --     serial() -> номер самого нового виденного выпуска; remember(serial)
 -- Внутри: linked(name, which) -> имя папки версии или ""; link(…), swept(name)
@@ -20,19 +20,20 @@ use core.str
 use core.group
 use core.process
 use craft.text.parse
+use workbench.tarantul.passport
 use soft.development.tarantul.ground
 
 SERIAL = ".local/share/tarantul/serial"
 CURRENT = "current"
 PREVIOUS = "previous"
 HELD = "held"
-SEAL = "seal"
-LOCAL = "local"
+LOCAL = "своя"
 
 Shelf = Box {
     home = "",
     steps = Ground {},
-    parse_ops = Parse {}
+    parse_ops = Parse {},
+    passport_ops = Passport {}
 
     skill folder(name) {
         out "{home}/{ground.APPS}/{name}"
@@ -45,16 +46,23 @@ Shelf = Box {
         @made = []
         drum (found) {
             @name = group.get(found, beat)
-            ((seal(name, CURRENT) == "") == no) {
+            ((version(name, CURRENT) == "") == no) {
                 made = group.add(made, name)
             }
         }
         out str.in_order(made)
     }
 
-    skill seal(name, which) {
+    skill version(name, which) {
+        (linked(name, which) == "") {
+            out ""
+        }
         @place = folder(name)
-        out steps.read_line("{place}/{which}/{SEAL}")
+        @card = passport_ops.read("{place}/{which}/app.json") rescue |err| {
+            io.show("tarantul: {place}/{which} без визитки ({err}) — ставлю заново")
+            out ""
+        }
+        out passport_ops.field(card, "version")
     }
 
     skill held(name) {
@@ -77,7 +85,7 @@ Shelf = Box {
     skill linked(name, which) {
         @place = folder(name)
         @shown = process.capture(["readlink", "{place}/{which}"], "", [])
-        out str.trimmed(shown.output)
+        out steps.first_line(shown.output)
     }
 
     skill link(name, which, target) {
@@ -86,9 +94,8 @@ Shelf = Box {
         out file.rename("{place}/.{which}", "{place}/{which}")
     }
 
-    skill put(name, from, print) {
+    skill put(name, from) {
         @place = folder(name)
-        file.write("{from}/{SEAL}", "{print}\n")
         steps.must(["mkdir", "-p", place], "папка {place}")
         @was = linked(name, CURRENT)
         @fresh = str.after_last(from, ".")
@@ -123,7 +130,7 @@ Shelf = Box {
             out error.NoPrevious
         }
         @now = linked(name, CURRENT)
-        @left = seal(name, CURRENT)
+        @left = version(name, CURRENT)
         file.write("{place}/{HELD}", "{left}\n")
         link(name, CURRENT, was)
         out link(name, PREVIOUS, now)

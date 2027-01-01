@@ -4,6 +4,7 @@
 -- Seal { checker } — checker — пакет Ed25519
 --     genuine(key, data, mark) -> yes, если mark — подпись буфера data ключом key;
 --         чужой знак или не та длина — no
+--     public_key(seed) / marked(seed, data) -> ключ / подпись core.bytes из зерна (hex)
 --     raw(text) -> core.bytes из шестнадцатеричного текста; BadHex
 
 use core.str
@@ -42,5 +43,13 @@ Seal = Box {
             out no
         }
         out checker.verify(public, data, signature)
+    }
+
+    skill public_key(seed) {
+        out checker.public_of(raw(seed))
+    }
+
+    skill marked(seed, data) {
+        out checker.sign(raw(seed), data)
     }
 }

@@ -3,7 +3,8 @@
 --
 -- Ground { home } — home — домашняя папка
 --     must(command, what) — выполнить; код не 0 — причина на экран и StepFailed
---     read_line(path) -> текст файла без краёв или "", если файла нет
+--     read_line(path) -> текст файла первой строкой или "", если файла нет
+--     first_line(text) -> первая строка без «\n» или ""
 --     aside() -> новая папка .new.XXXXXXXX в APPS (та же файловая система —
 --         готовую версию кладёт одно переименование)
 -- APPS — где живут программы, от домашней папки
@@ -11,6 +12,7 @@
 use io
 use io.file
 use core.str
+use core.group
 use core.process
 
 APPS = ".local/share/tarantul/apps"
@@ -27,11 +29,19 @@ Ground = Box {
         out none
     }
 
+    skill first_line(text) {
+        @rows = str.lines(text)
+        (group.count(rows) == 0) {
+            out ""
+        }
+        out group.get(rows, 0)
+    }
+
     skill read_line(path) {
         @text = file.read(path) rescue |err| {
             out ""
         }
-        out str.trimmed(text)
+        out first_line(text)
     }
 
     skill aside() {
@@ -41,6 +51,6 @@ Ground = Box {
             io.show("tarantul: нет временной папки в {home}/{APPS}")
             out error.StepFailed
         }
-        out str.trimmed(made.output)
+        out first_line(made.output)
     }
 }
