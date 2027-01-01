@@ -39,10 +39,12 @@ soft/development/making/nodus/main.saltic 256
 soft/development/making/nodus/node_values.saltic 256
 soft/development/making/nodus/paint/strokes.saltic 64
 soft/development/making/nodus/run.saltic 256
+soft/development/making/salticide/building/shelf.saltic 128
+soft/development/making/salticide/building/smith.saltic 128
 soft/development/making/salticide/checks/drive.saltic 32
 soft/development/making/salticide/code.saltic 32
 soft/development/making/salticide/components/about.saltic 64
-soft/development/making/salticide/components/builds.saltic 64
+soft/development/making/salticide/components/builds.saltic 128
 soft/development/making/salticide/components/changes.saltic 128
 soft/development/making/salticide/components/desk.saltic 64
 soft/development/making/salticide/components/editor.saltic 256
@@ -67,7 +69,7 @@ soft/development/making/salticide/linux/service/facts.saltic 64
 soft/development/making/salticide/linux/service/joystick.saltic 64
 soft/development/making/salticide/linux/service/renewal.saltic 128
 soft/development/making/salticide/linux/service/upkeep.saltic 64
-soft/development/making/salticide/linux/service/wishes.saltic 64
+soft/development/making/salticide/linux/service/wishes.saltic 128
 soft/development/making/salticide/linux/session.saltic 128
 soft/development/making/salticide/page.saltic 256
 soft/development/making/salticide/syntax.saltic 256

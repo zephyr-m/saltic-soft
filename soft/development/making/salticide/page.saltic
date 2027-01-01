@@ -7,8 +7,8 @@
 -- композитора, без ободка край сливается с тем, что под ним). Открытые
 -- файлы — стол (table, components/desk). Диск — у хозяина окна (salticide/linux/disk): дерево, текст,
 -- запись после каждой правки (pane.dirty — правка ещё не записана; saved() —
--- записал). Сборка, запуск и создание проекта — пока макет: говорят в полосе,
--- что подключатся после ОК автора.
+-- записал). Сборка и запуск — просьбы хозяину окна (wanted: build, run). Создание
+-- проекта — пока макет: говорит в полосе, что подключится после ОК автора.
 --
 -- Page { head, tree, pane, foot, menus, builder, maker, chooser, finder, table, drift,
 --     about, wanted, corner } — about — окно «О программе» поверх (components/about); corner — JTML окошка геймпада поверх страницы (хозяин окна; "" — нет);
@@ -18,6 +18,7 @@
 --     — wanted — для хозяина: new (мастер со своими папками: maker.launch),
 --     open (выбор папки: chooser.unveil), browse (chooser.place сменилась —
 --     дать её папки), reopen (выбрана chooser.chosen — проект оттуда), quit,
+--     build, run (собрать, запустить), builds.FAULT… (щелчок по ошибке журнала — к её строке),
 --     about (дать сведения: about_shown(upper, lower)), about.COPY (about_text() — в буфер
 --     обмена), about.RENEWAL и about.UPDATE (автообновление и «обновить»)
 -- act(name) — действие меню: new, open, close, quit, build, run; offer(places)
@@ -119,14 +120,8 @@ Page = Box {
                 }
                 out close(pane.active)
             }
-            (name == "build") {
+            ((name == builds.BUILD) ○○ (name == builds.RUN)) {
                 foot.mode = status.BUILD
-                foot.mark = builder.demo(pane.active)
-                out told("демо-сборка: настоящую подключу после твоего ОК")
-            }
-            (name == "run") {
-                foot.mode = status.BUILD
-                out told("макет: запуск подключу после твоего ОК")
             }
         }
         wanted = name
@@ -282,6 +277,7 @@ Page = Box {
         pane.room = height - CHROME
         pane.shown = pane.room / editor.ROW
         review.shown = pane.shown
+        builder.shown = (height - FRAME - builds.EDGE) / builds.ROW
         tree.fit(height - FRAME)
         out pane.scroll(0)
     }
@@ -306,7 +302,7 @@ Page = Box {
             length = motion.SLOW
         }
         (foot.mode == status.BUILD) {
-            out none
+            out builder.scroll(steps)
         }
         ((foot.mode == status.CHANGES) ○ (area == CODE)) {
             out review.scroll(steps)
@@ -463,12 +459,12 @@ Page = Box {
             wanted = "reach"
             out yes
         }
-        (touch.id == builds.BUILD) {
-            act("build")
+        ((touch.id == builds.BUILD) ○○ (touch.id == builds.RUN)) {
+            act(touch.id)
             out yes
         }
-        (touch.id == builds.RUN) {
-            act("run")
+        (str.starts_with(touch.id, builds.FAULT) == yes) {
+            wanted = touch.id
             out yes
         }
         (str.starts_with(touch.id, editor.CLOSE) == yes) {

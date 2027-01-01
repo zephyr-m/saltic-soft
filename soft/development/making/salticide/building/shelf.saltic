@@ -1,0 +1,168 @@
+-- shelf — чем собирать: IDE сама узнаёт машину, на которой запущена, и берёт с полки дома
+-- Saltic компилятор под неё (решение автора 01.01.2027). Цель сборки задаёт человек, под
+-- неё здесь рецепт: какой сборщик, какой вход программы, сколько кучи.
+--
+-- Shelf { system, chip, home, compiler } — машина словами («Linux x86_64»), процессор в именах
+--     полки, дом Saltic и компилятор в нём ("" — не найден)
+--     known() — узнать машину; own_target() -> цель, что запускается прямо здесь, или ""
+--     shelf_found(root, repo) -> "" или почему собирать нечем: найти дом и компилятор;
+--         root — папка проекта, repo — репозиторий программы в нём (от root)
+--     recipe(target) -> строка RECIPES; source_for(active, folder) -> вход программы,
+--         к которой относится открытый файл, для платформы folder, или "": файл со своим
+--         program() — он сам, иначе ближайшая вверх <platform>/main.saltic или main.saltic
+--     program_titled(source) -> имя программы для файла сборки
+-- MACHINES — [процессор в uname, он же на полке, родная цель]; новая машина — строка здесь
+-- RECIPES — [цель из builds.TARGETS, папка входа, сборщик soul/toolchains ("" — сам
+--     компилятор), цель компилятора, куча, окончание файла]; куча — как в justfile
+-- Внутри: present(path) -> есть ли файл; runs(path) -> есть ли в нём program();
+--     homes(root, repo) -> где искать дом; folder_named(path) -> имя папки файла
+
+use io.file
+use core.str
+use core.group
+use core.process
+
+MACHINES = [["x86_64", "x86_64", "linux"], ["aarch64", "arm64", "linux-arm64"], ["riscv64", "rv64", "linux-rv64"]]
+RECIPES = [["linux", "linux", "", "x86_64", "1073741824", ""], ["acer", "uefi", "", "x86_64-uefi", "67108864", ".efi"], ["android", "android", "android", "", "67108864", "-unsigned.apk"], ["esp32", "esp32", "esp32", "", "65536", ".bin"], ["browser", "wasm", "wasm", "", "16777216", ".wasm"], ["qemu-virt", "qemu_virt", "qemu_virt", "", "67108864", ".elf"], ["linux-rv64", "linux", "", "rv64", "1073741824", "-rv64"], ["linux-arm64", "linux", "", "arm64", "1073741824", "-arm64"]]
+PLATFORMS = ["linux", "uefi", "android", "esp32", "wasm", "qemu_virt"]
+MAIN = "main.saltic"
+ENTRY = "program("
+HOME = "SALTIC_HOME"
+
+Shelf = Box {
+    system = "",
+    chip = "",
+    home = "",
+    compiler = ""
+
+    skill known() {
+        @shown = process.capture(["uname", "-sm"], "", []) rescue |err| {
+            system = "не узнала: {err}"
+            out none
+        }
+        system = str.trimmed(str.replaced(shown.output, "\n", ""))
+        drum (MACHINES) {
+            @machine_2 = group.get(MACHINES, beat)
+            @named = group.get(machine_2, 0)
+            (system == "Linux {named}") {
+                chip = group.get(machine_2, 1)
+            }
+        }
+        out none
+    }
+
+    skill own_target() {
+        drum (MACHINES) {
+            @machine_2 = group.get(MACHINES, beat)
+            (group.get(machine_2, 1) == chip) {
+                out group.get(machine_2, 2)
+            }
+        }
+        out ""
+    }
+
+    skill homes(root, repo) {
+        @near = str.without_suffix("{root}/{repo}", "/.")
+        @places = [near, "{near}/../saltic", "{root}/saltic", "{root}/../saltic"]
+        @told = process.variable(HOME) rescue |err| {
+            out places
+        }
+        out group.concat([told], places)
+    }
+
+    skill shelf_found(root, repo) {
+        home = ""
+        compiler = ""
+        (chip == "") {
+            out "для этой машины ({system}) компилятора Saltic ещё нет"
+        }
+        drum (homes(root, repo)) {
+            @place = group.get(homes(root, repo), beat)
+            @names = file.list("{place}/bootstrap") rescue |err| {
+                []
+            }
+            drum (names) {
+                @name = group.get(names, beat)
+                ((home == "") ○ (str.ends_with(name, "-compiler-{chip}-linux") == yes)) {
+                    home = place
+                    compiler = "{place}/bootstrap/{name}"
+                }
+            }
+        }
+        (home == "") {
+            out "не нашла компилятор под {system}: нужен репозиторий saltic рядом с проектом или {HOME}"
+        }
+        out ""
+    }
+
+    skill recipe(target) {
+        drum (RECIPES) {
+            @line = group.get(RECIPES, beat)
+            (group.get(line, 0) == target) {
+                out line
+            }
+        }
+        out group.get(RECIPES, 0)
+    }
+
+    skill present(path) {
+        file.stamp(path) rescue |err| {
+            out no
+        }
+        out yes
+    }
+
+    skill runs(path) {
+        (str.ends_with(path, ".saltic") == no) {
+            out no
+        }
+        @text = file.read(path) rescue |err| {
+            out no
+        }
+        out (str.starts_with(text, ENTRY) == yes) ○○ (str.contains(text, "\n{ENTRY}") == yes)
+    }
+
+    skill folder_named(path) {
+        @parts = str.split(path, "/")
+        (group.count(parts) < 2) {
+            out ""
+        }
+        out group.get(parts, group.count(parts) - 2)
+    }
+
+    skill source_for(active, folder) {
+        (((str.after_last(active, "/") == MAIN) == no) ○ (runs(active) == yes)) {
+            out active
+        }
+        @parts = str.split(active, "/")
+        drum (group.count(parts)) {
+            @above = group.slice(parts, 0, group.count(parts) - 1 - beat)
+            @own = str.join(group.add(above, "{folder}/{MAIN}"), "/")
+            (runs(own) == yes) {
+                out own
+            }
+            @plain = str.join(group.add(above, MAIN), "/")
+            @owner = folder_named(plain)
+            (((owner == folder) ○○ (group.contains(PLATFORMS, owner) == no)) ○ (runs(plain) == yes)) {
+                out plain
+            }
+        }
+        out ""
+    }
+
+    skill program_titled(source) {
+        @parts = group.without(str.split(source, "/"), "")
+        @last = group.count(parts) - 1
+        ((group.get(parts, last) == MAIN) == no) {
+            out str.without_suffix(group.get(parts, last), ".saltic")
+        }
+        @named = group.slice(parts, 0, last)
+        ((group.count(named) > 1) ○ (group.contains(PLATFORMS, folder_named(source)) == yes)) {
+            named = group.slice(named, 0, last - 1)
+        }
+        (group.count(named) == 0) {
+            out "program"
+        }
+        out group.get(named, group.count(named) - 1)
+    }
+}

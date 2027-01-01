@@ -1,7 +1,9 @@
 -- upkeep — уход за окном SalticIDE: сверка с диском и строка под путь (ребёнок main,
 -- 08.12.2026: main перерос 512 строк).
 --
--- Upkeep — хозяин, без полей:
+-- Upkeep { fresh } — когда сверялись в прошлый раз:
+--     tended(view, files, voice, fresher) -> [экран поменялся, строка журнала]: раз в REFRESH —
+--         новая версия IDE (service/renewal) и refreshed
 --     refreshed(view, files, voice) -> yes, если что-то поменялось (правки, полоски,
 --         глоссарий) и экран надо перерисовать
 --     spoken_view(view, voice) -> yes, если глоссарий русского вида поменялся (voice.reload)
@@ -10,12 +12,30 @@
 --     rowed(targets, path) -> цель-строка дерева, под которой лежит path (самая длинная)
 
 use core.str
+use core.time
 use core.group
 use tarantul.uiengine.jtml
 use soft.development.making.salticide.components.project
 use soft.development.making.salticide.components.status
 
+REFRESH = 2000
+
 Upkeep = Box {
+    fresh = 0
+
+    skill tended(view, files, voice, fresher) {
+        ((time.now() - fresh <= REFRESH) ○ (time.now() >= fresh)) {
+            out [no, ""]
+        }
+        fresh = time.now()
+        @arrived = fresher.arrived(view)
+        ((arrived == "") == no) {
+            view.told(arrived)
+        }
+        @moved = refreshed(view, files, voice)
+        out [(moved == yes) ○○ ((arrived == "") == no), arrived]
+    }
+
     skill flat_text(items) {
         @made = ""
         drum (items) {

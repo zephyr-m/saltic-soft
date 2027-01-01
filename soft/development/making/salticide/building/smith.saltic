@@ -1,0 +1,292 @@
+-- smith — настоящая сборка из IDE: компилятор (building/shelf) работает отдельным процессом,
+-- пишет журнал в файл, окно его только дочитывает и не замирает. Собранное — в PLACE
+-- домашней папки, а не в проекте; пишется рядом и подменяется разом: открытую программу
+-- можно собрать заново. «Запустить» — собрать и, если цель родная этой машине, открыть;
+-- вывод программы — в тот же журнал.
+--
+-- Smith { shelf_ops, place, source, repo, output, token, phase, launch, began, seen, marked } —
+--     place — папка этого проекта, output — собранный файл, token — имя файлов сборки:
+--     время и случайное число (два окна с одним проектом друг другу не мешают), phase —
+--     IDLE, BUILDING или RUNNING, began — когда начата, seen — сколько строк журнала уже
+--     показано, marked — время файла журнала, каким его читали
+--     machine_known(view) — узнать машину; цель по умолчанию — она сама
+--     begun(view, files, memo, launch) -> строка журнала окна: начать; нечем или нечего —
+--         причина в полосу
+--     build_watched(view) -> yes, если в журнале новое — экран пора перерисовать
+-- SCRIPT — что делает процесс: привезти пакеты, если их папки нет; собрать сборщик цели; собрать
+--     программу; открыть её. Итоги — файлы <номер>.built («код байт») и <номер>.ended («код»)
+-- Внутри: addressed(memo, found, spot, ending) — что собирать и куда класть; fire(recipe) —
+--     открыть процесс; build_answer(kind) -> слова итога или []; poured(view,
+--     kind, whole) -> yes, если дочитала строки (whole — и незаконченную); entered(view, text)
+--     — строка в журнал, «код|строка|столбец|модуль: текст» — ошибкой со своим местом;
+--     built(view, words) / ended(view, words) — итог сборки и программы; located(label) ->
+--     файл модуля от папки проекта или ""; cleaned(text) — без управляющих байтов
+
+use io.file
+use core.str
+use core.bytes
+use core.num
+use core.time
+use core.group
+use core.process
+use craft.text.parse
+use soft.development.making.salticide.building.shelf
+
+PLACE = ".cache/salticide/build"
+IDLE = "idle"
+BUILDING = "building"
+RUNNING = "running"
+SCRIPT = #
+    mkdir -p "$IDE_PLACE"; find "$IDE_PLACE" -maxdepth 1 -name "[0-9]*-[0-9]*.*" -mtime +0 -delete
+    W="$IDE_PLACE/$IDE_TOKEN"
+    tell() ( echo "$2" > "$W.part"; mv -f "$W.part" "$W.$1" )
+    tool() (
+      echo "готовлю $1"
+      "$IDE_COMPILER" "$SALTIC_HOME/$2/main.saltic" "$W.made" 1073741824 "$IDE_CHIP" > "$W.tool" 2>&1 && mv -f "$W.made" "$IDE_PLACE/$1" && exit 0
+      cat "$W.tool"; exit 1
+    )
+    make() (
+      set -e
+      if test -f tarantul.json && ! test -d tarantul; then tool tarantul workbench/tarantul; "$IDE_PLACE/tarantul" get; fi
+      if test -n "$IDE_TOOL"; then
+        tool "$IDE_TOOL-toolchain" "soul/toolchains/$IDE_TOOL"
+        "$IDE_PLACE/$IDE_TOOL-toolchain" "$IDE_SOURCE" "$W.made" "$IDE_HEAP"
+      else
+        "$IDE_COMPILER" "$IDE_SOURCE" "$W.made" "$IDE_HEAP" "$IDE_GOAL"
+      fi
+      mv -f "$W.made" "$IDE_OUTPUT"
+    )
+    ( make > "$W.log" 2>&1
+      code=$?
+      tell built "$code $(stat -c %s "$IDE_OUTPUT")"
+      if test "$code $IDE_LAUNCH" = "0 yes"; then
+        ( "$IDE_OUTPUT" 2>&1; echo $? > "$W.code" ) | ( dd bs=1024 count=1000 status=none; rest=$(wc -c); test "$rest" = 0 || echo "… ещё $rest байт вывода не показано" ) > "$W.out"
+        tell ended "$(cat "$W.code")"
+      fi
+    ) > "$W.note" 2>&1 &
+    #
+
+Smith = Box {
+    shelf_ops = Shelf {},
+    place = "",
+    source = "",
+    repo = ".",
+    output = "",
+    token = "",
+    phase = "idle",
+    launch = no,
+    began = 0,
+    seen = 0,
+    marked = [],
+    parse_ops = Parse {}
+
+    skill machine_known(view) {
+        shelf_ops.known()
+        @here = shelf_ops.own_target()
+        ((here == "") == no) {
+            view.builder.target = here
+        }
+        out none
+    }
+
+    skill begun(view, files, memo, open_after) {
+        @works = view.builder
+        (phase == BUILDING) {
+            out view.told("уже собираю — подожди итога в журнале")
+        }
+        @recipe = shelf_ops.recipe(view.builder.target)
+        @aim = works.aimed()
+        @found = shelf_ops.source_for(view.pane.active, group.get(recipe, 1))
+        (found == "") {
+            out view.told("нечего собирать: для цели «{aim}» не нашла program() — открой файл программы или смени цель")
+        }
+        @spot = files.root_of(found)
+        @lacking = shelf_ops.shelf_found(memo.root, group.get(spot, 0))
+        ((lacking == "") == no) {
+            out view.told(lacking)
+        }
+        launch = (open_after == yes) ○ (view.builder.target == shelf_ops.own_target())
+        addressed(memo, found, spot, group.get(recipe, 5))
+        works.opened("saltic {found} → {aim}")
+        ((open_after == yes) ○ (launch == no)) {
+            works.journal_put("эту цель здесь не запустить — только соберу", "quiet")
+        }
+        view.foot.mark = "…"
+        fire(recipe) rescue |err| {
+            phase = IDLE
+            view.foot.mark = works.closed(no, "")
+            out view.told("сборка не запустилась: {err}")
+        }
+        out view.told("")
+    }
+
+    skill addressed(memo, found, spot, ending) {
+        repo = group.get(spot, 0)
+        source = group.get(spot, 1)
+        @home_place = memo.home()
+        @key = str.replaced(str.without_suffix("{memo.root}/{repo}", "/."), "/", "_")
+        place = "{home_place}/{PLACE}/{key}"
+        @title = shelf_ops.program_titled(found)
+        output = "{place}/{title}{ending}"
+        out none
+    }
+
+    skill fire(recipe) {
+        began = time.now()
+        @dice = bytes.new(2)
+        process.random(dice)
+        @chance = bytes.get(dice, 0) * 256 + bytes.get(dice, 1)
+        token = "{began}-{chance}"
+        seen = 0
+        marked = []
+        phase = BUILDING
+        @wish = "no"
+        (launch == yes) {
+            wish = "yes"
+        }
+        @tool = group.get(recipe, 2)
+        @goal = group.get(recipe, 3)
+        @heap = group.get(recipe, 4)
+        @settings = ["SALTIC_HOME={shelf_ops.home}", "IDE_COMPILER={shelf_ops.compiler}", "IDE_CHIP={shelf_ops.chip}", "IDE_PLACE={place}", "IDE_TOKEN={token}", "IDE_SOURCE={source}", "IDE_OUTPUT={output}", "IDE_TOOL={tool}", "IDE_GOAL={goal}", "IDE_HEAP={heap}", "IDE_LAUNCH={wish}"]
+        out process.run(["sh", "-c", SCRIPT], repo, settings)
+    }
+
+    skill build_answer(kind) {
+        @text = file.read("{place}/{token}.{kind}") rescue |err| {
+            out []
+        }
+        out str.spaced(str.replaced(text, "\n", ""))
+    }
+
+    skill poured(view, kind, whole) {
+        @path = "{place}/{token}.{kind}"
+        @stamp = file.stamp(path) rescue |err| {
+            out no
+        }
+        ((whole == no) ○ (stamp == marked)) {
+            out no
+        }
+        marked = stamp
+        @text = file.read(path) rescue |err| {
+            out no
+        }
+        @rows = str.split(text, "\n")
+        @ready = group.count(rows) - 1
+        ((whole == yes) ○ ((group.get(rows, ready) == "") == no)) {
+            ready = ready + 1
+        }
+        @fresh = ready - seen
+        drum (fresh) {
+            entered(view, cleaned(group.get(rows, seen + beat)))
+        }
+        seen = ready
+        out (fresh > 0)
+    }
+
+    skill entered(view, text) {
+        @works = view.builder
+        @parts = str.split(text, "|")
+        ((phase == RUNNING) ○○ (group.count(parts) < 4)) {
+            out works.journal_put(text, "quiet")
+        }
+        @line = parse_ops.parse_size(group.get(parts, 1))
+        @said = str.join(group.slice(parts, 3, group.count(parts)), "|")
+        @label = group.get(str.split(said, ": "), 0)
+        @path = located(label)
+        (path == "") {
+            out works.fault(said, "", line, 0)
+        }
+        @column = group.get(parts, 2)
+        @words = str.without_prefix(said, "{label}: ")
+        out works.fault("{path}:{line}:{column}  {words}", path, line, parse_ops.parse_size(column))
+    }
+
+    skill located(label) {
+        @front = ""
+        ((repo == ".") == no) {
+            front = "{repo}/"
+        }
+        @base = str.replaced(label, ".", "/")
+        @places = [label, "{base}.saltic", "{base}/main.saltic"]
+        drum (places) {
+            @place_2 = group.get(places, beat)
+            @path = "{front}{place_2}"
+            ((str.ends_with(path, ".saltic") == yes) ○ (shelf_ops.present(path) == yes)) {
+                out path
+            }
+        }
+        out ""
+    }
+
+    skill cleaned(text) {
+        @made = text
+        drum (str.bytes(text)) {
+            @code = str.byte(text, beat)
+            (code < 32) {
+                made = str.replaced(made, str.from_byte(code), " ")
+            }
+        }
+        out made
+    }
+
+    skill build_watched(view) {
+        (phase == IDLE) {
+            out no
+        }
+        @kind = "log"
+        @finish = "built"
+        (phase == RUNNING) {
+            kind = "out"
+            finish = "ended"
+        }
+        @words = build_answer(finish)
+        @over = (group.count(words) > 0)
+        @moved = poured(view, kind, over)
+        (over == no) {
+            out moved
+        }
+        pick {
+            (phase == BUILDING) {
+                built(view, words)
+            }
+            {
+                ended(view, words)
+            }
+        }
+        out yes
+    }
+
+    skill built(view, words) {
+        @works = view.builder
+        @spent = time.elapsed(began, time.now()) / 100
+        @whole = spent / 10
+        @tenth = spent % 10
+        @seconds = "{whole},{tenth} с"
+        phase = IDLE
+        seen = 0
+        marked = []
+        (((group.get(words, 0) == "0") ○ (group.count(words) == 2)) == no) {
+            works.journal_put("✗ не собралось · {seconds}", "down")
+            view.foot.mark = works.closed(no, seconds)
+            out none
+        }
+        @size = num.grouped(num.from_text(group.get(words, 1)))
+        works.journal_put("✓ собралось · {size} байт · {seconds} · {output}", "up")
+        view.foot.mark = works.closed(yes, seconds)
+        (launch == yes) {
+            phase = RUNNING
+            works.journal_put("запускаю", "quiet")
+        }
+        out none
+    }
+
+    skill ended(view, words) {
+        @works = view.builder
+        phase = IDLE
+        @code = group.get(words, 0)
+        (code == "0") {
+            out works.journal_put("программа закончилась", "quiet")
+        }
+        out works.journal_put("✗ программа закончилась с кодом {code}", "down")
+    }
+}
