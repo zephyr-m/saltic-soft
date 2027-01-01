@@ -1,17 +1,21 @@
--- menu — меню программы SalticIDE в шапке: «Файл», «Сборка» и список тем (LOOK); щелчок по имени
+-- menu — меню программы SalticIDE в шапке: «Файл», «Сборка», список тем (LOOK) и что собирать (PROGRAM); щелчок по имени
 -- раскрывает список под ним, по пункту — действие, мимо или B — закрыть.
 -- Список лежит поверх страницы (at), поэтому пункт ищется по месту щелчка,
 -- а не по цели jtml: под списком — строки кода со своими целями.
 --
--- Menu { open, left, wide } — раскрытое меню ("" — нет), край его списка в точках и ширина окна:
---     список у правого края сдвигается влево, чтобы уместиться
+-- Menu { open, left, wide, programs, pinned } — раскрытое меню ("" — нет), край его списка в точках и
+--     ширина окна: список у правого края сдвигается влево, чтобы уместиться; programs — пункты
+--     PROGRAM, pinned — выбранная программа (даёт building/choice)
 -- NAME — начало id имени меню (дальше имя); ITEM — начало id пункта (дальше действие):
 --     цель для фокуса геймпада; мышь в слое меню по-прежнему ищет пункт по месту
 -- LOOK — имя меню тем: в шапке оно стоит своей кнопкой (title); THEMES — темы: [имя темы UIEngine,
 --     значок, подпись]; THEME — начало действия «поставить тему» (дальше её имя)
+-- PROGRAM — имя меню «что собирать», его кнопка — в шапке режима «сборка» (title); PICKED — начало
+--     действия «собирать эту» (дальше её вход, пусто — как открытый файл); ALL — «все программы»
 -- titles() -> JTML имён для шапки; drop(theme) -> JTML списка ("" — закрыто), пункт
---     нынешней темы theme — житель menu-row-current
--- theme_state(action, theme) -> "selected", если пункт action — нынешняя тема theme, иначе ""
+--     нынешней темы theme и выбранной программы — житель menu-row-current
+-- item_state(action, theme) -> "selected", если пункт action — нынешняя тема theme или выбранная
+--     программа, иначе ""
 -- unfold(name, x) — раскрыть name под x или закрыть, если оно уже раскрыто
 -- picked(x, y) -> действие пункта под точкой ("" — мимо); меню закрывается
 -- Внутри: items() -> пункты раскрытого: [действие, значок, текст, клавиши]
@@ -23,6 +27,9 @@ NAME = "menu:"
 ITEM = "act:"
 LOOK = "Тема"
 THEME = "theme:"
+PROGRAM = "Программа"
+PICKED = "program:"
+ALL = "programs"
 THEMES = [["lab", "palette", "синяя"], ["cream", "sun", "тёплая"], ["cocoa", "moon", "тёмная"],
     ["mocha", "moon", "Mocha"], ["latte", "sun", "Latte"], ["onedark", "moon", "One Dark"],
     ["githubdark", "moon", "GitHub Dark"], ["githublight", "sun", "GitHub Light"]]
@@ -39,6 +46,8 @@ Menu = Box {
     open = "",
     left = 0,
     wide = 0,
+    programs = [],
+    pinned = "",
     calls_ops = Calls {}
 
     skill items() {
@@ -48,6 +57,9 @@ Menu = Box {
             }
             (open == "Сборка") {
                 out BUILD_ITEMS
+            }
+            (open == PROGRAM) {
+                out programs
             }
             (open == LOOK) {
                 @rows = []
@@ -78,8 +90,8 @@ Menu = Box {
         out none
     }
 
-    skill theme_state(action, theme) {
-        (action == "{THEME}{theme}") {
+    skill item_state(action, theme) {
+        ((action == "{THEME}{theme}") ○○ (action == "{PICKED}{pinned}")) {
             out "selected"
         }
         out ""
@@ -128,7 +140,7 @@ Menu = Box {
             @item_2 = group.get(item_2s, beat)
             @action = group.get(item_2, 0)
             @kind = "menu-row"
-            (theme_state(action, theme) == "selected") {
+            (item_state(action, theme) == "selected") {
                 kind = "menu-row-current"
             }
             rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{ITEM}{action}")], ["icon", calls_ops.quoted(group.get(item_2, 1))], ["text", calls_ops.quoted(group.get(item_2, 2))], ["count", calls_ops.quoted(group.get(item_2, 3))]]))

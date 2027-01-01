@@ -2,15 +2,17 @@
 -- набранным (query) и до SHOWN совпадений из всех файлов проекта (files — даёт хозяин
 -- окна с диска, и из свёрнутых папок тоже). Совпадение — набранное есть в пути без
 -- учёта регистра (кириллица тоже); пустое поле — первые файлы. Щелчок или A по
--- совпадению — открыть его (chosen), B — закрыть.
+-- совпадению — открыть его (chosen), B — закрыть. То же окно — выбор программы («Что собирать»):
+-- слева её имя, справа папка.
 --
--- Search { open, query, files, chosen } — открыт ли, набранное, все файлы проекта,
---     выбранный путь («» — ещё нет)
+-- Search { open, query, files, chosen, names, wish } — открыт ли, набранное, все файлы проекта,
+--     выбранный путь («» — ещё нет); names — имена программ по порядку files ([] — ищем файл), wish —
+--     что просить у хозяина окна после выбора: OPENED или TAKEN
 -- FOUND — начало id строки совпадения (дальше путь); CANCEL — id кнопки «закрыть»
--- reveal(files) — открыть с пустым полем; typed(text) — набор в поле (⌫ — стереть
+-- reveal(files) — открыть с пустым полем; programs_offered(sources, titles) — открыть выбором программы; typed(text) — набор в поле (⌫ — стереть
 --     букву); matches() -> пути совпадений (до SHOWN); routed(id) -> FOUND (выбран
 --     chosen), CANCEL (закрыт) или "" — кнопка не его; jtml() -> JTML
--- Внутри: row(path) — строка совпадения
+-- Внутри: row(path) — строка совпадения; program_row(path) — строка программы, житель menu-row
 
 use core.str
 use core.group
@@ -18,6 +20,8 @@ use tarantul.uiengine.jtml.calls
 
 FOUND = "found:"
 CANCEL = "search-cancel"
+OPENED = "found"
+TAKEN = "program-found"
 SHOWN = 12
 
 Search = Box {
@@ -25,6 +29,8 @@ Search = Box {
     query = "",
     files = [],
     chosen = "",
+    names = [],
+    wish = "found",
     calls_ops = Calls {}
 
     skill reveal(all) {
@@ -32,6 +38,15 @@ Search = Box {
         query = ""
         files = all
         chosen = ""
+        names = []
+        wish = OPENED
+        out none
+    }
+
+    skill programs_offered(sources, titles) {
+        reveal(sources)
+        names = titles
+        wish = TAKEN
         out none
     }
 
@@ -80,13 +95,42 @@ Search = Box {
         out "\{\"box\": \{\"id\": \"{FOUND}{path}\", \"flow\": \"row\", \"height\": 28, \"align\": \"center\", \"gap\": 10, \"children\": [{icon}, {text}]\}\}"
     }
 
+    skill program_row(path) {
+        @name = ""
+        drum (files) {
+            (group.get(files, beat) == path) {
+                name = group.get(names, beat)
+            }
+        }
+        @folder = str.without_suffix(path, "/main.saltic")
+
+        out calls_ops.jtml_call("menu-row", [
+            ["id", calls_ops.quoted("{FOUND}{path}")],
+            ["icon", calls_ops.quoted("package")],
+            ["text", calls_ops.quoted(name)],
+            ["count", calls_ops.quoted(folder)]
+        ])
+    }
+
     skill jtml() {
-        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted("Найти файл")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
+        @heading = "Найти файл"
+        (wish == TAKEN) {
+            heading = "Что собирать"
+        }
+        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(heading)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
         @field = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted("{query}▏")], ["hint", calls_ops.quoted("")], ["tone", calls_ops.quoted("accent")]])
         @rows = []
         @found = matches()
         drum (found) {
-            rows = group.add(rows, row(group.get(found, beat)))
+            @path = group.get(found, beat)
+            pick {
+                (wish == TAKEN) {
+                    rows = group.add(rows, program_row(path))
+                }
+                {
+                    rows = group.add(rows, row(path))
+                }
+            }
         }
         (group.count(found) == 0) {
             rows = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("ничего не нашлось")]])]

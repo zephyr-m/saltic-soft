@@ -11,8 +11,8 @@
 -- Agents { crowd, box, height, advance, trouble } — хозяин: muster(canvas, palette, stale)
 --     -> "" или почему ящик не читается (trouble — прошлая причина: та же второй раз не
 --     отдаётся) — новые папки ящика → новые агенты (stale — при старте окна: их письма уже
---     прочитаны); serve(canvas, palette, ops, now) -> строки для журнала —
---     ответить всем, у кого есть письмо; spot(agent) -> путь в дереве, где агент
+--     прочитаны); serve(canvas, palette, ops, root, now, duties) -> строки для журнала —
+--     ответить всем, у кого есть письмо (duties — building/orders, сборка окна: что собирать, выбирает человек); spot(agent) -> путь в дереве, где агент
 --     («» — нигде); find(name) -> Agent (name «» — нет); colored(canvas, agent) -> цвет
 -- Внутри: mounted(agent, canvas, palette) — раскладка вида агента; acted(agent, letter,
 --     ops, now) -> заметка — одно письмо; obey(agent, touch) — нажатие жителя
@@ -25,8 +25,7 @@ use tarantul.uiengine.jtml
 use soft.development.making.adapter.uiengine
 use tarantul.luciola.focus
 use tarantul.luciola
-use soft.development.making.salticide.components.builds
-use soft.development.making.salticide.building.custom
+use soft.development.making.salticide.building.orders
 use soft.development.making.salticide.page
 use soft.development.making.salticide.components.project
 use soft.development.making.salticide.components.editor
@@ -53,6 +52,7 @@ Agents = Box {
     height = 1000,
     advance = 8,
     trouble = "",
+    orders_ops = Orders {},
     attacus_ops = uiengine.Attacus {},
     graphics_ops = Graphics {}
 
@@ -193,8 +193,8 @@ Agents = Box {
             (shown.wanted == "about") {
                 note = "«О программе» открывает человек: окно общее"
             }
-            (group.contains([builds.BUILD, builds.RUN, custom.OPEN], shown.wanted) == yes) {
-                note = "сборку запускает человек: она одна на окно"
+            (orders_ops.orderly(shown.wanted) == yes) {
+                note = "сборку выбирает и запускает человек: она одна на окно"
             }
             (shown.wanted == "quit") {
                 note = "агент ушёл"
@@ -206,7 +206,7 @@ Agents = Box {
         out note
     }
 
-    skill serve(canvas, palette, ops, root, now) {
+    skill serve(canvas, palette, ops, root, now, duties) {
         @told = []
         @left = []
         drum (crowd) {
@@ -221,6 +221,8 @@ Agents = Box {
                 (letter.cmd == "button") {
                     agent.said = acted(agent, letter, ops, now)
                 }
+                @choice = duties.choice
+                choice.choice_shown(agent.view, agent.files)
                 mounted(agent, canvas, palette)
                 @shown = agent.view
                 @guide = agent.aim
