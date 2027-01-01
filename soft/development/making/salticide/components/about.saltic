@@ -2,8 +2,8 @@
 -- 01.01.2027): сверху главное, ниже технический паспорт — то, что помогает понять
 -- сборку или найти ошибку. Сведения даёт хозяин окна (linux/service/facts).
 -- Под версией — автообновление (раз в сутки) и «обновить» с итогом (linux/service/renewal).
--- Всё — готовые жители Attacus: cell, crest, figure, hint, detail-row, caption, bar, pill,
--- переключатель — check-tick и check-ring, как у check-row.
+-- Вид окна — жители Attacus: dialog, crest-head, detail-row, pill, pill-go (ZEP-458);
+-- здесь только данные и разбор щелчков.
 --
 -- About { open, main, technical, wide, tall, automatic, renewal } — открыто ли; строки [подпись, значение]
 --     верхней и нижней части; размер окна IDE — карточка встаёт посередине; automatic — автообновление включено;
@@ -13,7 +13,8 @@
 --     кнопки (CLOSE — уже закрыто; щелчок мимо карточки, id "", — тоже CLOSE) или "" — не его;
 --     about_plain() -> всё текстом для буфера обмена
 -- card(calls_ops) -> JTML; calls_ops — Calls страницы
--- Внутри: renewing(calls_ops) — строки обновления; rowed(calls_ops, facts) — строки detail-row; about_button(calls_ops, id, text, kind)
+-- Внутри: renewing(calls_ops) — строки обновления; rowed(calls_ops, facts) — строки detail-row;
+--     about_parted(calls_ops) — черта и подпись паспорта
 
 use core.str
 use core.group
@@ -24,7 +25,6 @@ RENEWAL = "about-renewal"
 UPDATE = "about-update"
 CARD = "about-card"
 OWN = "about-"
-LABEL = 150
 NAME = "SalticIDE"
 WIDTH = 540
 
@@ -81,37 +81,53 @@ About = Box {
     }
 
     skill renewing(calls_ops) {
-        @mark = "check-ring"
+        @mark = calls_ops.jtml_call("check-ring", [])
         @habit = "выключено"
         (automatic == yes) {
-            mark = "check-tick"
+            mark = calls_ops.jtml_call("check-tick", [])
             habit = "раз в сутки"
         }
-        @label = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("Автообновление")]])
-        @look = calls_ops.jtml_join([calls_ops.jtml_call(mark, []), calls_ops.jtml_call("words", [["text", calls_ops.quoted(habit)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])])
-        @toggle = "\{\"box\": \{\"id\": \"{RENEWAL}\", \"flow\": \"row\", \"height\": 30, \"gap\": 8, \"align\": \"center\", \"children\": [{look}]\}\}"
-        @inside = calls_ops.jtml_join(["\{\"box\": \{\"width\": {LABEL}, \"gap\": 0, \"children\": [{label}]\}\}", toggle, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", about_button(calls_ops, UPDATE, "обновить", "pill")])
-        out group.concat(["\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"align\": \"center\", \"children\": [{inside}]\}\}"], rowed(calls_ops, [["Обновление", renewal]]))
+        @button = calls_ops.jtml_call("pill", [["id", calls_ops.quoted(UPDATE)], ["text", calls_ops.quoted("обновить")]])
+        @toggle = calls_ops.jtml_call("detail-row", [
+            ["label", calls_ops.quoted("Автообновление")],
+            ["value", calls_ops.quoted(habit)],
+            ["id", calls_ops.quoted(RENEWAL)],
+            ["mark", mark],
+            ["height", "30"],
+            ["button", button]
+        ])
+        @result = rowed(calls_ops, [["Обновление", renewal]])
+        out group.concat([toggle], result)
     }
 
-    skill about_button(calls_ops, id, text, kind) {
-        @look = calls_ops.jtml_call(kind, [["text", calls_ops.quoted(text)]])
-        out "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{look}]\}\}"
+    skill about_parted(calls_ops) {
+        @space = calls_ops.jtml_call("gap", [["height", "12"]])
+        @line = calls_ops.jtml_call("divider", [["height", "1"]])
+        @caption = calls_ops.jtml_call("caption", [["text", calls_ops.quoted("технический паспорт")]])
+        out [space, line, space, caption]
     }
 
     skill card(calls_ops) {
-        @crest = calls_ops.jtml_call("crest", [["icon", calls_ops.quoted("code-xml")]])
-        @title = calls_ops.jtml_call("figure", [["text", calls_ops.quoted(NAME)], ["size", "22"], ["tone", calls_ops.quoted("ink")]])
-        @note = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("IDE языка Saltic")]])
-        @head = "\{\"box\": \{\"flow\": \"row\", \"gap\": 16, \"align\": \"center\", \"children\": [{crest}, \{\"box\": \{\"gap\": 4, \"grow\": 1, \"children\": [{title}, {note}]\}\}]\}\}"
-        @upper = calls_ops.jtml_join(group.concat(group.concat(rowed(calls_ops, group.slice(main, 0, 1)), renewing(calls_ops)), rowed(calls_ops, group.slice(main, 1, group.count(main)))))
-        @line = calls_ops.jtml_call("bar", [["height", "1"], ["tone", calls_ops.quoted("line")]])
-        @caption = calls_ops.jtml_call("caption", [["text", calls_ops.quoted("технический паспорт")]])
-        @lower = calls_ops.jtml_join(group.concat([caption], rowed(calls_ops, technical)))
-        @buttons = calls_ops.jtml_join(["\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", about_button(calls_ops, CLOSE, "закрыть", "pill"), about_button(calls_ops, COPY, "скопировать", "pill-go")])
-        @parts = calls_ops.jtml_join([head, "\{\"box\": \{\"gap\": 2, \"children\": [{upper}]\}\}", line, "\{\"box\": \{\"gap\": 2, \"children\": [{lower}]\}\}", "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{buttons}]\}\}"])
-        @inside = "\{\"box\": \{\"id\": \"{CARD}\", \"width\": {WIDTH}, \"padding\": 24, \"gap\": 16, \"children\": [{parts}]\}\}"
-        @sheet = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("panel")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
-        out "\{\"box\": \{\"at\": [0, 0], \"width\": {wide}, \"height\": {tall}, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{sheet}]\}\}"
+        @head = calls_ops.jtml_call("crest-head", [
+            ["icon", calls_ops.quoted("code-xml")],
+            ["title", calls_ops.quoted(NAME)],
+            ["note", calls_ops.quoted("IDE языка Saltic")]
+        ])
+        @version = rowed(calls_ops, group.slice(main, 0, 1))
+        @others = rowed(calls_ops, group.slice(main, 1, group.count(main)))
+        @upper = group.concat(group.concat(version, renewing(calls_ops)), others)
+        @lower = group.concat(about_parted(calls_ops), rowed(calls_ops, technical))
+        @rows = group.concat(upper, lower)
+        @close = calls_ops.jtml_call("pill", [["id", calls_ops.quoted(CLOSE)], ["text", calls_ops.quoted("закрыть")]])
+        @copy = calls_ops.jtml_call("pill-go", [["id", calls_ops.quoted(COPY)], ["text", calls_ops.quoted("скопировать")]])
+        out calls_ops.jtml_call("dialog", [
+            ["id", calls_ops.quoted(CARD)],
+            ["wide", "{wide}"],
+            ["tall", "{tall}"],
+            ["width", "{WIDTH}"],
+            ["head", head],
+            ["rows", calls_ops.listed(rows)],
+            ["buttons", calls_ops.listed([close, copy])]
+        ])
     }
 }
