@@ -1,13 +1,16 @@
 -- index — векторный поиск по коду Saltic (решение автора 05.12.2026; программа софта —
 -- берёт пакеты через tarantul, свой http без TLS к llama-server): три
 -- репозитория (язык, реестр, софт — REPOS, соседи корня языка), куски — chunks,
--- векторы — эмбеддер jina-code-embeddings (llama-server), порядок — гибрид с bm25.
+-- векторы — эмбеддер jina-code-embeddings (llama-server), строки индекса и что в них
+-- уже посчитано — ledger, порядок — гибрид с bm25.
 -- Корень языка — SALTIC_HOME (нет — текущая папка), реестр и софт — его соседи. Команды:
 --   search «вопрос» — 10 лучших кусков: 50 по вектору и 50 по словам (bm25), слитые по местам
 --   serve — MCP-сервер по stdio (craft.protocols.mcp), инструмент saltic_search; индекс
 --           в памяти; сборка пишет метку версии STAMP, сервер сверяет её на каждом
 --           вопросе и перечитывает индекс, если он обновился (opened_index)
---   build — посчитать векторы изменённого (этап 4б)
+--   build — посчитать векторы изменённых кусков; всё как в прошлый раз — сразу выход
+--           (сверка отпечатков). INDEX пишется последним, а недосчитанный кончается
+--           переводом строки: прерванная сборка не сойдёт за готовую
 --   chunks — нарезать всё и показать: сколько файлов, кусков, символов и
 --            несколько кусков для глаза (этап 4а: модель ещё не зовём)
 --
@@ -31,6 +34,7 @@ use tarantul.bm25
 use craft.protocols.mcp
 use soft.development.seeing.index.chunks
 use soft.development.seeing.index.vectors
+use soft.development.seeing.index.ledger
 use soft.development.seeing.index.search
 use tarantul.nearest
 
@@ -40,7 +44,7 @@ SAMPLES = 3
 BATCH = 16
 FEW_WORDS = 10
 NEAREST = 3
-MINUTE = 60000
+MINUTE = 60
 INDEX = "/home/zephyr/.cache/saltic-index/index.tsv"
 VECTORS = "/home/zephyr/.cache/saltic-index/vectors.bin"
 METAS = "/home/zephyr/.cache/saltic-index/chunks.tsv"
@@ -57,6 +61,7 @@ Reading = Box {
 Indexer = Box {
     cutter = Chunks {},
     maker = Vectors {},
+    records = Ledger {},
     finder = Search {},
     near = Nearest {},
     metas = [],
@@ -97,128 +102,73 @@ Indexer = Box {
         out made
     }
 
-
     skill previous() {
         @text = file.read(INDEX) rescue |err| {
-            out []
+            out ""
         }
-        out str.filled_lines(text)
+        out text
     }
 
-    skill kept(old, path, print) {
-        @found = []
-        @head = "{path}\t"
-        @mark = "\t{print}\t"
-        drum (old) {
-            @line = group.get(old, beat)
-            ((str.starts_with(line, head) == yes) ○ (str.contains(line, mark) == yes)) {
-                found = group.add(found, line)
-            }
-        }
-        (group.count(found) > 0) {
-            out found
-        }
-        @moved = ""
-        drum (old) {
-            @line = group.get(old, beat)
-            (str.contains(line, mark) == yes) {
-                @from = group.get(str.split(line, "\t"), 0)
-                (moved == "") {
-                    moved = from
-                }
-                (from == moved) {
-                    @rest = str.without_prefix(line, from)
-                    found = group.add(found, "{path}{rest}")
-                }
-            }
-        }
-        out found
+    skill seconds_since(moment) {
+        @passed = (time.now() - moment + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
+        out passed / 1000
     }
 
-    skill built() {
-        @began = time.now()
-        @old = previous()
-        @lines = []
-        @pending = []
-        @reused = 0
-        drum (REPOS) {
-            @pair = group.get(REPOS, beat)
-            @base = home_dir()
-            @tail = group.get(pair, 0)
-            @folder = "{base}{tail}"
-            @named = group.get(pair, 1)
-            @paths = files(folder)
-            drum (paths) {
-                @path = group.get(paths, beat)
-                (cutter.wanted(path) == yes) {
-                    @text = file.read("{folder}/{path}") rescue |err| {
-                        ""
-                    }
-                    @full = "{named}/{path}"
-                    @print = maker.print_of(text)
-                    @same = kept(old, full, print)
-                    (group.count(same) > 0) {
-                        lines = group.concat(lines, same)
-                        reused = reused + group.count(same)
-                    }
-                    (group.count(same) == 0) {
-                        @cut = cutter.file_chunks(full, text)
-                        drum (cut) {
-                            @piece = group.get(cut, beat)
-                            pending = group.add(pending, chunks.Chunk {
-                                path = piece.path,
-                                name = piece.name,
-                                line = piece.line,
-                                text = piece.text,
-                                print = print
-                            })
-                        }
-                    }
-                }
-            }
-        }
-        @total = group.count(pending)
-        io.show("index: взято из прежнего {reused}, считать {total}")
-        @done = 0
+    skill counted_rows(pieces, rows, places, began) {
+        @total = group.count(places)
+        @filled = rows
         @shown = time.now()
+
         drum ((total + BATCH - 1) / BATCH) {
             @from = beat * BATCH
             @upto = from + BATCH
             (upto > total) {
                 upto = total
             }
-            @part = group.slice(pending, from, upto)
-            @texts = []
-            drum (part) {
-                @one = group.get(part, beat)
-                texts = group.add(texts, one.text)
-            }
-            @answers = maker.embedded(texts, vectors.PASSAGE)
-            drum (part) {
-                @one = group.get(part, beat)
-                @vector = group.get(answers, beat)
-                lines = group.add(lines, "{one.path}\t{one.name}\t{one.line}\t{one.print}\t{vector}")
-            }
-            done = upto
-            @moment = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS) / 1000
-            file.write(PROGRESS, "{done} из {total} кусков, {moment} с")
-            (((time.now() - shown + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS) >= MINUTE) {
+
+            @part = group.slice(places, from, upto)
+            filled = records.filled(pieces, filled, part)
+            @spent = seconds_since(began)
+            file.write(PROGRESS, "{upto} из {total} кусков, {spent} с")
+
+            (seconds_since(shown) >= MINUTE) {
                 shown = time.now()
-                @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS) / 1000
-                io.show("index: {done} из {total} кусков, {spent} с")
-                file.write(INDEX, str.join(lines, "\n"))
+                io.show("index: {upto} из {total} кусков, {spent} с")
+                @ready = str.join(records.with_vectors(filled), "\n")
+                file.write(INDEX, "{ready}\n")
             }
         }
-        file.write(INDEX, str.join(lines, "\n"))
-        packed_out(lines)
+        out filled
+    }
+
+    skill built() {
+        @began = time.now()
+        @saved = previous()
+        @pieces = all_chunks()
+
+        @rows = records.known(pieces, saved)
+        @places = records.fresh(rows)
+        @all = group.count(rows)
+        @total = group.count(places)
+
+        (str.join(rows, "\n") == saved) {
+            file.write(PROGRESS, "")
+            @checked = seconds_since(began)
+            io.show("index: без изменений — кусков {all}, за {checked} с")
+            out none
+        }
+
+        @reused = all - total
+        io.show("index: взято из прежнего {reused}, считать {total}")
+        rows = counted_rows(pieces, rows, places, began)
+        packed_out(rows, pieces)
+
+        file.write(INDEX, str.join(rows, "\n"))
         file.write(PROGRESS, "")
-        @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS) / 1000
-        @all = group.count(lines)
+        @spent = seconds_since(began)
         io.show("index: готово — кусков {all}, посчитано {total}, за {spent} с → {INDEX}")
         out none
     }
-
-
 
     skill opened_index() {
         @stamp = file.read(STAMP) rescue |err| {
@@ -302,16 +252,10 @@ Indexer = Box {
         }
         out none
     }
-    skill packed_out(lines) {
+    skill packed_out(lines, pieces) {
         @count = group.count(lines)
         @packed = bytes.new(count * DIM)
         @rows = []
-        @texts = dict.new()
-        @pieces = all_chunks()
-        drum (pieces) {
-            @one = group.get(pieces, beat)
-            dict.set(texts, "{one.path}:{one.line}", one.text)
-        }
         @words = Bm25 {}
         drum (lines) {
             @row = beat
@@ -320,12 +264,8 @@ Indexer = Box {
             @line = group.get(parts, 2)
             @name = group.get(parts, 1)
             rows = group.add(rows, "{path}\t{name}\t{line}")
-            @key = "{path}:{line}"
-            @text = ""
-            (dict.has(texts, key) == yes) {
-                text = dict.get(texts, key)
-            }
-            words.indexed(text)
+            @piece = group.get(pieces, row)
+            words.indexed(piece.text)
             near.stored_row(packed, row, near.vector_of(group.get(parts, 4)))
         }
         file.write_bytes(VECTORS, packed)

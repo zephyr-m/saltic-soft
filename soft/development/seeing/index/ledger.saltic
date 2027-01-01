@@ -1,0 +1,118 @@
+-- ledger — строки индекса: «путь, навык, строка, отпечаток, вектор» через табуляцию, в
+-- порядке кусков. Отпечаток — текста куска без пути: правка одного навыка не трогает
+-- соседей по файлу. Строка без вектора кончается табуляцией — её ещё считать.
+--
+-- Ledger { maker } — vectors.Vectors: отпечаток и эмбеддер
+--     known(pieces, saved) -> строка на каждый кусок; вектор взят из прежнего индекса
+--         saved по «путь, отпечаток»; у путей, которых больше нет, — и по одному
+--         отпечатку: перенесённый файл не пересчитывается
+--     fresh(rows) -> места строк без вектора
+--     filled(pieces, rows, places) -> те же строки, у places — вектор от эмбеддера; Embedder
+--     with_vectors(rows) -> только строки с вектором
+-- Внутри: paths_of(pieces) -> словарь путей; known_vectors(saved, pieces) -> словарь
+--     векторов; known_vector(known, path, print) -> вектор или «»
+
+use core.str
+use core.group
+use core.dict
+use soft.development.seeing.index.vectors
+
+Ledger = Box {
+    maker = Vectors {}
+
+    skill paths_of(pieces) {
+        @paths = dict.new()
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            dict.set(paths, piece.path, yes)
+        }
+        out paths
+    }
+
+    skill known_vectors(saved, pieces) {
+        @known = dict.new()
+        @current = paths_of(pieces)
+        @old = str.filled_lines(saved)
+
+        drum (old) {
+            @row = group.get(old, beat)
+            @parts = str.split(row, "\t")
+            @path = group.get(parts, 0)
+            @print = group.get(parts, 3)
+
+            @vector = group.get(parts, 4)
+            dict.set(known, "{path}\t{print}", vector)
+            (dict.has(current, path) == no) {
+                dict.set(known, print, vector)
+            }
+        }
+        out known
+    }
+
+    skill known_vector(known, path, print) {
+        @own = "{path}\t{print}"
+        (dict.has(known, own) == yes) {
+            out dict.get(known, own)
+        }
+        (dict.has(known, print) == yes) {
+            out dict.get(known, print)
+        }
+        out ""
+    }
+
+    skill known(pieces, saved) {
+        @old = known_vectors(saved, pieces)
+        @rows = []
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            @body = str.without_prefix(piece.text, piece.path)
+            @print = maker.print_of(body)
+            @vector = known_vector(old, piece.path, print)
+
+            @row = "{piece.path}\t{piece.name}\t{piece.line}\t{print}\t{vector}"
+            rows = group.add(rows, row)
+        }
+        out rows
+    }
+
+    skill fresh(rows) {
+        @places = []
+        drum (rows) {
+            @row = group.get(rows, beat)
+            (str.ends_with(row, "\t") == yes) {
+                places = group.add(places, beat)
+            }
+        }
+        out places
+    }
+
+    skill filled(pieces, rows, places) {
+        @texts = []
+        drum (places) {
+            @place = group.get(places, beat)
+            @piece = group.get(pieces, place)
+            texts = group.add(texts, piece.text)
+        }
+
+        @answers = maker.embedded(texts, vectors.PASSAGE)
+        @made = rows
+        drum (places) {
+            @place = group.get(places, beat)
+            @row = group.get(made, place)
+            @vector = group.get(answers, beat)
+            made = group.replaced(made, place, "{row}{vector}")
+        }
+        out made
+    }
+
+    skill with_vectors(rows) {
+        @made = []
+        drum (rows) {
+            @row = group.get(rows, beat)
+            (str.ends_with(row, "\t") == no) {
+                made = group.add(made, row)
+            }
+        }
+        out made
+    }
+}
