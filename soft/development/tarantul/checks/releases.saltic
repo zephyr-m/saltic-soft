@@ -3,7 +3,8 @@
 -- Случаи: поставить; обновить, пока старая открыта; та же версия не ставится
 -- снова; чужая подпись, правленый список, испорченный архив и старый выпуск —
 -- ошибка, стоит прежняя; откат и «от неё откатились»; скачанная человеком старее
--- поставленной — ничего не меняет; своя сборка сама не заменяется; лишних папок нет.
+-- поставленной — ничего не меняет; своя сборка сама не заменяется; папка открытой
+-- версии цела, сколько бы раз ни ставили, а после закрытия лишних папок нет.
 --
 -- Case { work, failed, keeper, seal } — work — папка проверки, seal — подпись
 --     bundle(version) -> папка версии программы toy: run печатает version
@@ -152,6 +153,8 @@ Case = Box {
         keeper.upgrade("toy")
         @after = process.capture(["readlink", "-f", "{work}/home/.local/bin/toy"], "", [])
         saw("та же версия не ставится снова", (before.output == after.output))
+        step("cp $(command -v sleep) home/.local/share/tarantul/apps/toy/current/live")
+        step("$(readlink -f home/.local/share/tarantul/apps/toy/current)/live 600 >live.log 2>&1 & echo $! > live.pid")
         release(2, "2", SEED)
         keeper.upgrade("toy")
         saw("обновилась до 2", (stands() == "2"))
@@ -160,6 +163,11 @@ Case = Box {
     }
 
     skill tidy() {
+        @live = process.run(["sh", "-c", "test -x $(readlink /proc/$(cat live.pid)/exe)"], work, [])
+        saw("папка открытой 1 цела после всех установок", (live == 0))
+        step("kill $(cat live.pid) && sleep 1")
+        release(6, "6", SEED)
+        keeper.upgrade("toy")
         @left = process.capture(["sh", "-c", "cd home/.local/share/tarantul/apps && ls -A && ls -A toy | wc -l"], work, [])
         out saw("на полке только toy: две версии и две ссылки", (left.output == "toy\n4\n"))
     }
