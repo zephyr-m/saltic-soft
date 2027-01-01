@@ -22,7 +22,7 @@ tools/                          install — поставить программ�
 - `just entries` — все входы через чекер, без сборки;
 - `just checks` — проверки программ;
 - `just install <имя>` — поставить на ноут (меню и рабочий стол);
-- `just install salticide` — поставить SalticIDE: в «правках» она показывает открытые pull request'ы и принимает их кнопкой «принять»;
+- SalticIDE ставят выпуском: скачать [архив](https://github.com/zephyr-m/saltic-soft/releases/latest/download/SalticIDE-x86_64-linux.tar.gz), распаковать, открыть `SalticIDE`, дальше обновляется сама; в «правках» она показывает открытые pull request'ы и принимает их кнопкой «принять»;
 - `just qemu-graphics` — стол qemu-virt в окне QEMU;
 - `just android <имя>` — APK; `just esp32-flash <имя>` — на плату ESP32.
 
