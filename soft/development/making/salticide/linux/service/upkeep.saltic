@@ -34,7 +34,11 @@ Upkeep = Box {
         }
         ((view.pane.named == view.pane.active) == no) {
             view.pane.named = view.pane.active
-            voice.want(view.pane_names(), view.pane.words)
+            @names = view.pane_names()
+            @said = voice.want(names, view.pane.words)
+            ((said == "") == no) {
+                view.told(said)
+            }
         }
         (voice.reload() == yes) {
             voice.taught(view.pane.words)
@@ -48,7 +52,9 @@ Upkeep = Box {
         @was = flat_text(files.changed)
         @rows = files.rows()
         @stripes = files.stripes(view.pane.active, group.count(view.pane.lines))
-        @moved = ((was == flat_text(files.changed)) ○ (flat_text(view.pane.stripes) == flat_text(stripes))) == no
+        @same_files = (was == flat_text(files.changed))
+        @same_stripes = (flat_text(view.pane.stripes) == flat_text(stripes))
+        @moved = ((same_files == no) ○○ (same_stripes == no))
         (moved == yes) {
             view.files(rows)
             view.pane.stripes = stripes
