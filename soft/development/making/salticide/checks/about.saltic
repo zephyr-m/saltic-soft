@@ -1,0 +1,78 @@
+-- about — проверка: пока открыто окно «О программе», мышь достаёт только его кнопки, а не
+-- код под ним: код в раскладке страницы раньше, и первый узел под точкой — строка.
+--
+-- Spot { id } — цель раскладки и она же щелчок; Plan { targets } — раскладка: строка кода под окном
+--     и само окно
+-- Desk { view } — страница: spotted(id) -> Spot; reached() -> id целей, доступных мыши; pushed(id) -> что страница
+--     попросила после щелчка по id
+-- program() -> none; TestsFailed
+
+use craft.mantis
+use core.group
+use core.str
+use soft.development.making.salticide.page
+use soft.development.making.salticide.components.about
+
+Spot = Box {
+    id = ""
+}
+
+Plan = Box {
+    targets = []
+}
+
+Desk = Box {
+    view = Page {}
+
+    skill spotted(id) {
+        out Spot {
+            id = id
+        }
+    }
+
+    skill reached() {
+        @sheet = view.about
+        @code = spotted("line-100")
+        @button = spotted(about.CLOSE)
+        @card = spotted(about.CARD)
+        @plan = Plan {
+            targets = [code, button, card]
+        }
+        @near = sheet.about_reach(plan)
+        @ids = []
+        drum (near.targets) {
+            @spot = group.get(near.targets, beat)
+            ids = group.add(ids, spot.id)
+        }
+        out str.join(ids, " ")
+    }
+
+    skill pushed(id) {
+        view.wanted = ""
+        view.click(spotted(id))
+        out view.wanted
+    }
+}
+
+program() {
+    @exam = Mantis {}
+    @desk = Desk {}
+    @view = desk.view
+    exam.equal("окно закрыто — мыши доступно всё", desk.reached(), "line-100 about-close about-card")
+    view.about_shown([], [])
+    exam.equal("окно открыто — только оно, код под ним не мешает", desk.reached(), "about-close about-card")
+    exam.equal("«скопировать» — страница просит копию", desk.pushed(about.COPY), about.COPY)
+    exam.equal("«обновить» — просит проверку", desk.pushed(about.UPDATE), about.UPDATE)
+    exam.equal("переключатель — просит сменить", desk.pushed(about.RENEWAL), about.RENEWAL)
+    desk.pushed(about.CARD)
+    exam.equal("пустое место карточки — окно открыто", view.about.open, yes)
+    desk.pushed(about.CLOSE)
+    exam.equal("«закрыть» — закрыто", view.about.open, no)
+    view.about_shown([], [])
+    desk.pushed("")
+    exam.equal("щелчок мимо карточки — закрыто", view.about.open, no)
+    view.about_shown([], [])
+    view.press("escape")
+    exam.equal("Esc — закрыто", view.about.open, no)
+    out exam.done()
+}
