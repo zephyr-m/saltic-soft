@@ -62,9 +62,11 @@ Choice = Box {
         (source == "") {
             out none
         }
+
         @others = group.without(recent, source)
         @joined = group.concat([source], others)
         recent = joined
+
         (group.count(joined) > KEPT) {
             recent = group.slice(joined, 0, KEPT)
         }
@@ -142,11 +144,13 @@ Choice = Box {
         ((view.foot.mode == status.BUILD) == no) {
             out none
         }
+
         @active = view.pane.active
         @origin = pinned
         (origin == "") {
             origin = active
         }
+
         @head = view.head
         head.program_name = program_named(origin)
 
@@ -164,10 +168,12 @@ Choice = Box {
         @open = view.menus.open
         @active = view.pane.active
         @now = "{mode}|{open}|{active}|{pinned}"
+
         (now == seen) {
             out no
         }
         seen = now
+
         ((mode == status.BUILD) == no) {
             out no
         }

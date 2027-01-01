@@ -11,15 +11,19 @@ HERE = "soft/development/making/salticide"
 program() {
     @exam = Mantis {}
     @shelf_ops = Shelf {}
+
     exam.equal("часть программы, цель Linux — её вход linux", shelf_ops.source_for("{HERE}/components/menu.saltic", "linux"), "{HERE}/linux/main.saltic")
     exam.equal("та же часть, цель Acer — вход uefi", shelf_ops.source_for("{HERE}/components/menu.saltic", "uefi"), "{HERE}/uefi/main.saltic")
     exam.equal("открыт вход другой платформы — берём вход цели", shelf_ops.source_for("{HERE}/uefi/main.saltic", "linux"), "{HERE}/linux/main.saltic")
+
     exam.equal("файл со своим program() — он сам", shelf_ops.source_for("{HERE}/checks/drive.saltic", "linux"), "{HERE}/checks/drive.saltic")
     exam.equal("для цели входа нет — пусто", shelf_ops.source_for("soft/hardware/blink/esp32/main.saltic", "linux"), "")
     exam.equal("файл не открыт — пусто, не авария", shelf_ops.source_for("", "linux"), "")
+
     exam.equal("имя — папка программы, не платформы", shelf_ops.program_titled("{HERE}/linux/main.saltic"), "salticide")
     exam.equal("имя файла со своим program() — его", shelf_ops.program_titled("{HERE}/checks/drive.saltic"), "drive")
     exam.equal("вход в корне проекта", shelf_ops.program_titled("main.saltic"), "program")
+
     exam.equal("чужая машина — причина, а не тишина", shelf_ops.shelf_found(".", "."), "для этой машины () компилятора Saltic ещё нет")
     out exam.done()
 }

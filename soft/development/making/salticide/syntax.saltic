@@ -89,6 +89,7 @@ Syntax = Box {
         @found = []
         @size = str.bytes(text)
         @next = 0
+
         drum (size) {
             (beat >= next) {
                 @sort = kind(str.byte(text, beat))
@@ -97,6 +98,7 @@ Syntax = Box {
                     end = run_end(text, beat + 1, WORD)
                     sort = WORD
                 }
+
                 found = group.add(found, [str.slice(text, beat, end), sort])
                 next = end
             }
@@ -122,6 +124,7 @@ Syntax = Box {
                 open = beat + 1
             }
         }
+
         @names = []
         @found_pieces = pieces(str.slice(text, open, str.bytes(text)))
         drum (found_pieces) {
@@ -142,9 +145,11 @@ Syntax = Box {
         @scope = Scope {}
         @open = no
         @in_enum = no
+
         drum (lines) {
             @text = group.get(lines, beat)
             @number = beat + 1
+
             (str.starts_with(text, "skill ") == yes) {
                 scope = Scope {
                     name = word_after(text, 6),
@@ -163,6 +168,7 @@ Syntax = Box {
                 info.scopes = group.add(info.scopes, scope)
                 open = yes
             }
+
             (str.contains(text, " = enum") == yes) {
                 info.types = group.add(info.types, [word_after(text, 0), number])
                 in_enum = yes
@@ -170,9 +176,11 @@ Syntax = Box {
             (str.contains(text, " = Box") == yes) {
                 info.types = group.add(info.types, [word_after(text, 0), number])
             }
+
             ((in_enum == yes) ○ (str.starts_with(text, "    ") == yes)) {
                 info.members = group.add(info.members, word_after(text, 4))
             }
+
             (open == yes) {
                 @pieces_2 = pieces(text)
                 drum (pieces_2) {
@@ -182,18 +190,21 @@ Syntax = Box {
                         scope.vars = group.add(scope.vars, str.without_prefix(part, "@"))
                     }
                 }
+
                 @bar = 0
                 drum (str.bytes(text)) {
                     ((bar == 0) ○ (str.byte(text, beat) == BAR)) {
                         bar = beat + 1
                     }
                 }
+
                 (bar > 0) {
                     @name = word_after(text, bar)
                     scope.vars = group.add(scope.vars, name)
                     scope.errs = group.add(scope.errs, name)
                 }
             }
+
             (str.starts_with(text, "\}") == yes) {
                 open = no
                 in_enum = no
@@ -261,6 +272,7 @@ Syntax = Box {
         @dotted = group.get(around, 0)
         @before = group.get(around, 1)
         @call = group.get(around, 2)
+
         (str.starts_with(word, "@") == yes) {
             out "info"
         }
@@ -270,6 +282,7 @@ Syntax = Box {
         (group.contains(DATA, word) == yes) {
             out "string"
         }
+
         pick {
             (word == "use") {
                 out "use"
@@ -287,12 +300,14 @@ Syntax = Box {
                 out "down"
             }
         }
+
         (str.starts_with(word, "○") == yes) {
             out "keyword"
         }
         (group.contains(KEYWORDS, word) == yes) {
             out "keyword"
         }
+
         (word == "error") {
             out "down"
         }
@@ -302,12 +317,14 @@ Syntax = Box {
         ((group.contains(scope.errs, word) == yes) ○ (dotted == no)) {
             out "down"
         }
+
         ((defined_skill(info, word, number) == yes) ○ ((word == "program") == no)) {
             out ""
         }
         (defined_type(info, word, number) == yes) {
             out ""
         }
+
         (shouting(word) == yes) {
             (dotted == yes) {
                 out "value"
@@ -317,6 +334,7 @@ Syntax = Box {
             }
             out "string"
         }
+
         (capital(word) == yes) {
             out "name"
         }
@@ -328,6 +346,7 @@ Syntax = Box {
                 out "up"
             }
         }
+
         ((dotted == no) ○ (group.contains(scope.vars, word) == yes)) {
             out "info"
         }
@@ -354,6 +373,7 @@ Syntax = Box {
         @size = str.bytes(text)
         @next = 0
         @from = 0
+
         drum (size) {
             @at = beat
             ((at >= next) ○ (str.byte(text, at) == OPEN_BRACE)) {
@@ -362,11 +382,13 @@ Syntax = Box {
                     (at > from) {
                         nodes = group.add(nodes, piece(str.slice(text, from, at), "string"))
                     }
+
                     @name = str.slice(text, at + 1, end)
                     @tone = "info"
                     (group.contains(scope.errs, name) == yes) {
                         tone = "down"
                     }
+
                     nodes = group.add(nodes, piece(str.slice(text, at, end + 1), tone))
                     from = end + 1
                     next = end + 1
@@ -384,8 +406,10 @@ Syntax = Box {
         (str.starts_at(text, "--", trimmed) == yes) {
             out [piece(str.slice(text, 0, trimmed), ""), piece(str.slice(text, trimmed, str.bytes(text)), "comment")]
         }
+
         @scope = scope_at(info, number)
         @parts = pieces(text)
+
         @nodes = []
         @seen = []
         drum (parts) {
@@ -393,6 +417,7 @@ Syntax = Box {
             @part = group.get(parts, index)
             @value = group.get(part, 0)
             @sort = group.get(part, 1)
+
             pick {
                 (sort == SPACE) {
                     nodes = group.add(nodes, piece(value, ""))
@@ -413,17 +438,20 @@ Syntax = Box {
                     @count = group.count(seen)
                     @dotted = no
                     @before = ""
+
                     ((count > 0) ○ (group.get(seen, count - 1) == ".")) {
                         dotted = yes
                     }
                     (count > 1) {
                         before = group.get(seen, count - 2)
                     }
+
                     @call = no
                     @after = index + 1
                     ((after < group.count(parts)) ○ (group.get(group.get(parts, after), 0) == "(")) {
                         call = yes
                     }
+
                     nodes = group.add(nodes, piece(value, tone_of(info, scope, value, [dotted, before, call], number)))
                     seen = group.add(seen, value)
                 }

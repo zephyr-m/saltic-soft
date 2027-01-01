@@ -35,15 +35,18 @@ Desk = Box {
         @code = spotted("line-100")
         @button = spotted(about.CLOSE)
         @card = spotted(about.CARD)
+
         @plan = Plan {
             targets = [code, button, card]
         }
         @near = view.page_reach(plan)
+
         @ids = []
         drum (near.targets) {
             @spot = group.get(near.targets, beat)
             ids = group.add(ids, spot.id)
         }
+
         out str.join(ids, " ")
     }
 
@@ -58,19 +61,24 @@ program() {
     @exam = Mantis {}
     @desk = Desk {}
     @view = desk.view
+
     exam.equal("окно закрыто — мыши доступно всё", desk.reached(), "line-100 about-close about-card")
     view.about_shown([], [])
     exam.equal("окно открыто — только оно, код под ним не мешает", desk.reached(), "about-close about-card")
+
     exam.equal("«скопировать» — страница просит копию", desk.pushed(about.COPY), about.COPY)
     exam.equal("«обновить» — просит проверку", desk.pushed(about.UPDATE), about.UPDATE)
     exam.equal("переключатель — просит сменить", desk.pushed(about.RENEWAL), about.RENEWAL)
+
     desk.pushed(about.CARD)
     exam.equal("пустое место карточки — окно открыто", view.about.open, yes)
     desk.pushed(about.CLOSE)
     exam.equal("«закрыть» — закрыто", view.about.open, no)
+
     view.about_shown([], [])
     desk.pushed("")
     exam.equal("щелчок мимо карточки — закрыто", view.about.open, no)
+
     view.about_shown([], [])
     view.press("escape")
     exam.equal("Esc — закрыто", view.about.open, no)

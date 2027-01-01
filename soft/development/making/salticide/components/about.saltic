@@ -61,6 +61,7 @@ About = Box {
         (automatic == yes) {
             habit = "раз в сутки"
         }
+
         @facts = group.concat(group.concat(main, [["Автообновление", habit], ["Обновление", renewal]]), technical)
         drum (facts) {
             @fact = group.get(facts, beat)
@@ -68,6 +69,7 @@ About = Box {
             @value = group.get(fact, 1)
             lines = group.add(lines, "{label}: {value}")
         }
+
         out str.join(lines, "\n")
     }
 
@@ -87,6 +89,7 @@ About = Box {
             mark = calls_ops.jtml_call("check-tick", [])
             habit = "раз в сутки"
         }
+
         @button = calls_ops.jtml_call("pill", [["id", calls_ops.quoted(UPDATE)], ["text", calls_ops.quoted("обновить")]])
         @toggle = calls_ops.jtml_call("detail-row", [
             ["label", calls_ops.quoted("Автообновление")],
@@ -96,6 +99,7 @@ About = Box {
             ["height", "30"],
             ["button", button]
         ])
+
         @result = rowed(calls_ops, [["Обновление", renewal]])
         out group.concat([toggle], result)
     }
@@ -113,13 +117,17 @@ About = Box {
             ["title", calls_ops.quoted(NAME)],
             ["note", calls_ops.quoted("IDE языка Saltic")]
         ])
+
         @version = rowed(calls_ops, group.slice(main, 0, 1))
         @others = rowed(calls_ops, group.slice(main, 1, group.count(main)))
+
         @upper = group.concat(group.concat(version, renewing(calls_ops)), others)
         @lower = group.concat(about_parted(calls_ops), rowed(calls_ops, technical))
         @rows = group.concat(upper, lower)
+
         @close = calls_ops.jtml_call("pill", [["id", calls_ops.quoted(CLOSE)], ["text", calls_ops.quoted("закрыть")]])
         @copy = calls_ops.jtml_call("pill-go", [["id", calls_ops.quoted(COPY)], ["text", calls_ops.quoted("скопировать")]])
+
         out calls_ops.jtml_call("dialog", [
             ["id", calls_ops.quoted(CARD)],
             ["wide", "{wide}"],

@@ -81,6 +81,7 @@ Builds = Box {
                 (until > size) {
                     until = size
                 }
+
                 @piece = group.replaced(line, 1, str.letter_slice(text, from, until))
                 (beat > 0) {
                     piece = group.replaced(piece, 0, REST)
@@ -98,9 +99,11 @@ Builds = Box {
         run_2.ok = ok
         run_2.going = no
         run_2.seconds = seconds
+
         (ok == yes) {
             out "✓"
         }
+
         @wrong = 0
         drum (run_2.lines) {
             @line = group.get(run_2.lines, beat)
@@ -108,6 +111,7 @@ Builds = Box {
                 wrong = wrong + 1
             }
         }
+
         (wrong == 0) {
             out "✗"
         }
@@ -124,9 +128,11 @@ Builds = Box {
         (group.count(runs) == 0) {
             out none
         }
+
         @run_2 = group.get(runs, 0)
         @most = group.count(run_2.lines) - shown
         above = above - steps
+
         (above > most) {
             above = most
         }
@@ -147,12 +153,15 @@ Builds = Box {
             (run_2.going == yes) {
                 icon = "loader"
             }
+
             rows = group.add(rows, calls_ops.jtml_call("menu-row", [["id", calls_ops.quoted("")], ["icon", calls_ops.quoted(icon)], ["text", calls_ops.quoted(run_2.time)], ["count", calls_ops.quoted(run_2.seconds)]]))
         }
+
         @hint = "ещё не собирали"
         (group.count(runs) > 0) {
             hint = ""
         }
+
         out calls_ops.jtml_call("side-list", [["title", calls_ops.quoted("запуски")], ["rows", calls_ops.listed(rows)], ["hint", calls_ops.quoted(hint)], ["width", "{SIDE}"]])
     }
 
@@ -168,12 +177,14 @@ Builds = Box {
         @lines = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("LT+RT или «собрать» в шапке — журнал сборки появится здесь, ошибка — щелчком к строке")]])]
         (group.count(runs) > 0) {
             lines = []
+
             @last = group.get(runs, 0)
             @until = group.count(last.lines) - above
             @from = until - shown
             (from < 0) {
                 from = 0
             }
+
             drum (until - from) {
                 lines = group.add(lines, journal_row(group.get(last.lines, from + beat), from + beat))
             }

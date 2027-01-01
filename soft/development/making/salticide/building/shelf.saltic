@@ -76,6 +76,7 @@ Shelf = Box {
         (chip == "") {
             out "для этой машины ({system}) компилятора Saltic ещё нет"
         }
+
         drum (homes(root, repo)) {
             @place = group.get(homes(root, repo), beat)
             @names = file.list("{place}/bootstrap") rescue |err| {
@@ -89,6 +90,7 @@ Shelf = Box {
                 }
             }
         }
+
         (home == "") {
             out "не нашла компилятор под {system}: нужен репозиторий saltic рядом с проектом или {HOME}"
         }
@@ -134,6 +136,7 @@ Shelf = Box {
         (((str.after_last(active, "/") == MAIN) == no) ○ (runs(active) == yes)) {
             out active
         }
+
         @parts = str.split(active, "/")
         drum (group.count(parts)) {
             @above = group.slice(parts, 0, group.count(parts) - 1 - beat)
@@ -141,12 +144,14 @@ Shelf = Box {
             (runs(own) == yes) {
                 out own
             }
+
             @plain = str.join(group.add(above, MAIN), "/")
             @owner = folder_named(plain)
             (((owner == folder) ○○ (group.contains(PLATFORMS, owner) == no)) ○ (runs(plain) == yes)) {
                 out plain
             }
         }
+
         out ""
     }
 
@@ -156,10 +161,12 @@ Shelf = Box {
         ((group.get(parts, last) == MAIN) == no) {
             out str.without_suffix(group.get(parts, last), ".saltic")
         }
+
         @named = group.slice(parts, 0, last)
         ((group.count(named) > 1) ○ (group.contains(PLATFORMS, folder_named(source)) == yes)) {
             named = group.slice(named, 0, last - 1)
         }
+
         (group.count(named) == 0) {
             out "program"
         }

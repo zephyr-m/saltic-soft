@@ -101,6 +101,7 @@ Twin = Box {
 
 program() {
     @exam = Mantis {}
+
     @place = exam.scratch("twin")
     @found = process.capture(["realpath", "-m", place], "", [])
     @here = str.replaced(found.output, "\n", "")
@@ -139,6 +140,7 @@ program() {
     @again = courier.pull_unpacked(group.get(packed, 0))
     again.files = good.files
     exam.equal("поручение доносит всё", courier.pull_packed(again), packed)
+
     @shown = Pulls {
         items = [good, bad],
         chosen = "zef/twin#1",
@@ -147,6 +149,7 @@ program() {
     @review = Changes {
         waiting = shown
     }
+
     @sides = files.pairs(review)
     @last = group.get(sides, group.count(sides) - 1)
     exam.equal("правки файла — по колонкам", [group.count(sides), last.now, last.before, last.after, last.came], [2, 2, "", "file", yes])
@@ -154,6 +157,7 @@ program() {
     @before = [twin.git("work", ["status", "--porcelain", "-b"]), twin.git("work", ["rev-parse", "HEAD"]), twin.git("work", ["diff"])]
     @root = twin.git("origin.git", ["rev-parse", "main"])
     exam.equal("с конфликтом не принимается", worker.pull_merged(bad), "есть конфликты")
+
     @tip = good.tip
     good.tip = bad.tip
     exam.equal("показан другой коммит — отказ", str.starts_with(worker.pull_merged(good), "пока ты смотрел"), yes)
@@ -182,10 +186,12 @@ program() {
     @view = Page {}
     @waiting = view.review.waiting
     waiting.pulls_renewed([good, bad])
+
     view.click(Spot {
         id = "{pulls.PICK}zef/twin#1"
     })
     exam.equal("щелчок раскрывает, первый файл выбран", [waiting.chosen, waiting.path], ["zef/twin#1", "with space.txt"])
+
     view.click(Spot {
         id = pulls.ACCEPT
     })
@@ -208,6 +214,7 @@ program() {
         id = pulls.CANCEL
     })
     exam.equal("«отмена» закрывает и не принимает", [waiting.open, waiting.order], [no, no])
+
     view.click(Spot {
         id = pulls.ACCEPT
     })
@@ -215,6 +222,7 @@ program() {
     view.click(Spot {
         id = pulls.GO
     })
+
     exam.equal("принимается то, о чём спросили", [waiting.open, waiting.order, waiting.asking.tip], [no, yes, good.tip])
     exam.equal("исчезнувший закрыт", waiting.chosen, "")
     out exam.done()

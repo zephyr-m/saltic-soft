@@ -22,6 +22,7 @@ Naming = Box {
         ((tone == "comment") ○○ (tone == "string")) {
             out ""
         }
+
         @plain = text
         (str.starts_with(plain, "@") == yes) {
             plain = str.without_prefix(plain, "@")
@@ -29,6 +30,7 @@ Naming = Box {
         (str.bytes(plain) == 0) {
             out ""
         }
+
         @opening = str.byte(plain, 0)
         ((str.is_latin(opening) == yes) ○○ (opening == 95)) {
             out plain
@@ -40,10 +42,12 @@ Naming = Box {
         (russian == no) {
             out text
         }
+
         @plain = named_word(text, tone)
         ((plain == "") ○○ (dict.has(words, plain) == no) ○○ (dict.has(modules, plain) == yes)) {
             out text
         }
+
         @heard = dict.get(words, plain)
         (str.starts_with(text, "@") == yes) {
             out "@{heard}"
@@ -55,10 +59,12 @@ Naming = Box {
         ((using == yes) ○ ((text == "use") == no)) {
             out ""
         }
+
         @plain = named_word(text, tone)
         ((plain == "") ○○ (dict.has(words, plain) == no) ○○ (dict.has(modules, plain) == yes)) {
             out ""
         }
+
         @heard = dict.get(words, plain)
         (heard == plain) {
             out ""

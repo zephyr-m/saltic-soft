@@ -51,15 +51,18 @@ Pace = Box {
         @start = group.get(spans, 0)
         @ink = since_then(start, group.get(spans, 1))
         @whole = since_then(start, group.get(spans, 2))
+
         (frames == 0) {
             since = start
         }
+
         frames = frames + 1
         inked = inked + ink
         shown = shown + whole - ink
         (whole > longest) {
             longest = whole
         }
+
         seat = "рисует {drawer.name}, показывает {host.name}"
         reasons = ""
         ((host.cause == "") == no) {
@@ -68,6 +71,7 @@ Pace = Box {
         (drawer.declines > 0) {
             reasons = "{reasons}; видеокарта отказала кадров: {drawer.declines}, причина: {drawer.cause}"
         }
+
         out none
     }
 
@@ -75,19 +79,23 @@ Pace = Box {
         (frames == 0) {
             out ""
         }
+
         @span = since_then(since, now)
         ((told == seat) ○ (span < REPORT)) {
             out ""
         }
         told = seat
+
         @mean = (inked + shown) / frames
         @ink = inked / frames
         @show = shown / frames
         @line = "кадр: {seat}; кадров {frames} за {span} мс, средний {mean} мс (рисунок {ink}, показ {show}), дольше всего {longest} мс{reasons}"
+
         frames = 0
         inked = 0
         shown = 0
         longest = 0
+
         out line
     }
 }

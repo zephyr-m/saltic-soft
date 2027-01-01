@@ -50,6 +50,7 @@ Mailbox = Box {
         (found.found == no) {
             out ""
         }
+
         @made = ""
         drum (found.value.string.units) {
             @unit = group.get(found.value.string.units, beat)
@@ -76,6 +77,7 @@ Mailbox = Box {
         (found.found == no) {
             out 0
         }
+
         @digits = found.value.number
         @made = 0
         drum (str.bytes(digits)) {
@@ -91,14 +93,17 @@ Mailbox = Box {
         @text = file.read("{place}/request.json") rescue |err| {
             out Letter {}
         }
+
         @read = reader_ops.parse(text)
         (read.ok == no) {
             out Letter {}
         }
+
         @seq = whole(read.value, "seq")
         (seq == last) {
             out Letter {}
         }
+
         last = seq
         out Letter {
             seq = seq,
@@ -111,6 +116,7 @@ Mailbox = Box {
     skill answer(seq, body) {
         @inside = str.slice(body, 1, str.bytes(body))
         @text = "\{\"seq\": {seq}, {inside}"
+
         file.write("{place}/response.json.part", text) rescue |err| {
             out "ответ {seq} не записан: {err}"
         }

@@ -15,6 +15,7 @@ Clipboard = Box {
         drum (COMMANDS) {
             @command = group.get(COMMANDS, beat)
             @tool = group.get(command, 0)
+
             @code = process.run(group.add(command, text), "", []) rescue |err| {
                 reasons = "{reasons} {tool}: {err};"
                 -1

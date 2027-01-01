@@ -80,10 +80,12 @@ Session = Box {
         @home_place = home()
         @place = "{home_place}/{LAST}"
         ensure(place)
+
         @said = "проект: {folder} — перезапуск там"
         file.write(place, folder) rescue |err| {
             said = "{said}; не запомнила его: {err}"
         }
+
         @stocked = stock()
         process.open(SELF, [SELF], folder, no, process.environment_with([HERE, "{ASSETS}{stocked}"]), no) rescue |err| {
             out "не перезапустилась в {folder}: {err}"
@@ -96,14 +98,17 @@ Session = Box {
         (group.contains(all, HERE) == yes) {
             out ""
         }
+
         @home_place = home()
         @saved = file.read("{home_place}/{LAST}") rescue |err| {
             out ""
         }
+
         @lines = str.lines(saved)
         (group.count(lines) == 0) {
             out ""
         }
+
         @folder = group.get(lines, 0)
         file.list(folder) rescue |err| {
             out "последнего проекта {folder} нет: {err}"
@@ -171,8 +176,10 @@ Session = Box {
             @doc = group.get(view.table.docs, beat)
             paths = group.add(paths, doc.path)
         }
+
         @tabs = str.join(paths, "\n")
         @folders = str.join(files.opened, "\n")
+
         @measures = []
         @sizes = view.widths()
         drum (sizes) {
@@ -181,12 +188,14 @@ Session = Box {
             @value = group.get(entry, 1)
             measures = group.add(measures, "{name} {value}")
         }
+
         @widths = str.join(measures, "\n")
         @said = ""
         ((widths == sized) == no) {
             sized = widths
             said = memo_written(stored(".grips.txt"), widths)
         }
+
         ((tabs == kept) == no) {
             kept = tabs
             said = memo_written(stored(".txt"), tabs)
@@ -206,6 +215,7 @@ Session = Box {
         @tree = file.read(place) rescue |err| {
             out "папки прошлого раза не прочитаны, {place}: {err}"
         }
+
         @alive = []
         @folders = str.lines(tree)
         drum (folders) {
@@ -218,6 +228,7 @@ Session = Box {
                 alive = group.add(alive, folder)
             }
         }
+
         files.opened = alive
         grown = str.join(alive, "\n")
         view.files(files.rows())
@@ -226,9 +237,11 @@ Session = Box {
 
     skill recall(view, files) {
         @said = bloom(view, files)
+
         @measured = file.read(stored(".grips.txt")) rescue |err| {
             ""
         }
+
         @sizes = []
         @rows = str.lines(measured)
         drum (rows) {
@@ -237,8 +250,10 @@ Session = Box {
                 sizes = group.add(sizes, [group.get(parts, 0), parse_ops.parse_size(group.get(parts, 1)), 0, 100000])
             }
         }
+
         view.widen(sizes)
         sized = measured
+
         @place = stored(".txt")
         @saved = file.read(place) rescue |err| {
             @reason = "вкладки прошлого раза не прочитаны, {place}: {err}"
@@ -247,10 +262,12 @@ Session = Box {
             }
             out "{said}; {reason}"
         }
+
         @lines = str.lines(saved)
         (group.count(lines) < 2) {
             out said
         }
+
         @gone = []
         drum (group.count(lines) - 1) {
             @path = group.get(lines, beat + 1)
@@ -262,6 +279,7 @@ Session = Box {
                 view.file_opened(path, text.lines, text.whole)
             }
         }
+
         @active = group.get(lines, 0)
         ((active == "") ○○ (group.contains(gone, active) == yes)) {
             active = ""
@@ -269,6 +287,7 @@ Session = Box {
         ((active == "") == no) {
             view.show(active)
         }
+
         kept = saved
         (group.count(gone) > 0) {
             @missing = str.join(gone, ", ")

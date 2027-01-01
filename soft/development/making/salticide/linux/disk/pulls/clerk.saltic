@@ -78,6 +78,7 @@ Clerk = Box {
 
         @front = group.get(parts, 0)
         @known = (front == "") ○○ (str.ends_with(front, "@") == yes) ○○ (str.ends_with(front, "//") == yes)
+
         @tail = str.without_suffix(str.without_suffix(group.get(parts, 1), "/"), ".git")
         @names = str.split(tail, "/")
         ((known == no) ○○ ((group.count(names) == 2) == no)) {
@@ -115,6 +116,7 @@ Clerk = Box {
         (count > 3) {
             from = count - 3
         }
+
         @words = hub.text_cleaned(str.join(group.slice(lines, from, count), "; "))
         out str.clipped("git: {words}", WORDS, "…")
     }
@@ -158,6 +160,7 @@ Clerk = Box {
         @heard = hub.github_read("/repos/{slug}/pulls?state=open&per_page=100")
         @trouble = group.get(heard, 0)
         @asks = group.get(heard, 1)
+
         @wishes = []
         drum (asks.items) {
             @ask = group.get(asks.items, beat)

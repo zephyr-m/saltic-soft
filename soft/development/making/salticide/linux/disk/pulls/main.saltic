@@ -89,6 +89,7 @@ Pulls = Box {
         @path = process.variable(ERRAND) rescue |err| {
             out no
         }
+
         @order = file.read("{path}.order")
         @lines = str.filled_lines(order)
         @rest = group.slice(lines, 1, group.count(lines))
@@ -196,6 +197,7 @@ Pulls = Box {
             (elapsed(began) < patience) {
                 out no
             }
+
             process.run(["kill", "{pid}"], "", [])
             "{REFUSED}{TAB}ответа так и нет — попробую ещё раз"
         }
@@ -213,6 +215,7 @@ Pulls = Box {
     skill pull_settled(view, words) {
         @waiting = view.review.waiting
         @pull = waiting.asking
+
         waiting.order = no
         waiting.asked = yes
         (group.get(words, 0) == REFUSED) {
@@ -259,6 +262,7 @@ Pulls = Box {
                     @short = str.after_last(slug, "/")
                     @words = group.get(fields, 2)
                     troubles = group.add(troubles, "{short}: {words}")
+
                     drum (waiting.items) {
                         @old = group.get(waiting.items, beat)
                         (old.slug == slug) {
@@ -292,6 +296,7 @@ Pulls = Box {
         @head = "diff --git a/{waiting.path} b/{waiting.path}"
         @found = []
         @inside = no
+
         @all = str.lines(text)
         drum (all) {
             @line = group.get(all, beat)

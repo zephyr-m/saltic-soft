@@ -61,8 +61,10 @@ Parrot = Box {
         (text == said) {
             out no
         }
+
         said = text
         pairs = []
+
         @lines = str.lines(text)
         drum (lines) {
             @parts = str.split(group.get(lines, beat), "\t")
@@ -96,12 +98,15 @@ Parrot = Box {
         (group.count(fresh) == 0) {
             out ""
         }
+
         @old = lines_of(WANTED)
         @queue = str.join(group.concat(old, fresh), "\n")
+
         @place = path(WANTED)
         file.write(place, queue) rescue |err| {
             out "очередь перевода не записана, {place}: {err}"
         }
+
         drum (fresh) {
             @name = group.get(fresh, beat)
             dict.set(asked, name, yes)

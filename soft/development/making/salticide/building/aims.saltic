@@ -38,9 +38,11 @@ Aims = Box {
         (group.count(own) == 0) {
             out target
         }
+
         @system = group.get(own, 2)
         @twins = []
         @number = 0
+
         drum (TARGETS) {
             @item = group.get(TARGETS, beat)
             @name = group.get(item, 0)
@@ -51,6 +53,7 @@ Aims = Box {
                 }
             }
         }
+
         ((number == 0) ○○ (group.count(twins) == 1)) {
             out system
         }
@@ -62,6 +65,7 @@ Aims = Box {
         (group.count(own) == 0) {
             out target
         }
+
         @title = titled(target)
         @chip = group.get(own, 1)
         out "{title} · {chip}"

@@ -73,9 +73,11 @@ Disk = Box {
             @made = []
             @gone = []
             @came = []
+
             @was = 0
             @now = 0
             @inside = no
+
             drum (lines) {
                 @line = group.get(lines, beat)
                 @body = str.slice(line, 1, str.bytes(line))
@@ -87,6 +89,7 @@ Disk = Box {
                         (inside == yes) {
                             made = group.add(made, changes.Pair {})
                         }
+
                         @words = str.split(line, " ")
                         was = head_of(group.get(words, 1))
                         now = head_of(group.get(words, 2))
@@ -106,6 +109,7 @@ Disk = Box {
                         made = group.concat(made, sides_paired(gone, came))
                         gone = []
                         came = []
+
                         @pair = changes.Pair {
                             before = body,
                             after = body,
@@ -113,6 +117,7 @@ Disk = Box {
                             now = now
                         }
                         made = group.add(made, pair)
+
                         was = was + 1
                         now = now + 1
                     }
@@ -127,6 +132,7 @@ Disk = Box {
             (group.count(came) > count) {
                 count = group.count(came)
             }
+
             drum (count) {
                 @pair = changes.Pair {}
                 (beat < group.count(gone)) {
@@ -157,6 +163,7 @@ Disk = Box {
         @names = file.list(place) rescue |err| {
             out []
         }
+
         @folders = []
         @files = []
         @name_2s = str.in_order(names)
@@ -177,11 +184,13 @@ Disk = Box {
                 }
             }
         }
+
         @made = []
         drum (folders) {
             @folder_2 = group.get(folders, beat)
             @path = folder_2
             @open = group.contains(opened, path)
+
             made = group.add(made, project.Row {
                 kind = project.FOLDER,
                 name = str.after_last(path, "/"),
@@ -194,6 +203,7 @@ Disk = Box {
                 made = group.concat(made, tree_walked(path, depth + 1))
             }
         }
+
         drum (files) {
             @file_2 = group.get(files, beat)
             made = group.add(made, project.Row {
@@ -211,6 +221,7 @@ Disk = Box {
         @names = file.list(place) rescue |err| {
             out []
         }
+
         @made = []
         @ordered = str.in_order(names)
         drum (ordered) {
@@ -237,6 +248,7 @@ Disk = Box {
         @names = file.list(place) rescue |err| {
             out []
         }
+
         @found = []
         @names_2 = str.in_order(names)
         drum (names_2) {
@@ -282,10 +294,12 @@ Disk = Box {
             out roots
         }
         scanned = yes
+
         @found = []
         (holds_git(".") == yes) {
             found = ["."]
         }
+
         @firsts = folders_in(".")
         drum (firsts) {
             @first = group.get(firsts, beat)
@@ -300,6 +314,7 @@ Disk = Box {
                 }
             }
         }
+
         (group.count(found) == 0) {
             found = ["."]
         }
@@ -333,6 +348,7 @@ Disk = Box {
         @seen = process.capture(["git", "status", "--short", "--untracked-files=all", "."], root, []) rescue |err| {
             out []
         }
+
         @found = []
         @lines = str.lines(seen.output)
         drum (lines) {
@@ -352,6 +368,7 @@ Disk = Box {
                         tone = "down"
                     }
                 }
+
                 @inner = group.get(moved, group.count(moved) - 1)
                 (root == ".") {
                     found = group.add(found, [inner, tone])
@@ -371,10 +388,12 @@ Disk = Box {
         (mark_of(path, no) == "comment") {
             out [[1, count, "comment"]]
         }
+
         @place = root_of(path)
         @seen = process.capture(["git", "diff", "-U0", "HEAD", "--", group.get(place, 1)], group.get(place, 0), []) rescue |err| {
             out []
         }
+
         @found = []
         @lines = str.lines(seen.output)
         drum (lines) {
@@ -409,6 +428,7 @@ Disk = Box {
             }
             out made
         }
+
         @place = root_of(path)
         @seen = process.capture(["git", "diff", "-U3", "HEAD", "--", group.get(place, 1)], group.get(place, 0), []) rescue |err| {
             out []
@@ -420,15 +440,18 @@ Disk = Box {
         @words = str.split(line, " ")
         @before = str.split(group.get(words, 1), ",")
         @after = str.split(group.get(words, 2), ",")
+
         @was = 1
         (group.count(before) > 1) {
             was = parse_ops.parse_size(group.get(before, 1))
         }
+
         @start = diff.head_of(group.get(words, 2))
         @size = 1
         (group.count(after) > 1) {
             size = parse_ops.parse_size(group.get(after, 1))
         }
+
         (size == 0) {
             out [start + 1, start + 1, "down"]
         }
@@ -459,6 +482,7 @@ Disk = Box {
             opened = group.add(opened, path)
             out none
         }
+
         @left = []
         drum (opened) {
             @entry = group.get(opened, beat)
@@ -466,6 +490,7 @@ Disk = Box {
                 left = group.add(left, entry)
             }
         }
+
         opened = left
         out none
     }
@@ -483,11 +508,13 @@ Disk = Box {
                 lines = ["-- {path}: не текст — IDE показывает файлы с окончаниями из disk.TEXTS"]
             }
         }
+
         @text = file.read(path) rescue |err| {
             out Text {
                 lines = ["-- {path}: не прочитан ({err})"]
             }
         }
+
         @lines = str.split(text, "\n")
         @count = group.count(lines)
         (count <= LIMIT) {
@@ -496,6 +523,7 @@ Disk = Box {
                 whole = yes
             }
         }
+
         @rest = count - LIMIT
         out Text {
             lines = group.add(group.slice(lines, 0, LIMIT), "-- ещё {rest} строк не показано (disk.LIMIT)")

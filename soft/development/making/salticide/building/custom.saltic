@@ -41,6 +41,7 @@ Custom = Box {
         (group.contains(goals.able, chosen) == yes) {
             out none
         }
+
         chosen = ""
         drum (goals.able) {
             @name = group.get(goals.able, beat)
@@ -48,6 +49,7 @@ Custom = Box {
                 chosen = name
             }
         }
+
         out none
     }
 
@@ -79,10 +81,12 @@ Custom = Box {
             (str.starts_with(id, PICK) == yes) {
                 @name = str.without_prefix(id, PICK)
                 @title = goals.titled(name)
+
                 @state = ""
                 (name == chosen) {
                     state = "selected"
                 }
+
                 out ["option", "под что собрать: {title}", state]
             }
         }
@@ -96,6 +100,7 @@ Custom = Box {
             @title = calls_ops.jtml_call("caption", [["text", text]])
             out "\{\"box\": \{\"padding\": [14, {INDENT}, 6, {INDENT}], \"gap\": 0, \"children\": [{title}]\}\}"
         }
+
         @kind = "menu-row"
         @id = ""
         ((name == "") == no) {
@@ -104,6 +109,7 @@ Custom = Box {
                 kind = "menu-row-current"
             }
         }
+
         out calls_ops.jtml_call(kind, [["id", calls_ops.quoted(id)], ["icon", calls_ops.quoted(group.get(row, 1))], ["text", text], ["count", calls_ops.quoted(group.get(row, 3))]])
     }
 
@@ -118,8 +124,10 @@ Custom = Box {
         drum (rows) {
             lines = group.add(lines, custom_row(calls_ops, group.get(rows, beat)))
         }
+
         @buttons = calls_ops.jtml_join(["\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", custom_button(calls_ops, CANCEL, "отмена", "pill"), custom_button(calls_ops, GO, "собрать", "pill-go")])
         lines = group.add(lines, "\{\"box\": \{\"flow\": \"row\", \"padding\": [14, 0, 2, 0], \"gap\": 8, \"children\": [{buttons}]\}\}")
+
         @sheet = calls_ops.jtml_call("piece", [["id", calls_ops.quoted(CARD)], ["width", "{WIDTH}"], ["title", calls_ops.quoted(TITLE)], ["rows", calls_ops.listed(lines)]])
         out "\{\"box\": \{\"at\": [0, 0], \"width\": {wide}, \"height\": {tall}, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{sheet}]\}\}"
     }

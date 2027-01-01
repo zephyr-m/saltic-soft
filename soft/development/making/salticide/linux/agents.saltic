@@ -90,10 +90,12 @@ Agents = Box {
         drum (names) {
             @name = group.get(names, beat)
             @place = "{box}/{name}"
+
             @there = yes
             file.list(place) rescue |err| {
                 there = no
             }
+
             @known = find(name)
             ((there == yes) ○ (known.name == "")) {
                 @post = Mailbox {
@@ -102,11 +104,14 @@ Agents = Box {
                 (stale == yes) {
                     post.letter_taken()
                 }
+
                 @shown = Page {}
                 shown.pane.advance = advance
                 shown.fit(height)
+
                 @drive = Disk {}
                 shown.files(drive.rows())
+
                 @fresh = Agent {
                     name = name,
                     color = group.count(crowd),
@@ -125,19 +130,23 @@ Agents = Box {
         @shown = agent.view
         @drive = agent.files
         @guide = agent.aim
+
         (str.starts_with(touch.id, project.FOLDER) == yes) {
             drive.toggle(str.without_prefix(touch.id, project.FOLDER))
             shown.files(drive.rows())
         }
+
         (str.starts_with(touch.id, project.FILE) == yes) {
             @path = str.without_prefix(touch.id, project.FILE)
             @text = drive.read(path)
             shown.file_opened(path, text.lines, text.whole)
             guide.id = "{editor.TAB}{path}"
         }
+
         ((str.starts_with(touch.id, project.FOLDER) == no) ○ (str.starts_with(touch.id, project.FILE) == no)) {
             shown.click(touch)
         }
+
         agent.view = shown
         agent.files = drive
         agent.aim = guide
@@ -148,23 +157,29 @@ Agents = Box {
         @shown = agent.view
         @drive = agent.files
         @guide = agent.aim
+
         (letter.id == "Y") {
             shown.hunt(drive.everything("."))
             guide.id = ""
         }
+
         @usable = ops.usable(shown, agent.runtime.targets)
         guide.land(usable)
+
         @verdict = ops.pushed(shown, guide, usable, letter.id, now)
         @touch = group.get(verdict, 1)
         @note = group.get(verdict, 0)
+
         agent.view = shown
         agent.aim = guide
         (touch.id == "close") {
             out "агент ушёл"
         }
+
         ((touch.id == "") == no) {
             obey(agent, touch)
         }
+
         shown = agent.view
         guide = agent.aim
         ((letter.text == "") == no) {
@@ -173,6 +188,7 @@ Agents = Box {
                 note = "напечатано «{letter.text}»"
             }
         }
+
         pick {
             (shown.wanted == "found") {
                 @found = shown.finder.chosen
@@ -200,6 +216,7 @@ Agents = Box {
                 note = "агент ушёл"
             }
         }
+
         shown.wanted = ""
         agent.view = shown
         agent.aim = guide
@@ -214,6 +231,7 @@ Agents = Box {
             @post = agent.mail
             @letter = post.letter_taken()
             @stays = yes
+
             ((letter.seq == 0) == no) {
                 ((letter.cmd == "button") == no) {
                     agent.said = "unknown_cmd: {letter.cmd} — есть только button"
@@ -221,27 +239,34 @@ Agents = Box {
                 (letter.cmd == "button") {
                     agent.said = acted(agent, letter, ops, now)
                 }
+
                 @choice = duties.choice
                 choice.choice_shown(agent.view, agent.files)
                 mounted(agent, canvas, palette)
+
                 @shown = agent.view
                 @guide = agent.aim
+
                 @usable = ops.usable(shown, agent.runtime.targets)
                 guide.land(usable)
                 agent.aim = guide
+
                 @answer = ops.pad_told(shown, guide, usable, "SalticIDE — проект {root}; ты — агент {agent.name}", agent.said)
                 @sent = post.answer(letter.seq, answer)
                 ((sent == "") == no) {
                     told = group.add(told, sent)
                 }
+
                 told = group.add(told, "агент {agent.name}: {letter.id} — {agent.said}")
                 stays = ((agent.said == "агент ушёл") == no)
             }
+
             agent.mail = post
             (stays == yes) {
                 left = group.add(left, agent)
             }
         }
+
         crowd = left
         out told
     }
@@ -250,12 +275,14 @@ Agents = Box {
         @guide = agent.aim
         @shown = agent.view
         @here = guide.held(agent.runtime.targets)
+
         (str.starts_with(here.id, project.FOLDER) == yes) {
             out str.without_prefix(here.id, project.FOLDER)
         }
         (str.starts_with(here.id, project.FILE) == yes) {
             out str.without_prefix(here.id, project.FILE)
         }
+
         out shown.pane.active
     }
 }

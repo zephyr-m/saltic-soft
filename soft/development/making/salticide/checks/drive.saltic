@@ -35,34 +35,44 @@ DriveTrial = Box {
 program() {
     @exam = Mantis {}
     @trial = DriveTrial {}
+
     trial.held(["A"], [0, 0], yes, 0, 2000)
     trial.held([], [0, 0], yes, 2000, 2100)
     exam.equal("A держат две секунды — одно нажатие", trial.told(), "A")
+
     trial.held(["down"], [0, 0], yes, 3000, 3200)
     trial.held([], [0, 0], yes, 3200, 3300)
     exam.equal("крестовина коротко — один шаг", trial.told(), "down")
+
     trial.held(["down"], [0, 0], yes, 4000, 4640)
     trial.held([], [0, 0], yes, 4640, 4700)
     exam.equal("крестовину держат — шаги повторяются", trial.told(), "down down down down")
+
     trial.held([], [0, 90], yes, 5000, 5100)
     trial.held([], [0, 20], yes, 5100, 5200)
     exam.equal("левый стик вниз — крестовина вниз; чуть отклонён — ничего", trial.told(), "down")
+
     trial.held(["LT"], [0, 0], yes, 6000, 6050)
     trial.held(["LT", "RT"], [0, 0], yes, 6050, 7000)
     trial.held([], [0, 0], yes, 7000, 7200)
     exam.equal("оба курка — одно LT+RT, без прокруток", trial.told(), "LT+RT")
+
     trial.held(["RT"], [0, 0], yes, 8000, 8048)
     trial.held([], [0, 0], yes, 8048, 8200)
     exam.equal("курок коротко — одна прокрутка", trial.told(), "RT")
+
     trial.held(["X", "LB"], [0, 0], yes, 9000, 9100)
     trial.held([], [0, 0], yes, 9100, 9200)
     exam.equal("две кнопки в одном кадре — обе, по очереди", trial.told(), "X LB")
+
     trial.held(["B"], [0, 0], no, 10000, 10500)
     trial.held(["B"], [0, 0], yes, 10500, 11000)
     exam.equal("окно не активно — молчит; стало активно с зажатой — не нажатие", trial.told(), "")
+
     @hand = trial.hand
     exam.equal("правый стик вниз — прокрутка вниз", hand.scroll_due([0, 100], yes, 12000), 3)
     exam.equal("раньше PACE — ещё не пора", hand.scroll_due([0, 100], yes, 12016), 0)
+
     exam.equal("вверх — минус", hand.scroll_due([0, -40], yes, 12200), -1)
     exam.equal("окно не активно — не листает", hand.scroll_due([0, 100], no, 13000), 0)
     out exam.done()

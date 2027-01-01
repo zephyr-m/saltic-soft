@@ -42,6 +42,7 @@ Orders = Box {
                 @source = group.get(sources, beat)
                 titles = group.add(titles, choice.program_named(source))
             }
+
             finder.programs_offered(sources, titles)
             out ""
         }
@@ -50,6 +51,7 @@ Orders = Box {
         (view.wanted == search.TAKEN) {
             picked = finder.chosen
         }
+
         choice.choice_taken(picked)
         out choice.choice_kept_for(memo)
     }
@@ -80,6 +82,7 @@ Orders = Box {
             choice.choice_missed(view)
             out ""
         }
+
         @works = view.builder
         pick {
             (view.wanted == custom.GO) {
@@ -89,6 +92,7 @@ Orders = Box {
                 works.target = goals.home
             }
         }
+
         smithy.build_begun(view, files, memo, (view.wanted == builds.RUN), origin)
         @said = "сборка: {smithy.source} {view.foot.note}"
         (view.foot.note == "") {
@@ -96,6 +100,7 @@ Orders = Box {
             choice.choice_built(source)
             choice.choice_missed(view)
         }
+
         out said
     }
 }
