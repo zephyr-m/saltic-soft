@@ -146,6 +146,10 @@ Linux = Box {
         ((recalled == "") == no) {
             note(recalled)
         }
+        @orders = wishes_ops.orders_ops
+        @choice = orders.choice
+        choice.choice_recalled(memo)
+
         crowd.box = mail.place
         crowd.height = canvas.height
         crowd.advance = view.pane.advance

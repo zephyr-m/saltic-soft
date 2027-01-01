@@ -1,9 +1,10 @@
--- choice — проверка: что соберёт «собрать» — программа открытого файла или выбранная; пропавшая
--- программа отпускает выбор. Программы — настоящие, этого репозитория (запуск из его корня).
+-- choice — проверка: что соберёт «собрать» — программа открытого файла или выбранная; выбор
+-- помнится для проекта, пропавшая программа отпускает его. Программы — настоящие, этого
+-- репозитория (запуск из его корня), память — в SALTIC_SCRATCH.
 --
 -- Bench { view, files, memo, orders, smithy } — страница, диск, память проекта и сборка:
 --     asked(wanted) — исполнить просьбу страницы; tuned() -> пересчитала ли; named() -> имя на
---     кнопке; actions() -> действия пунктов раскрытого списка
+--     кнопке; restarted() — забыть всё и взять выбор из памяти, как новый запуск; actions() -> действия пунктов раскрытого списка
 -- program() -> none; TestsFailed
 
 use craft.mantis
@@ -44,6 +45,14 @@ Bench = Box {
         out view.head.program_name
     }
 
+    skill restarted() {
+        @choice = orders.choice
+        choice.choice_taken("")
+        choice.seen = ""
+        choice.choice_recalled(memo)
+        out none
+    }
+
     skill actions() {
         @made = []
         drum (view.menus.programs) {
@@ -56,7 +65,14 @@ Bench = Box {
 
 program() {
     @exam = Mantis {}
-    @bench = Bench {}
+    @memo = Session {
+        root = "/проект",
+        base = exam.scratch("home")
+    }
+    @bench = Bench {
+        memo = memo
+    }
+
     @view = bench.view
     @choice = bench.orders.choice
     @list = view.menus
@@ -95,14 +111,25 @@ program() {
     bench.asked(finder.wish)
     exam.equal("выбранная держится при другом файле", bench.named(), "salticide")
     exam.equal("и от неё ищет сборка", choice.choice_origin(view), IDE)
+    bench.restarted()
+    exam.equal("после перезапуска выбор тот же", bench.named(), "salticide")
 
     bench.asked(menu.PICKED)
     view.pane.active = "soft/work/tasks/view.saltic"
     exam.equal("«как открытый файл» возвращает прежнее", bench.named(), "tasks")
+    bench.restarted()
+    exam.equal("и после перезапуска — как открытый файл", bench.named(), "tasks")
 
     choice.choice_taken("{HERE}/gone/main.saltic")
     exam.equal("файл выбранной пропал — открытый файл", bench.named(), "tasks")
     exam.equal("и об этом сказано в полосе", view.foot.note, "программы «gone» больше нет — собираю как открытый файл")
+    choice.choice_taken("{HERE}/gone/main.saltic")
+    choice.choice_kept_for(memo)
+    view.foot.note = ""
+    bench.restarted()
+    exam.equal("пропал между запусками — открытый файл", bench.named(), "tasks")
+    exam.equal("и снова сказано в полосе", view.foot.note, "программы «gone» больше нет — собираю как открытый файл")
+
     view.foot.mode = status.CODE
     exam.equal("F5 с экрана кода — сборка", [view.press("f5"), view.foot.mode, view.wanted], [yes, status.BUILD, builds.BUILD])
     view.hunt(["a.saltic"])
