@@ -9,9 +9,6 @@ on:
     tags:
       - "v*"
 
-permissions:
-  contents: write
-
 concurrency: release
 
 jobs:
@@ -46,6 +43,8 @@ jobs:
   publish:
     needs: gate
     environment: ${{ needs.gate.outputs.name }}
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
