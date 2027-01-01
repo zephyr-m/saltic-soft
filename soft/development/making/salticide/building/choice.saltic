@@ -1,26 +1,32 @@
 -- choice — что собирать: программа открытого файла или та, что человек выбрал в шапке (решение
--- автора 01.01.2027). Выбор один на «собрать», «запустить» и «собрать кастом», живёт, пока IDE
--- открыта. Какая программа соберётся, решает building/shelf — тем же правилом, что сборка.
+-- автора 01.01.2027). Выбор один на «собрать», «запустить» и «собрать кастом», помнится для
+-- проекта и после перезапуска (решение автора 01.01.2027). Какая программа соберётся, решает building/shelf — тем же правилом, что сборка.
 --
 -- Choice { folder, pinned, recent, lost } — folder — папка входа под эту машину (из рецепта building/shelf,
 --     даёт хозяин окна), pinned — вход выбранной программы ("" — как открытый
 --     файл), recent — последние, что собирали (до KEPT), lost — имя выбранной, чей файл пропал
 --     choice_origin(view) -> файл, от которого искать вход: выбранная или открытый
 --     choice_taken(source) — выбрать ("" — как открытый файл)
+--     choice_kept_for(memo) -> "" или причина, почему не записала выбор в память проекта (linux/session)
+--     choice_recalled(memo) — взять выбор прошлого запуска; пропавший файл отпускает choice_origin,
+--         запись остаётся: её меняет только человек
 --     choice_built(source) — запомнить в последних
 --     choice_shown(view, files) — в режиме «сборка» сказать шапке имя, раскрытому списку — строки
 --     choice_tuned(view, files) -> yes, если пересчитала: сменились режим, меню, файл или выбор
 --     choice_missed(view) — сказать в полосе, что выбранной больше нет
 --     choice_found(files) -> входы всех программ проекта под эту машину (читает диск)
+-- PROGRAM — окончание файла памяти проекта: вход выбранной программы, пусто — как открытый файл
 -- Внутри: own_source(active) -> вход под эту машину; program_named(active) -> имя или NOTHING;
 --     choice_rows(active) -> строки списка
 
+use io.file
 use core.str
 use core.group
 use soft.development.making.salticide.building.shelf
 use soft.development.making.salticide.components.menu
 use soft.development.making.salticide.components.status
 
+PROGRAM = ".program.txt"
 NOTHING = "нет программы"
 KEPT = 3
 
@@ -35,6 +41,20 @@ Choice = Box {
 
     skill choice_taken(source) {
         pinned = source
+        out none
+    }
+
+    skill choice_kept_for(memo) {
+        @place = memo.stored(PROGRAM)
+        out memo.written(place, pinned)
+    }
+
+    skill choice_recalled(memo) {
+        @place = memo.stored(PROGRAM)
+        @saved = file.read(place) rescue |err| {
+            ""
+        }
+        choice_taken(str.trimmed(saved))
         out none
     }
 

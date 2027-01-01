@@ -8,7 +8,7 @@
 --     reached(active, shelf_ops) -> имена целей, для которых у программы файла active
 --         есть вход; shelf_ops — building/shelf
 -- BUILDING — просьбы о сборке, CHOOSING — о выборе программы
--- Внутри: choosing(wanted) -> yes, если просьба — о выборе программы; programmed(view, files) -> строка журнала: просьба про выбор программы
+-- Внутри: choosing(wanted) -> yes, если просьба — о выборе программы; programmed(view, files, memo) -> строка журнала: просьба про выбор программы
 
 use core.str
 use core.group
@@ -33,7 +33,7 @@ Orders = Box {
         out (group.contains(BUILDING, wanted) == yes) ○○ (choosing(wanted) == yes)
     }
 
-    skill programmed(view, files) {
+    skill programmed(view, files, memo) {
         @finder = view.finder
         (view.wanted == menu.ALL) {
             @sources = choice.choice_found(files)
@@ -51,7 +51,7 @@ Orders = Box {
             picked = finder.chosen
         }
         choice.choice_taken(picked)
-        out ""
+        out choice.choice_kept_for(memo)
     }
 
     skill reached(active, shelf_ops) {
@@ -68,7 +68,7 @@ Orders = Box {
 
     skill ordered(view, files, memo, smithy) {
         (choosing(view.wanted) == yes) {
-            out programmed(view, files)
+            out programmed(view, files, memo)
         }
         @origin = choice.choice_origin(view)
 
