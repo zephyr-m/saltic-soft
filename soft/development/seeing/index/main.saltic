@@ -15,7 +15,8 @@
 --            несколько кусков для глаза (этап 4а: модель ещё не зовём)
 --
 -- program(command, question) — команда и вопрос (у chunks и build — «»)
--- Indexer — хозяин: home_dir() -> корень языка; files(repo) -> файлы *.saltic репозитория из git;
+-- Indexer — хозяин: home_dir() -> корень языка; files(repo) -> файлы *.saltic репозитория из git,
+--     git не отдал ни одного — FilesUnlisted, и индекс остаётся прежним;
 --     all_chunks() -> куски всех репозиториев; surveyed() — команда chunks
 -- REPOS — [папка от корня языка, имя в путях кусков]; HOME_KEY; SAMPLES — сколько кусков
 --     показать; PROGRESS — ход сборки строкой «N из M кусков, T с» после каждой пачки
@@ -77,7 +78,12 @@ Indexer = Box {
 
     skill files(repo) {
         @listed = process.capture(["git", "ls-files", "*.saltic"], repo, [])
-        out str.filled_lines(listed.output)
+        @paths = str.filled_lines(listed.output)
+        (((listed.code == 0) ○ (group.count(paths) > 0)) == no) {
+            io.show("index: git не отдал список файлов {repo} (код {listed.code}) — индекс не тронут")
+            out error.FilesUnlisted
+        }
+        out paths
     }
 
     skill all_chunks() {
