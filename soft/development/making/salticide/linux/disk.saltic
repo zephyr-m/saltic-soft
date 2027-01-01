@@ -302,7 +302,12 @@ Disk = Box {
             @made = []
             @text = read(path)
             drum (text.lines) {
-                made = group.add(made, changes.Pair { after = group.get(text.lines, beat), now = beat + 1, came = yes })
+                @pair = changes.Pair {
+                    after = group.get(text.lines, beat),
+                    now = beat + 1,
+                    came = yes
+                }
+                made = group.add(made, pair)
             }
             out made
         }
@@ -347,7 +352,13 @@ Disk = Box {
                     made = group.concat(made, paired(gone, came))
                     gone = []
                     came = []
-                    made = group.add(made, changes.Pair { before = body, after = body, was = was, now = now })
+                    @pair = changes.Pair {
+                        before = body,
+                        after = body,
+                        was = was,
+                        now = now
+                    }
+                    made = group.add(made, pair)
                     was = was + 1
                     now = now + 1
                 }

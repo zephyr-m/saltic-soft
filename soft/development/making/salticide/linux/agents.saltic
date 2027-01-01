@@ -8,8 +8,10 @@
 --
 -- COLORS — цвета аватарок по очереди [r, g, b]
 -- Agent { name, color, view, files, runtime, aim, mail, said } — said — последняя заметка
--- Agents { crowd, box, height, advance } — хозяин: muster(canvas, palette, stale) — новые
---     папки ящика → новые агенты (stale — при старте окна: их письма уже прочитаны); serve(canvas, palette, ops, now) -> строки для журнала —
+-- Agents { crowd, box, height, advance, trouble } — хозяин: muster(canvas, palette, stale)
+--     -> "" или почему ящик не читается (trouble — прошлая причина: та же второй раз не
+--     отдаётся) — новые папки ящика → новые агенты (stale — при старте окна: их письма уже
+--     прочитаны); serve(canvas, palette, ops, now) -> строки для журнала —
 --     ответить всем, у кого есть письмо; spot(agent) -> путь в дереве, где агент
 --     («» — нигде); find(name) -> Agent (name «» — нет); colored(canvas, agent) -> цвет
 -- Внутри: mounted(agent, canvas, palette) — раскладка вида агента; acted(agent, letter,
@@ -48,6 +50,7 @@ Agents = Box {
     box = "",
     height = 1000,
     advance = 8,
+    trouble = "",
     atoms_ops = Atoms {},
     jtml_ops = Jtml {},
     read_ops = Read {},
@@ -77,8 +80,14 @@ Agents = Box {
 
     skill muster(canvas, palette, stale) {
         @names = file.list(box) rescue |err| {
-            out none
+            @reason = "ящик агентов {box} не читается: {err}"
+            (reason == trouble) {
+                out ""
+            }
+            trouble = reason
+            out reason
         }
+        trouble = ""
         drum (names) {
             @name = group.get(names, beat)
             @place = "{box}/{name}"
@@ -110,7 +119,7 @@ Agents = Box {
                 crowd = group.add(crowd, fresh)
             }
         }
-        out none
+        out ""
     }
 
     skill obey(agent, touch) {

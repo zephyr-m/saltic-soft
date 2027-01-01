@@ -142,7 +142,10 @@ Linux = Box {
         view.files(files.rows())
         memo.root = memo.here()
         memo.base = memo.home()
-        memo.recall(view, files)
+        @recalled = memo.recall(view, files)
+        ((recalled == "") == no) {
+            note(recalled)
+        }
         @opened = mail.unlock(memo.home())
         ((opened == "") == no) {
             note(opened)
@@ -150,7 +153,10 @@ Linux = Box {
         crowd.box = mail.place
         crowd.height = canvas.height
         crowd.advance = view.pane.advance
-        crowd.muster(canvas, palette, yes)
+        @mustered = crowd.muster(canvas, palette, yes)
+        ((mustered == "") == no) {
+            note(mustered)
+        }
         runtime = drawn()
         window_ops.window_shown(canvas, link)
         @renewing = fresher.begin(memo.home())
@@ -281,7 +287,10 @@ Linux = Box {
         @letter = mailbox.Letter {}
         @heard = ""
         (turns % CHECK == 0) {
-            crowd.muster(canvas, palette, no)
+            @mustered = crowd.muster(canvas, palette, no)
+            ((mustered == "") == no) {
+                note(mustered)
+            }
             @served = crowd.serve(canvas, palette, ops, memo.root, time.now())
             drum (served) {
                 note(group.get(served, beat))

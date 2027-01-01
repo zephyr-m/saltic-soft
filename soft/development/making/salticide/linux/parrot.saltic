@@ -13,7 +13,8 @@
 -- ready(home) — папка и есть ли глоссарий; reload() -> yes, если глоссарий поменялся
 -- taught(table) — ключевые слова и пары глоссария в словарь редактора (editor.words:
 --     словарь у одного хозяина, поэтому копия, а не общий)
--- want(names, table) — имена, которых нет в table, — в очередь WANTED
+-- want(names, table) -> "" или причина, почему не записала, — имена, которых нет в
+--     table, — в очередь WANTED; не записанные попросит снова
 -- Внутри: path(name) -> файл в папке; lines_of(name) -> строки файла ([] — нет)
 
 use io.file
@@ -89,17 +90,22 @@ Parrot = Box {
         drum (names) {
             @name = group.get(names, beat)
             ((dict.has(table, name) == no) ○ (dict.has(asked, name) == no)) {
-                dict.set(asked, name, yes)
                 fresh = group.add(fresh, name)
             }
         }
         (group.count(fresh) == 0) {
-            out none
+            out ""
         }
         @old = lines_of(WANTED)
-        file.write(path(WANTED), str.join(group.concat(old, fresh), "\n")) rescue |err| {
-            out none
+        @queue = str.join(group.concat(old, fresh), "\n")
+        @place = path(WANTED)
+        file.write(place, queue) rescue |err| {
+            out "очередь перевода не записана, {place}: {err}"
         }
-        out none
+        drum (fresh) {
+            @name = group.get(fresh, beat)
+            dict.set(asked, name, yes)
+        }
+        out ""
     }
 }

@@ -8,7 +8,8 @@
 -- Session { root, base, kept, grown, sized } — папка проекта, домашняя папка, что о
 --     вкладках, о дереве и о ширинах панелей уже записано
 -- jot(view, files) -> "" или причина, почему не записала (в журнал)
--- recall(view, files) — открыть вкладки и раскрыть папки прошлого раза
+-- recall(view, files) -> "" или что не прочиталось (в журнал) — открыть вкладки и
+--     раскрыть папки прошлого раза
 -- ensure(place) — создать папки до файла place
 -- home() -> $HOME; here() -> папка проекта (pwd); stock() -> папка шрифтов и значков
 --     (ASSETS в окружении; here, если там есть FONTS; иначе SHELF — поставленная версия); move(folder) -> строка для журнала — запустить
@@ -17,7 +18,7 @@
 -- themed() -> имя темы прошлого раза (THEME) или ""; theme_kept(name) -> "" или причина,
 --     почему не записала
 -- Внутри: stored(tail) -> файл памяти проекта с окончанием tail; written(place,
---     text) -> "" или причина; bloom(view, files) — раскрыть папки прошлого раза
+--     text) -> "" или причина; bloom(view, files) -> "" или причина — раскрыть папки
 
 use io.file
 use core.str
@@ -184,8 +185,9 @@ Session = Box {
     }
 
     skill bloom(view, files) {
-        @tree = file.read(stored(".tree.txt")) rescue |err| {
-            out none
+        @place = stored(".tree.txt")
+        @tree = file.read(place) rescue |err| {
+            out "папки прошлого раза не прочитаны, {place}: {err}"
         }
         @alive = []
         @folders = str.lines(tree)
@@ -201,11 +203,12 @@ Session = Box {
         }
         files.opened = alive
         grown = str.join(alive, "\n")
-        out view.files(files.rows())
+        view.files(files.rows())
+        out ""
     }
 
     skill recall(view, files) {
-        bloom(view, files)
+        @said = bloom(view, files)
         @measured = file.read(stored(".grips.txt")) rescue |err| {
             ""
         }
@@ -219,12 +222,17 @@ Session = Box {
         }
         view.widen(sizes)
         sized = measured
-        @saved = file.read(stored(".txt")) rescue |err| {
-            out none
+        @place = stored(".txt")
+        @saved = file.read(place) rescue |err| {
+            @reason = "вкладки прошлого раза не прочитаны, {place}: {err}"
+            (said == "") {
+                out reason
+            }
+            out "{said}; {reason}"
         }
         @lines = str.lines(saved)
         (group.count(lines) < 2) {
-            out none
+            out said
         }
         @gone = []
         drum (group.count(lines) - 1) {
@@ -249,6 +257,6 @@ Session = Box {
             @missing = str.join(gone, ", ")
             view.told("с прошлого раза нет файлов: {missing}")
         }
-        out none
+        out said
     }
 }
