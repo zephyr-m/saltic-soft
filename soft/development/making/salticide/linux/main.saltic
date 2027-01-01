@@ -387,7 +387,7 @@ Linux = Box {
     }
 
     skill repaint(name) {
-        dress(themes_ops.theme_named(name, canvas))
+        dress(themes_ops.theme_changed(name, canvas, palette))
         view.head.theme = name
         @said = memo.theme_kept(name)
         ((said == "") == no) {
