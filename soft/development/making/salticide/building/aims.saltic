@@ -1,0 +1,96 @@
+-- aims — цели сборки словами для человека: список по месту (эта машина, другой компьютер,
+-- телефон и браузер, плата и эмулятор), процессоров в нём нет, а чего открытая программа не
+-- умеет — так и написано: «не поддерживается» (решение автора 01.01.2027).
+--
+-- Aims { home, able } — home — родная цель этой машины ("" — не узнали), able — имена целей,
+--     для которых у открытой программы есть вход; обе даёт хозяин окна (building/orders)
+--     titled(target) -> имя цели: «Linux»; одинаковых систем на других машинах несколько —
+--         с номером: «Linux 1», «Linux 2»
+--     detailed(target) -> то же с процессором, для журнала сборки
+--     rows() -> строки списка [имя, значок, текст, подпись]: имя "" — не выбрать, без
+--         значка — название группы
+-- TARGETS — [имя, процессор, система, значок, номер группы из GROUPS]
+-- Внутри: row(target) -> строка цели; aim_line(target) -> строка TARGETS или []
+
+use core.group
+
+HERE = "эта машина"
+MISSING = "не поддерживается"
+GROUPS = ["другой компьютер", "телефон и браузер", "плата и эмулятор"]
+TARGETS = [["linux", "x86-64", "Linux", "laptop", 0], ["linux-arm64", "ARM64", "Linux", "laptop", 0], ["linux-rv64", "RISC-V 64", "Linux", "laptop", 0], ["acer", "x86-64", "Без системы", "monitor", 0], ["android", "ARM64", "Android", "smartphone", 1], ["browser", "WASM", "Браузер", "globe", 1], ["esp32", "Xtensa", "ESP32", "microchip", 2], ["qemu-virt", "RISC-V 32", "QEMU", "square-terminal", 2]]
+
+Aims = Box {
+    home = "",
+    able = []
+
+    skill aim_line(target) {
+        drum (TARGETS) {
+            @item = group.get(TARGETS, beat)
+            (group.get(item, 0) == target) {
+                out item
+            }
+        }
+        out []
+    }
+
+    skill titled(target) {
+        @own = aim_line(target)
+        (group.count(own) == 0) {
+            out target
+        }
+        @system = group.get(own, 2)
+        @twins = []
+        @number = 0
+        drum (TARGETS) {
+            @item = group.get(TARGETS, beat)
+            @name = group.get(item, 0)
+            ((group.get(item, 2) == system) ○ ((name == home) == no)) {
+                twins = group.add(twins, name)
+                (name == target) {
+                    number = group.count(twins)
+                }
+            }
+        }
+        ((number == 0) ○○ (group.count(twins) == 1)) {
+            out system
+        }
+        out "{system} {number}"
+    }
+
+    skill detailed(target) {
+        @own = aim_line(target)
+        (group.count(own) == 0) {
+            out target
+        }
+        @title = titled(target)
+        @chip = group.get(own, 1)
+        out "{title} · {chip}"
+    }
+
+    skill row(target) {
+        @icon = group.get(aim_line(target), 3)
+        (group.contains(able, target) == no) {
+            out ["", icon, titled(target), MISSING]
+        }
+        out [target, icon, titled(target), ""]
+    }
+
+    skill rows() {
+        @made = []
+        ((home == "") == no) {
+            made = [["", "", HERE, ""], row(home)]
+        }
+        drum (GROUPS) {
+            @number = beat
+            made = group.add(made, ["", "", group.get(GROUPS, number), ""])
+            drum (TARGETS) {
+                @item = group.get(TARGETS, beat)
+                @name = group.get(item, 0)
+                ((group.get(item, 4) == number) ○ ((name == home) == no)) {
+                    made = group.add(made, row(name))
+                }
+            }
+        }
+        out made
+    }
+}

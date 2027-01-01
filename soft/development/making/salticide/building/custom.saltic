@@ -1,0 +1,126 @@
+-- custom — окошко «Собрать кастом»: под какую машину собрать, когда не под эту (решение автора
+-- 01.01.2027: «собрать» — всегда под эту машину, о процессоре человек не думает). Вид — готовые
+-- жители Attacus: piece, caption, menu-row, menu-row-current, pill, pill-go; здесь — только
+-- строки (building/aims), выбор и кнопки.
+--
+-- Custom { open, goals, chosen, wide, tall } — открыто ли; цели; имя выбранной; размер окна IDE —
+--     окошко встаёт посередине
+--     custom_opened() — открыть; прежний выбор остаётся, если программа его умеет, иначе первая цель
+--         не этой машины, что она умеет, и только потом эта
+--     custom_routed(id) -> GO — собирать выбранную (окошко закрылось) или ""; строка — выбрана,
+--         CANCEL или щелчок мимо окошка (id "") — закрыто
+--     custom_labeled(id) -> [роль, подпись, состояние] для агента и геймпада или []
+--     custom_jtml(calls_ops) -> JTML; calls_ops — Calls страницы
+-- OPEN — id кнопки в шапке; PICK — начало id строки (дальше имя цели); GO, CANCEL — id кнопок; CARD — само
+--     окошко; OWN — начало всех своих id
+-- Внутри: custom_row(calls_ops, row) — строка; custom_button(calls_ops, id, text, kind)
+
+use core.str
+use core.group
+use soft.development.making.salticide.building.aims
+
+OPEN = "custom"
+PICK = "custom-pick:"
+GO = "custom-go"
+CANCEL = "custom-cancel"
+CARD = "custom-card"
+OWN = "custom-"
+TITLE = "собрать кастом"
+WIDTH = 400
+INDENT = 10
+
+Custom = Box {
+    open = no,
+    goals = Aims {},
+    chosen = "",
+    wide = 0,
+    tall = 0
+
+    skill custom_opened() {
+        open = yes
+        (group.contains(goals.able, chosen) == yes) {
+            out none
+        }
+        chosen = ""
+        drum (goals.able) {
+            @name = group.get(goals.able, beat)
+            ((chosen == "") ○○ (chosen == goals.home)) {
+                chosen = name
+            }
+        }
+        out none
+    }
+
+    skill custom_routed(id) {
+        (str.starts_with(id, PICK) == yes) {
+            chosen = str.without_prefix(id, PICK)
+        }
+        ((id == CANCEL) ○○ (id == "")) {
+            open = no
+        }
+        ((id == GO) ○ ((chosen == "") == no)) {
+            open = no
+            out GO
+        }
+        out ""
+    }
+
+    skill custom_labeled(id) {
+        pick {
+            (id == OPEN) {
+                out ["button", TITLE, ""]
+            }
+            (id == GO) {
+                out ["button", "собрать кастом: собрать", ""]
+            }
+            (id == CANCEL) {
+                out ["button", "собрать кастом: отмена", ""]
+            }
+            (str.starts_with(id, PICK) == yes) {
+                @name = str.without_prefix(id, PICK)
+                @title = goals.titled(name)
+                @state = ""
+                (name == chosen) {
+                    state = "selected"
+                }
+                out ["option", "под что собрать: {title}", state]
+            }
+        }
+        out []
+    }
+
+    skill custom_row(calls_ops, row) {
+        @name = group.get(row, 0)
+        @text = calls_ops.quoted(group.get(row, 2))
+        (group.get(row, 1) == "") {
+            @title = calls_ops.jtml_call("caption", [["text", text]])
+            out "\{\"box\": \{\"padding\": [14, {INDENT}, 6, {INDENT}], \"gap\": 0, \"children\": [{title}]\}\}"
+        }
+        @kind = "menu-row"
+        @id = ""
+        ((name == "") == no) {
+            id = "{PICK}{name}"
+            (name == chosen) {
+                kind = "menu-row-current"
+            }
+        }
+        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted(id)], ["icon", calls_ops.quoted(group.get(row, 1))], ["text", text], ["count", calls_ops.quoted(group.get(row, 3))]])
+    }
+
+    skill custom_button(calls_ops, id, text, kind) {
+        @look = calls_ops.jtml_call(kind, [["text", calls_ops.quoted(text)]])
+        out "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{look}]\}\}"
+    }
+
+    skill custom_jtml(calls_ops) {
+        @lines = []
+        @rows = goals.rows()
+        drum (rows) {
+            lines = group.add(lines, custom_row(calls_ops, group.get(rows, beat)))
+        }
+        @buttons = calls_ops.jtml_join(["\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", custom_button(calls_ops, CANCEL, "отмена", "pill"), custom_button(calls_ops, GO, "собрать", "pill-go")])
+        lines = group.add(lines, "\{\"box\": \{\"flow\": \"row\", \"padding\": [14, 0, 2, 0], \"gap\": 8, \"children\": [{buttons}]\}\}")
+        @sheet = calls_ops.jtml_call("piece", [["id", calls_ops.quoted(CARD)], ["width", "{WIDTH}"], ["title", calls_ops.quoted(TITLE)], ["rows", calls_ops.listed(lines)]])
+        out "\{\"box\": \{\"at\": [0, 0], \"width\": {wide}, \"height\": {tall}, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{sheet}]\}\}"
+    }
+}

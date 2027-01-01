@@ -3,7 +3,7 @@
 -- редактор (pane) в ряд или режим «сборка» (builder), а пока открыт мастер
 -- нового проекта (maker) или выбор папки проекта (chooser) — он; полоса режимов
 -- (foot) внизу, меню (menus) в шапке и поверх; тему выбирает хозяин окна (Linux —
--- title.THEMES); по краю окна — тонкая линия (тон line) в 1 точку (у окна нет рамки
+-- menu.THEMES); по краю окна — тонкая линия (тон line) в 1 точку (у окна нет рамки
 -- композитора, без ободка край сливается с тем, что под ним). Открытые
 -- файлы — стол (table, components/desk). Диск — у хозяина окна (salticide/linux/disk): дерево, текст,
 -- запись после каждой правки (pane.dirty — правка ещё не записана; saved() —
@@ -11,14 +11,14 @@
 -- проекта — пока макет: говорит в полосе, что подключится после ОК автора.
 --
 -- Page { head, tree, pane, foot, menus, builder, maker, chooser, finder, table, drift,
---     about, wanted, corner } — about — окно «О программе» поверх (components/about); corner — JTML окошка геймпада поверх страницы (хозяин окна; "" — нет);
+--     about, wanted, corner } — about — окно «О программе» поверх (components/about); custom — «собрать кастом» (building/custom); corner — JTML окошка геймпада поверх страницы (хозяин окна; "" — нет);
 --     finder — поиск файла (search); wanted: ещё language (кнопка «язык»:
---     русский вид кода — хозяин окна), theme (кнопка темы — хозяин окна), search (дать файлы: hunt), found
+--     русский вид кода — хозяин окна), menu.THEME… (тема из списка — хозяин окна), search (дать файлы: hunt), found
 --     (finder.chosen — открыть)
 --     — wanted — для хозяина: new (мастер со своими папками: maker.launch),
 --     open (выбор папки: chooser.unveil), browse (chooser.place сменилась —
 --     дать её папки), reopen (выбрана chooser.chosen — проект оттуда), quit,
---     build, run (собрать, запустить), builds.FAULT… (щелчок по ошибке журнала — к её строке),
+--     build, run (собрать, запустить), custom и custom-go (окошко «собрать кастом» и его «собрать»), builds.FAULT… (щелчок по ошибке журнала — к её строке),
 --     about (дать сведения: about_shown(upper, lower)), about.COPY (about_text() — в буфер
 --     обмена), about.RENEWAL и about.UPDATE (автообновление и «обновить»)
 -- act(name) — действие меню: new, open, close, quit, build, run; offer(places)
@@ -52,7 +52,9 @@
 --     (Attacus grips); pressed_down() — нажатие: новая тяга; widths() / widen(sizes)
 --     — ширины панелей «правок» для памяти проекта (session); pane_names() -> имена
 --     открытого файла (для русского вида; вызов через два поля язык пока не находит);
---     theme_after() -> имя следующей темы (title.THEMES); language_turned() — кнопка «язык» по кругу: EN → RU (только смотреть) → EN+RU
+--     page_reach(mounted) -> раскладка для мыши: пока поверх страницы окно («О программе», «собрать
+--     кастом») или меню, в ней только его цели (у меню ещё шапка) — jtml_hit отдаёт первый узел под
+--     точкой, а код под окном в странице раньше; language_turned() — кнопка «язык» по кругу: EN → RU (только смотреть) → EN+RU
 --     (подстрочник, править можно) → EN; строк на экране — заново;
 --     drifting(now) -> yes, если что-то ехало — кадр нужен; click(touch) -> yes, если щелчок что-то поменял (touch —
 --     намерение светлячка: житель, точка внутри него, размер):
@@ -78,6 +80,7 @@ use soft.development.making.salticide.components.search
 use soft.development.making.salticide.components.desk
 use soft.development.making.salticide.components.changes
 use soft.development.making.salticide.components.about
+use soft.development.making.salticide.building.custom
 use tarantul.luciola
 use tarantul.luciola.motion
 
@@ -103,6 +106,7 @@ Page = Box {
     table = Desk {},
     review = Changes {},
     about = About {},
+    custom = Custom {},
     drift = Motion {},
     wanted = "",
     corner = "",
@@ -111,10 +115,6 @@ Page = Box {
     calls_ops = Calls {}
 
     skill act(name) {
-        (str.starts_with(name, builds.AIM) == yes) {
-            builder.target = str.without_prefix(name, builds.AIM)
-            out none
-        }
         pick {
             (name == "close") {
                 (pane.active == "") {
@@ -122,7 +122,7 @@ Page = Box {
                 }
                 out close(pane.active)
             }
-            ((name == builds.BUILD) ○○ (name == builds.RUN)) {
+            ((name == builds.BUILD) ○○ (name == builds.RUN) ○○ (name == custom.GO)) {
                 foot.mode = status.BUILD
             }
         }
@@ -194,7 +194,7 @@ Page = Box {
     }
 
     skill typed(text) {
-        (about.open == yes) {
+        ((about.open == yes) ○○ (custom.open == yes)) {
             out none
         }
         (maker.open == yes) {
@@ -230,6 +230,10 @@ Page = Box {
                     about.open = no
                     out yes
                 }
+                (custom.open == yes) {
+                    custom.open = no
+                    out yes
+                }
                 (maker.open == yes) {
                     maker.open = no
                     out yes
@@ -248,7 +252,7 @@ Page = Box {
                 act("build")
                 out yes
             }
-            (about.open == yes) {
+            ((about.open == yes) ○○ (custom.open == yes)) {
                 out no
             }
         }
@@ -286,7 +290,7 @@ Page = Box {
 
     skill mark(glow, width, height) {
         glow.clear()
-        (((menus.open == "") == no) ○○ (about.open == yes)) {
+        (((menus.open == "") == no) ○○ (about.open == yes) ○○ (custom.open == yes)) {
             glow.zone(luciola.ZoneKind.LAYER, MENU, 0, 0, width, height)
         }
         glow.zone(luciola.ZoneKind.TOW, HEAD, 0, 0, width, menu.TOP)
@@ -296,7 +300,7 @@ Page = Box {
     }
 
     skill wheel(area, steps, rush, now) {
-        (about.open == yes) {
+        ((about.open == yes) ○○ (custom.open == yes)) {
             out none
         }
         @length = motion.CALM
@@ -324,7 +328,7 @@ Page = Box {
     }
 
     skill sideways(runtime, x, y, across, steps) {
-        (about.open == yes) {
+        ((about.open == yes) ○○ (custom.open == yes)) {
             out no
         }
         out review.slide(runtime, x, y, across, steps)
@@ -345,8 +349,33 @@ Page = Box {
         out pane.named_here()
     }
 
-    skill theme_after() {
-        out head.following(head.theme)
+    skill page_reach(mounted) {
+        @own = ""
+        @bar = 0
+        pick {
+            (about.open == yes) {
+                own = about.OWN
+            }
+            (custom.open == yes) {
+                own = custom.OWN
+            }
+            ((menus.open == "") == no) {
+                own = menu.ITEM
+                bar = menu.TOP
+            }
+            {
+                out mounted
+            }
+        }
+        @near = []
+        drum (mounted.targets) {
+            @target = group.get(mounted.targets, beat)
+            ((target.y < bar) ○○ (str.starts_with(target.id, own) == yes)) {
+                near = group.add(near, target)
+            }
+        }
+        mounted.targets = near
+        out mounted
     }
 
     skill language_turned() {
@@ -395,6 +424,10 @@ Page = Box {
             }
             out ((pushed == "") == no)
         }
+        (custom.open == yes) {
+            act(custom.custom_routed(touch.id))
+            out yes
+        }
         @was = menus.open
         ((was == "") == no) {
             @chosen = menus.picked(touch.x, touch.y)
@@ -435,7 +468,7 @@ Page = Box {
             wanted = went
             out yes
         }
-        ((touch.id == title.LANGUAGE) ○○ (touch.id == title.THEME) ○○ (touch.id == title.SEARCH) ○○ (touch.id == title.ABOUT)) {
+        ((touch.id == title.LANGUAGE) ○○ (touch.id == title.SEARCH) ○○ (touch.id == title.ABOUT)) {
             wanted = touch.id
             out yes
         }
@@ -461,12 +494,8 @@ Page = Box {
             wanted = "reach"
             out yes
         }
-        ((touch.id == builds.BUILD) ○○ (touch.id == builds.RUN)) {
+        ((group.contains([builds.BUILD, builds.RUN, custom.OPEN], touch.id) == yes) ○○ (str.starts_with(touch.id, builds.FAULT) == yes)) {
             act(touch.id)
-            out yes
-        }
-        (str.starts_with(touch.id, builds.FAULT) == yes) {
-            wanted = touch.id
             out yes
         }
         (str.starts_with(touch.id, editor.CLOSE) == yes) {
@@ -508,12 +537,15 @@ Page = Box {
         (finder.open == yes) {
             body = finder.jtml()
         }
-        @parts = [head.titled(menus.titles(), builder.aimed()), line, body, line, foot.jtml()]
+        @parts = [head.titled(menus.titles()), line, body, line, foot.jtml()]
         ((menus.open == "") == no) {
-            parts = group.add(parts, menus.drop(builder.target))
+            parts = group.add(parts, menus.drop(head.theme))
         }
         (about.open == yes) {
             parts = group.add(parts, about.card(calls_ops))
+        }
+        (custom.open == yes) {
+            parts = group.add(parts, custom.custom_jtml(calls_ops))
         }
         ((corner == "") == no) {
             parts = group.add(parts, corner)

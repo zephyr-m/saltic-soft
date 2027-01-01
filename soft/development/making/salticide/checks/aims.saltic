@@ -1,0 +1,31 @@
+-- aims — проверка: как зовут цели сборки и что в списке целей, когда программа умеет не всё.
+--
+-- program() -> none; TestsFailed
+
+use core.group
+use craft.mantis
+use soft.development.making.salticide.building.aims
+
+program() {
+    @exam = Mantis {}
+    @goals = Aims {
+        home = "linux",
+        able = ["linux", "linux-arm64", "acer"]
+    }
+    exam.equal("эта машина — без номера", goals.titled("linux"), "Linux")
+    exam.equal("другой Linux — с номером", goals.titled("linux-arm64"), "Linux 1")
+    exam.equal("ещё один — следующий", goals.titled("linux-rv64"), "Linux 2")
+    exam.equal("единственная система — без номера", goals.titled("acer"), "Без системы")
+    exam.equal("журналу — с процессором", goals.detailed("linux-arm64"), "Linux 1 · ARM64")
+    @rows = goals.rows()
+    exam.equal("первой — группа этой машины", group.get(rows, 0), ["", "", "эта машина", ""])
+    exam.equal("умеет — выбирается", group.get(rows, 1), ["linux", "laptop", "Linux", ""])
+    exam.equal("не умеет — не выбирается", group.get(rows, 4), ["", "laptop", "Linux 2", "не поддерживается"])
+    exam.equal("все цели и четыре группы", group.count(rows), 12)
+    @far = Aims {
+        home = "linux-arm64"
+    }
+    exam.equal("на другой машине родная цель — её", group.get(group.get(far.rows(), 1), 2), "Linux")
+    exam.equal("а эта — с номером", far.titled("linux"), "Linux 1")
+    out exam.done()
+}

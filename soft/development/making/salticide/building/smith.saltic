@@ -86,6 +86,7 @@ Smith = Box {
         ((here == "") == no) {
             view.builder.target = here
         }
+        view.custom.goals.home = here
         out none
     }
 
@@ -95,10 +96,11 @@ Smith = Box {
             out view.told("уже собираю — подожди итога в журнале")
         }
         @recipe = shelf_ops.recipe(view.builder.target)
-        @aim = works.aimed()
+        @goals = view.custom.goals
+        @aim = goals.detailed(works.target)
         @found = shelf_ops.source_for(view.pane.active, group.get(recipe, 1))
         (found == "") {
-            out view.told("нечего собирать: для цели «{aim}» не нашла program() — открой файл программы или смени цель")
+            out view.told("нечего собирать: для цели «{aim}» не нашла program() — открой файл программы или возьми «собрать кастом»")
         }
         @spot = files.root_of(found)
         @lacking = shelf_ops.shelf_found(memo.root, group.get(spot, 0))

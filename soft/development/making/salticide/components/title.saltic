@@ -1,47 +1,32 @@
 -- title — заголовок окна SalticIDE: значок, меню программы (components/menu) и «О программе» сразу за ними, поиск
--- файла посередине, цель сборки, «собрать» и «запустить», вид кода, тема и значки окна
+-- файла посередине, «собрать» и «запустить» — под эту машину, «собрать кастом» (building/custom), вид кода, тема и значки окна
 -- (minimize, close). Всё — готовые жители Attacus (01.01.2027, решение автора: без
 -- кастомизации): кнопка — mode, главная — pill-go, поиск — search-box, значок — glyph.
 --
 -- Title { russian, glossed, theme } — русский ли вид кода, подстрочник ли, имя темы из
---     THEMES (ставит хозяин окна); titled(menus, aim) -> текст JTML, menus — имена меню
---     (menu.titles), aim — подпись цели сборки (builds.aimed)
--- LANGUAGE, THEME, SEARCH, ABOUT — id кнопок вида кода, темы, поиска и «о программе»
--- THEMES — темы по кругу: [имя темы UIEngine, значок, подпись]
--- following(name) -> имя темы после name по кругу; нет такой — первая
+--     menu.THEMES (ставит хозяин окна); titled(menus) -> текст JTML, menus — имена меню
+--     (menu.titles)
+-- LANGUAGE, SEARCH, ABOUT — id кнопок вида кода, поиска и «о программе»
 -- Внутри: button(id, text, icon) — кнопка-житель mode; sign(id, icon) — значок окна;
---     finding() — поиск; themed() — кнопка темы;
+--     finding() — поиск; themed() — кнопка темы, раскрывает список тем (menu.LOOK);
 --     telling() — «О программе» словом, как имена меню
 
 use core.group
 use tarantul.uiengine.jtml.calls
 use soft.development.making.salticide.components.builds
 use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.building.custom
 
 LANGUAGE = "language"
-THEME = "theme"
 SEARCH = "search"
 ABOUT = "about"
 FINDER = 360
-THEMES = [["lab", "palette", "синяя"], ["cream", "sun", "тёплая"], ["cocoa", "moon", "тёмная"],
-    ["mocha", "moon", "Mocha"], ["latte", "sun", "Latte"], ["onedark", "moon", "One Dark"],
-    ["githubdark", "moon", "GitHub Dark"], ["githublight", "sun", "GitHub Light"]]
 
 Title = Box {
     russian = no,
     glossed = no,
     theme = "lab",
     calls_ops = Calls {}
-
-    skill following(name) {
-        drum (THEMES) {
-            @entry = group.get(THEMES, beat)
-            (group.get(entry, 0) == name) {
-                out group.get(group.get(THEMES, (beat + 1) % group.count(THEMES)), 0)
-            }
-        }
-        out group.get(group.get(THEMES, 0), 0)
-    }
 
     skill button(id, text, icon) {
         @look = calls_ops.jtml_call("mode", [["text", calls_ops.quoted(text)], ["icon", calls_ops.quoted(icon)]])
@@ -64,16 +49,17 @@ Title = Box {
     }
 
     skill themed() {
-        drum (THEMES) {
-            @entry = group.get(THEMES, beat)
+        @id = "{menu.NAME}{menu.LOOK}"
+        drum (menu.THEMES) {
+            @entry = group.get(menu.THEMES, beat)
             (group.get(entry, 0) == theme) {
-                out button(THEME, group.get(entry, 2), group.get(entry, 1))
+                out button(id, group.get(entry, 2), group.get(entry, 1))
             }
         }
-        out button(THEME, theme, "palette")
+        out button(id, theme, "palette")
     }
 
-    skill titled(menus, aim) {
+    skill titled(menus) {
         @language = "EN"
         (russian == yes) {
             language = "RU"
@@ -85,7 +71,7 @@ Title = Box {
         @go = calls_ops.jtml_call("pill-go", [["text", calls_ops.quoted("собрать")]])
         @build = "\{\"box\": \{\"id\": \"{builds.BUILD}\", \"gap\": 0, \"children\": [{go}]\}\}"
         @items = [calls_ops.jtml_call("coin", []), menus, telling(), space, finding(), space]
-        items = group.concat(items, [button("{menu.NAME}{menu.TARGET}", aim, "chevron-down"), build, button(builds.RUN, "запустить", "play")])
+        items = group.concat(items, [build, button(builds.RUN, "запустить", "play"), button(custom.OPEN, custom.TITLE, "settings-2")])
         items = group.concat(items, [button(LANGUAGE, language, "languages"), themed(), sign("minimize", "minus"), sign("close", "x")])
         @inside = calls_ops.jtml_join(items)
         out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"flow\": \"row\", \"height\": {menu.TOP}, \"padding\": [0, 10, 0, 14], \"gap\": 4, \"align\": \"center\", \"children\": [{inside}]\}\}]\}\}"
