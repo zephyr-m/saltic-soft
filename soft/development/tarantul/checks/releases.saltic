@@ -57,7 +57,7 @@ Case = Box {
     }
 
     skill begin() {
-        step("rm -rf home site && mkdir -p home site")
+        step("rm -rf home site hold && mkdir -p home site")
         keeper.live_in("{work}/home")
         keeper.offer.address = "file://{work}/site"
         keeper.offer.key = hexed(seal.public_key(SEED))
@@ -158,8 +158,8 @@ Case = Box {
         keeper.upgrade("toy")
         @after = process.capture(["readlink", "-f", "{work}/home/.local/bin/toy"], "", [])
         saw("та же версия не ставится снова", (before.output == after.output))
-        step("cp $(command -v sleep) home/.local/share/tarantul/apps/toy/current/live")
-        step("$(readlink -f home/.local/share/tarantul/apps/toy/current)/live 600 >live.log 2>&1 & echo $! > live.pid")
+        step("cp $(command -v sh) home/.local/share/tarantul/apps/toy/current/live && mkfifo hold")
+        step("$(readlink -f home/.local/share/tarantul/apps/toy/current)/live -c 'read line < hold' >live.log 2>&1 & echo $! > live.pid")
         release(2, "2", SEED)
         keeper.upgrade("toy")
         saw("обновилась до 2", (stands() == "2"))
@@ -168,7 +168,7 @@ Case = Box {
     }
 
     skill tidy() {
-        @live = process.run(["sh", "-c", "test -x $(readlink /proc/$(cat live.pid)/exe)"], work, [])
+        @live = process.run(["sh", "-c", "kill -0 $(cat live.pid) && test -x \"$(readlink /proc/$(cat live.pid)/exe)\""], work, [])
         saw("папка открытой 1 цела после всех установок", (live == 0))
         step("kill $(cat live.pid) && sleep 1")
         release(6, "6", SEED)
