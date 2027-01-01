@@ -11,7 +11,7 @@
 -- Spinner { web, pieces, at, x, y, phase, aim_x, aim_y, fly, flies, node,
 --     flash, lit, quit, frames } — состояние; lit — точка спирали, чьи нити
 --     горят вспышкой (муху могут съесть раньше, чем вспышка погаснет)
--- ink_color(screen, ink) -> пиксель нити / stroke_pieces(stage, pieces, ink) -> прямоугольник
+-- ink_color(ink) -> пиксель нити / stroke_pieces(stage, pieces, ink) -> прямоугольник
 -- grow(rect, x0, y0, x1, y1) -> прямоугольник [x0, y0, x1, y1], объединение
 -- compose(stage, rect, spinner, base) — layer → frame, спрайты, frame → экран
 -- draw_hud(stage, spinner) -> прямоугольник строки подсказки

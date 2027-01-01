@@ -3,6 +3,16 @@
 -- запуск, полка, диск, память, время, код, устройства, тест экрана, печать, рестарт.
 --
 -- Replies — хозяин (desk_ops — Desk): begin_upload, launch, keep_program, drop_program, open_by_word, memory_dump, prepare_disk, install_image, time_reply, show_code, device_list, draw_test, home_state, print_line, restart_later, keep_file_command, key_reply, execute, mrpc_reply
+-- begin_upload / launch / keep_program / drop_program / open_by_word /
+--     memory_dump / prepare_disk / install_image / time_reply / show_code /
+--     device_list / draw_test / home_state /
+--     print_line / restart_later(agent[, words|payload]) -> текст ответа команды
+-- keep_file_command(agent, words) -> текст — keep-file <папка> <имя>: принятый
+--     файл в \SALTIC\папка\имя (шрифты в FONTS, данные программ)
+-- execute(agent, text, payload) -> текст — разбор команды по первому слову
+-- key_reply(base, text) -> текст — нажатия в очередь keys (их читает press)
+-- mrpc_reply(agent, packet) -> байты ответа mRPC: help/describe, info —
+--     полями (info_fields), иначе текст команды из реестра → execute
 
 use core.str
 use core.num
