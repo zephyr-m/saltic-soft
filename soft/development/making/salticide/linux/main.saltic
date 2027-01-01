@@ -20,7 +20,8 @@
 --     окно, шрифты, ширина буквы кода, вкладки и дерево прошлого раза, первый кадр;
 --     NoWindow; step() -> no, когда пора выходить: один оборот — ввод, жесты,
 --     пересборка экрана; save() — записать правку активного файла; go() —
---     Ctrl+щелчок; resumed() -> yes, если запуск ушёл в последний проект (memo.resume)
+--     Ctrl+щелчок; resumed() -> yes, если запуск ушёл в последний проект (memo.resume); сначала ящик
+--     (mail.unlock): он создаёт ~/.cache, где журнал
 -- CODE_SIZE — кегль кода (как у жителя code-token): по нему ширина буквы
 -- program() — вход; у Linux: face(path) -> typeface.Fount из файла; painted() — страница
 --     нарисована и показана, раскладка в runtime, время кадра в pace (service/pace); pressed(touch)
@@ -145,10 +146,6 @@ Linux = Box {
         ((recalled == "") == no) {
             note(recalled)
         }
-        @opened = mail.unlock(memo.home())
-        ((opened == "") == no) {
-            note(opened)
-        }
         crowd.box = mail.place
         crowd.height = canvas.height
         crowd.advance = view.pane.advance
@@ -172,6 +169,10 @@ Linux = Box {
     }
 
     skill resumed() {
+        @opened = mail.unlock(memo.home())
+        ((opened == "") == no) {
+            note(opened)
+        }
         @said = memo.resume()
         ((said == "") == no) {
             note(said)
