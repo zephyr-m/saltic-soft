@@ -404,7 +404,7 @@ Page = Box {
                 act(chosen)
                 out yes
             }
-            (str.starts_with(touch.id, menu.NAME) == no) {
+            ((str.starts_with(touch.id, menu.NAME) == no) ○ ((touch.id == title.ABOUT) == no)) {
                 out yes
             }
         }
