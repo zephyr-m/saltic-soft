@@ -160,9 +160,9 @@ soft/development/making/nodus/node_values.saltic tarantul.lettering.geometry
 soft/development/making/nodus/paint/strokes.saltic tarantul.graphics
 soft/development/making/nodus/run.saltic tarantul.lettering.geometry
 soft/development/making/salticide/components/builds.saltic tarantul.uiengine.jtml.calls
-soft/development/making/salticide/components/changes.saltic tarantul.uiengine.jtml.calls
-soft/development/making/salticide/components/changes.saltic tarantul.uiengine.jtml.scrolls
-soft/development/making/salticide/components/changes.saltic tarantul.uiengine.jtml.grips
+soft/development/making/salticide/components/changes/main.saltic tarantul.uiengine.jtml.calls
+soft/development/making/salticide/components/changes/main.saltic tarantul.uiengine.jtml.scrolls
+soft/development/making/salticide/components/changes/main.saltic tarantul.uiengine.jtml.grips
 soft/development/making/salticide/components/editor.saltic tarantul.uiengine.jtml.calls
 soft/development/making/salticide/components/folders.saltic tarantul.uiengine.jtml.calls
 soft/development/making/salticide/components/menu.saltic tarantul.uiengine.jtml.calls

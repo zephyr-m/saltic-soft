@@ -10,7 +10,7 @@
 -- Parrot { folder, said, present, pairs, asked } — папка, текст глоссария при прошлом
 --     чтении, есть ли глоссарий, его пары группой (у dict нет обхода), имена, уже
 --     поставленные в очередь
--- ready(home) — папка и есть ли глоссарий; reload() -> yes, если глоссарий поменялся
+-- parrot_ready(home) — папка и есть ли глоссарий; reload() -> yes, если глоссарий поменялся
 -- taught(table) — ключевые слова и пары глоссария в словарь редактора (editor.words:
 --     словарь у одного хозяина, поэтому копия, а не общий)
 -- want(names, table) -> "" или причина, почему не записала, — имена, которых нет в
@@ -45,7 +45,7 @@ Parrot = Box {
         out str.lines(text)
     }
 
-    skill ready(home) {
+    skill parrot_ready(home) {
         folder = "{home}/{FOLDER}"
         present = yes
         file.read(path(GLOSSARY)) rescue |err| {

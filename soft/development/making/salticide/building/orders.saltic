@@ -89,7 +89,7 @@ Orders = Box {
                 works.target = goals.home
             }
         }
-        smithy.begun(view, files, memo, (view.wanted == builds.RUN), origin)
+        smithy.build_begun(view, files, memo, (view.wanted == builds.RUN), origin)
         @said = "сборка: {smithy.source} {view.foot.note}"
         (view.foot.note == "") {
             @source = choice.own_source(origin)

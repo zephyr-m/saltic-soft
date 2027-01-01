@@ -119,7 +119,7 @@ soft/development/making/salticide/code.saltic 0 1 1
 soft/development/making/salticide/components/build.saltic 0 1 0
 soft/development/making/salticide/components/editor.saltic 0 3 4
 soft/development/making/salticide/components/project.saltic 0 1 2
-soft/development/making/salticide/linux/disk.saltic 0 0 7
+soft/development/making/salticide/linux/disk/main.saltic 0 0 7
 soft/development/making/salticide/page.saltic 2 0 4
 soft/development/making/salticide/syntax.saltic 2 0 36
 soft/graphics/scene/journal.saltic 0 1 0

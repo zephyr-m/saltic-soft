@@ -8,7 +8,7 @@
 -- Letter { seq, cmd, id, text } — запрос (text — набрать в поле ввода); seq 0 — нового нет
 -- Mailbox { place, last } — папка ящика и последний обработанный seq:
 --     unlock(home) -> "" или причина — папка ~/BOX, создать; что уже лежит в ящике —
---     прочитано (письмо прошлого окна не исполняется); take() -> Letter;
+--     прочитано (письмо прошлого окна не исполняется); letter_taken() -> Letter;
 --     answer(seq, body) -> "" или причина — ответить: body — JSON-объект текстом,
 --     в него дописывается seq
 -- Внутри: plain(item, name) -> строка поля; whole(item, name) -> число поля
@@ -41,7 +41,7 @@ Mailbox = Box {
         process.run(["mkdir", "-p", place], "", []) rescue |err| {
             out "ящик {place} не создан: {err}"
         }
-        take()
+        letter_taken()
         out ""
     }
 
@@ -87,7 +87,7 @@ Mailbox = Box {
         out made
     }
 
-    skill take() {
+    skill letter_taken() {
         @text = file.read("{place}/request.json") rescue |err| {
             out Letter {}
         }

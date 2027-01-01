@@ -3,7 +3,7 @@
 -- репозитория (запуск из его корня), память — в SALTIC_SCRATCH.
 --
 -- Bench { view, files, memo, orders, smithy } — страница, диск, память проекта и сборка:
---     asked(wanted) — исполнить просьбу страницы; tuned() -> пересчитала ли; named() -> имя на
+--     wish_asked(wanted) — исполнить просьбу страницы; tuned() -> пересчитала ли; named() -> имя на
 --     кнопке; restarted() — забыть всё и взять выбор из памяти, как новый запуск; actions() -> действия пунктов раскрытого списка
 -- program() -> none; TestsFailed
 
@@ -30,7 +30,7 @@ Bench = Box {
     orders = Orders {},
     smithy = Smith {}
 
-    skill asked(wanted) {
+    skill wish_asked(wanted) {
         view.wanted = wanted
         out orders.ordered(view, files, memo, smithy)
     }
@@ -102,19 +102,19 @@ program() {
     exam.equal("отмечен открытый файл", list.item_state(menu.PICKED, "lab"), "selected")
     list.open = ""
 
-    bench.asked(menu.ALL)
+    bench.wish_asked(menu.ALL)
     exam.equal("«все программы» — окно выбора", [finder.open, finder.wish], [yes, search.TAKEN])
     @sources = finder.files
     exam.equal("в нём и IDE, и задачи", [group.contains(sources, IDE), group.contains(sources, TASKS)], [yes, yes])
     exam.equal("входа чужой платформы нет", group.contains(sources, "{HERE}/uefi/main.saltic"), no)
     finder.routed("{search.FOUND}{IDE}")
-    bench.asked(finder.wish)
+    bench.wish_asked(finder.wish)
     exam.equal("выбранная держится при другом файле", bench.named(), "salticide")
     exam.equal("и от неё ищет сборка", choice.choice_origin(view), IDE)
     bench.restarted()
     exam.equal("после перезапуска выбор тот же", bench.named(), "salticide")
 
-    bench.asked(menu.PICKED)
+    bench.wish_asked(menu.PICKED)
     view.pane.active = "soft/work/tasks/view.saltic"
     exam.equal("«как открытый файл» возвращает прежнее", bench.named(), "tasks")
     bench.restarted()
@@ -133,6 +133,6 @@ program() {
     view.foot.mode = status.CODE
     exam.equal("F5 с экрана кода — сборка", [view.press("f5"), view.foot.mode, view.wanted], [yes, status.BUILD, builds.BUILD])
     view.hunt(["a.saltic"])
-    exam.equal("поиск файла прежний", [finder.wish, finder.matches()], [search.OPENED, ["a.saltic"]])
+    exam.equal("поиск файла прежний", [finder.wish, finder.names_matching()], [search.OPENED, ["a.saltic"]])
     out exam.done()
 }

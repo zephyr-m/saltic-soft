@@ -45,7 +45,7 @@ soft/development/making/salticide/checks/drive.saltic 32
 soft/development/making/salticide/code.saltic 32
 soft/development/making/salticide/components/about.saltic 64
 soft/development/making/salticide/components/builds.saltic 128
-soft/development/making/salticide/components/changes.saltic 128
+soft/development/making/salticide/components/changes/main.saltic 128
 soft/development/making/salticide/components/desk.saltic 64
 soft/development/making/salticide/components/editor.saltic 256
 soft/development/making/salticide/components/folders.saltic 64
@@ -59,7 +59,7 @@ soft/development/making/salticide/components/wizard.saltic 128
 soft/development/making/salticide/components/words/naming.saltic 64
 soft/development/making/salticide/linux/agents.saltic 128
 soft/development/making/salticide/linux/buttons.saltic 256
-soft/development/making/salticide/linux/disk.saltic 256
+soft/development/making/salticide/linux/disk/main.saltic 256
 soft/development/making/salticide/linux/mailbox.saltic 64
 soft/development/making/salticide/linux/main.saltic 256
 soft/development/making/salticide/linux/marks.saltic 32

@@ -1,0 +1,310 @@
+-- pulls — открытые pull request'ы репозиториев проекта (решение автора 01.01.2027): сторона
+-- окна. Сеть и git окно не ждёт: IDE запускает сама себя (SELF) с путём поручения в ERRAND,
+-- та пишет итог в файл и выходит, а окно его дочитывает. Git — ребёнок clerk, GitHub — hub.
+-- Принимается ровно показанное: сменился pull request или его ветка — отказ словами.
+--
+-- Pulls { place, slip, pid, began, looked, chore } — slip — путь нынешнего поручения ("" —
+--     процесса нет), looked — когда смотрели GitHub (-1 — ещё нет)
+--     pulls_watched(view, files) -> yes, если экран пора перерисовать: забрать итог или начать
+--         новое — принять (order) или посмотреть (asked; сама — раз в PERIOD)
+--     pull_lines(waiting) -> строки git diff выбранного файла
+--     pulls_errand() -> yes, если этот запуск — поручение, и оно уже сделано
+-- Поручение (.order): LOOK и папки репозиториев или ACCEPT и pull request. Итог (.done) — строки
+--     через TAB: вид от clerk (у PULL за ним его FILE) или ACCEPTED / REFUSED и слова
+-- Внутри: pull_begun(waiting, kind, lines) — открыть процесс; pulls_taken(view) — дождаться;
+--     pull_settled(view, words) / pulls_laid(waiting, lines) — итог принятия / просмотра;
+--     pulls_told(news) -> строки итога; pull_packed(pull) -> строки PULL и FILE,
+--     pull_unpacked(line) — обратно; elapsed(moment) -> мс
+-- SWEEP — папка поручений без вчерашних файлов и имя нового
+
+use io.file
+use core.str
+use core.num
+use core.time
+use core.group
+use core.process
+use soft.development.making.salticide.components.changes.pulls
+use soft.development.making.salticide.linux.disk.pulls.clerk
+
+SELF = "/proc/self/exe"
+ERRAND = "SALTICIDE_PULLS"
+PLACE = ".cache/salticide/pulls"
+LOOK = "look"
+ACCEPT = "accept"
+ACCEPTED = "accepted"
+REFUSED = "refused"
+FILE = "file"
+CLASH = "clash"
+PERIOD = 300000
+LOOK_PATIENCE = 300000
+PUSH_PATIENCE = 3900000
+TAB = "\t"
+SWEEP = "mkdir -p \"$1\" && find \"$1\" -maxdepth 1 -type f -mtime +0 -delete; mktemp \"$1/XXXXXXXX\""
+
+Pulls = Box {
+    place = "",
+    slip = "",
+    pid = 0,
+    began = 0,
+    looked = -1,
+    chore = "",
+    sheet = "",
+    rows = []
+
+    skill pull_packed(pull) {
+        @clash = "clear"
+        (pull.clash == yes) {
+            clash = CLASH
+        }
+        @fields = [clerk.PULL, pull.folder, pull.slug, "{pull.number}", pull.title, pull.author, pull.branch, pull.base, pull.tip, pull.root, clash, pull.moment, "{pull.plus}", "{pull.minus}"]
+        @lines = [str.join(fields, TAB)]
+
+        drum (pull.files) {
+            @entry = group.get(pull.files, beat)
+            lines = group.add(lines, str.join([FILE, group.get(entry, 0), group.get(entry, 1)], TAB))
+        }
+        out lines
+    }
+
+    skill pull_unpacked(line) {
+        @fields = str.split(line, TAB)
+        out pulls.Pull {
+            folder = group.get(fields, 1),
+            slug = group.get(fields, 2),
+            number = num.from_text(group.get(fields, 3)),
+            title = group.get(fields, 4),
+            author = group.get(fields, 5),
+            branch = group.get(fields, 6),
+            base = group.get(fields, 7),
+            tip = group.get(fields, 8),
+            root = group.get(fields, 9),
+            clash = (group.get(fields, 10) == CLASH),
+            moment = group.get(fields, 11),
+            plus = num.from_text(group.get(fields, 12)),
+            minus = num.from_text(group.get(fields, 13))
+        }
+    }
+
+    skill pulls_errand() {
+        @path = process.variable(ERRAND) rescue |err| {
+            out no
+        }
+        @order = file.read("{path}.order")
+        @lines = str.filled_lines(order)
+        @rest = group.slice(lines, 1, group.count(lines))
+        @worker = Clerk {
+            place = str.without_suffix(path, str.after_last(path, "/")),
+            notes = "{path}.notes"
+        }
+
+        @said = []
+        (group.get(lines, 0) == LOOK) {
+            said = pulls_told(worker.looked_at(rest))
+        }
+        (group.get(lines, 0) == ACCEPT) {
+            @words = worker.pull_accepted(pull_unpacked(group.get(rest, 0))) rescue |err| {
+                "{err}"
+            }
+            said = ["{REFUSED}{TAB}{words}"]
+            (words == "") {
+                said = [ACCEPTED]
+            }
+        }
+
+        file.write("{path}.part", str.join(said, "\n"))
+        file.rename("{path}.part", "{path}.done")
+        out yes
+    }
+
+    skill pulls_told(news) {
+        @lines = []
+        drum (news) {
+            @entry = group.get(news, beat)
+            pick {
+                (group.get(entry, 0) == clerk.PULL) {
+                    lines = group.concat(lines, pull_packed(group.get(entry, 2)))
+                }
+                {
+                    lines = group.add(lines, str.join(entry, TAB))
+                }
+            }
+        }
+        out lines
+    }
+
+    skill elapsed(moment) {
+        @now = time.now()
+        (now < moment) {
+            out now - moment + time.DAY_MILLISECONDS
+        }
+        out now - moment
+    }
+
+    skill pulls_watched(view, files) {
+        @waiting = view.review.waiting
+        ((slip == "") == no) {
+            out pulls_taken(view)
+        }
+
+        @due = (looked < 0) ○○ (waiting.asked == yes)
+        (due == no) {
+            due = (elapsed(looked) > PERIOD)
+        }
+
+        (waiting.order == yes) {
+            pull_begun(waiting, ACCEPT, group.slice(pull_packed(waiting.asking), 0, 1))
+            out yes
+        }
+        (due == yes) {
+            waiting.asked = no
+            looked = time.now()
+            pull_begun(waiting, LOOK, files.repos())
+            out yes
+        }
+        out no
+    }
+
+    skill pull_begun(waiting, kind, lines) {
+        @home = process.variable("HOME") rescue |err| {
+            "."
+        }
+        place = "{home}/{PLACE}"
+        @swept = process.capture(["sh", "-c", SWEEP, "sh", place], "", [])
+        slip = str.replaced(swept.output, "\n", "")
+
+        began = time.now()
+        chore = kind
+
+        @order = group.concat([kind], lines)
+        file.write("{slip}.order", str.join(order, "\n"))
+        pid = process.open(SELF, [SELF], "", no, process.environment_with(["{ERRAND}={slip}"]), no) rescue |err| {
+            slip = ""
+            waiting.order = no
+            waiting.state = "не смотрю GitHub: {err}"
+            0
+        }
+        out none
+    }
+
+    skill pulls_taken(view) {
+        @waiting = view.review.waiting
+        @text = file.read("{slip}.done") rescue |err| {
+            @patience = LOOK_PATIENCE
+            (chore == ACCEPT) {
+                patience = PUSH_PATIENCE
+            }
+            (elapsed(began) < patience) {
+                out no
+            }
+            process.run(["kill", "{pid}"], "", [])
+            "{REFUSED}{TAB}ответа так и нет — попробую ещё раз"
+        }
+        process.wait(pid)
+        slip = ""
+
+        (chore == ACCEPT) {
+            pull_settled(view, str.split(text, TAB))
+            out yes
+        }
+        pulls_laid(waiting, str.filled_lines(text))
+        out yes
+    }
+
+    skill pull_settled(view, words) {
+        @waiting = view.review.waiting
+        @pull = waiting.asking
+        waiting.order = no
+        waiting.asked = yes
+        (group.get(words, 0) == REFUSED) {
+            @reason = group.get(words, 1)
+            out view.told("#{pull.number} не принят: {reason}")
+        }
+
+        @left = []
+        drum (waiting.items) {
+            @item = group.get(waiting.items, beat)
+            ((waiting.pull_key(item) == waiting.pull_key(pull)) == no) {
+                left = group.add(left, item)
+            }
+        }
+        waiting.pulls_renewed(left)
+        out view.told("принят #{pull.number} — он в {pull.base}")
+    }
+
+    skill pulls_laid(waiting, lines) {
+        @fresh = []
+        @seen = 0
+        @troubles = []
+        drum (lines) {
+            @line = group.get(lines, beat)
+            @fields = str.split(line, TAB)
+            @kind = group.get(fields, 0)
+            pick {
+                (kind == clerk.PULL) {
+                    fresh = group.add(fresh, pull_unpacked(line))
+                }
+                (kind == FILE) {
+                    @last = group.get(fresh, group.count(fresh) - 1)
+                    last.files = group.add(last.files, [group.get(fields, 1), group.get(fields, 2)])
+                }
+                (kind == clerk.SEEN) {
+                    seen = seen + 1
+                }
+                (kind == REFUSED) {
+                    troubles = [group.get(fields, 1)]
+                    fresh = waiting.items
+                }
+                (kind == clerk.TROUBLE) {
+                    @slug = group.get(fields, 1)
+                    @short = str.after_last(slug, "/")
+                    @words = group.get(fields, 2)
+                    troubles = group.add(troubles, "{short}: {words}")
+                    drum (waiting.items) {
+                        @old = group.get(waiting.items, beat)
+                        (old.slug == slug) {
+                            fresh = group.add(fresh, old)
+                        }
+                    }
+                }
+            }
+        }
+
+        waiting.state = str.join(troubles, "; ")
+        ((group.count(fresh) == 0) ○ (waiting.state == "")) {
+            waiting.state = "открытых pull request'ов нет"
+            (seen == 0) {
+                waiting.state = "в папке нет репозиториев с GitHub"
+            }
+        }
+        out waiting.pulls_renewed(fresh)
+    }
+
+    skill pull_lines(waiting) {
+        @pull = waiting.pull_held()
+        @wanted = "{pull.tip}-{pull.root}.diff"
+        ((sheet == "{wanted} {waiting.path}") == yes) {
+            out rows
+        }
+
+        @text = file.read("{place}/{wanted}") rescue |err| {
+            out []
+        }
+        @head = "diff --git a/{waiting.path} b/{waiting.path}"
+        @found = []
+        @inside = no
+        @all = str.lines(text)
+        drum (all) {
+            @line = group.get(all, beat)
+            (str.starts_with(line, "diff --git ") == yes) {
+                inside = (line == head)
+            }
+            (inside == yes) {
+                found = group.add(found, line)
+            }
+        }
+
+        sheet = "{wanted} {waiting.path}"
+        rows = found
+        out rows
+    }
+}

@@ -15,7 +15,7 @@
 --     faulted(id) -> [файл, строка, столбец]; scroll(steps) — мотать журнал
 -- BUILD, RUN — id кнопок. Какие бывают цели и как их зовут — building/aims
 -- Внутри: side() — список запусков; journal() — журнал последней; journal_row(line, number) — её
---     строка; added(line) — дописать
+--     строка; journal_added(line) — дописать
 
 use io.clock
 use core.str
@@ -63,14 +63,14 @@ Builds = Box {
     }
 
     skill journal_put(text, tone) {
-        out added([clock.stamp(), text, tone, "", 0, 0])
+        out journal_added([clock.stamp(), text, tone, "", 0, 0])
     }
 
     skill fault(text, path, line, column) {
-        out added([clock.stamp(), text, "down", path, line, column])
+        out journal_added([clock.stamp(), text, "down", path, line, column])
     }
 
-    skill added(line) {
+    skill journal_added(line) {
         (group.count(runs) > 0) {
             @run_2 = group.get(runs, 0)
             @text = group.get(line, 1)

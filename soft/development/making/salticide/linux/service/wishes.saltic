@@ -5,8 +5,9 @@
 -- Wishes { facts, smithy, clip_ops } — сведения «О программе», сборка и буфер обмена:
 --     wishes_ready(view, width, height) — при запуске: узнать сборку, сказать окну его размер,
 --         цель по умолчанию — эта машина
---     forged(view, files) -> yes, если в журнале сборки новое или сменилось, что собирать
---     granted(view, files, memo, voice, aim, fresher) -> [закрыться, строка журнала]: исполняет
+--     forged(view, files) -> yes, если в журнале сборки новое или сменилось, что собирать,
+--         или пришёл ответ о pull request'ах (disk/pulls)
+--     wishes_granted(view, files, memo, voice, aim, fresher) -> [закрыться, строка журнала]: исполняет
 --         view.wanted (quit, new, open, browse, search, found, review, language,
 --         reach, просьбы о сборке (building/orders), ошибка журнала, reopen, about и кнопки его окна: копия,
 --         автообновление, «обновить» — fresher, service/renewal); закрыться — yes для quit и reopen; строка журнала — "" или
@@ -34,6 +35,8 @@ Wishes = Box {
         view.about.tall = height
         view.custom.wide = width
         view.custom.tall = height
+        view.review.waiting.wide = width
+        view.review.waiting.tall = height
         view.menus.wide = width
         view.builder.wide = (width - builds.SIDE - builds.MARGIN) / builds.LETTER
         smithy.machine_known(view)
@@ -48,7 +51,13 @@ Wishes = Box {
         @choice = orders_ops.choice
         @tuned = choice.choice_tuned(view, files)
         @written = smithy.build_watched(view)
-        out (tuned == yes) ○○ (written == yes)
+
+        @pulls = files.pulls
+        @pulled = pulls.pulls_watched(view, files)
+        (pulled == yes) {
+            view.review.pairs = files.pairs(view.review)
+        }
+        out (tuned == yes) ○○ (written == yes) ○○ (pulled == yes)
     }
 
     skill led(view, files, aim, spot) {
@@ -64,15 +73,15 @@ Wishes = Box {
         files.changed = files.changes()
         view.review.files = files.changed
         view.review.repos = files.repos()
-        ((view.review.chosen == "") ○ (group.count(files.changed) > 0)) {
+        ((view.review.chosen == "") ○ (view.review.waiting.chosen == "") ○ (group.count(files.changed) > 0)) {
             view.review.chosen = group.get(group.get(files.changed, 0), 0)
         }
-        view.review.pairs = files.pairs(view.review.chosen)
+        view.review.pairs = files.pairs(view.review)
         view.files(files.rows())
         out none
     }
 
-    skill granted(view, files, memo, voice, aim, fresher) {
+    skill wishes_granted(view, files, memo, voice, aim, fresher) {
         @closing = no
         @said = ""
         pick {
@@ -96,7 +105,7 @@ Wishes = Box {
             (view.wanted == "found") {
                 @found = view.finder.chosen
                 @text = files.read(found)
-                view.open(found, text.lines, text.whole)
+                view.file_opened(found, text.lines, text.whole)
                 aim.id = "{editor.TAB}{found}"
             }
             (view.wanted == "review") {
@@ -104,7 +113,7 @@ Wishes = Box {
             }
             (view.wanted == "language") {
                 (voice.folder == "") {
-                    voice.ready(memo.home())
+                    voice.parrot_ready(memo.home())
                 }
                 pick {
                     (voice.present == no) {

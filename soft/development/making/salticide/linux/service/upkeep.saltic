@@ -5,7 +5,7 @@
 --     tended(view, files, voice, fresher, busy) -> [экран поменялся, строка журнала]: раз в REFRESH —
 --         новая версия IDE (service/renewal) и refreshed; busy — экран меняется сейчас: сверка ждёт,
 --         пока он CALM мс не меняется, — git держит окно десятки миллисекунд, и прокрутка дёргалась
---     refreshed(view, files, voice) -> yes, если что-то поменялось (правки, полоски,
+--     view_refreshed(view, files, voice) -> yes, если что-то поменялось (правки, полоски,
 --         глоссарий) и экран надо перерисовать
 --     spoken_view(view, voice) -> yes, если глоссарий русского вида поменялся (voice.reload)
 --     stored_edit(view, files) -> "" или причина: правка активного файла — на диск; полоски правок
@@ -43,7 +43,7 @@ Upkeep = Box {
         ((arrived == "") == no) {
             view.told(arrived)
         }
-        @moved = refreshed(view, files, voice)
+        @moved = view_refreshed(view, files, voice)
         out [(moved == yes) ○○ ((arrived == "") == no), arrived]
     }
 
@@ -93,7 +93,7 @@ Upkeep = Box {
         out no
     }
 
-    skill refreshed(view, files, voice) {
+    skill view_refreshed(view, files, voice) {
         @heard = spoken_view(view, voice)
         @was = flat_text(files.changed)
         @rows = files.rows()
@@ -108,7 +108,7 @@ Upkeep = Box {
         }
         (view.foot.mode == status.CHANGES) {
             view.review.files = files.changed
-            view.review.pairs = files.pairs(view.review.chosen)
+            view.review.pairs = files.pairs(view.review)
             out yes
         }
         out (moved == yes) ○○ (heard == yes)

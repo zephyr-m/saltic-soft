@@ -1,10 +1,10 @@
 {
-  "catalog": {"from": "https://github.com/zephyr-m/saltic-registry.git", "commit": "47cea838c7a34344e4cc50e81a2401170b5086be"},
+  "catalog": {"from": "https://github.com/zephyr-m/saltic-registry.git", "commit": "5d13ee7a166785976903de63b6283ca9ad9cda28"},
   "packages": {
     "i2c_esp32": {"version": "5", "source": "registry/adapters/esp32/i2c_esp32", "fingerprint": "crc32 ebdd0020", "required_by": "project"},
     "ssd1306": {"version": "9", "source": "registry/adapters/esp32/ssd1306", "fingerprint": "crc32 f4605d19", "required_by": "project"},
     "camera_android": {"version": "7", "source": "registry/adapters/android/camera_android", "fingerprint": "crc32 3e1b5905", "required_by": "project"},
-    "uiengine": {"version": "70", "source": "registry/libraries/graphics/draw/uiengine", "fingerprint": "crc32 1eebd86f", "required_by": "project"},
+    "uiengine": {"version": "71", "source": "registry/libraries/graphics/draw/uiengine", "fingerprint": "crc32 707f8e27", "required_by": "project"},
     "rtl8111": {"version": "8", "source": "registry/adapters/uefi_x86_64/rtl8111", "fingerprint": "crc32 d4be1b93", "required_by": "project"},
     "intel_gpu": {"version": "31", "source": "registry/adapters/pci/intel_gpu", "fingerprint": "crc32 9f482d34", "required_by": "project"},
     "qca9377": {"version": "14", "source": "registry/adapters/uefi_x86_64/qca9377", "fingerprint": "crc32 cde2622f", "required_by": "project"},
@@ -14,7 +14,7 @@
     "firmware": {"version": "10", "source": "registry/adapters/uefi_x86_64/firmware", "fingerprint": "crc32 778e97be", "required_by": "project"},
     "graphics": {"version": "23", "source": "registry/libraries/graphics/draw/graphics", "fingerprint": "crc32 f02dd7a2", "required_by": "project"},
     "gop": {"version": "8", "source": "registry/adapters/uefi_x86_64/gop", "fingerprint": "crc32 9b0e2534", "required_by": "project"},
-    "fonts": {"version": "19", "source": "registry/libraries/graphics/write/fonts", "fingerprint": "crc32 03a8cd4e", "required_by": "project"},
+    "fonts": {"version": "20", "source": "registry/libraries/graphics/write/fonts", "fingerprint": "crc32 3ced7b7e", "required_by": "project"},
     "icons": {"version": "14", "source": "registry/libraries/graphics/write/icons", "fingerprint": "crc32 fcf3f988", "required_by": "project"},
     "input": {"version": "19", "source": "registry/libraries/interface/listen/input", "fingerprint": "crc32 d73a9ce1", "required_by": "project"},
     "lettering": {"version": "12", "source": "registry/libraries/graphics/write/lettering", "fingerprint": "crc32 11bd7483", "required_by": "project"},
@@ -41,7 +41,7 @@
     "ieee754": {"version": "20", "source": "registry/libraries/numbers/count/ieee754", "fingerprint": "crc32 06a25693", "required_by": "intel_gpu"},
     "wire": {"version": "7", "source": "registry/libraries/data/encode/wire", "fingerprint": "crc32 a4a16a21", "required_by": "intel_gpu"},
     "intel_xe": {"version": "9", "source": "registry/machines/gpu/intel_xe", "fingerprint": "crc32 d7f41a88", "required_by": "intel_gpu"},
-    "tls13": {"version": "25", "source": "registry/libraries/contact/talk/tls13", "fingerprint": "crc32 4e8d5f4c", "required_by": "http"},
+    "tls13": {"version": "25", "source": "registry/libraries/contact/talk/tls13", "fingerprint": "crc32 8180e83f", "required_by": "http"},
     "tcp_linux": {"version": "15", "source": "registry/adapters/linux/tcp_linux", "fingerprint": "crc32 e1af9c28", "required_by": "http"},
     "dns": {"version": "13", "source": "registry/libraries/contact/carry/dns", "fingerprint": "crc32 d6f433f7", "required_by": "http"},
     "sha1": {"version": "12", "source": "registry/libraries/security/seal/sha1", "fingerprint": "crc32 2ccbbdd5", "required_by": "websocket"},
@@ -54,15 +54,15 @@
     "hkdf": {"version": "6", "source": "registry/libraries/security/seal/hkdf", "fingerprint": "crc32 835979e4", "required_by": "tls13"},
     "digest": {"version": "3", "source": "registry/libraries/security/seal/digest", "fingerprint": "crc32 158c18c1", "required_by": "tls13"},
     "aes": {"version": "13", "source": "registry/libraries/security/lock/aes", "fingerprint": "crc32 b376db9b", "required_by": "tls13"},
-    "ecdsa": {"version": "21", "source": "registry/libraries/security/sign/ecdsa", "fingerprint": "crc32 130e3c16", "required_by": "tls13"},
+    "ecdsa": {"version": "21", "source": "registry/libraries/security/sign/ecdsa", "fingerprint": "crc32 1af764c4", "required_by": "tls13"},
     "chacha": {"version": "16", "source": "registry/libraries/security/lock/chacha", "fingerprint": "crc32 5b453f04", "required_by": "tls13"},
     "trust": {"version": "15", "source": "registry/libraries/security/vouch/trust", "fingerprint": "crc32 ae2fd5ba", "required_by": "tls13"},
     "mlkem": {"version": "2", "source": "registry/libraries/security/agree/mlkem", "fingerprint": "crc32 c176986f", "required_by": "tls13"},
     "sha256": {"version": "11", "source": "registry/libraries/security/seal/sha256", "fingerprint": "crc32 af2141c0", "required_by": "digest"},
     "asn1": {"version": "5", "source": "registry/libraries/data/encode/asn1", "fingerprint": "crc32 0285defe", "required_by": "ecdsa"},
     "x509": {"version": "9", "source": "registry/libraries/security/vouch/x509", "fingerprint": "crc32 ccfa9c23", "required_by": "trust"},
-    "rsa": {"version": "19", "source": "registry/libraries/security/sign/rsa", "fingerprint": "crc32 f67cd827", "required_by": "trust"},
+    "rsa": {"version": "19", "source": "registry/libraries/security/sign/rsa", "fingerprint": "crc32 c3f4e20e", "required_by": "trust"},
     "sha3": {"version": "2", "source": "registry/libraries/security/seal/sha3", "fingerprint": "crc32 ebd194ad", "required_by": "mlkem"},
-    "karatsuba": {"version": "14", "source": "registry/libraries/numbers/count/karatsuba", "fingerprint": "crc32 5c4a953a", "required_by": "rsa"}
+    "karatsuba": {"version": "14", "source": "registry/libraries/numbers/count/karatsuba", "fingerprint": "crc32 e2b54b13", "required_by": "rsa"}
   }
 }
