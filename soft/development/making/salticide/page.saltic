@@ -43,7 +43,9 @@
 --     слой MENU на всё окно, шапка HEAD — тянуть окно, TREE и CODE — прокрутка
 -- wheel(area, steps, rush, now) — колесо над областью area (TREE или CODE): цель
 --     сдвигается (быстрое копит цели), позиция докатывается по пружине (CALM; в
---     разгоне, rush > 2, — SLOW: дальше и мягче);
+--     разгоне, rush > 2, — SLOW: дальше и мягче); новый толчок продолжает путь с места,
+--     где прокрутка уже сейчас (drift.riding), иначе при долгом кадре и зажатом стике
+--     она стояла бы на месте до отпускания (ZEP-447);
 --     sideways(runtime, x, y, across, steps) -> yes, если колесо сдвинуло окно
 --     прокрутки под точкой (Attacus scroll, у «правок» — review.slide; across — вбок);
 --     pulled(runtime, x, y, dx) -> yes, если тяга сдвинула ручку панели «правок»
@@ -308,13 +310,13 @@ Page = Box {
             out review.scroll(steps)
         }
         (area == TREE) {
-            @was = tree.first
+            @was = drift.riding(TREE, now, tree.first)
             tree.first = drift.destined(TREE, was)
             tree.scroll(steps)
             @goal = tree.first
             out drift.sail(TREE, was, goal, now, length)
         }
-        @before = pane.first
+        @before = drift.riding(CODE, now, pane.first)
         pane.first = drift.destined(CODE, before)
         pane.scroll(steps)
         @aim = pane.first
