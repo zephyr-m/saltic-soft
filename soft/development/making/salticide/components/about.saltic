@@ -12,8 +12,6 @@
 -- about_opened(upper, lower) — открыть с этими строками; about_routed(id) -> id своей
 --     кнопки (CLOSE — уже закрыто; щелчок мимо карточки, id "", — тоже CLOSE) или "" — не его;
 --     about_plain() -> всё текстом для буфера обмена
--- about_reach(mounted) -> раскладка страницы для мыши: пока окно открыто, в ней только свои цели —
---     jtml_hit отдаёт первый узел под точкой, а код под окном в странице раньше
 -- card(calls_ops) -> JTML; calls_ops — Calls страницы
 -- Внутри: renewing(calls_ops) — строки обновления; rowed(calls_ops, facts) — строки detail-row; about_button(calls_ops, id, text, kind)
 
@@ -55,21 +53,6 @@ About = Box {
             out CLOSE
         }
         out ""
-    }
-
-    skill about_reach(mounted) {
-        (open == no) {
-            out mounted
-        }
-        @own = []
-        drum (mounted.targets) {
-            @target = group.get(mounted.targets, beat)
-            (str.starts_with(target.id, OWN) == yes) {
-                own = group.add(own, target)
-            }
-        }
-        mounted.targets = own
-        out mounted
     }
 
     skill about_plain() {

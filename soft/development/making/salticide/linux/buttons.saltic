@@ -22,7 +22,7 @@
 --     scrolled(view, here, steps, now) -> что сказать: прокрутить дерево или код — где фокус here;
 --     texted(view, text) -> что сказать: набрать текст в открытое поле (G-23, G-24);
 --     described(view, aim, targets, app, note) -> JSON ответа
--- Внутри: erred(view, id) — то же, что labeled, для ошибки журнала сборки; tail(id, head) -> id без начала head; base(path) -> последняя часть пути;
+-- Внутри: erred(view, id) — то же, что labeled, для ошибки журнала сборки и «собрать кастом»; tail(id, head) -> id без начала head; base(path) -> последняя часть пути;
 --     quoted(text) -> строка JSON (экранирует только «"», «\\» и управляющие)
 
 use core.str
@@ -64,9 +64,6 @@ Buttons = Box {
             }
             (id == title.LANGUAGE) {
                 out ["button", "вид кода: EN, RU, EN+RU", ""]
-            }
-            (id == title.THEME) {
-                out ["button", "тема «{view.head.theme}» — следующая", ""]
             }
             (id == "gamepad-turn") {
                 out ["button", "раскладка геймпада — следующая", ""]
@@ -131,7 +128,9 @@ Buttons = Box {
                 @row = group.get(rows, beat)
                 (group.get(row, 0) == action) {
                     @text = group.get(row, 2)
-                    out ["button", "пункт меню: {text}", ""]
+                    @list = view.menus
+                    @state = list.theme_state(action, view.head.theme)
+                    out ["button", "пункт меню: {text}", state]
                 }
             }
             out []
@@ -204,7 +203,8 @@ Buttons = Box {
 
     skill erred(view, id) {
         (str.starts_with(id, builds.FAULT) == no) {
-            out []
+            @window = view.custom
+            out window.custom_labeled(id)
         }
         @works = view.builder
         @spot = works.faulted(id)
@@ -234,6 +234,9 @@ Buttons = Box {
             }
             (view.about.open == yes) {
                 own = (str.starts_with(inner, "about-") == yes)
+            }
+            (view.custom.open == yes) {
+                own = (str.starts_with(inner, "custom-") == yes)
             }
             ((group.count(said) == 3) ○ (own == yes)) {
                 made = group.add(made, target)

@@ -13,7 +13,7 @@
 -- папки первого запуска, новой копии — через ASSETS; поля окна — в хранилище (SBL-0002).
 --
 -- dress(tones) — надеть на тему шрифты и значки; imports и value, которых в теме нет
--- (cream, cocoa), — её же keyword и string; repaint(name) — сменить тему (title.THEMES по кругу) и запомнить (memo.theme_kept);
+-- (cream, cocoa), — её же keyword и string; repaint(name) — сменить тему (из menu.THEMES) и запомнить (memo.theme_kept);
 -- padded — жали геймпадом: рамка фокуса видна, пока человек не щёлкнул мышью
 -- Linux { canvas, link, palette, view, files, runtime, glow, packet, hold,
 --     joined, memo } — glow — светлячок, memo — память проекта (session); start() —
@@ -64,7 +64,6 @@ use tarantul.uiengine.draw.atoms
 use soft.development.making.salticide.page
 use soft.development.making.salticide.components.editor
 use soft.development.making.salticide.components.menu
-use soft.development.making.salticide.components.title
 use soft.development.making.salticide.components.status
 use tarantul.luciola
 use workbench.agent.lens.jump
@@ -313,8 +312,8 @@ Linux = Box {
         ((view.wanted == "") == no) {
             changed = yes
         }
-        (view.wanted == title.THEME) {
-            repaint(view.theme_after())
+        (str.starts_with(view.wanted, menu.THEME) == yes) {
+            repaint(str.without_prefix(view.wanted, menu.THEME))
         }
         @wish = wishes_ops.granted(view, files, memo, voice, aim, fresher)
         (group.get(wish, 0) == yes) {
@@ -442,8 +441,7 @@ Linux = Box {
                 pen.avatar(canvas, agent.name, row.x + row.width - 44 - seated * 16, row.y + (row.height - 14) / 2, crowd.colored(canvas, agent))
             }
         }
-        @sheet = shown.about
-        runtime = sheet.about_reach(mounted)
+        runtime = shown.page_reach(mounted)
         @inked = time.now()
         window_ops.window_shown(canvas, link)
         out pace.frame_counted(palette.pen, window_ops, [began, inked, time.now()])

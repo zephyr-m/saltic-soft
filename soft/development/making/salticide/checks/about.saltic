@@ -1,7 +1,7 @@
 -- about — проверка: пока открыто окно «О программе», мышь достаёт только его кнопки, а не
 -- код под ним: код в раскладке страницы раньше, и первый узел под точкой — строка.
 --
--- Spot { id } — цель раскладки и она же щелчок; Plan { targets } — раскладка: строка кода под окном
+-- Spot { id, y } — цель раскладки (y — ниже шапки) и она же щелчок; Plan { targets } — раскладка: строка кода под окном
 --     и само окно
 -- Desk { view } — страница: spotted(id) -> Spot; reached() -> id целей, доступных мыши; pushed(id) -> что страница
 --     попросила после щелчка по id
@@ -14,7 +14,8 @@ use soft.development.making.salticide.page
 use soft.development.making.salticide.components.about
 
 Spot = Box {
-    id = ""
+    id = "",
+    y = 100
 }
 
 Plan = Box {
@@ -31,14 +32,13 @@ Desk = Box {
     }
 
     skill reached() {
-        @sheet = view.about
         @code = spotted("line-100")
         @button = spotted(about.CLOSE)
         @card = spotted(about.CARD)
         @plan = Plan {
             targets = [code, button, card]
         }
-        @near = sheet.about_reach(plan)
+        @near = view.page_reach(plan)
         @ids = []
         drum (near.targets) {
             @spot = group.get(near.targets, beat)
