@@ -1,5 +1,5 @@
--- title — заголовок окна SalticIDE: значок, меню программы (components/menu), поиск
--- файла посередине, цель сборки, «собрать» и «запустить», вид кода, тема, «о программе» и значки окна
+-- title — заголовок окна SalticIDE: значок, меню программы (components/menu) и «О программе» сразу за ними, поиск
+-- файла посередине, цель сборки, «собрать» и «запустить», вид кода, тема и значки окна
 -- (minimize, close). Всё — готовые жители Attacus (01.01.2027, решение автора: без
 -- кастомизации): кнопка — mode, главная — pill-go, поиск — search-box, значок — glyph.
 --
@@ -10,7 +10,8 @@
 -- THEMES — темы по кругу: [имя темы UIEngine, значок, подпись]
 -- following(name) -> имя темы после name по кругу; нет такой — первая
 -- Внутри: button(id, text, icon) — кнопка-житель mode; sign(id, icon) — значок окна;
---     finding() — поиск; themed() — кнопка темы
+--     finding() — поиск; themed() — кнопка темы;
+--     telling() — «О программе» словом, как имена меню
 
 use core.group
 use tarantul.uiengine.jtml.calls
@@ -55,6 +56,11 @@ Title = Box {
         out "\{\"box\": \{\"id\": \"{SEARCH}\", \"width\": {FINDER}, \"gap\": 0, \"children\": [{look}]\}\}"
     }
 
+    skill telling() {
+        @look = calls_ops.jtml_call("words", [["text", calls_ops.quoted("О программе")], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
+        out "\{\"box\": \{\"id\": \"{ABOUT}\", \"height\": 30, \"padding\": [0, 10, 0, 10], \"justify\": \"center\", \"gap\": 0, \"children\": [{look}]\}\}"
+    }
+
     skill themed() {
         drum (THEMES) {
             @entry = group.get(THEMES, beat)
@@ -76,9 +82,9 @@ Title = Box {
         @space = "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}"
         @go = calls_ops.jtml_call("pill-go", [["text", calls_ops.quoted("собрать")]])
         @build = "\{\"box\": \{\"id\": \"{builds.BUILD}\", \"gap\": 0, \"children\": [{go}]\}\}"
-        @items = [calls_ops.jtml_call("coin", []), menus, space, finding(), space]
+        @items = [calls_ops.jtml_call("coin", []), menus, telling(), space, finding(), space]
         items = group.concat(items, [button("{menu.NAME}{menu.TARGET}", aim, "chevron-down"), build, button(builds.RUN, "запустить", "play")])
-        items = group.concat(items, [button(LANGUAGE, language, "languages"), themed(), button(ABOUT, "о программе", "info"), sign("minimize", "minus"), sign("close", "x")])
+        items = group.concat(items, [button(LANGUAGE, language, "languages"), themed(), sign("minimize", "minus"), sign("close", "x")])
         @inside = calls_ops.jtml_join(items)
         out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"flow\": \"row\", \"height\": {menu.TOP}, \"padding\": [0, 10, 0, 14], \"gap\": 4, \"align\": \"center\", \"children\": [{inside}]\}\}]\}\}"
     }
