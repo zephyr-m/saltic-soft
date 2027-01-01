@@ -24,7 +24,7 @@ use core.num
 use core.time
 use core.group
 use core.process
-use soft.development.making.salticide.linux.service.visiting
+use soft.development.making.salticide.linux.service.outside.visiting
 
 SHELF = ".local/share/tarantul/apps/salticide/current"
 MEMORY = ".local/share/salticide/renewal.txt"

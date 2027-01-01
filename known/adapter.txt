@@ -174,15 +174,12 @@ soft/development/making/salticide/components/title.saltic tarantul.uiengine.jtml
 soft/development/making/salticide/components/wizard.saltic tarantul.uiengine.jtml.calls
 soft/development/making/salticide/linux/agents.saltic tarantul.graphics
 soft/development/making/salticide/linux/agents.saltic tarantul.uiengine.jtml
-soft/development/making/salticide/linux/agents.saltic tarantul.uiengine.jtml.read
-soft/development/making/salticide/linux/agents.saltic tarantul.uiengine.draw.atoms
 soft/development/making/salticide/linux/agents.saltic tarantul.luciola.focus
 soft/development/making/salticide/linux/agents.saltic tarantul.luciola
 soft/development/making/salticide/linux/buttons.saltic tarantul.luciola.focus
 soft/development/making/salticide/linux/buttons.saltic tarantul.luciola
 soft/development/making/salticide/linux/main.saltic tarantul.icons
 soft/development/making/salticide/linux/main.saltic tarantul.fonts.ttf
-soft/development/making/salticide/linux/main.saltic tarantul.uiengine.jtml.read
 soft/development/making/salticide/linux/main.saltic tarantul.luciola.focus
 soft/development/making/salticide/linux/main.saltic tarantul.uiengine.draw.typeface
 soft/development/making/salticide/linux/main.saltic tarantul.uiengine.jtml

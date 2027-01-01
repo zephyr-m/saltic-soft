@@ -16,7 +16,7 @@ use core.str
 use core.num
 use core.group
 use core.process
-use soft.development.making.salticide.linux.service.visiting
+use soft.development.making.salticide.linux.service.outside.visiting
 
 AUTHOR = "Zephyr"
 LICENSE = "Apache 2.0"
