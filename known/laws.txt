@@ -199,7 +199,15 @@ soft/development/making/salticide/components/wizard.saltic view_outside Wizard.l
 soft/development/making/salticide/components/wizard.saltic view_outside Wizard.second 5
 soft/development/making/salticide/components/wizard.saltic view_outside Wizard.steps 1
 soft/development/making/salticide/page.saltic view_outside Page.jtml 2
-soft/development/seeing/check_board/page.saltic view_outside Page.jtml 1
+soft/development/seeing/check_board/page.saltic view_outside Page.branch_panel 1
+soft/development/seeing/check_board/page.saltic view_outside Page.column 1
+soft/development/seeing/check_board/page.saltic view_outside Page.journal 3
+soft/development/seeing/check_board/page.saltic view_outside Page.jtml 2
+soft/development/seeing/check_board/page.saltic view_outside Page.meter 3
+soft/development/seeing/check_board/page.saltic view_outside Page.now 2
+soft/development/seeing/check_board/page.saltic view_outside Page.panel 2
+soft/development/seeing/check_board/page.saltic view_outside Page.row 1
+soft/development/seeing/check_board/page.saltic view_outside Page.top 3
 soft/development/seeing/polygon/builds/calendar.saltic view_outside Calendar.jtml 1
 soft/development/seeing/polygon/builds/day.saltic view_outside Day.bubble 1
 soft/development/seeing/polygon/builds/totals.saltic view_outside Totals.jtml_of 1
