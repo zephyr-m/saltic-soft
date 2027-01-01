@@ -33,6 +33,7 @@ Stones = Box {
         (height / game.height < cell) {
             cell = height / game.height
         }
+
         left = x + (width - cell * game.width) / 2
         top = y + (height - cell * game.height) / 2
         out none
@@ -46,6 +47,7 @@ Stones = Box {
         ((x < left) ○○ (y < top)) {
             out -1
         }
+
         @column = (x - left) / cell
         @row = (y - top) / cell
         ((column >= game.width) ○○ (row >= game.height)) {
@@ -61,10 +63,12 @@ Stones = Box {
         @kind = value % runs.POWER_STEP
         @power = value / runs.POWER_STEP
         @shade = colour(palette, group.get(TONES, kind % 3))
+
         @inner = cell - GAP * 4
         @x0 = x + GAP * 2
         @y0 = y + GAP * 2
         @third = inner / 3
+
         pick {
             (kind < 3) {
                 shapes_ops.shape(canvas, x0, y0, inner, inner, inner / 2, shade)
@@ -92,6 +96,7 @@ Stones = Box {
     skill paint(canvas, palette, game, x, y, width, height) {
         place(game, x, y, width, height)
         shapes_ops.shape(canvas, x, y, width, height, 12, colour(palette, "well"))
+
         @tile = colour(palette, "panel")
         @mark = colour(palette, "mustard")
         @tip = colour(palette, "accent")
@@ -100,6 +105,7 @@ Stones = Box {
             @cy = top + (beat / game.width) * cell
             shapes_ops.shape(canvas, cx + GAP / 2, cy + GAP / 2, cell - GAP, cell - GAP, 10, tile)
             stone(canvas, palette, group.get(game.cells, beat), cx, cy)
+
             (beat == game.selected) {
                 shapes_ops.shape_ring(canvas, cx + GAP / 2, cy + GAP / 2, cell - GAP, cell - GAP, 10, 4, mark)
             }
@@ -107,6 +113,7 @@ Stones = Box {
                 shapes_ops.shape_ring(canvas, cx + GAP / 2, cy + GAP / 2, cell - GAP, cell - GAP, 10, 3, tip)
             }
         }
+
         out none
     }
 }

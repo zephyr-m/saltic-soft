@@ -59,6 +59,7 @@ Store = Box {
             found = group.add(found, BAR)
             found = group.concat(found, utf8_ops.encode(group.get(desk.names, beat)))
             found = group.add(found, LINE_END)
+
             @item_2s = group.get(desk.items, beat)
             drum (item_2s) {
                 @item_2 = group.get(item_2s, beat)
@@ -66,6 +67,7 @@ Store = Box {
                 (group.get(item_2, 0) == yes) {
                     mark = TICK
                 }
+
                 found = group.concat(found, [SPACE, SPACE, OPEN, mark, CLOSE])
                 found = stamped(found, group.get(item_2, 2))
                 found = group.concat(found, utf8_ops.encode(group.get(item_2, 1)))
@@ -74,16 +76,19 @@ Store = Box {
             @events_2 = group.get(desk.events, beat)
             drum (events_2) {
                 @event = group.get(events_2, beat)
+
                 found = group.concat(found, [SPACE, SPACE, AT])
                 found = stamped(found, group.get(event, 0))
                 found = group.concat(found, utf8_ops.encode(group.get(event, 1)))
                 found = group.add(found, LINE_END)
             }
+
             @messages_2 = group.get(desk.messages, beat)
             drum (messages_2) {
                 @message = group.get(messages_2, beat)
                 found = group.concat(found, [SPACE, SPACE, QUOTED])
                 found = stamped(found, group.get(message, 0))
+
                 found = group.add(group.concat(found, utf8_ops.encode(group.get(message, 1))), BAR)
                 found = group.concat(found, utf8_ops.encode(group.get(message, 2)))
                 found = group.add(found, LINE_END)
@@ -124,6 +129,7 @@ Store = Box {
         (opened.failed == yes) {
             out none
         }
+
         @old = firmware_ops.pointer(child_at, base, 0)
         out firmware_ops.fw_call(base, firmware_ops.pointer(old, base, FILE_DELETE), [old])
     }
@@ -137,17 +143,21 @@ Store = Box {
         drum (written) {
             firmware_ops.write8(buffer, base, beat, group.get(written, beat))
         }
+
         @root = files_ops.saltic_root(base)
         @folder = files_ops.files_create(base, root, FOLDER, files.DIRECTORY)
         drop_old(base, folder)
+
         @file = files_ops.files_create(base, folder, FILE_NAME, 0)
         @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)
         firmware_ops.write64(size_at, base, 0, firmware_ops.number(group.count(written)))
         @done = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_WRITE), [file, size_at, buffer])
+
         firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_FLUSH), [file])
         files_ops.close_file(base, file)
         files_ops.close_file(base, folder)
         files_ops.close_file(base, root)
+
         (done.failed == yes) {
             out error.WriteFailed
         }
@@ -160,15 +170,18 @@ Store = Box {
             files_ops.close_file(base, root)
             out []
         }
+
         @buffer = desk_buffer(base)
         @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)
         firmware_ops.write64(size_at, base, 0, firmware_ops.number(desk_limit()))
         @asked = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_READ), [file, size_at, buffer])
+
         files_ops.close_file(base, file)
         files_ops.close_file(base, root)
         (asked.failed == yes) {
             out []
         }
+
         @size = firmware_ops.read16(size_at, base, 0)
         @found = []
         drum (size) {
@@ -180,21 +193,25 @@ Store = Box {
     skill under(desk, last, stored, start, end) {
         @board_ops = board.BoardOwner {}
         @utf8_ops = Utf8 {}
+
         @event = (group.get(stored, start + 2) == AT)
         @message = (group.get(stored, start + 2) == QUOTED)
         @from = start + 5
         (event == yes) {
             from = start + 3
         }
+
         (message == yes) {
             from = start + 3
         }
+
         @bar = bar_after(stored, from, end)
         (bar < 0) {
             out none
         }
         @stamp = stamp_between(stored, from, bar)
         @text = utf8_ops.decode_char(stored, bar + 1, end - bar - 1)
+
         (event == yes) {
             out board_ops.note_event(desk, last, stamp, text)
         }
@@ -206,6 +223,7 @@ Store = Box {
             board_ops.post(desk, last, stamp, utf8_ops.decode_char(stored, bar + 1, split - bar - 1), utf8_ops.decode_char(stored, split + 1, end - split - 1))
             out none
         }
+
         @place = board_ops.add_item(desk, last, text, stamp)
         (group.get(stored, start + 3) == TICK) {
             board_ops.tick_item(desk, last, place, stamp)
@@ -220,6 +238,7 @@ Store = Box {
         (group.count(stored) == 0) {
             out board_ops.starting_board()
         }
+
         @desk = Board {}
         @start = 0
         drum (stored) {
@@ -242,6 +261,7 @@ Store = Box {
                 start = beat + 1
             }
         }
+
         (group.count(desk.names) == 0) {
             out board_ops.starting_board()
         }

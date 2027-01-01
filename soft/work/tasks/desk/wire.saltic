@@ -54,10 +54,12 @@ Wire = Box {
         ((group.count(parts) == 4) == no) {
             out error.BadHost
         }
+
         @made = bytes.new(16)
         bytes.set(made, 0, INET)
         bytes.set(made, 2, port / 256)
         bytes.set(made, 3, port % 256)
+
         drum (4) {
             bytes.set(made, 4 + beat, parse_ops.parse_size(group.get(parts, beat)))
         }
@@ -99,12 +101,14 @@ Wire = Box {
         @mrpc_ops = Mrpc {}
         @value_ops = Value {}
         @reader_ops = Reader {}
+
         @read = reader_ops.parse(text)
         (read.ok == no) {
             out Answer {
                 message = "ответ Acer — не JSON: {read.message}"
             }
         }
+
         @asked = value_ops.get(read.value, "id")
         (asked.found == no) {
             out none
@@ -112,6 +116,7 @@ Wire = Box {
         ((mrpc_ops.plain(asked.value) == "{id}") == no) {
             out none
         }
+
         @fine = value_ops.get(read.value, "ok")
         ((fine.found == yes) ○ (fine.value.answer == yes)) {
             @data = value_ops.get(read.value, "data")
@@ -120,9 +125,11 @@ Wire = Box {
                 data = data.value
             }
         }
+
         @fault = value_ops.get(read.value, "error")
         @code = value_ops.get(fault.value, "code")
         @said = value_ops.get(fault.value, "message")
+
         @code_text = mrpc_ops.plain(code.value)
         @said_text = mrpc_ops.plain(said.value)
         out Answer {
@@ -134,18 +141,21 @@ Wire = Box {
         @utf8_ops = Utf8 {}
         @id = link.next
         link.next = link.next + 1
+
         @body = "\{\"cmd\":\"{cmd}\",\"id\":{id}\}"
         (str.bytes(params) > 0) {
             body = "\{\"cmd\":\"{cmd}\",\"id\":{id},{params}\}"
         }
         @sent = utf8_ops.encode(body)
         descriptor.write(link.fd, bytes.from_group(sent), group.count(sent))
+
         @text = reply_of(link, id)
         (str.bytes(text) == 0) {
             out Answer {
                 message = "Acer молчит ({link.host}:{link.port}) — нет связи или доска на нём закрыта"
             }
         }
+
         @answer = parsed(text, id)
         (answer) |answer| {
             out answer

@@ -52,6 +52,7 @@ Ghosts = Box {
             shown = group.replaced(shown, index, ghost)
             out none
         }
+
         (group.count(shown) >= MOST) {
             shown = group.slice(shown, 1, group.count(shown))
         }
@@ -99,6 +100,7 @@ Ghosts = Box {
                 }
             }
         }
+
         shown = kept
         out fading
     }
@@ -116,6 +118,7 @@ Ghosts = Box {
             }
             keys = group.add(keys, calls_ops.jtml_call("key-ghost", [["text", calls_ops.quoted(ghost.label)], ["ink", calls_ops.quoted("ink@{share}")], ["plate", calls_ops.quoted("raise@{share}")], ["rim", calls_ops.quoted("line@{share}")]]))
         }
+
         @y = high - LIFT
         out calls_ops.jtml_call("key-ghosts", [["at", "[{left}, {y}]"], ["width", "{wide}"], ["keys", calls_ops.listed(keys)]])
     }

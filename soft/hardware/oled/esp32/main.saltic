@@ -12,5 +12,6 @@ program() {
     }
     ssd1306_ops.lines(["Привет, Зэф!", "", "Saltic на ESP32", "Xtensa LX6", "", "экран SSD1306", "I2C ногодрыгом"])
     io.show("экран: текст выведен")
+
     out none
 }

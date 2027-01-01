@@ -77,9 +77,11 @@ Page = Box {
                     fill = "mustard"
                 }
             }
+
             @number = beat + 1
             buttons = group.add(buttons, calls_ops.jtml_call("chip", [["text", calls_ops.quoted("{number} {one.name}")], ["fill", calls_ops.quoted(fill)], ["tone", calls_ops.quoted(tone)]]))
         }
+
         @title = calls_ops.jtml_call("figure", [["text", calls_ops.quoted("Пульт · Saltic")], ["size", "20"], ["tone", calls_ops.quoted("ink")]])
         @looks = calls_ops.jtml_call("strip", [["gap", "6"], ["children", calls_ops.listed(buttons)]])
         @time = calls_ops.jtml_call("strip", [["gap", "8"], ["children", calls_ops.listed([calls_ops.jtml_call("dot", [["tone", calls_ops.quoted("up")]]), calls_ops.jtml_call("number", [["text", calls_ops.quoted(clock)], ["tone", calls_ops.quoted("ink")]])])]])

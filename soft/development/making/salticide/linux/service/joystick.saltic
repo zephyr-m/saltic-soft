@@ -44,9 +44,11 @@ Joystick = Box {
         said = ""
         wide = width
         high = height
+
         (hands.joypad_polled(now) == no) {
             out no
         }
+
         @name = hands.joypad_name()
         @id = hands.joypad_id()
         ((here == no) ○ (hands.joypad_here() == yes)) {
@@ -54,19 +56,23 @@ Joystick = Box {
             (kind == "") {
                 kind = hands.joypad_kind()
             }
+
             @window = attacus_ops.pad_window()
             window.pad_called(name, kind)
             said = "геймпад подключён: {name} ({id}), раскладка {kind}"
         }
+
         ((here == yes) ○ (hands.joypad_here() == no)) {
             said = "геймпад отключён"
         }
         here = hands.joypad_here()
+
         @reason = hands.joypad_trouble()
         (((reason == trouble) == no) ○ ((reason == "") == no)) {
             said = reason
         }
         trouble = reason
+
         @before = shown
         redrawn()
         out ((shown == before) == no)
@@ -77,6 +83,7 @@ Joystick = Box {
         @kind = window.pad_turned()
         @id = hands.joypad_id()
         redrawn()
+
         @failed = memo_ops.pad_kept(id, kind)
         (failed == "") {
             out "раскладка геймпада {id}: {kind}"
@@ -98,6 +105,7 @@ Joystick = Box {
         (steps == 0) {
             out no
         }
+
         ops.scrolled(view, aim.held(ops.usable(view, targets)), steps, now)
         out yes
     }
@@ -113,6 +121,7 @@ Joystick = Box {
             raw = group.get(felt, 0)
             window.pad_felt(group.get(felt, 0), group.get(felt, 1), group.get(felt, 2), group.get(felt, 3))
         }
+
         shown = window.gamepad_corner(wide, high, RIGHT, BELOW)
         out none
     }

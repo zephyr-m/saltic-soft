@@ -33,17 +33,23 @@ Wishes = Box {
     skill wishes_ready(view, width, height) {
         view.about.wide = width
         view.about.tall = height
+
         view.custom.wide = width
         view.custom.tall = height
+
         view.review.waiting.wide = width
         view.review.waiting.tall = height
+
         view.menus.wide = width
         view.builder.wide = (width - builds.SIDE - builds.MARGIN) / builds.LETTER
         smithy.machine_known(view)
+
         @shelf = smithy.shelf_ops
         @recipe = shelf.recipe(shelf.own_target())
+
         @choice = orders_ops.choice
         choice.folder = group.get(recipe, 1)
+
         out facts.learn()
     }
 
@@ -64,6 +70,7 @@ Wishes = Box {
         @path = group.get(spot, 0)
         @text = files.read(path)
         view.reach(path, text.lines, text.whole, group.get(spot, 1), group.get(spot, 2) - 1)
+
         view.foot.mode = status.CODE
         aim.id = "{editor.TAB}{path}"
         out none
@@ -76,6 +83,7 @@ Wishes = Box {
         ((view.review.chosen == "") ○ (view.review.waiting.chosen == "") ○ (group.count(files.changed) > 0)) {
             view.review.chosen = group.get(group.get(files.changed, 0), 0)
         }
+
         view.review.pairs = files.pairs(view.review)
         view.files(files.rows())
         out none

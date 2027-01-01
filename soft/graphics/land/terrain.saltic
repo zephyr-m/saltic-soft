@@ -106,9 +106,11 @@ Terrain = Box {
                     put_terrain(land, x, y, sum / 4 + jitter(land, amount))
                 }
             }
+
             step = half
             amount = amount * 5 / 9
         }
+
         out none
     }
 
@@ -138,6 +140,7 @@ Terrain = Box {
                 (value < WATER) {
                     shade = 12 - (WATER - value) / 4
                 }
+
                 (shade < 0) {
                     shade = 0
                 }
@@ -162,6 +165,7 @@ Terrain = Box {
                     @red = group.get(base, 0) * light / 100
                     @green = group.get(base, 1) * light / 100
                     @blue = group.get(base, 2) * light / 100
+
                     (red > 255) {
                         red = 255
                     }
@@ -171,6 +175,7 @@ Terrain = Box {
                     (blue > 255) {
                         blue = 255
                     }
+
                     red = red + (haze.red - red) * fog / 100
                     green = green + (haze.green - green) * fog / 100
                     blue = blue + (haze.blue - blue) * fog / 100

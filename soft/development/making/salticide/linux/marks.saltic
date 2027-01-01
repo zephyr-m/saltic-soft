@@ -55,6 +55,7 @@ Marks = Box {
             @left = group.get(spot, 1)
             @top = group.get(spot, 2)
             @side = group.get(spot, 3)
+
             ((x >= left) ○ (y >= top) ○ (x < left + side) ○ (y < top + side)) {
                 out group.get(spot, 0)
             }

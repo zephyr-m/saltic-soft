@@ -57,6 +57,7 @@ NodeValues = Box {
         (group.count(parts) == 0) {
             out error.NotNumber
         }
+
         @head = group.get(parts, 0)
         @negative = str.starts_with(head, "-")
         @made = graph_ops.whole(head) * MILLI
@@ -78,6 +79,7 @@ NodeValues = Box {
                 scale = scale / 10
             }
         }
+
         out made
     }
 
@@ -88,11 +90,13 @@ NodeValues = Box {
             sign = "-"
             rest = -rest
         }
+
         @whole = num.text(rest / MILLI)
         @part = rest % MILLI
         (part == 0) {
             out "{sign}{whole}"
         }
+
         @digits = num.zero_padded(part, 3)
         drum (3) {
             (str.byte(digits, str.bytes(digits) - 1) == 48) {
@@ -111,11 +115,13 @@ NodeValues = Box {
                 out "'{value.text}'"
             }
         }
+
         @parts = []
         drum (value.items) {
             @item_2 = group.get(value.items, beat)
             parts = group.add(parts, shown(item_2))
         }
+
         @inside = str.join(parts, ", ")
         out "[{inside}]"
     }
@@ -167,6 +173,7 @@ NodeValues = Box {
             }
             out [numeric(geometry_ops.sine(degrees * (geometry.TURN / 360) / MILLI) * MILLI / geometry.ONE)]
         }
+
         (numbers(args, 2) == no) {
             out none
         }
@@ -198,6 +205,7 @@ NodeValues = Box {
         (digit > 9) {
             out none
         }
+
         @rows = []
         @lines = group.get(DIGITS, digit)
         drum (lines) {
@@ -211,6 +219,7 @@ NodeValues = Box {
                 items = row
             })
         }
+
         out Val {
             kind = LIST,
             items = rows
@@ -227,6 +236,7 @@ NodeValues = Box {
         ((group.count(a.items) == group.count(b.items)) == no) {
             out none
         }
+
         @rows = []
         drum (a.items) {
             @left = group.get(a.items, beat)
@@ -262,6 +272,7 @@ NodeValues = Box {
             }
             out none
         }
+
         @a = group.get(args, 0)
         pick {
             (title == "целое") {
@@ -275,6 +286,7 @@ NodeValues = Box {
                 out none
             }
         }
+
         (numbers(args, 2) == yes) {
             @b = group.get(args, 1)
             (title == "остаток") {

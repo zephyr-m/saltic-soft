@@ -74,12 +74,15 @@ Market = Box {
         }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
+
         @sheet = file.read_bytes(icons.SHEET)
         @dark = themes_ops.theme_named("soft", canvas)
         @lettered = atoms_ops.with_faces(dark, typeface_of(fonts.REGULAR), typeface_of(fonts.BOLD), typeface_of(fonts.MONO))
         palette = atoms_ops.with_icons(lettered, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+
         shelf_of.scan(ROOT)
         installed = installed_names()
+
         @total = group.count(shelf_of.programs)
         @own = group.count(installed)
         io.show("маркет: программ {total}, на ноуте {own}")
@@ -132,6 +135,7 @@ Market = Box {
         screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
+
         @changed = no
         drum (drained.gestures) {
             @gesture = group.get(drained.gestures, beat)
@@ -163,6 +167,7 @@ Market = Box {
         (changed == yes) {
             shown()
         }
+
         time.sleep(TICK)
         out yes
     }

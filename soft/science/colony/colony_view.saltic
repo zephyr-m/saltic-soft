@@ -29,6 +29,7 @@ ColonyView = Box {
         @top = cell_top(y)
         graphics_ops.graphics_rect(screen, left + 7, top + 4, 6, 12, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, left + 4, top + 7, 12, 6, graphics.Ink.FOREGROUND)
+
         out none
     }
 
@@ -53,6 +54,7 @@ ColonyView = Box {
             graphics_ops.graphics_rect(screen, left + 2, top + 2, colony.CELL_SIZE - 4, colony.CELL_SIZE - 4, graphics.Ink.FOREGROUND)
             out none
         }
+
         (field_ops.inside_nest(x, y) == yes) {
             draw_nest_cell(screen, x, y)
         }
@@ -64,10 +66,12 @@ ColonyView = Box {
 
     skill draw_worker(screen, worker) {
         @left = cell_left(worker.x)
+
         @top = cell_top(worker.y)
         graphics_ops.graphics_rect(screen, left + 3, top + 8, 4, 4, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, left + 8, top + 7, 5, 6, graphics.Ink.FOREGROUND)
         graphics_ops.graphics_rect(screen, left + 14, top + 8, 3, 4, graphics.Ink.FOREGROUND)
+
         (worker.carrying == yes) {
             graphics_ops.graphics_rect(screen, left + 8, top + 2, 5, 4, graphics.Ink.FOREGROUND)
         }
@@ -92,6 +96,7 @@ ColonyView = Box {
                 draw_base_cell(screen, model, beat, row)
             }
         }
+
         graphics_ops.graphics_frame(
             screen,
             colony.BOARD_X - 3,
@@ -122,6 +127,7 @@ ColonyView = Box {
         (model.tool == tool) {
             thickness = 4
         }
+
         graphics_ops.graphics_frame(screen, colony.SIDEBAR_X, y, colony.SIDEBAR_WIDTH, 56, thickness, graphics.Ink.FOREGROUND)
         font_ops.graphics_body_text(screen, colony.SIDEBAR_X + 24, y + 20, tool_name(tool), graphics.Ink.FOREGROUND)
         out none
@@ -130,6 +136,7 @@ ColonyView = Box {
     skill draw_tools(screen, model) {
         graphics_ops.graphics_rect(screen, colony.SIDEBAR_X - 4, 490, colony.SIDEBAR_WIDTH + 8, 224, graphics.Ink.BACKGROUND)
         font_ops.graphics_text(screen, colony.SIDEBAR_X, 490, "### TOOL", graphics.Ink.FOREGROUND)
+
         tool_button(screen, model, colony.Tool.FOOD, 548)
         tool_button(screen, model, colony.Tool.WALL, 612)
         tool_button(screen, model, colony.Tool.ERASE, 676)
@@ -139,6 +146,7 @@ ColonyView = Box {
     skill draw_counts(screen, model) {
         graphics_ops.graphics_rect(screen, colony.SIDEBAR_X - 4, 260, colony.SIDEBAR_WIDTH + 8, 190, graphics.Ink.BACKGROUND)
         font_ops.graphics_text(screen, colony.SIDEBAR_X, 260, "### COLONY", graphics.Ink.FOREGROUND)
+
         font_ops.graphics_body_text(
             screen,
             colony.SIDEBAR_X,
@@ -167,6 +175,7 @@ ColonyView = Box {
             "BORN     {model.born}",
             graphics.Ink.FOREGROUND
         )
+
         out none
     }
 
@@ -174,9 +183,11 @@ ColonyView = Box {
         graphics_ops.graphics_fill(screen, graphics.Ink.BACKGROUND)
         font_ops.graphics_text(screen, colony.BOARD_X, 150, "## SALTIC COLONY", graphics.Ink.FOREGROUND)
         font_ops.graphics_body_text(screen, colony.BOARD_X, 212, "A LIVING WORLD IN MEMORY", graphics.Ink.FOREGROUND)
+
         draw_board(screen, model)
         draw_counts(screen, model)
         draw_tools(screen, model)
+
         font_ops.graphics_body_text(screen, colony.SIDEBAR_X, 790, "CLICK TOOL, THEN WORLD", graphics.Ink.FOREGROUND)
         font_ops.graphics_body_text(screen, colony.SIDEBAR_X, 822, "ENTER RESTARTS COLONY", graphics.Ink.FOREGROUND)
         out none

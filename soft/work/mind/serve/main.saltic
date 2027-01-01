@@ -130,6 +130,7 @@ Serve = Box {
         }
         work.cause = ""
         work.keeper.cause = ""
+
         pick {
             (asked.method == "initialize") {
                 out wire.initialized(asked, NAME, RELEASE)

@@ -43,6 +43,7 @@ Linux = Box {
         @gazenet_ops = Gazenet {}
         @found = []
         @points = []
+
         @names = file.list(DATA)
         drum (names) {
             @name = group.get(names, beat)
@@ -51,11 +52,13 @@ Linux = Box {
                 @record = 4 + gazenet.WIDE * gazenet.HIGH
                 @count = (bytes.count(buffer) - HEAD) / record
                 io.show("сессия {name}: снимков {count}")
+
                 drum (count) {
                     @at = HEAD + beat * record
                     @x = bytes.get(buffer, at) + bytes.get(buffer, at + 1) * 256
                     @y = bytes.get(buffer, at + 2) + bytes.get(buffer, at + 3) * 256
                     @key = y * 1000 + x
+
                     (group.contains(points, key) == no) {
                         points = group.add(points, key)
                     }
@@ -68,6 +71,7 @@ Linux = Box {
                 }
             }
         }
+
         @sorted = points
         @marked = []
         drum (found) {
@@ -79,6 +83,7 @@ Linux = Box {
                     place = beat
                 }
             }
+
             marked = group.add(marked, Sample {
                 input = entry.input,
                 target = entry.target,
@@ -103,6 +108,7 @@ Linux = Box {
         (group.count(samples) == 0) {
             out 0.0
         }
+
         @sum = 0.0
         drum (samples) {
             @sample = group.get(samples, beat)
@@ -120,6 +126,7 @@ Linux = Box {
             x = x + group.get(sample.target, 0)
             y = y + group.get(sample.target, 1)
         }
+
         @count = fraction.from(group.count(samples))
         out [x / count, y / count]
     }
@@ -152,6 +159,7 @@ program() {
     @linux_tool = Linux {}
     @gazenet_ops = Gazenet {}
     io.show("обучение взгляда: читаю {DATA}")
+
     @all = linux_tool.sessions()
     @train = []
     @check = []
@@ -166,13 +174,16 @@ program() {
             }
         }
     }
+
     @trained = group.count(train)
     @held = group.count(check)
     io.show("обучение: {trained} снимков, проверка: {held} (точки, которых сеть не видит)")
+
     @center = linux_tool.center_of(train)
     @plank_train = linux_tool.center_error(train, center)
     @plank_check = linux_tool.center_error(check, center)
     io.show("планка «всегда середина»: обучение {plank_train} точек, проверка {plank_check} точек")
+
     @net = gazenet_ops.fresh_gazenet(12345)
     @started = time.now()
     @seed = 1
@@ -180,6 +191,7 @@ program() {
         @epoch = beat + 1
         seed = (seed * 75 + 74) % 65537
         @order = linux_tool.shuffled(trained, seed)
+
         @at = 0
         drum ((trained + BATCH - 1) / BATCH) {
             @sum = gazenet.Net {}
@@ -197,11 +209,13 @@ program() {
                             sum = gazenet_ops.add(sum, grad)
                         }
                     }
+
                     first = no
                     size = size + 1
                     at = at + 1
                 }
             }
+
             (size > 0) {
                 net = gazenet_ops.step(net, sum, RATE / fraction.from(size))
             }
@@ -213,6 +227,7 @@ program() {
             io.show("проход {epoch}/{EPOCHS}: обучение {on_train} точек, проверка {on_check} точек · {spent} с")
         }
     }
+
     gazenet_ops.save(net, WEIGHTS)
     io.show("веса записаны: {WEIGHTS}")
     out none

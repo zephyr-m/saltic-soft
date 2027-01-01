@@ -80,6 +80,7 @@ Mirror = Box {
         (found.found == no) {
             out ""
         }
+
         out mrpc_ops.plain(found.value)
     }
 
@@ -96,6 +97,7 @@ Mirror = Box {
         @parse_ops = Parse {}
         @mrpc_ops = Mrpc {}
         @value_ops = Value {}
+
         @found = []
         @from = 0
         @more = yes
@@ -105,6 +107,7 @@ Mirror = Box {
                 (str.bytes(params) > 0) {
                     asked = "{params},\"from\":{from}"
                 }
+
                 @answer = wire_ops.ask_wire(desk.link, cmd, asked)
                 (answer.ok == no) {
                     desk.problem = answer.message
@@ -115,6 +118,7 @@ Mirror = Box {
                     @item_2 = group.get(list.value.items, beat)
                     found = group.add(found, item_2)
                 }
+
                 @next = value_ops.get(answer.data, "next")
                 more = next.found
                 (more == yes) {
@@ -122,6 +126,7 @@ Mirror = Box {
                 }
             }
         }
+
         out found
     }
 
@@ -152,6 +157,7 @@ Mirror = Box {
             desk.problem = shown.message
             out none
         }
+
         @opened = Opened {
             number = number,
             column = text_of(shown.data, "column"),
@@ -170,6 +176,7 @@ Mirror = Box {
                 })
             }
         }
+
         @events = pages(desk, "tasks-events", asked, "events")
         (events) |events| {
             drum (events) {
@@ -192,6 +199,7 @@ Mirror = Box {
                 })
             }
         }
+
         desk.opened = opened
         out none
     }
@@ -232,6 +240,7 @@ Mirror = Box {
             }
             board_ops.put_task(made, column, one.name)
         }
+
         @number = desk.opened.number
         (number < 1) {
             out made
@@ -240,18 +249,21 @@ Mirror = Box {
             out made
         }
         made.opened = number
+
         @items = []
         drum (desk.opened.items) {
             @item_2 = group.get(desk.opened.items, beat)
             items = group.add(items, [item_2.done, item_2.text, item_2.time])
         }
         made.items = group.replaced(made.items, number - 1, items)
+
         @events = []
         drum (desk.opened.events) {
             @event = group.get(desk.opened.events, beat)
             events = group.add(events, [event.time, event.text])
         }
         made.events = group.replaced(made.events, number - 1, events)
+
         @messages = []
         drum (desk.opened.messages) {
             @message = group.get(desk.opened.messages, beat)

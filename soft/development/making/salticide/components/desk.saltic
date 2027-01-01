@@ -65,21 +65,27 @@ Desk = Box {
             (doc.path == path) {
                 chosen = doc
             }
+
             made = group.add(made, doc)
             paths = group.add(paths, doc.path)
         }
+
         docs = made
         pane.lines = chosen.lines
         pane.info = syntax_ops.scan(chosen.lines)
+
         pane.first = chosen.first
         pane.light = chosen.light
         pane.column = chosen.column
         pane.writable = chosen.writable
+
         pane.tabs = paths
         pane.active = path
         tree.current = path
+
         foot.path = path
         foot.place = pane.place()
+
         foot.note = ""
         (chosen.writable == no) {
             foot.note = "только чтение: файл не текст или открыт не целиком"
@@ -89,6 +95,7 @@ Desk = Box {
 
     skill shut(pane, tree, foot, path) {
         foot.note = ""
+
         @left = []
         @paths = []
         drum (docs) {
@@ -98,23 +105,29 @@ Desk = Box {
                 paths = group.add(paths, doc.path)
             }
         }
+
         docs = left
         pane.tabs = paths
+
         ((pane.active == path) == no) {
             out none
         }
         (group.count(docs) > 0) {
             out bring(pane, tree, foot, group.get(paths, group.count(paths) - 1))
         }
+
         pane.lines = []
         pane.info = syntax.Info {}
         pane.active = ""
+
         pane.first = 1
         pane.light = 1
         pane.column = 0
+
         tree.current = ""
         foot.path = ""
         foot.place = "1:1"
+
         out tree.scroll(0)
     }
 

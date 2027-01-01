@@ -39,6 +39,7 @@ Answer = Box {
             (str.starts_with(atom, "at(") == no) {
                 out broken("clingo: непонятный атом «{atom}»")
             }
+
             @inside = str.split(str.slice(atom, 3, str.bytes(atom) - 1), ",")
             @id = num.from_text(group.get(inside, 0)) rescue |err| {
                 out broken("clingo: непонятный атом «{atom}»")

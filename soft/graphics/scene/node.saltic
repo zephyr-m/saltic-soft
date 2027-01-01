@@ -40,10 +40,12 @@ Node = Box {
         (group == yes) {
             out calls_ops.jtml_call("tree-group", [["id", calls_ops.quoted(id)], ["chevron", calls_ops.quoted("chevron-down")], ["text", calls_ops.quoted(label)], ["count", calls_ops.quoted(kind)]])
         }
+
         @kind_row = "menu-row"
         (chosen == yes) {
             kind_row = "menu-row-current"
         }
+
         @count = "{triangles}"
         (triangles == 0) {
             count = kind
@@ -59,13 +61,16 @@ Node = Box {
     skill details() {
         @made = [calls_ops.jtml_call("section-head", [["text", calls_ops.quoted(name)]]), calls_ops.jtml_call("detail-row", [["label", calls_ops.quoted("вид")], ["value", calls_ops.quoted(kind)]])]
         made = group.add(made, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("трансформ · x y z")]]))
+
         made = group.concat(made, axes("место", position, "position"))
         made = group.concat(made, axes("поворот", rotation, "rotation"))
         made = group.concat(made, axes("масштаб", scale, "scale"))
+
         made = group.add(made, calls_ops.jtml_call("section-head", [["text", calls_ops.quoted("материал")]]))
         made = group.add(made, calls_ops.jtml_call("labeled-slider", [["label", calls_ops.quoted("свет")], ["id", calls_ops.quoted("light")], ["value", "{light}"], ["min", "0"], ["max", "100"], ["unit", calls_ops.quoted("{light}")]]))
         made = group.add(made, calls_ops.jtml_call("labeled-slider", [["label", calls_ops.quoted("грубость")], ["id", calls_ops.quoted("rough")], ["value", "{rough}"], ["min", "0"], ["max", "100"], ["unit", calls_ops.quoted("{rough}")]]))
         made = group.add(made, calls_ops.jtml_call("labeled-slider", [["label", calls_ops.quoted("металл")], ["id", calls_ops.quoted("metal")], ["value", "{metal}"], ["min", "0"], ["max", "100"], ["unit", calls_ops.quoted("{metal}")]]))
+
         @chips = []
         drum (tags) {
             @tag = group.get(tags, beat)

@@ -62,6 +62,7 @@ Eyes = Box {
         drum (cells + 1) {
             table = group.add(table, 0)
         }
+
         drum (rows) {
             @y = beat
             @line = 0
@@ -83,6 +84,7 @@ Eyes = Box {
         @cells = group.get(made, 0)
         @rows = group.get(made, 1)
         @table = group.get(made, 2)
+
         @found = []
         drum (RADII) {
             @r = group.get(RADII, beat)
@@ -93,10 +95,12 @@ Eyes = Box {
                     @x = beat + outer
                     @inner_area = r * r * 4
                     @inner = box(table, cells, x - r, y - r, x + r, y + r) / inner_area
+
                     @side_area = r * (outer - r) * 2
                     @before = box(table, cells, x - r, y - outer, x + r, y - r) / side_area
                     @after = box(table, cells, x - r, y + r, x + r, y + outer) / side_area
                     @below = box(table, cells, x - outer, y - r, x - r, y + r) / side_area
+
                     @lightest = before
                     (after < lightest) {
                         lightest = after
@@ -104,6 +108,7 @@ Eyes = Box {
                     (below < lightest) {
                         lightest = below
                     }
+
                     @score = lightest - inner
                     (score > 0) { found = keep(found, Spot {
                         x = x * STEP,
@@ -138,6 +143,7 @@ Eyes = Box {
         (placed == no) {
             made = insert(made, spot)
         }
+
         (group.count(made) > BEST) {
             made = group.slice(made, 0, BEST)
         }
@@ -158,6 +164,7 @@ Eyes = Box {
         (done == no) {
             made = group.add(made, spot)
         }
+
         out made
     }
 
@@ -177,6 +184,7 @@ Eyes = Box {
                 (y <= 0) {
                     inside = no
                 }
+
                 (x >= gray.wide - 1) {
                     inside = no
                 }
@@ -208,6 +216,7 @@ Eyes = Box {
         (group.count(list) < 2) {
             out Pair {}
         }
+
         @best = 0
         @chosen = Pair {}
         drum (list) {
@@ -218,10 +227,12 @@ Eyes = Box {
                 (across < 0) {
                     across = 0 - across
                 }
+
                 @along = second.x - first.x
                 (along < 0) {
                     along = 0 - along
                 }
+
                 @fits = (across >= NEAR * STEP)
                 (across > FAR * STEP) {
                     fits = no
@@ -232,6 +243,7 @@ Eyes = Box {
                 ((first.radius == second.radius) == no) {
                     fits = no
                 }
+
                 ((fits == yes) ○ (first.score + second.score > best)) {
                     best = first.score + second.score
                     chosen = Pair {
@@ -245,6 +257,7 @@ Eyes = Box {
         (chosen.found == no) {
             out chosen
         }
+
         out Pair {
             found = yes,
             left = pupil(gray, chosen.left),

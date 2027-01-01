@@ -19,13 +19,16 @@ Viewport = Box {
         @arc = share * 360 / 100
         @spent = calls_ops.jtml_call("progress-ring", [["size", "92"], ["sweep", "{arc}"], ["tone", calls_ops.quoted("accent")], ["value", calls_ops.quoted("{share}%")], ["note", calls_ops.quoted("треугольники")]])
         @busy = load * 180 / 100
+
         @heat = calls_ops.jtml_call("dial", [["size", "104"], ["sweep", "{busy}"], ["tone", calls_ops.quoted("mustard")], ["value", calls_ops.quoted("{load}%")], ["note", calls_ops.quoted("нагрузка")]])
         @x = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("x")], ["tone", calls_ops.quoted("down")]])
         @y = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("y")], ["tone", calls_ops.quoted("up")]])
         @z = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("z")], ["tone", calls_ops.quoted("info")]])
+
         @compass = calls_ops.jtml_call("ring", [["size", "92"], ["tone", calls_ops.quoted("line")], ["border", "2"], ["children", calls_ops.listed(["\{\"box\": \{\"flow\": \"row\", \"gap\": 4, \"children\": [{x}, {y}, {z}]\}\}"])]])
         @title = calls_ops.jtml_call("headline", [["text", calls_ops.quoted("здесь рисует движок")]])
         @note = calls_ops.jtml_call("hint", [["text", calls_ops.quoted("вьюпорт пуст: 3D-движка в окне ещё нет, сцена и числа — образец")]])
+
         @middle = "\{\"box\": \{\"grow\": 1, \"gap\": 8, \"justify\": \"center\", \"align\": \"center\", \"children\": [{title}, {note}]\}\}"
         @gauges = "\{\"box\": \{\"flow\": \"row\", \"gap\": 18, \"padding\": [14, 16, 14, 16], \"justify\": \"end\", \"align\": \"center\", \"children\": [{compass}, {spent}, {heat}]\}\}"
         out calls_ops.jtml_call("plate", [["tone", calls_ops.quoted("ground")], ["grow", "1"], ["children", calls_ops.listed([gauges, middle])]])

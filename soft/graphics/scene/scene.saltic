@@ -149,6 +149,7 @@ Scene = Box {
             @tool_2 = group.get(TOOLS, beat)
             @icon = group.get(tool_2, 0)
             @name = group.get(tool_2, 1)
+
             @kind = "rail-button"
             (name == tool) {
                 kind = "rail-button-active"
@@ -164,6 +165,7 @@ Scene = Box {
         drum (MODES) {
             @mode_2 = group.get(MODES, beat)
             @icon = group.get(mode_2, 0)
+
             @name = group.get(mode_2, 1)
             @button = calls_ops.jtml_call("chip", [["text", calls_ops.quoted(name)], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("quiet")]])
             (name == mode) {
@@ -181,6 +183,7 @@ Scene = Box {
             (item.group == yes) {
                 out no
             }
+
             chosen = at
             out yes
         }

@@ -41,6 +41,7 @@ Smith = Box {
             @piece = group.get(pieces, beat)
             dict.set(places, "{piece.id}", beat)
         }
+
         @need = []
         @leads = []
         drum (pieces) {
@@ -60,10 +61,12 @@ Smith = Box {
                 }
             }
         }
+
         @placed = []
         drum (pieces) {
             placed = group.add(placed, no)
         }
+
         @order = []
         @last = -1
         drum (count) {
@@ -90,9 +93,11 @@ Smith = Box {
                         chosen = live
                     }
                 }
+
                 placed = group.replaced(placed, chosen, yes)
                 order = group.add(order, group.get(pieces, chosen))
                 last = chosen
+
                 @next = group.get(leads, chosen)
                 drum (next) {
                     @later = group.get(next, beat)
@@ -100,6 +105,7 @@ Smith = Box {
                 }
             }
         }
+
         (group.count(order) < count) {
             out error.Looped
         }

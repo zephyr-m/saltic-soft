@@ -53,6 +53,7 @@ Format = Box {
         (found.found == no) {
             out broken("нет поля «{key}»")
         }
+
         @got = found.value
         ((got.kind == kind) == no) {
             out broken("поле «{key}» не того вида")
@@ -85,10 +86,12 @@ Format = Box {
         ((piece.importance < board.LEAST) ○○ (piece.importance > board.MOST)) {
             out broken("у куска «{piece.title}» важность {piece.importance} вне {board.LEAST}…{board.MOST}")
         }
+
         piece.step = whole_or(item, "step", 0)
         (piece.step < 0) {
             out broken("у куска «{piece.title}» шаг {piece.step}, а нужен 0 и больше")
         }
+
         @kind = value_ops.get(item, "kind")
         (kind.found == yes) {
             @said = member_of(item, "kind", json.JsonKind.STRING)
@@ -97,6 +100,7 @@ Format = Box {
         (((piece.kind == board.BASEMENT) ○○ (piece.kind == board.LIVE)) == no) {
             out broken("у куска «{piece.title}» род «{piece.kind}»: нужно {board.BASEMENT} или {board.LIVE}")
         }
+
         @after = value_ops.get(item, "after")
         (after.found == yes) {
             @list = member_of(item, "after", json.JsonKind.ARRAY)
@@ -105,6 +109,7 @@ Format = Box {
                 ((entry.kind == json.JsonKind.NUMBER) == no) {
                     out broken("у куска «{piece.title}» в after не число")
                 }
+
                 @id = num.from_text(entry.number) rescue |err| {
                     out broken("у куска «{piece.title}» в after не целое: {entry.number}")
                 }
@@ -114,6 +119,7 @@ Format = Box {
                 piece.after = group.add(piece.after, id)
             }
         }
+
         piece.page = whole_or(item, "page", pages.FIRST)
         @shelved = value_ops.get(item, "archived")
         (shelved.found == yes) {
@@ -137,16 +143,19 @@ Format = Box {
                 list = [value_ops.object([value_ops.field("id", value_ops.number(pages.FIRST)), value_ops.field("name", value_ops.string(pages.FIRST_NAME)), value_ops.field("view", member_of(top, "view", json.JsonKind.OBJECT))])]
             }
         }
+
         @last = group.count(board.ZOOMS) - 1
         drum (list) {
             @item = group.get(list, beat)
             @id = number_of(item, "id")
+
             @name = member_of(item, "name", json.JsonKind.STRING)
             @view = member_of(item, "view", json.JsonKind.OBJECT)
             @notch = number_of(view, "notch")
             ((notch < 0) ○○ (notch > last)) {
                 out broken("ступень масштаба {notch} вне 0…{last}")
             }
+
             (id < 0) {
                 out broken("у страницы id {id}, а нужен 0 и больше")
             }
@@ -165,10 +174,12 @@ Format = Box {
         (spot < 0) {
             out broken("открыта страница {shelf.current}, а её нет")
         }
+
         @open = group.get(shelf.records, spot)
         sheet.left = open.left
         sheet.top = open.top
         sheet.notch = open.notch
+
         shelf.founded(0, 0, board.PLAIN)
         drum (sheet.pieces) {
             @piece = group.get(sheet.pieces, beat)
@@ -185,6 +196,7 @@ Format = Box {
     skill pages_value(sheet) {
         @shelf = sheet.pages
         shelf.founded(sheet.left, sheet.top, sheet.notch)
+
         @found = []
         drum (shelf.records) {
             @page = group.get(shelf.records, beat)
@@ -192,6 +204,7 @@ Format = Box {
             (page.id == shelf.current) {
                 camera = [sheet.left, sheet.top, sheet.notch]
             }
+
             @view = value_ops.object([value_ops.field("left", value_ops.number(group.get(camera, 0))), value_ops.field("top", value_ops.number(group.get(camera, 1))), value_ops.field("notch", value_ops.number(group.get(camera, 2)))])
             found = group.add(found, value_ops.object([value_ops.field("id", value_ops.number(page.id)), value_ops.field("name", value_ops.string(page.name)), value_ops.field("view", view)]))
         }
@@ -215,6 +228,7 @@ Format = Box {
         drum (list.items) {
             rows = group.add(rows, row_from(group.get(list.items, beat)))
         }
+
         @piece = board.Piece {
             x = number_of(item, "x"),
             y = number_of(item, "y"),
@@ -245,11 +259,13 @@ Format = Box {
         (parsed.ok == no) {
             out broken("знак {parsed.index}: {parsed.message}")
         }
+
         @top = parsed.value
         @version = number_of(top, "version")
         ((version < OLDEST) ○○ (version > VERSION)) {
             out broken("версия формата {version}, Mind знает {OLDEST}…{VERSION}")
         }
+
         @list = member_of(top, "pieces", json.JsonKind.ARRAY)
         @pieces = []
         drum (list.items) {
@@ -259,9 +275,11 @@ Format = Box {
             (version > 1) {
                 piece.id = number_of(item, "id")
             }
+
             pieces = group.add(pieces, piece)
         }
         unique(pieces)
+
         @counter = 0
         (version > 3) {
             counter = number_of(top, "next")
@@ -269,6 +287,7 @@ Format = Box {
                 out broken("счётчик next {counter}, а нужен 1 и больше")
             }
         }
+
         @sheet = Board {
             pieces = pieces,
             next = counter
@@ -279,6 +298,7 @@ Format = Box {
             @taken = free - 1
             out broken("счётчик next {counter}, а id {taken} уже занят")
         }
+
         sheet.next = free
         out sheet
     }
@@ -292,6 +312,7 @@ Format = Box {
                 @line = group.get(piece.rows, beat)
                 rows = group.add(rows, value_ops.object([value_ops.field("text", value_ops.string(line.text)), value_ops.field("done", value_ops.answer_value(line.done)), value_ops.field("depth", value_ops.number(line.depth))]))
             }
+
             @after = []
             drum (piece.after) {
                 after = group.add(after, value_ops.number(group.get(piece.after, beat)))

@@ -37,6 +37,7 @@ Search = Box {
         open = yes
         query = ""
         files = all
+
         chosen = ""
         names = []
         wish = OPENED
@@ -117,8 +118,10 @@ Search = Box {
         (wish == TAKEN) {
             heading = "Что собирать"
         }
+
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(heading)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
         @field = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted("{query}▏")], ["hint", calls_ops.quoted("")], ["tone", calls_ops.quoted("accent")]])
+
         @rows = []
         @found = names_matching()
         drum (found) {
@@ -135,9 +138,11 @@ Search = Box {
         (group.count(found) == 0) {
             rows = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("ничего не нашлось")]])]
         }
+
         @listed = calls_ops.jtml_join(rows)
         @cancel = calls_ops.jtml_call("pill", [["text", calls_ops.quoted("закрыть")]])
         @button = "\{\"box\": \{\"id\": \"{CANCEL}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{cancel}]\}\}"
+
         @inside = "\{\"box\": \{\"width\": 830, \"padding\": 24, \"gap\": 14, \"children\": [{title}, {field}, \{\"box\": \{\"gap\": 2, \"children\": [{listed}]\}\}, \{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}, {button}]\}\}]\}\}"
         @card = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("panel")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
         out "\{\"box\": \{\"grow\": 1, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{card}]\}\}"

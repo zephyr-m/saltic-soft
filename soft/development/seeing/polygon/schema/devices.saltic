@@ -107,6 +107,7 @@ Devices = Box {
         @memory = file.read("/proc/meminfo")
         @total = meminfo(memory, "MemTotal") / 1048576
         @free = meminfo(memory, "MemAvailable") / 1048576
+
         @cores = 0
         @lines_2 = str.lines(file.read("/proc/cpuinfo"))
         drum (lines_2) {
@@ -115,12 +116,15 @@ Devices = Box {
                 cores = cores + 1
             }
         }
+
         @load = group.get(str.split(file.read("/proc/loadavg"), " "), 0)
         @host = group.get(str.lines(file.read("/etc/hostname")), 0)
         @used = total - free
+
         kind = "x86-64 · Linux · {host}"
         state = "это я"
         tone = "accent"
+
         first = "память {used} из {total} ГБ"
         second = "ядер {cores} · нагрузка {load}"
         alive = yes
@@ -131,25 +135,32 @@ Devices = Box {
         kind = "x86-64 · UEFI · агент Saltic"
         state = "нет связи"
         tone = "down"
+
         first = "{ACER}:{ACER_PORT} молчит"
         second = "кабель LAN · mRPC"
         alive = no
+
         @link = wire_ops.open_wire(ACER, ACER_PORT) rescue |err| {
             out none
         }
+
         @answer = wire_ops.ask_wire(link, "info", "")
         (answer.ok == no) {
             first = "молчит дольше секунды"
             out none
         }
+
         @agent = value_ops.get(answer.data, "agent")
         @version = mrpc_ops.plain(agent.value)
+
         @heap = value_ops.get(answer.data, "heap")
         @used = value_ops.get(heap.value, "used")
         @kb = mrpc_ops.plain(used.value)
+
         state = "в сети"
         tone = "up"
         kind = "x86-64 · UEFI · агент {version}"
+
         first = "агент {version} · куча {kb} КБ"
         second = "{ACER} · кабель LAN · mRPC"
         alive = yes
@@ -160,13 +171,16 @@ Devices = Box {
         kind = "arm64 · Android"
         state = "нет связи"
         tone = "down"
+
         first = "adb не видит телефон"
         second = "USB · отладка"
         alive = no
+
         @asked = process.capture([ADB, "devices"], "", []) rescue |err| {
             first = "adb не запустился"
             out none
         }
+
         @lines_2 = str.lines(asked.output)
         drum (lines_2) {
             @line = group.get(lines_2, beat)
@@ -174,6 +188,7 @@ Devices = Box {
                 @serial = group.get(str.split(line, "\t"), 0)
                 state = "в сети"
                 tone = "up"
+
                 first = "adb: {serial}"
                 alive = yes
             }
@@ -185,8 +200,10 @@ Devices = Box {
         kind = "xtensa · LX6"
         state = "не подключена"
         tone = "quiet"
+
         first = "/dev/{SERIAL} нет"
         second = "USB · последовательный порт"
+
         alive = no
         (group.contains(file.list("/dev"), SERIAL) == yes) {
             state = "на проводе"

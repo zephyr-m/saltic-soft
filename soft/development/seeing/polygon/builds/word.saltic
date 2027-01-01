@@ -12,6 +12,7 @@ Word = Box {
     skill say(count) {
         @last = count % 10
         @tens = count % 100
+
         ((tens >= 11) ○ (tens <= 14)) {
             out "{count} {many}"
         }

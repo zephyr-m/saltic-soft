@@ -31,10 +31,12 @@ skill snippet() {
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
     @xor_tool = Xor {}
+
     @net = matrix.new(HIDDEN, 3)
     @top = matrix.new(1, HIDDEN + 1)
     @base = firmware_ops.guest_base()
     xor_tool.fresh(net, top)
+
     @inputs = [[0.0, 0.0, 0.0], [0.0, 1.0, 1.0], [1.0, 0.0, 1.0], [1.0, 1.0, 0.0]]
     @lines = ["XOR: 2 → {HIDDEN} → 1, эпох {EPOCHS}"]
     drum (EPOCHS) {
@@ -49,6 +51,7 @@ skill snippet() {
             lines = group.add(lines, "эпоха {epoch}: ошибка {shown}")
         }
     }
+
     @started = xor_tool.seconds(uefi_ops.uefi_now(base))
     drum (RUNS) {
         xor_tool.fresh(net, top)
@@ -60,17 +63,21 @@ skill snippet() {
         }
     }
     @spent = xor_tool.seconds(uefi_ops.uefi_now(base)) - started
+
     @steps = RUNS * EPOCHS * 4
     lines = group.add(lines, "время: {RUNS} обучений по {EPOCHS} эпох ({steps} шагов) — {spent} с")
     drum (inputs) {
         @input_2 = group.get(inputs, beat)
+
         @a = group.get(input_2, 0)
         @b = group.get(input_2, 1)
         @got = fraction.text(xor_tool.predict(net, top, a, b))
+
         @left = num.round_school(a)
         @right = num.round_school(b)
         lines = group.add(lines, "{left} xor {right} → {got}")
     }
+
     out str.join(lines, "\n")
 }
 
@@ -134,6 +141,7 @@ Xor = Box {
             @raw = hidden_sum(net, beat, a, b)
             @back = miss * matrix.get(top, 0, beat) * slope(raw)
             matrix.set(top, 0, beat, matrix.get(top, 0, beat) - RATE * miss * relu(raw))
+
             matrix.set(net, beat, 0, matrix.get(net, beat, 0) - RATE * back * a)
             matrix.set(net, beat, 1, matrix.get(net, beat, 1) - RATE * back * b)
             matrix.set(net, beat, 2, matrix.get(net, beat, 2) - RATE * back)

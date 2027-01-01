@@ -37,15 +37,18 @@ program() {
     @typeface_ops = Typeface {}
     @screen_ops = Screen {}
     @window_ops = Window {}
+
     @host = window_ops.window_opened(TITLE, WIDE, HIGH)
     (group.count(host) == 0) {
         out none
     }
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
+
     @shape = Skeleton {}
     @eye = Camera {}
     eye.aimed(canvas.width, canvas.height)
+
     @picture = Painter {
         canvas = canvas,
         shape = shape,
@@ -56,10 +59,12 @@ program() {
     picture.prepared()
     picture.painted()
     window_ops.window_shown(canvas, link)
+
     @reader = gestures.Reader {}
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)
     @joined = bytes.new(12288)
+
     @quiet = 0
     always {
         (link.way_closed == yes) {
@@ -69,8 +74,10 @@ program() {
             leave
         }
         screen_ops.pump(link, packet, hold, joined)
+
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
+
         @changed = no
         @moved = no
         drum (drained.gestures) {
@@ -121,6 +128,7 @@ program() {
                 }
             }
         }
+
         (moved == yes) {
             picture.rough = yes
             quiet = 0
@@ -138,6 +146,7 @@ program() {
         (picture.hovered(reader.x, reader.y) == yes) {
             relit = (picture.rough == no)
         }
+
         (changed == yes) {
             @start = time.now()
             @kind = "мир"
@@ -145,6 +154,7 @@ program() {
                 kind = "дельта"
             }
             picture.painted()
+
             @painted_at = time.now()
             window_ops.window_shown(canvas, link)
             picture.framed([[kind, painted_at - start], ["показ", time.now() - painted_at]])
@@ -152,6 +162,7 @@ program() {
         (((changed == no) ○ (relit == yes))) {
             @begun = time.now()
             picture.relit()
+
             @relit_at = time.now()
             window_ops.window_shown(canvas, link)
             picture.framed([["подсветка", relit_at - begun], ["показ", time.now() - relit_at]])

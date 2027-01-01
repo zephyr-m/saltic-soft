@@ -38,6 +38,7 @@ Pulse = Box {
 
     skill readied(screen) {
         panel = trace_ops.canvas_of("tesseract-pulse", frames.WIDE, frames.HIGH, screen.format)
+
         @regular = typeface_ops.from_bytes(file.read_bytes(fonts.REGULAR))
         @bold = typeface_ops.from_bytes(file.read_bytes(fonts.BOLD))
         @mono = typeface_ops.from_bytes(file.read_bytes(fonts.MONO))
@@ -49,12 +50,14 @@ Pulse = Box {
         @tree = atoms_ops.fitted(read_ops.sheet_page(counter.frame_jtml(0, 0)), no, palette)
         runtime = jtml_ops.mount(panel, tree)
         atoms_ops.ui_draw(panel, runtime, palette)
+
         spent = time.now() - began
     }
 
     skill framed(measured) {
         @first = group.get(measured, 0)
         @rest = group.slice(measured, 1, group.count(measured))
+
         @own = [group.get(first, 0), group.get(first, 1) - spent]
         @drawer = palette.pen
         counter.drawer = drawer.name

@@ -84,10 +84,12 @@ Bastion = Box {
         }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
+
         @sheet = file.read_bytes(icons.SHEET)
         @dark = themes_ops.theme_named("soft", canvas)
         @lettered = atoms_ops.with_faces(dark, typeface_of(fonts.REGULAR), typeface_of(fonts.BOLD), typeface_of(fonts.MONO))
         palette = atoms_ops.with_icons(lettered, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+
         realm.fresh()
         clock = time.now()
         keeper.restore(realm, clock)
@@ -112,6 +114,7 @@ Bastion = Box {
         @tree = atoms_ops.fitted(read_ops.sheet_page(board.page(realm)), no, palette)
         runtime = jtml_ops.mount(canvas, tree)
         atoms_ops.ui_draw(canvas, runtime, palette)
+
         area = field_place()
         panel_wait = PANEL_EVERY
         out painted()
@@ -128,6 +131,7 @@ Bastion = Box {
         (spent < 0) {
             spent = spent + time.DAY_MILLISECONDS
         }
+
         clock = now
         out spent
     }
@@ -138,6 +142,7 @@ Bastion = Box {
             out no
         }
         screen_ops.pump(link, packet, hold, joined)
+
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
         @clicked = no
@@ -163,6 +168,7 @@ Bastion = Box {
                 clicked = yes
             }
         }
+
         @spent = elapsed()
         @left = spent
         always {
@@ -173,10 +179,12 @@ Bastion = Box {
             (chunk > STEP_MOST) {
                 chunk = STEP_MOST
             }
+
             realm.step(chunk)
             store.tend(realm, chunk)
             left = left - chunk
         }
+
         panel_wait = panel_wait - spent
         save_wait = save_wait - spent
         (save_wait <= 0) {
@@ -191,6 +199,7 @@ Bastion = Box {
                 painted()
             }
         }
+
         time.sleep(TICK)
         out yes
     }

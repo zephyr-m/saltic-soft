@@ -109,6 +109,7 @@ Android = Box {
                 found = group.add(found, [INSET + beat * (width - 2 * INSET) / (COLUMNS - 1), TOP + INSET + row * (height - TOP - 2 * INSET) / (ROWS - 1)])
             }
         }
+
         @mixed = []
         @seed = 7
         drum (found) {
@@ -143,14 +144,17 @@ Android = Box {
         @point = group.get(session.points, session.place)
         @x = group.get(point, 0)
         @y = group.get(point, 1)
+
         bytes.set(session.buffer, at, x % 256)
         bytes.set(session.buffer, at + 1, x / 256)
         bytes.set(session.buffer, at + 2, y % 256)
         bytes.set(session.buffer, at + 3, y / 256)
+
         camera_ops.shrink(frame, session.buffer, at + 4, WIDE, HIGH, STEP)
         camera_ops.shrink(frame, session.last, 0, WIDE, HIGH, STEP)
         session.used = at + 4 + WIDE * HIGH
         session.total = session.total + 1
+
         out none
     }
 
@@ -179,11 +183,13 @@ Android = Box {
         @point = group.get(session.points, session.place)
         @x = group.get(point, 0)
         @y = group.get(point, 1)
+
         @size = SPOT * 2
         @ink = graphics_ops.color(screen, 30, 36, 46)
         (session.running == no) {
             ink = graphics_ops.color(screen, 160, 166, 176)
         }
+
         shapes_ops.shape(screen, x - SPOT, y - SPOT, size, size, SPOT, ink)
         out shapes_ops.shape(screen, x - 3, y - 3, 6, 6, 3, graphics_ops.color(screen, 250, 250, 250))
     }
@@ -198,14 +204,17 @@ Android = Box {
         (now - session.since < SETTLE) {
             out no
         }
+
         (session.shots >= SHOTS) {
             saved(session)
+
             session.place = session.place + 1
             session.since = now
             session.shots = 0
             (session.place >= group.count(session.points)) {
                 session.running = no
             }
+
             out yes
         }
         out no
@@ -221,8 +230,10 @@ program() {
     @clib_ops = Clib {}
     @camera_ops = camera_android.CameraKit {}
     @android_tool = Android {}
+
     @screen = android_tool.canvas()
     @palette = android_tool.dressed(screen)
+
     @bridge = clib_ops.clib_open() rescue |err| {
         out io.show("collect: нет памяти под мост ({err})")
     }
@@ -232,6 +243,7 @@ program() {
     camera_ops.camera_open(eye) rescue |err| {
         out io.show("collect: камера не открылась: {eye.problem}")
     }
+
     @started = time.now()
     @session = Session {
         name = "S{started}.GAZE",
@@ -243,14 +255,17 @@ program() {
     drum (4) {
         bytes.set(session.buffer, beat, str.byte(head, beat))
     }
+
     bytes.set(session.buffer, 4, WIDE)
     bytes.set(session.buffer, 6, HIGH)
     session.used = HEAD
     @runtime = android_tool.mounted(screen, palette, session)
+
     @seen = cpu.firmware(9)
     always {
         @shown = android_tool.canvas()
         atoms_ops.ui_draw(shown, runtime, palette)
+
         @now = time.now()
         @frame = camera_ops.camera_frame(eye)
         (frame.ready == yes) {
@@ -264,6 +279,7 @@ program() {
             (session.total >= LIMIT) {
                 writing = no
             }
+
             (session.place >= group.count(session.points)) {
                 writing = no
             }
@@ -283,9 +299,11 @@ program() {
         (android_tool.advance(session, now) == yes) {
             runtime = android_tool.mounted(shown, palette, session)
         }
+
         android_tool.preview(shown, session)
         android_tool.dot(shown, session)
         cpu.wait()
+
         @released = cpu.firmware(9)
         ((released == seen) == no) {
             seen = released

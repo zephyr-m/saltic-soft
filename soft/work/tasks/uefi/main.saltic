@@ -97,6 +97,7 @@ Uefi = Box {
             session.note = "шрифты TTF не загрузились ({err}), Spleen"
             out none
         }
+
         (link) |link| {
             remote_ops.own(link, typed.regular.place, typed.regular.pages)
             remote_ops.own(link, typed.bold.place, typed.bold.pages)
@@ -113,6 +114,7 @@ Uefi = Box {
         (desk.holding == yes) {
             hand = ", в руке"
         }
+
         @listed = board_ops.board_text(desk)
         @painted = session.painted
         out "доска задач: {note}; выбрана №{chosen}{hand}; последний кадр: {painted}\n{listed}"
@@ -135,9 +137,11 @@ Uefi = Box {
         (desk.opened > 0) {
             shown = task_view_ops.task_jtml(desk, session.note)
         }
+
         @screen = session.frames.back
         @tree = atoms_ops.fitted(read_ops.sheet_page(shown), no, session.palette)
         atoms_ops.ui_draw(screen, jtml_ops.mount(screen, tree), session.palette)
+
         session.painted = gop_ops.present(session.frames)
         (link) |link| {
             remote_ops.tell(link, state_text(desk, session))
@@ -151,6 +155,7 @@ Uefi = Box {
         (group.count(parts) < 2) {
             out looking_ops.listing(desk, session, parts)
         }
+
         @verb = group.get(parts, 1)
         pick {
             (verb == "list") {
@@ -175,6 +180,7 @@ Uefi = Box {
                 }
                 @number = board_ops.put_task(desk, 0, name)
                 board_ops.note_event(desk, number, stamp(), "создана в «Надо»")
+
                 session.note = "Claude добавила №{number}"
                 out answers.Said {
                     text = "добавлена №{number}: {name}",
@@ -185,12 +191,14 @@ Uefi = Box {
                 (group.count(parts) < 4) {
                     out answers_ops.told("как: tasks move <номер> <надо|делаю|готово>")
                 }
+
                 @number = parse_ops.parse_size(group.get(parts, 2))
                 @column = board_ops.column_word(group.get(parts, 3))
                 (board_ops.shift_task(desk, number, column) == no) {
                     out answers_ops.told("нет такой задачи или колонки")
                 }
                 @where = group.get(board.COLUMN_NAMES, column)
+
                 moved(desk, number, column)
                 desk.selected = number
                 session.note = "Claude: №{number} в «{where}»"
@@ -214,16 +222,19 @@ Uefi = Box {
         (group.count(parts) < 5) {
             out answers_ops.told("как: tasks message <номер> <автор> <текст>")
         }
+
         @number = parse_ops.parse_size(group.get(parts, 2))
         @author = group.get(parts, 3)
         @skip = str.bytes("tasks message ") + str.bytes(group.get(parts, 2)) + str.bytes(author) + 2
         @text = str.slice(words, skip, str.bytes(words))
+
         @now = stamp()
         @place = board_ops.post(desk, number, now, author, text) rescue |err| {
             out answers_ops.told("нет задачи №{number}")
         }
         looking_ops.seen_task(desk, session, number, "сообщения")
         session.note = "{author}: сообщение в №{number}"
+
         out answers.Said {
             text = "в №{number} сообщение {place} от {author}",
             fields = [answers_ops.number_field("number", number), answers_ops.number_field("message", place), answers_ops.text_field("time", now)]
@@ -236,18 +247,21 @@ Uefi = Box {
         (group.count(parts) < 5) {
             out answers_ops.told("как: tasks todo add <номер> <текст> | tasks todo done <номер> <пункт>")
         }
+
         @action = group.get(parts, 2)
         @number = parse_ops.parse_size(group.get(parts, 3))
         pick {
             (action == "add") {
                 @skip = str.bytes("tasks todo add ") + str.bytes(group.get(parts, 3)) + 1
                 @text = str.slice(words, skip, str.bytes(words))
+
                 @now = stamp()
                 @place = board_ops.add_item(desk, number, text, now) rescue |err| {
                     out answers_ops.told("нет задачи №{number}")
                 }
                 board_ops.note_event(desk, number, now, "пункт {place} добавлен")
                 looking_ops.seen_task(desk, session, number, "пункты")
+
                 session.note = "Claude: пункт {place} у №{number}"
                 out answers.Said {
                     text = "у №{number} пункт {place}: {text}",
@@ -260,10 +274,12 @@ Uefi = Box {
                 @done = board_ops.tick_item(desk, number, item, now) rescue |err| {
                     out answers_ops.told("нет задачи №{number} или пункта {item}")
                 }
+
                 @said = "снята галочка"
                 (done == yes) {
                     said = "сделан"
                 }
+
                 board_ops.note_event(desk, number, now, "пункт {item}: {said}")
                 looking_ops.seen_task(desk, session, number, "пункты")
                 session.note = "Claude: №{number}, пункт {item} {said}"
@@ -297,6 +313,7 @@ Uefi = Box {
                 }
             }
         }
+
         out heard
     }
 
@@ -311,6 +328,7 @@ Uefi = Box {
         (desk.opened > 0) {
             out item_key(desk, session, key)
         }
+
         ((key.char == SPACE) ○ (desk.holding == no)) {
             board_ops.open_task_board(desk)
             session.note = "открыта №{desk.opened}"
@@ -327,8 +345,10 @@ Uefi = Box {
             (desk.holding == no) {
                 session.note = "положила"
             }
+
             out yes
         }
+
         (key.scan == 0) {
             out no
         }
@@ -347,10 +367,12 @@ Uefi = Box {
             @done = board_ops.tick_item(desk, desk.opened, item, now) rescue |err| {
                 out no
             }
+
             @said = "снята галочка"
             (done == yes) {
                 said = "сделан"
             }
+
             board_ops.note_event(desk, desk.opened, now, "пункт {item}: {said}")
             session.note = "пункт {item}"
             out yes
@@ -368,6 +390,7 @@ Uefi = Box {
             was = group.get(desk.columns, chosen - 1)
         }
         @changed = press(base, desk, session)
+
         (chosen > 0) {
             @now = group.get(desk.columns, chosen - 1)
             ((now == was) == no) {
@@ -381,6 +404,7 @@ Uefi = Box {
         (group.count(heard) > 0) {
             changed = yes
         }
+
         (changed == yes) {
             redraw(link, desk, session)
             store_ops.save_desk(base, desk) rescue |err| { session.note = "не сохранила: {err}" }
@@ -405,24 +429,29 @@ program() {
     @gop_ops = Gop {}
     @uefi_ops = uefi.Uefi {}
     @firmware_ops = Firmware {}
+
     @store_ops = Store {}
     @board_ops = board.BoardOwner {}
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
+
     @tasks_tool = Uefi {}
     @base = firmware_ops.guest_base()
     uefi_ops.forget_keys(base)
     @desk = store_ops.load_desk(base) rescue |err| { board_ops.starting_board() }
+
     @session = Session {
         frames = gop_ops.open_frames(base)
     }
     session.palette = themes_ops.theme_named("light", session.frames.back)
+
     @link = remote_ops.open_remote() rescue |err| { none }
     tasks_tool.dressed(base, link, session)
     (link == none) {
         session.note = "без сети"
     }
     tasks_tool.redraw(link, desk, session)
+
     (link) |link| {
         remote_ops.offer_remote(link, answers.COMMANDS)
         remote_ops.own(link, session.frames.back.frame, session.frames.pages)

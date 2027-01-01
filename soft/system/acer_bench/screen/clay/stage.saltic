@@ -87,6 +87,7 @@ StageOwner = Box {
                 (left < 0) {
                     left = 0
                 }
+
                 (right > screen.width - 1) {
                     right = screen.width - 1
                 }
@@ -103,6 +104,7 @@ StageOwner = Box {
         (bottom > screen.height) {
             bottom = screen.height
         }
+
         drum (5) {
             @side = beat - 2
             (side < 0) {
@@ -126,6 +128,7 @@ StageOwner = Box {
         drum (screen.height) {
             graphics_ops.gfx_fill(screen, 0, beat, screen.width, 1, paint_stage(screen, season_ops.mix_season(world.top, world.low, beat * 100 / screen.height)))
         }
+
         @luck = Dice {
             state = world.seed + 3
         }
@@ -133,10 +136,12 @@ StageOwner = Box {
         (world.evening == yes) {
             white = season_ops.mix_season(world.low, WHITE, 45)
         }
+
         drum (dice_ops.between(luck, 2, 6)) {
             @cx = dice_ops.roll(luck, screen.width)
             @cy = screen.height * dice_ops.between(luck, 8, 34) / 100
             @size = screen.width * dice_ops.between(luck, 4, 8) / 100
+
             @behind = season_ops.mix_season(world.top, world.low, cy * 100 / screen.height)
             cloud(screen, cx, cy, size, paint_stage(screen, season_ops.mix_season(behind, white, 55)), paint_stage(screen, season_ops.mix_season(behind, white, 85)))
         }
@@ -160,20 +165,24 @@ StageOwner = Box {
     skill make(stage, base, seed) {
         @scene_ops = scene.SceneOwner {}
         @cast_ops = cast.CastOwner {}
+
         @began = moment(base)
         @world = scene_ops.build(stage.front, seed)
         draw_sky(stage.sky, world)
         cast_ops.fill(stage.cast, world)
+
         stage.seed = seed
         stage.season = season_number(world.season)
         stage.faces = scene_ops.quads(world)
         stage.baked = moment(base) - began
+
         out none
     }
 
     skill open_stage(base, front) {
         @dice_ops = dice.DiceOwner {}
         @cast_ops = cast.CastOwner {}
+
         @sky = gop_ops.buffer_like(base, front)
         @back = gop_ops.buffer_like(base, front)
         @painter = []
@@ -184,6 +193,7 @@ StageOwner = Box {
                 painter = [made]
             }
         }
+
         @stage = Stage {
             front = front,
             sky = sky,
@@ -223,6 +233,7 @@ StageOwner = Box {
         @sky = stage.sky
         @back = stage.back
         uefi_ops.free_pages(base, sky.frame, pages(stage))
+
         cast_ops.close(base, stage.cast)
         out uefi_ops.free_pages(base, back.frame, pages(stage))
     }
@@ -258,16 +269,20 @@ StageOwner = Box {
     skill compose(stage, angle, lift, base) {
         @mesh_ops = Mesh {}
         @cast_ops = cast.CastOwner {}
+
         @back = stage.back
         @at = ticks(stage)
         gop_ops.copy_rect(base, back, stage.sky, 0, 0, back.width, back.height)
         at = mark(stage, 0, at)
+
         @camera = stage.camera
         @from = [RADIUS * geometry_ops.cosine(angle) / geometry.ONE, lift, RADIUS * geometry_ops.sine(angle) / geometry.ONE]
         mesh_ops.look_mesh(camera, from, LOOK)
+
         @set = stage.cast
         @flats = cast_ops.flats(set)
         @bodies = cast_ops.solids(set, camera)
+
         @gpu_ok = no
         (group.count(stage.painter) > 0) {
             @candidate = group.get(stage.painter, 0)
@@ -280,10 +295,12 @@ StageOwner = Box {
             drum (flats) {
                 cast_ops.collect_cast(set, painter, camera, group.get(flats, beat))
             }
+
             drum (bodies) {
                 cast_ops.collect_cast(set, painter, camera, group.get(bodies, beat))
             }
             at = mark(stage, 1, at)
+
             @hand = group.get(back.accel, 0)
             @tails = intel_gpu_ops.tails(hand.gpu)
             @drawn = painting_ops.stroked(hand.gpu, painter, intel_gpu.Surface {
@@ -293,6 +310,7 @@ StageOwner = Box {
                 height = back.height
             }, no)
             @before = at
+
             at = mark(stage, 2, at)
             @spent = (at - before + 4294967296) % 4294967296
             (spent >= 10) {
@@ -301,12 +319,14 @@ StageOwner = Box {
                 stage.stall_blit = group.get(tails, 1)
                 stage.stalls = stage.stalls + 1
             }
+
             (drawn == yes) {
                 out at
             }
             gop_ops.copy_rect(base, back, stage.sky, 0, 0, back.width, back.height)
         }
         cast_ops.ground_draw(set, back, camera, scene.CELLS)
+
         drum (flats) {
             cast_ops.draw_cast(set, back, camera, group.get(flats, beat))
         }

@@ -111,9 +111,11 @@ Page = Box {
 
     skill clock(ms) {
         @tenths = ms / 100
+
         @minutes = tenths / 600
         @seconds = (tenths % 600) / 10
         @part = tenths % 10
+
         @tail = num.zero_padded(seconds, 2)
         out "{minutes}:{tail}.{part}"
     }
@@ -124,18 +126,21 @@ Page = Box {
 
     skill now(desk, tick) {
         @rows = [bold(desk.phase(), 15, "ink")]
+
         @going = desk.running()
         drum (going) {
             @entry = group.get(going, beat)
             @who = put_page("box", [["width", "230"], ["children", calls_ops.listed([cut_page("{entry.proc} · {entry.name}", "ink", 12)])]])
             rows = group.add(rows, row(10, "center", [spinner("run", tick), who, cut_page(str.replaced(entry.last, "⏳", "…"), "quiet", 12)]))
         }
+
         (group.count(going) == 0) {
             @driver = desk.driver
             (desk.launched == yes) {
                 rows = group.add(rows, quiet_line(driver.last, 12))
             }
         }
+
         (str.bytes(desk.indexing) > 0) {
             @service = put_page("box", [["width", "230"], ["children", calls_ops.listed([cut_page("служба · индекс поиска", "ink", 12)])]])
             rows = group.add(rows, row(10, "center", [spinner("run", tick), service, cut_page(desk.indexing, "quiet", 12)]))
@@ -179,17 +184,20 @@ Page = Box {
         (took > 0) {
             time = clock(took)
         }
+
         @pairs = [["id", q(id)], ["name", q(name)], ["time", q(time)]]
         @turn = tick % 360
         (state == "run") {
             pairs = group.add(pairs, ["start", "{turn}"])
         }
+
         out put_page("case-cell-{state}", pairs)
     }
 
     skill branch_panel(desk, index, branch, tick) {
         @state = desk.state(branch)
         @count = group.count(branch.steps)
+
         @finished = 0
         drum (count) {
             @one = desk.step_state(branch, beat)
@@ -202,6 +210,7 @@ Page = Box {
                 }
             }
         }
+
         @sum = "{finished} / {count}"
         (branch.ok + branch.bad > 0) {
             @made = num.grouped(branch.ok)
@@ -210,12 +219,15 @@ Page = Box {
                 sum = "{sum} · {branch.bad} ✕"
             }
         }
+
         @proc = put_page("badge", [["text", q(branch.proc)], ["tone", q("mustard")]])
         @head = row(10, "center", [spinner(state, tick), bold(branch.name, 15, "ink"), proc, filler(), mono(sum, tone_of(state), 12)])
+
         @rows = [head]
         (state == "run") {
             rows = group.add(rows, quiet_line(branch.last, 11))
         }
+
         @line = []
         drum (count) {
             @item = group.get(branch.steps, beat)
@@ -238,11 +250,13 @@ Page = Box {
     skill top(desk, shown, voiced) {
         @made = desk.checks()
         @done = num.grouped(shown)
+
         @under = "проверок"
         (desk.expected > 0) {
             @was = num.grouped(desk.expected)
             under = "из ≈{was} проверок (прошлый прогон)"
         }
+
         @hero_tone = "accent"
         (desk.finished() == yes) {
             hero_tone = "up"
@@ -254,12 +268,15 @@ Page = Box {
                 hero_tone = "down"
             }
         }
+
         @title = column(4, [bold("Проверка всего", 26, "ink"), mono("just {desk.mode} · ../saltic", "gutter", 12)])
         @hero = put_page("box", [["flow", q("column")], ["gap", "0"], ["align", q("center")], ["children", calls_ops.listed([put_page("hero-number", [["text", q(done)], ["tone", q(hero_tone)]]), mono(under, "quiet", 14)])]])
+
         @sound_kind = "framed"
         (voiced == yes) {
             sound_kind = "pressed"
         }
+
         @again = row(8, "center", [button(SOUND, "звук", sound_kind), button(REFRESH, "рефреш", "framed"), button(QUICK, "▶ быстрая", "main"), button(AGAIN, "глобальная", "framed")])
         @left = put_page("box", [["flow", q("row")], ["grow", "1"], ["children", calls_ops.listed([title])]])
         @right = put_page("box", [["flow", q("row")], ["grow", "1"], ["justify", q("end")], ["children", calls_ops.listed([again])]])
@@ -272,10 +289,12 @@ Page = Box {
         (total == 0) {
             total = 1
         }
+
         @green = (group.get(tally, 0) * 1000) / total
         @red = (group.get(tally, 1) * 1000) / total
         @rest = 1000 - green - red
         @bar = put_page("meter-share", [["ok", "{green}"], ["bad", "{red}"], ["rest", "{rest}"]])
+
         @spent = desk.spent()
         @shown = "—"
         @label = "время прогона не знаю"
@@ -286,6 +305,7 @@ Page = Box {
                 label = "прогон занял"
             }
         }
+
         @time = put_page("box", [["flow", q("column")], ["gap", "2"], ["align", q("end")], ["children", calls_ops.listed([put_page("readout", [["text", q(shown)], ["tone", q("ink")], ["size", "22"]]), caption(label)])]])
         @parts = [counter(group.get(tally, 0), "прошло", "up"), counter(group.get(tally, 1), "провал", "down"), counter(group.get(tally, 2), "идёт", "accent"), counter(group.get(tally, 3), "ждёт", "gutter"), bar, time]
         @inside = put_page("box", [["flow", q("row")], ["gap", "26"], ["align", q("center")], ["padding", "[16, 22, 16, 22]"], ["grow", "1"], ["children", calls_ops.listed(parts)]])
@@ -303,6 +323,7 @@ Page = Box {
                 cells = []
             }
         }
+
         (group.count(cells) > 0) {
             rows = group.add(rows, row(6, "start", cells))
         }
@@ -322,6 +343,7 @@ Page = Box {
         (str.contains(line, "ошибка") == yes) {
             out "down"
         }
+
         (str.starts_with(line, "случай: ") == yes) {
             out "ink"
         }
@@ -349,6 +371,7 @@ Page = Box {
             @branch = group.get(desk.field, index)
             tabs = group.add(tabs, tab("{CELL}{index}", "{branch.proc} · {branch.name}", yes))
         }
+
         @lines = []
         drum (log.lines) {
             @line_2 = group.get(log.lines, beat)
@@ -360,15 +383,19 @@ Page = Box {
                 lines = [mono("✓ провалов нет", "up", 12)]
             }
         }
+
         @inside = put_page("box", [["flow", q("column")], ["grow", "1"], ["gap", "3"], ["justify", q("end")], ["padding", "[12, 14, 12, 14]"], ["children", calls_ops.listed(lines)]])
         @screen = put_page("cell", [["fill", q("well")], ["edge", q("line")], ["border", "1"], ["grow", "1"], ["children", calls_ops.listed([inside])]])
+
         @live = "● прошлый прогон"
         (desk.finished() == no) {
             live = "● живьём · раз в секунду"
         }
+
         @kilo = log.bytes / 1024
         @foot = row(8, "center", [mono(live, "quiet", 11), filler(), mono("{kilo} КБ", "quiet", 11)])
         @filters = row(6, "center", [tab(FILTER_FAILS, "только провалы", (log.filter == FILTER_FAILS)), tab(FILTER_QUIET, "без [ok]", (log.filter == FILTER_QUIET)), tab(FILTER_ALL, "всё", (log.filter == FILTER_ALL))])
+
         @counter_spot = put_page("gap", [["width", "{frames.WIDE}"], ["height", "{frames.HIGH}"], ["grow", "0"]])
         @body = [put_page("section-title", [["text", q("журнал")]]), row(6, "center", tabs), screen, foot, filters, counter_spot]
         out put_page("box", [["flow", q("column")], ["width", "{LOG_WIDE}"], ["gap", "10"], ["padding", "[{MARGIN}, {MARGIN}, {MARGIN}, 0]"], ["children", calls_ops.listed(body)]])
@@ -379,10 +406,12 @@ Page = Box {
         drum (group.count(desk.field) - first) {
             panels = group.add(panels, branch_panel(desk, first + beat, group.get(desk.field, first + beat), tick))
         }
+
         @page = [top(desk, shown, voiced), meter(desk), calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("сейчас")]]), now(desk, tick), calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("подготовка — по очереди")]]), prep_row(desk, tick), calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("ветки — разом · колесо листает")]])]
         (group.count(desk.prep) == 0) {
             page = [top(desk, shown, voiced), meter(desk), calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("сейчас")]]), now(desk, tick), calls_ops.jtml_call("section-title", [["text", calls_ops.quoted("случаи")]])]
         }
+
         @content = calls_ops.jtml_call("box", [["flow", calls_ops.quoted("column")], ["grow", "1"], ["gap", "14"], ["padding", "22"], ["children", calls_ops.listed(group.concat(page, panels))]])
         out put_page("box", [["flow", q("row")], ["gap", "0"], ["align", q("stretch")], ["children", calls_ops.listed([content, journal(desk, picked, log)])]])
     }

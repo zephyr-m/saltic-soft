@@ -64,18 +64,21 @@ Crystal = Box {
         }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
+
         @look = workshop.frame
         @entries = look.palette()
         drum (entries) {
             @entry = group.get(entries, beat)
             colors = group.add(colors, graphics_ops.color(canvas, group.get(entry, 0), group.get(entry, 1), group.get(entry, 2)))
         }
+
         graphics_ops.gfx_fill(canvas, 0, 0, canvas.width, canvas.height, graphics_ops.color(canvas, 0, 0, 0))
         started = time.now()
         drum (studio.FRAMES) {
             frames = group.add(frames, [])
         }
         collect()
+
         (waiting > 0) {
             hire()
         }
@@ -100,6 +103,7 @@ Crystal = Box {
                 process.open(SELF, [SELF, list_2], "", no, process.environment_with([]), no)
             }
         }
+
         @folder = studio.FOLDER
         out io.show("кристалл: считают {WORKERS} работников, кадров {waiting} — кеш в {folder}")
     }
@@ -147,16 +151,19 @@ Crystal = Box {
         (group.count(ready) == 0) {
             out none
         }
+
         @spent = time.now() - started
         (spent < 0) {
             spent = spent + time.DAY_MILLISECONDS
         }
+
         @index = (spent * FPS / 1000) % group.count(ready)
         (index == shown) {
             out none
         }
         shown = index
         draw(group.get(ready, index))
+
         out screen_ops.present(link)
     }
 
@@ -167,6 +174,7 @@ Crystal = Box {
         screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
+
         (waiting > 0) {
             @before = waiting
             collect()
@@ -194,9 +202,11 @@ program(task) {
         }
         out none
     }
+
     @window = Crystal {}
     window.workshop = workshop
     window.open()
+
     always {
         (window.turn() == no) {
             leave

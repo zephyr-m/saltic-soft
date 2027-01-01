@@ -58,6 +58,7 @@ Terminal = Box {
         (str.contains(pressed, "[D") == yes) {
             out 105
         }
+
         (str.contains(pressed, "w") == yes) {
             out 17
         }
@@ -70,11 +71,13 @@ Terminal = Box {
         (str.contains(pressed, "a") == yes) {
             out 30
         }
+
         out 0
     }
 
     skill cell_text(model, x, y) {
         @snake_ops = Snake {}
+
         @cell = snake.Cell {
             x = x,
             y = y
@@ -88,6 +91,7 @@ Terminal = Box {
         (snake_ops.same_snake(model.food, cell) == yes) {
             out FOOD
         }
+
         out EMPTY
     }
 
@@ -107,12 +111,14 @@ Terminal = Box {
             lines = group.add(lines, "{line}{WALL}")
         }
         lines = group.add(lines, border())
+
         @score = model.score
         @status = "счёт {score}   стрелки или WASD — повернуть, q — выход"
         (model.alive == no) {
             status = "игра окончена, счёт {score}   r — заново, q — выход        "
         }
         lines = group.add(lines, status)
+
         @home = escape("H")
         @joined = str.join(lines, "\n")
         out "{home}{joined}"
@@ -120,6 +126,7 @@ Terminal = Box {
 
     skill turn_once(game) {
         @snake_ops = Snake {}
+
         @read = process.capture(["sh", "-c", "dd bs=8 count=1 status=none < {TTY}"], "", [])
         @pressed = read.output
         (str.contains(pressed, "q") == yes) {
@@ -129,10 +136,12 @@ Terminal = Box {
         (str.contains(pressed, "r") == yes) {
             game.model = snake_ops.new_snake()
         }
+
         @code = code_of(pressed)
         ((code == 0) == no) {
             game.model = snake_ops.turn_snake(game.model, code)
         }
+
         @tick = snake_ops.step(game.model)
         game.model = tick.model
         out io.show(frame(game.model))
@@ -143,9 +152,11 @@ program() {
     @terminal_tool = Terminal {}
     @snake_ops = Snake {}
     terminal_tool.terminal("-icanon -echo min 0 time 1")
+
     @clear = terminal_tool.escape("2J")
     @hide = terminal_tool.escape("?25l")
     io.show("{clear}{hide}")
+
     @game = Game {
         model = snake_ops.new_snake()
     }
@@ -155,6 +166,7 @@ program() {
             leave
         }
     }
+
     terminal_tool.terminal("sane")
     @show_cursor = terminal_tool.escape("?25h")
     io.show(show_cursor)

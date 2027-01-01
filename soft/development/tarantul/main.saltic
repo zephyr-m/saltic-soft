@@ -51,6 +51,7 @@ program(command, subject) {
             out owner.apps()
         }
     }
+
     io.show("tarantul — программы: install <имя>, upgrade [имя], rollback <имя>, apps, place <папка сборки>")
     io.show("tarantul — пакеты проекта: get, update, list, check")
     out error.UnknownCommand

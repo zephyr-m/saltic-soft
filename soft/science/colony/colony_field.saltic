@@ -39,6 +39,7 @@ ColonyField = Box {
         (y >= top + height) {
             out no
         }
+
         out yes
     }
 
@@ -99,6 +100,7 @@ ColonyField = Box {
         (y >= colony.BOARD_ROWS) {
             out no
         }
+
         out (wall_at(model, x, y) == no)
     }
 
@@ -106,6 +108,7 @@ ColonyField = Box {
         @result = 0
         @index = 0
         @count = group.count(model.foods)
+
         drum (count) {
             @food = group.get(model.foods, index)
             result = result + food.amount

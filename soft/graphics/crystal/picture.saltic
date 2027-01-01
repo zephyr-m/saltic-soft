@@ -53,6 +53,7 @@ Picture = Box {
                 bytes.set(pixels, row * width + beat, shade(sample(fraction.from(beat), fraction.from(row))))
             }
         }
+
         @smooth = bytes.new(width * height)
         drum (height) {
             @row = beat
@@ -82,6 +83,7 @@ Picture = Box {
         ((y > 0) ○ (far_apart(here, bytes.get(pixels, (y - 1) * width + x)) == yes)) {
             out yes
         }
+
         (((y + 1) < height) ○ (far_apart(here, bytes.get(pixels, (y + 1) * width + x)) == yes)) {
             out yes
         }

@@ -84,10 +84,12 @@ Lineup = Box {
             @test = group.get(TESTS, beat)
             @host = group.get(test, 0)
             @suites = group.get(test, 1)
+
             @proc = host
             (host == "x86_64") {
                 proc = "x86-64"
             }
+
             result = group.add(result, board.Branch {
                 name = group.get(test, 2),
                 proc = proc,
@@ -95,6 +97,7 @@ Lineup = Box {
                 cases = yes
             })
         }
+
         @entries = ["rv64", "arm64"]
         drum (entries) {
             @entry = group.get(entries, beat)
@@ -105,6 +108,7 @@ Lineup = Box {
                 steps = self_steps(entry)
             })
         }
+
         result = group.add(result, board.Branch {
             name = "кодировщик",
             proc = "x86-64",
@@ -123,6 +127,7 @@ Lineup = Box {
             log = "{work}/check-esp32.log",
             steps = steps_of(ESP32)
         })
+
         out group.add(result, board.Branch {
             name = "под Node",
             proc = "wasm",

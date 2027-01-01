@@ -15,22 +15,28 @@ skill snippet() {
     @firmware_ops = Firmware {}
     @files_ops = Files {}
     @logtail_tool = Logtail {}
+
     @base = firmware_ops.guest_base()
     @root = logtail_tool.find_root(base)
+
     @home = files_ops.open_child(base, root, "SALTIC")
     @file = files_ops.open_child(base, home, "agent.log")
+
     @ring = bytes.new(KEEP)
     @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)
     @buffer = firmware_ops.fw_scratch(base, files.SCRATCH_BUFFER)
+
     @total = 0
     @going = yes
     always {
         (going == no) {
             leave
         }
+
         firmware_ops.write64(size_at, base, 0, firmware_ops.number(CHUNK))
         @read = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_READ), [file, size_at, buffer])
         @got = firmware_ops.fw_read32(size_at, base, 0)
+
         (read.failed == yes) {
             going = no
         }
@@ -44,6 +50,7 @@ skill snippet() {
             total = total + got
         }
     }
+
     files_ops.close_file(base, file)
     @start = 0
     @count = total
@@ -51,6 +58,7 @@ skill snippet() {
         start = total % KEEP
         count = KEEP
     }
+
     @text = ""
     drum (count) {
         text = str.concat(text, str.from_byte(bytes.get(ring, (start + beat) % KEEP)))

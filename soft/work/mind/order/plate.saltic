@@ -28,6 +28,7 @@ Plate = Box {
         @lines = []
         @spent = solver.seconds()
         @ended = solver.ended
+
         @size = solver.size
         @found = solver.answer
         pick {
@@ -51,6 +52,7 @@ Plate = Box {
             lines = group.add(lines, "решений: {found.answers}")
             lines = group.add(lines, "стоимость: {found.cost} (была {found.was})")
         }
+
         @rows = [calls_ops.jtml_call("words", [["text", calls_ops.quoted("Порядок")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])]
         drum (lines) {
             rows = group.add(rows, calls_ops.jtml_call("hint", [["text", calls_ops.quoted(group.get(lines, beat))]]))
@@ -59,6 +61,7 @@ Plate = Box {
             @button = calls_ops.jtml_call("button", [["text", calls_ops.quoted("Взять лучшее сейчас")], ["fill", calls_ops.quoted("accent")], ["tone", calls_ops.quoted("ground")]])
             rows = group.add(rows, "\{\"box\": \{\"id\": \"{run.TAKE}\", \"gap\": 0, \"children\": [{button}]\}\}")
         }
+
         @inside = calls_ops.listed(rows)
         @x = wide - WIDE - EDGE
         @y = high - HIGH - EDGE

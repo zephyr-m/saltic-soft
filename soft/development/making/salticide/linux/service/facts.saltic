@@ -51,20 +51,24 @@ Facts = Box {
         @stat = file.read("/proc/self/stat") rescue |err| {
             out ""
         }
+
         @pid = group.get(str.split(stat, " "), 0)
         @exe = answer_line(["readlink", "/proc/{pid}/exe"])
+
         @name = str.after_last(exe, "/")
         out str.slice(exe, 0, str.bytes(exe) - str.bytes(name))
     }
 
     skill learn() {
         @always_so = [["Автор", AUTHOR], ["Лицензия", LICENSE], ["Репозиторий", SOURCE]]
+
         @place = folder()
         @version = visiting_ops.card_value(place, "version")
         (version == "") {
             upper = group.concat([["Версия", "сборка из проекта"]], always_so)
             out none
         }
+
         (version == LOCAL) {
             @short = visiting_ops.card_value(place, "commit")
             version = "коммит {short}"
@@ -73,6 +77,7 @@ Facts = Box {
                 version = "{tag} · коммит {short}"
             }
         }
+
         @built = visiting_ops.day(visiting_ops.card_value(place, "built"))
         upper = group.concat(group.concat(fact("Версия", version), fact("Собрана", built)), always_so)
         lower = group.concat(group.concat(fact("Коммит", visiting_ops.card_value(place, "commit")), fact("Компилятор", visiting_ops.card_value(place, "compiler"))), fact("Attacus", visiting_ops.card_value(place, "attacus")))
@@ -83,6 +88,7 @@ Facts = Box {
         @text = file.read(path) rescue |err| {
             out []
         }
+
         @made = []
         @rows = str.lines(text)
         drum (rows) {
@@ -97,11 +103,13 @@ Facts = Box {
     skill machine() {
         @kernel = answer_line(["uname", "-srm"])
         @system = kernel
+
         @named = file_values("/etc/os-release", "PRETTY_NAME=", "=")
         (group.count(named) > 0) {
             @title = group.get(named, 0)
             system = "{title} · {kernel}"
         }
+
         @chip = ""
         @cores = file_values("/proc/cpuinfo", "model name", ": ")
         @threads = group.count(cores)
@@ -109,6 +117,7 @@ Facts = Box {
             @model = str.replaced(str.replaced(group.get(cores, 0), "(R)", ""), "(TM)", "")
             chip = "{model} · потоков {threads}"
         }
+
         out group.concat(group.concat(fact("Система", system), fact("Процессор", chip)), [["Журнал", JOURNAL]])
     }
 }

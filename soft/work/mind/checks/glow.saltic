@@ -57,6 +57,7 @@ Checks = Box {
         link.way_inside = yes
         link.way_pointer_x = x
         link.way_pointer_y = y
+
         window.link = link
         (window.follow() == yes) {
             window.glowed()
@@ -75,6 +76,7 @@ Checks = Box {
     skill parted() {
         @ours = address.from(shown.memory)
         @theirs = address.from(model.memory)
+
         @left = WIDE - frames.WIDE - plate.EDGE - SPARE
         @top = HIGH - frames.HIGH - plate.EDGE - SPARE
         drum (HIGH) {
@@ -106,50 +108,63 @@ program() {
     @checks = Checks {}
     checks.shown = checks.screen_of("mind-glow-shown")
     checks.model = checks.screen_of("mind-glow-model")
+
     @window = checks.window
     window.canvas = checks.shown
     window.dress()
+
     @sheet = Board {}
     sheet.seeded()
     window.field = sheet
     window.build()
+
     checks.matched(exam, "без указателя")
     checks.aimed(600, 150)
     checks.matched(exam, "вход на холст")
+
     checks.aimed(640, 420)
     checks.matched(exam, "по холсту")
     checks.aimed(100, 60)
     checks.matched(exam, "над меню")
+
     checks.aimed(215, 140)
     checks.aimed(230, 140)
     checks.matched(exam, "через границу меню")
+
     checks.aimed(4, 896)
     checks.matched(exam, "левый нижний край")
     checks.aimed(1396, 3)
     checks.matched(exam, "правый верхний край")
+
     checks.away()
     checks.matched(exam, "указатель ушёл")
     checks.aimed(700, 300)
     checks.matched(exam, "снова вошёл")
+
     sheet.panned(0, -144)
     window.build()
     checks.aimed(720, 320)
     checks.matched(exam, "после прокрутки")
+
     sheet.magnified(2, 600, 300)
     window.build()
     checks.aimed(500, 500)
     checks.matched(exam, "после масштаба")
+
     @book = sheet.pages
     book.turned_to(sheet, book.page_added(sheet, "Задачи"))
     sheet.added(300, 200)
     window.build()
+
     checks.aimed(420, 260)
     checks.matched(exam, "другая страница")
     book.archived(group.get(sheet.pieces, 0))
     book.turned_to(sheet, pages.ARCHIVE)
+
     window.build()
     checks.aimed(300, 100)
     checks.aimed(260, 90)
     checks.matched(exam, "архив")
+
     out exam.done()
 }

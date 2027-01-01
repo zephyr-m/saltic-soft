@@ -21,6 +21,7 @@ Ink = Box {
         (x >= width) {
             out none
         }
+
         number_ops.put_little(buffer, (y * width + x) * 4, color, 4)
         out none
     }
@@ -48,6 +49,7 @@ Ink = Box {
         (y >= top + h) {
             out no
         }
+
         out yes
     }
 

@@ -89,14 +89,17 @@ skill snippet() {
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
     @transformer_tool = Transformer {}
+
     @base = firmware_ops.guest_base()
     @model = transformer_tool.fresh()
     @scratch = transformer_tool.workspace()
     @lines = ["трансформер: разворот {LENGTH} токенов словаря {VOCAB}, D = {D}, одна голова, эпох {EPOCHS} по {SAMPLES} примеров"]
+
     @started = transformer_tool.seconds(uefi_ops.uefi_now(base))
     lines = transformer_tool.train(model, scratch, lines)
     @spent = transformer_tool.seconds(uefi_ops.uefi_now(base)) - started
     lines = group.add(lines, "время обучения: {spent} с")
+
     out str.join(transformer_tool.answers(model, scratch, lines), "\n")
 }
 
@@ -105,6 +108,7 @@ Transformer = Box {
         (x < -40.0) {
             out 0.0
         }
+
         @y = x
         @halves = 0
         always {
@@ -114,12 +118,14 @@ Transformer = Box {
             y = y / 2.0
             halves = halves + 1
         }
+
         @term = 1.0
         @sum = 1.0
         drum (10) {
             term = term * y / fraction.from(beat + 1)
             sum = sum + term
         }
+
         drum (halves) {
             sum = sum * sum
         }
@@ -152,11 +158,14 @@ Transformer = Box {
             out_weight = matrix.new(D, VOCAB),
             out_shift = matrix.new(1, VOCAB)
         }
+
         @seed = fill(model.embed, 7)
         seed = fill(model.place, seed)
         seed = fill(model.query, seed)
+
         seed = fill(model.key, seed)
         seed = fill(model.value, seed)
+
         fill(model.out_weight, seed)
         out model
     }
@@ -190,6 +199,7 @@ Transformer = Box {
                 (keep == yes) {
                     sum = matrix.get(into, row, column)
                 }
+
                 drum (matrix.columns(left)) {
                     sum = sum + matrix.get(left, row, beat) * matrix.get(right, beat, column)
                 }
@@ -223,6 +233,7 @@ Transformer = Box {
                 (keep == yes) {
                     sum = matrix.get(into, row, column)
                 }
+
                 drum (matrix.columns(left)) {
                     sum = sum + matrix.get(left, row, beat) * matrix.get(right, column, beat)
                 }
@@ -256,12 +267,14 @@ Transformer = Box {
                     top = matrix.get(m, row, beat)
                 }
             }
+
             @total = 0.0
             drum (matrix.columns(m)) {
                 @e = exp(matrix.get(m, row, beat) - top)
                 matrix.set(m, row, beat, e)
                 total = total + e
             }
+
             drum (matrix.columns(m)) {
                 matrix.set(m, row, beat, matrix.get(m, row, beat) / total)
             }
@@ -287,9 +300,11 @@ Transformer = Box {
                 matrix.set(work.x, at, beat, matrix.get(model.embed, token, beat) + matrix.get(model.place, at, beat))
             }
         }
+
         product(work.x, model.query, work.q, no)
         product(work.x, model.key, work.k, no)
         product(work.x, model.value, work.v, no)
+
         product_right(work.q, work.k, work.att, no)
         drum (LENGTH) {
             @row = beat
@@ -297,8 +312,10 @@ Transformer = Box {
                 matrix.set(work.att, row, beat, matrix.get(work.att, row, beat) * SCALE)
             }
         }
+
         softmax_rows(work.att)
         product(work.att, work.v, work.h, no)
+
         product(work.h, model.out_weight, work.probs, no)
         drum (LENGTH) {
             @row = beat
@@ -306,6 +323,7 @@ Transformer = Box {
                 matrix.set(work.probs, row, beat, matrix.get(work.probs, row, beat) + matrix.get(model.out_shift, 0, beat))
             }
         }
+
         softmax_rows(work.probs)
         out none
     }
@@ -325,6 +343,7 @@ Transformer = Box {
                 matrix.set(work.dz, row, beat, p)
             }
         }
+
         product_right(work.dz, model.out_weight, work.dh, no)
         step(model.out_weight, work.h, work.dz)
         drum (VOCAB) {
@@ -335,6 +354,7 @@ Transformer = Box {
             }
             matrix.set(model.out_shift, 0, column, matrix.get(model.out_shift, 0, column) - RATE * sum)
         }
+
         product_right(work.dh, work.v, work.da, no)
         product_left(work.att, work.dh, work.dv)
         drum (LENGTH) {
@@ -347,14 +367,18 @@ Transformer = Box {
                 matrix.set(work.ds, row, beat, matrix.get(work.att, row, beat) * (matrix.get(work.da, row, beat) - dot) * SCALE)
             }
         }
+
         product(work.ds, work.k, work.dq, no)
         product_left(work.ds, work.q, work.dk)
+
         product_right(work.dq, model.query, work.dx, no)
         product_right(work.dk, model.key, work.dx, yes)
         product_right(work.dv, model.value, work.dx, yes)
+
         step(model.query, work.x, work.dq)
         step(model.key, work.x, work.dk)
         step(model.value, work.x, work.dv)
+
         drum (LENGTH) {
             @at = beat
             @token = group.get(seq, at)
@@ -444,6 +468,7 @@ Transformer = Box {
             @example = group.get(EXAMPLES, beat)
             @seq = tokens(example)
             @input = seq_text(seq)
+
             @got = seq_text(guess(model, work, seq))
             @want = seq_text(reversed(seq))
             shown = group.add(shown, "{input} → {got} (надо {want})")

@@ -47,6 +47,7 @@ Fractal = Box {
         drum (DEPTH) {
             @xx = x * x / ONE
             @yy = y * y / ONE
+
             (xx > FOUR) {
                 out beat
             }
@@ -56,6 +57,7 @@ Fractal = Box {
             (xx + yy > FOUR) {
                 out beat
             }
+
             @xy = x * y / ONE
             x = xx - yy + cx
             y = xy * 2 + cy
@@ -67,14 +69,17 @@ Fractal = Box {
         (count == DEPTH) {
             out graphics_ops.color(screen, 9, 9, 11)
         }
+
         @span = group.count(STOPS) - 1
         @place = count * span * 256 / DEPTH
         @index = place / 256
         @part = place - index * 256
+
         @low = group.get(STOPS, index)
         @high = group.get(STOPS, index + 1)
         @red = group.get(low, 0) + (group.get(high, 0) - group.get(low, 0)) * part / 256
         @green = group.get(low, 1) + (group.get(high, 1) - group.get(low, 1)) * part / 256
+
         @blue = group.get(low, 2) + (group.get(high, 2) - group.get(low, 2)) * part / 256
         out graphics_ops.color(screen, red, green, blue)
     }
@@ -114,17 +119,21 @@ program() {
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
     @reply_ops = Reply {}
+
     @remote_ops = remote.RemoteOwner {}
     @fractal_tool = Fractal {}
+
     @base = firmware_ops.guest_base()
     @screen = gop_ops.gop_open(base)
     uefi_ops.forget_keys(base)
+
     @link = remote_ops.open_remote()
     @palette = fractal_tool.colors(screen)
     drum (screen.height) {
         fractal_tool.paint_row(screen, palette, beat)
         remote_ops.serve(link)
     }
+
     fractal_tool.wait_escape(base, link)
     reply_ops.home("фрактал: {DEPTH} шагов на точку, Esc — назад")
     out none

@@ -68,6 +68,7 @@ Menu = Box {
                     @name = group.get(theme, 0)
                     @icon = group.get(theme, 1)
                     @title = group.get(theme, 2)
+
                     rows = group.add(rows, ["{THEME}{name}", icon, title, ""])
                 }
                 out rows
@@ -81,8 +82,10 @@ Menu = Box {
             open = ""
             out none
         }
+
         open = name
         left = x
+
         @last = wide - WIDTH - MARGIN
         ((left > last) ○ (last > 0)) {
             left = last
@@ -100,12 +103,14 @@ Menu = Box {
     skill picked(x, y) {
         @rows = items()
         open = ""
+
         (x < left) {
             out ""
         }
         (x >= left + WIDTH) {
             out ""
         }
+
         @at = (y - TOP - PAD - 1) / ROW
         (y < TOP + PAD + 1) {
             out ""
@@ -113,6 +118,7 @@ Menu = Box {
         (at >= group.count(rows)) {
             out ""
         }
+
         out group.get(group.get(rows, at), 0)
     }
 
@@ -124,6 +130,7 @@ Menu = Box {
             (name == open) {
                 tone = "ink"
             }
+
             @words = calls_ops.jtml_call("words", [["text", calls_ops.quoted(name)], ["tone", calls_ops.quoted(tone)], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
             made = group.add(made, "\{\"box\": \{\"id\": \"{NAME}{name}\", \"height\": 30, \"padding\": [0, 10, 0, 10], \"justify\": \"center\", \"gap\": 0, \"children\": [{words}]\}\}")
         }
@@ -134,6 +141,7 @@ Menu = Box {
         (open == "") {
             out ""
         }
+
         @rows = []
         @item_2s = items()
         drum (item_2s) {
@@ -143,8 +151,10 @@ Menu = Box {
             (item_state(action, theme) == "selected") {
                 kind = "menu-row-current"
             }
+
             rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{ITEM}{action}")], ["icon", calls_ops.quoted(group.get(item_2, 1))], ["text", calls_ops.quoted(group.get(item_2, 2))], ["count", calls_ops.quoted(group.get(item_2, 3))]]))
         }
+
         @inside = calls_ops.jtml_join(rows)
         @list = "\{\"box\": \{\"padding\": {PAD}, \"gap\": 0, \"children\": [{inside}]\}\}"
         @card = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("raise")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{list}]"]])

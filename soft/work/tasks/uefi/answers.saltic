@@ -139,6 +139,7 @@ Answers = Box {
         (group.count(parts) < 3) {
             out error.NoSuchTask
         }
+
         @number = parse_ops.parse_size(group.get(parts, 2))
         board_ops.items_of(desk, number)
         out number
@@ -149,6 +150,7 @@ Answers = Box {
         @call = mrpc_ops.decode(packet.text)
         @total = group.count(said.pages)
         @used = mrpc_ops.reply_size(call, group.concat(said.fields, [mrpc_ops.field(said.kind, mrpc_ops.list_value([])), number_field("total", total), number_field("next", total)]))
+
         @chosen = []
         @next = total
         drum (total) {
@@ -173,6 +175,7 @@ Answers = Box {
             @place = next + 1
             out remote_ops.fail_mrpc(link, packet, "запись {place} в {said.kind} одна больше датаграммы ({remote.REPLY_LIMIT} байт) — её не отдать даже отдельно")
         }
+
         @fields = group.concat(said.fields, [mrpc_ops.field(said.kind, mrpc_ops.list_value(chosen)), number_field("total", total)])
         (next < total) {
             fields = group.add(fields, number_field("next", next))
@@ -200,10 +203,12 @@ Answers = Box {
                 remote_ops.fail_mrpc(link, packet, "нужен параметр {asked.param}")
                 out none
             }
+
             @rest = str.without_prefix(asked.text, command.name)
             @name = str.replaced(command.name, "-", " ")
             out str.concat(name, rest)
         }
+
         remote_ops.fail_mrpc(link, packet, "нет такой команды: {call.cmd}")
         out none
     }

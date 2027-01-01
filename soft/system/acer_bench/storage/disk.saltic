@@ -125,6 +125,7 @@ Disk = Box {
         bytes = group.concat(bytes, [0, 0, 2, 0, 238, 255, 255, 255])
         bytes = le32(bytes, firmware_ops.number(1))
         bytes = le32(bytes, last)
+
         bytes = pad_to(bytes, 510)
         out group.concat(bytes, [85, 170])
     }
@@ -132,10 +133,12 @@ Disk = Box {
     skill gpt_header(own, other, entries_at, last, entries_crc) {
         @bytes = GPT_SIGNATURE
         bytes = group.concat(bytes, [0, 0, 1, 0, 92, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+
         bytes = le64(le64(bytes, own), other)
         bytes = le64(bytes, firmware_ops.number(FIRST_USABLE))
         bytes = le64(bytes, last - 33)
         bytes = group.concat(bytes, DISK_GUID)
+
         bytes = le64(bytes, entries_at)
         bytes = le32(le32(bytes, firmware_ops.number(ENTRY_COUNT)), firmware_ops.number(ENTRY_BYTES))
         bytes = le32(bytes, entries_crc)
@@ -147,6 +150,7 @@ Disk = Box {
         bytes = le64(bytes, firmware_ops.number(ESP_FIRST))
         bytes = le64(bytes, firmware_ops.number(ESP_FIRST + ESP_SECTORS - 1))
         bytes = le64(bytes, 0)
+
         drum (str.bytes(ESP_NAME)) {
             bytes = le16(bytes, str.byte(ESP_NAME, beat))
         }
@@ -158,16 +162,20 @@ Disk = Box {
         bytes = le16(bytes, SECTOR)
         bytes = group.add(bytes, CLUSTER_SECTORS)
         bytes = le16(bytes, RESERVED_SECTORS)
+
         bytes = group.concat(bytes, [2, 0, 0, 0, 0, 248, 0, 0])
         bytes = le16(le16(bytes, 63), 255)
+
         bytes = le32(bytes, firmware_ops.number(ESP_FIRST))
         bytes = le32(bytes, firmware_ops.number(ESP_SECTORS))
         bytes = le32(bytes, firmware_ops.number(FAT_SECTORS))
         bytes = group.concat(bytes, [0, 0, 0, 0])
+
         bytes = le32(bytes, firmware_ops.number(ROOT_CLUSTER))
         bytes = le16(le16(bytes, 1), 6)
         bytes = group.concat(bytes, zeros(12))
         bytes = group.concat(bytes, [128, 0, 41, 1, 0, 76, 83])
+
         bytes = ascii(ascii(bytes, FAT_LABEL), FAT_TYPE)
         bytes = pad_to(bytes, 510)
         out group.concat(bytes, [85, 170])
@@ -178,6 +186,7 @@ Disk = Box {
         bytes = pad_to(bytes, 484)
         bytes = group.concat(bytes, [114, 114, 65, 97, 255, 255, 255, 255, 3, 0, 0, 0])
         bytes = pad_to(bytes, 508)
+
         out group.concat(bytes, [0, 0, 85, 170])
     }
 
@@ -207,6 +216,7 @@ Disk = Box {
                 @whole = (firmware_ops.read8(media, base, 6) == 0)
                 @fixed = (firmware_ops.read8(media, base, 4) == 0)
                 @present = (firmware_ops.read8(media, base, 5) > 0)
+
                 @last = firmware_ops.fw_read32(media, base, MEDIA_LAST_BLOCK)
                 @upper = firmware_ops.fw_read32(media, base, MEDIA_LAST_BLOCK + 4)
                 @megabytes = last / 2048
@@ -221,6 +231,7 @@ Disk = Box {
                 }
             }
         }
+
         (group.count(found) == 0) {
             out error.NoInternalDisk
         }
@@ -237,6 +248,7 @@ Disk = Box {
         drum (16) {
             firmware_ops.write8(guid_at, base, beat, group.get(guid, beat))
         }
+
         @got = firmware_ops.fw_call(base, firmware_ops.pointer(services, base, 152), [handle, guid_at, at])
         (got.failed == yes) {
             out error.NoProtocol
@@ -308,10 +320,12 @@ Disk = Box {
         write_bytes_at(base, target, firmware_ops.number(0), protective_mbr(target.last))
         @table = firmware_ops.add(work(base), SECTOR)
         place_zeros(base, table, ENTRY_COUNT * ENTRY_BYTES)
+
         @entries = place(base, table, esp_entry())
         @entries_crc = crc(base, entries, ENTRY_COUNT * ENTRY_BYTES)
         blocks(base, target, BLOCK_WRITE, firmware_ops.number(2), ENTRY_SECTORS, entries)
         blocks(base, target, BLOCK_WRITE, target.last - 32, ENTRY_SECTORS, entries)
+
         write_header(base, target, firmware_ops.number(1), target.last, firmware_ops.number(2), entries_crc)
         out write_header(base, target, target.last, firmware_ops.number(1), target.last - 32, entries_crc)
     }
@@ -320,8 +334,10 @@ Disk = Box {
         zero_range(base, target, ESP_FIRST, data_start() + CLUSTER_SECTORS)
         write_bytes_at(base, target, firmware_ops.number(ESP_FIRST), fat_boot_sector())
         write_bytes_at(base, target, firmware_ops.number(ESP_FIRST + 1), fat_info_sector())
+
         write_bytes_at(base, target, firmware_ops.number(ESP_FIRST + 6), fat_boot_sector())
         write_bytes_at(base, target, firmware_ops.number(ESP_FIRST + 7), fat_info_sector())
+
         write_bytes_at(base, target, firmware_ops.number(ESP_FIRST + RESERVED_SECTORS), fat_first_sector())
         out write_bytes_at(base, target, firmware_ops.number(ESP_FIRST + RESERVED_SECTORS + FAT_SECTORS), fat_first_sector())
     }

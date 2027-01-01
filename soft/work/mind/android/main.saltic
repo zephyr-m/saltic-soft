@@ -144,6 +144,7 @@ Phone = Box {
             @path = group.get(paths, beat)
             faces = group.add(faces, typeface_ops.from_bytes(file.read_bytes("{FILES}/{path}")))
         }
+
         @sheet = file.read_bytes("{FILES}/{icons.SHEET}")
         @faced = atoms_ops.with_faces(themes_ops.theme_named("soft", screen), group.get(faces, 0), group.get(faces, 1), group.get(faces, 2))
         palette = atoms_ops.with_icons(faced, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
@@ -154,6 +155,7 @@ Phone = Box {
         @left = (canvas.width * 100 / scale - frames.WIDE - EDGE) * scale / 100
         @top = (canvas.height * 100 / scale - frames.HIGH - EDGE) * scale / 100
         cpu.repaint(group.get(area, 0) + left, group.get(area, 1) + top, frames.WIDE * scale / 100, frames.HIGH * scale / 100)
+
         @owed_x = cpu.firmware(28) - group.get(area, 0)
         @owed_y = cpu.firmware(29) - group.get(area, 1)
         owed = [owed_x, owed_y, cpu.firmware(30) - group.get(area, 0) - owed_x, cpu.firmware(31) - group.get(area, 1) - owed_y]
@@ -169,6 +171,7 @@ Phone = Box {
             }
         }
         book.turned_to(field, first)
+
         drum (board.ZOOMS) {
             (board.WIDTH * group.get(board.ZOOMS, beat) / 100 + EDGE * 2 * scale / 100 <= wide) {
                 field.notch = beat
@@ -183,6 +186,7 @@ Phone = Box {
                 least = piece.step
             }
         }
+
         (spot >= 0) {
             field.jumped(spot, wide, high)
         }
@@ -191,17 +195,21 @@ Phone = Box {
     skill built() {
         @canvas = inner()
         @root = drawing_ops.page(field, canvas.width, canvas.height)
+
         @left = canvas.width * 100 / scale - frames.WIDE - EDGE
         @top = canvas.height * 100 / scale - frames.HIGH - EDGE
         root.children = group.add(root.children, zoom_ops.zoomed(read_ops.sheet_page(counter.frame_jtml(left, top)), scale))
         @spot = group.count(root.children) - 1
+
         (popup.shown == yes) {
             root.children = group.add(root.children, zoom_ops.zoomed(read_ops.sheet_page(popup.card()), scale))
         }
+
         @tree = atoms_ops.fitted(root, no, palette)
         runtime = jtml_ops.mount(canvas, tree)
         @arrows = drawing_ops.arrowed(field, tree, runtime.targets)
         counted_at = spot + arrows
+
         (arrows > 0) {
             runtime = jtml_ops.mount(canvas, tree)
         }
@@ -210,23 +218,28 @@ Phone = Box {
     skill open() {
         window = whole()
         @screen = window
+
         area = area_now()
         scale = cpu.firmware(12) * 100 / MDPI
         (scale < 100) {
             scale = 100
         }
+
         reader.slop = SLOP * scale / 100
         touches = cpu.firmware(6)
         field = keeper.load()
         dressed(screen)
+
         @canvas = inner()
         focused(canvas.width, canvas.height)
         built()
         @density = cpu.firmware(12)
+
         @left = group.get(area, 0)
         @top = group.get(area, 1)
         @right = group.get(area, 2)
         @bottom = group.get(area, 3)
+
         io.show("mind: экран {screen.width}×{screen.height}, плотность {density}, область {left} {top} {right} {bottom}, масштаб {scale}")
         graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, palette.ground)
         atoms_ops.ui_draw(canvas, runtime, palette)
@@ -240,11 +253,13 @@ Phone = Box {
         drum (cpu.firmware(17)) {
             spots = group.add(spots, [cpu.firmware(18 + beat * 2) - left, cpu.firmware(19 + beat * 2) - top])
         }
+
         @touched = cpu.firmware(6)
         ((((touched == touches) == no) ○ (group.count(spots) == 0)) ○ (hand.lying == 0)) {
             kernel = hand.placed(kernel, [[cpu.firmware(4) - left, cpu.firmware(5) - top]], now)
         }
         touches = touched
+
         kernel = hand.placed(kernel, spots, now)
         @drained = reader.drain(kernel)
         kernel = drained.core
@@ -254,6 +269,7 @@ Phone = Box {
     skill chosen(id) {
         popup.closed()
         @book = field.pages
+
         @index = field.index_of(popup.piece)
         pick {
             (id == menu.NEW) {
@@ -300,6 +316,7 @@ Phone = Box {
                     @aimed = group.get(field.pieces, hit)
                     popup.piece = aimed.id
                 }
+
                 popup.archive = (book.current == pages.ARCHIVE)
                 popup.opened(gesture.x * 100 / scale, gesture.y * 100 / scale, wide * 100 / scale, high * 100 / scale)
             }
@@ -316,6 +333,7 @@ Phone = Box {
                 field = keeper.store(field)
             }
         }
+
         out yes
     }
 
@@ -330,12 +348,14 @@ Phone = Box {
         (counter_due == yes) {
             wait = 0
         }
+
         (descriptor.poll(cpu.firmware(WAKE), wait) == yes) {
             descriptor.read(cpu.firmware(WAKE), nudges)
         }
         window = whole()
         @began = time.now()
         @changed = no
+
         @now_area = area_now()
         drum (now_area) {
             ((group.get(now_area, beat) == group.get(area, beat)) == no) {
@@ -344,6 +364,7 @@ Phone = Box {
             }
         }
         area = now_area
+
         @signs = felt(began)
         drum (signs) {
             @gesture = group.get(signs, beat)
@@ -360,11 +381,13 @@ Phone = Box {
             changed = yes
             rebuild = yes
         }
+
         ((changed == yes) ○ (rebuild == no)) {
             @slid_at = time.now()
             @sliding = inner()
             @counter_left = sliding.width * 100 / scale - frames.WIDE - EDGE
             @counter_top = sliding.height * 100 / scale - frames.HIGH - EDGE
+
             @slid_root = runtime.root
             slid_root.children = group.replaced(slid_root.children, counted_at, atoms_ops.fitted(zoom_ops.zoomed(read_ops.sheet_page(counter.frame_jtml(counter_left, counter_top)), scale), no, palette))
             pick {
@@ -375,6 +398,7 @@ Phone = Box {
                     preview.preview_shown(sliding, runtime, palette, field, counted_at)
                 }
             }
+
             present()
             counter.frame_counted([["жесты", slid_at - began], ["сдвиг", time.now() - slid_at]])
             out none
@@ -384,10 +408,12 @@ Phone = Box {
             rebuild = no
             built()
             @drawn_at = time.now()
+
             @screen = window
             graphics_ops.gfx_fill(screen, 0, 0, screen.width, group.get(area, 1), palette.ground)
             graphics_ops.gfx_fill(screen, 0, group.get(area, 3), screen.width, screen.height - group.get(area, 3), palette.ground)
             atoms_ops.ui_draw(inner(), runtime, palette)
+
             present()
             counter.frame_counted([["жесты", drawn_at - began], ["рисунок", time.now() - drawn_at]])
             counter_due = yes
@@ -397,9 +423,11 @@ Phone = Box {
             out none
         }
         counter_due = no
+
         @canvas = inner()
         @left = canvas.width * 100 / scale - frames.WIDE - EDGE
         @top = canvas.height * 100 / scale - frames.HIGH - EDGE
+
         @root = runtime.root
         root.children = group.replaced(root.children, counted_at, atoms_ops.fitted(zoom_ops.zoomed(read_ops.sheet_page(counter.frame_jtml(left, top)), scale), no, palette))
         regions_ops.redraw(canvas, runtime, palette, [owed])

@@ -52,29 +52,36 @@ Painter = Box {
         @s0 = solids_ops.fine_sine(shape.yaw)
         @c3 = solids_ops.fine_cosine(shape.roll)
         @s3 = solids_ops.fine_sine(shape.roll)
+
         @c1 = solids_ops.cosine(scene.turn)
         @s1 = solids_ops.sine(scene.turn)
         @c2 = solids_ops.cosine(scene.tilt)
         @s2 = solids_ops.sine(scene.tilt)
+
         @index = 0
         drum (shape.points) {
             @point = group.get(shape.points, beat)
             @lx = group.get(point, 0)
             @ly = group.get(point, 1)
             @lz = group.get(point, 2)
+
             @ry = (ly * c3 - lz * s3) / solids.ONE
             @rz = (ly * s3 + lz * c3) / solids.ONE
             @x = (lx * c0 - rz * s0) / solids.ONE + shape.x
             @y = ry + shape.y - solids.PIVOT
+
             @z = (lx * s0 + rz * c0) / solids.ONE + shape.z
+
             @x1 = (x * c1 - z * s1) / solids.ONE
             @z1 = (x * s1 + z * c1) / solids.ONE
             @y2 = (y * c2 - z1 * s2) / solids.ONE
             @z2 = (y * s2 + z1 * c2) / solids.ONE + DISTANCE
+
             @at = spot(cache, bank, shape, index)
             mem.store32(address.from(cache.memory), usize.from(at), u32.from(screen.width / 2 + x1 * FOCAL / z2 + BIAS))
             mem.store32(address.from(cache.memory), usize.from(at + WORD), u32.from(screen.height / 2 - y2 * FOCAL / z2 + BIAS))
             mem.store32(address.from(cache.memory), usize.from(at + 2 * WORD), u32.from(z2))
+
             index = index + 1
         }
         out none
@@ -113,6 +120,7 @@ Painter = Box {
         (y >= screen.height) {
             out none
         }
+
         @at = (y * screen.stride + x) * graphics.PIXEL_BYTES
         @was = num.from(mem.load32(address.from(stamps.memory), usize.from(at)))
         (mark == ROOM_MARK) {
@@ -122,6 +130,7 @@ Painter = Box {
         (was == ROOM_MARK) {
             out none
         }
+
         (mark > 0) {
             mem.store32(address.from(stamps.memory), usize.from(at), u32.from(mark))
             out mem.store32(address.from(screen.memory), usize.from(at), u32.from(value))
@@ -140,10 +149,12 @@ Painter = Box {
         (x_end < x) {
             sx = -1
         }
+
         @sy = 1
         (y_end < y) {
             sy = -1
         }
+
         @fault = dx + dy
         @steps = dx
         (-dy > steps) {
@@ -161,6 +172,7 @@ Painter = Box {
                 y = y + sy
             }
         }
+
         out none
     }
 
@@ -169,6 +181,7 @@ Painter = Box {
             @edge = group.get(shape.edges, beat)
             @from = spot(cache, bank, shape, group.get(edge, 0))
             @to = spot(cache, bank, shape, group.get(edge, 1))
+
             @ink = value
             (value < 0) {
                 ink = shade(shades, (num.from(mem.load32(address.from(cache.memory), usize.from(from + 2 * WORD))) + num.from(mem.load32(address.from(cache.memory), usize.from(to + 2 * WORD)))) / 2)
@@ -188,16 +201,19 @@ Painter = Box {
         (scene.moved == yes) {
             graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, background)
             clear_stamps(stamps)
+
             @walls = group.get(shapes, 0)
             project(screen, walls, scene, cache, 0)
             draw_edges(screen, stamps, walls, cache, 0, -1, shades, ROOM_MARK)
             cache.ready = no
+
             scene.panel = ""
             scene.moved = no
         }
         scene.stamp = scene.stamp + 1
         @fresh = cache.bank
         @old = 1 - fresh
+
         drum (group.count(shapes) - 1) {
             @index = beat + 1
             @shape = group.get(shapes, index)
@@ -206,6 +222,7 @@ Painter = Box {
                 shape.roll = shape.roll + shape.roll_speed
             }
             project(screen, shape, scene, cache, fresh)
+
             @ink = -1
             (index == scene.chosen + 1) {
                 ink = chosen_ink
@@ -217,6 +234,7 @@ Painter = Box {
                 draw_edges(screen, stamps, group.get(shapes, beat + 1), cache, old, background, shades, -scene.stamp)
             }
         }
+
         cache.bank = old
         cache.ready = yes
         out none
@@ -229,6 +247,7 @@ Painter = Box {
             shape.slot = total
             total = total + group.count(shape.points)
         }
+
         @room = arena_map_ops.arena_region("wire_cache")
         (total * 2 * 3 * WORD > room.bytes) {
             out error.CacheTooSmall

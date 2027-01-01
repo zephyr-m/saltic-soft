@@ -32,17 +32,20 @@ Upkeep = Box {
         (busy == yes) {
             stirred = now
         }
+
         ((now - stirred < CALM) ○ (now >= stirred)) {
             out [no, ""]
         }
         ((now - fresh <= REFRESH) ○ (now >= fresh)) {
             out [no, ""]
         }
+
         fresh = now
         @arrived = fresher.arrived(view)
         ((arrived == "") == no) {
             view.told(arrived)
         }
+
         @moved = view_refreshed(view, files, voice)
         out [(moved == yes) ○○ ((arrived == "") == no), arrived]
     }
@@ -65,10 +68,12 @@ Upkeep = Box {
         ((path == "") ○○ (view.pane.dirty == no) ○○ (view.pane.writable == no)) {
             out ""
         }
+
         files.write(path, view.pane.lines) rescue |err| {
             view.told("не записан {path}: {err}")
             out "не записан {path}: {err}"
         }
+
         fresh = 0
         view.saved()
         out ""
@@ -95,12 +100,15 @@ Upkeep = Box {
 
     skill view_refreshed(view, files, voice) {
         @heard = spoken_view(view, voice)
+
         @was = flat_text(files.changed)
         @rows = files.rows()
         @stripes = files.stripes(view.pane.active, group.count(view.pane.lines))
+
         @same_files = (was == flat_text(files.changed))
         @same_stripes = (flat_text(view.pane.stripes) == flat_text(stripes))
         @moved = ((same_files == no) ○○ (same_stripes == no))
+
         (moved == yes) {
             view.files(rows)
             view.pane.stripes = stripes
@@ -119,6 +127,7 @@ Upkeep = Box {
         (path == "") {
             out best
         }
+
         @longest = 0
         drum (targets) {
             @target = group.get(targets, beat)
@@ -129,6 +138,7 @@ Upkeep = Box {
             (str.starts_with(target.id, project.FOLDER) == yes) {
                 row = str.without_prefix(target.id, project.FOLDER)
             }
+
             ((str.bytes(row) > longest) ○ ((row == path) ○○ (str.starts_with(path, "{row}/") == yes))) {
                 longest = str.bytes(row)
                 best = target

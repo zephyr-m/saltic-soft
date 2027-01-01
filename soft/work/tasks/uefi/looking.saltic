@@ -27,6 +27,7 @@ Looking = Box {
         }
         seen_task(desk, session, number, "пункты")
         @list = board_ops.items_of(desk, number)
+
         @pages = []
         @text = "№{number}, пункты:"
         drum (list) {
@@ -44,16 +45,19 @@ Looking = Box {
             out answers_ops.told("как: tasks events <номер> [с]; нет такой задачи")
         }
         seen_task(desk, session, number, "события")
+
         @pages = []
         @text = "№{number}, события:"
         @entries = board_ops.events_of(desk, number)
         drum (entries) {
             @entry = group.get(entries, beat)
             pages = group.add(pages, mrpc_ops.object_value([answers_ops.text_field("time", group.get(entry, 0)), answers_ops.text_field("text", group.get(entry, 1))]))
+
             @when = group.get(entry, 0)
             @what = group.get(entry, 1)
             text = "{text}\n{when} {what}"
         }
+
         out answers_ops.pages_of(number, pages, "events", parts, text)
     }
 
@@ -64,11 +68,13 @@ Looking = Box {
         }
         seen_task(desk, session, number, "сообщения")
         @said = board_ops.messages_of(desk, number)
+
         @pages = []
         @text = "№{number}, сообщения:"
         drum (said) {
             @line = group.get(said, beat)
             pages = group.add(pages, mrpc_ops.object_value([answers_ops.number_field("message", beat + 1), answers_ops.text_field("time", group.get(line, 0)), answers_ops.text_field("author", group.get(line, 1)), answers_ops.text_field("text", group.get(line, 2))]))
+
             @when = group.get(line, 0)
             @who = group.get(line, 1)
             @what = group.get(line, 2)
@@ -83,6 +89,7 @@ Looking = Box {
         (session.idle < CALM) {
             out none
         }
+
         desk.opened = 0
         (first <= group.count(desk.names)) {
             desk.selected = first
@@ -101,12 +108,14 @@ Looking = Box {
         (number > group.count(desk.names)) {
             out none
         }
+
         desk.selected = number
         (desk.opened == number) {
             out none
         }
         desk.opened = number
         desk.cursor = 0
+
         out none
     }
 
@@ -116,6 +125,7 @@ Looking = Box {
         drum (desk.names) {
             pages = group.add(pages, answers_ops.summary(desk, beat + 1))
         }
+
         @from = 0
         (group.count(parts) > 2) {
             from = parse_ops.parse_size(group.get(parts, 2))
@@ -133,6 +143,7 @@ Looking = Box {
         (group.count(parts) < 3) {
             out answers_ops.told("как: tasks show <номер>")
         }
+
         @number = parse_ops.parse_size(group.get(parts, 2))
         (number < 1) {
             out answers_ops.told("нет задачи №{number}")
@@ -141,6 +152,7 @@ Looking = Box {
             out answers_ops.told("нет задачи №{number}")
         }
         seen_task(desk, session, number, "задача")
+
         @name = group.get(desk.names, number - 1)
         out answers.Said {
             text = "№{number}. {name}",

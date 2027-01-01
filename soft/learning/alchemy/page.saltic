@@ -29,6 +29,7 @@ Page = Box {
         @left = side.jtml()
         @middle = cards.jtml()
         @lower = foot.jtml()
+
         @upper_room = 20 + above
         out "\{\"box\": \{\"fill\": \"ground\", \"gap\": 0, \"children\": [\{\"box\": \{\"grow\": 1, \"padding\": [{upper_room}, {edge}, 16, {edge}], \"gap\": 20, \"children\": [{upper}, \{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": {edge}, \"children\": [{left}, {middle}]\}\}]\}\}, \{\"box\": \{\"fill\": \"panel\", \"padding\": [0, 0, {below}, 0], \"gap\": 0, \"children\": [{lower}]\}\}]\}\}"
     }

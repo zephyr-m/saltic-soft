@@ -68,10 +68,13 @@ Mail = Box {
         (group.count(host) == 0) {
             out error.NoWindow
         }
+
         canvas = group.get(host, 0)
         link = group.get(host, 1)
+
         @sheet = file.read_bytes(icons.SHEET)
         palette = atoms_ops.with_icons(atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO)), icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+
         @mail = desk.box
         mail.sample()
         out drawn()
@@ -84,9 +87,11 @@ Mail = Box {
         (link.way_failed == yes) {
             out no
         }
+
         screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
+
         @changed = no
         @closing = no
         drum (drained.gestures) {
@@ -101,12 +106,14 @@ Mail = Box {
                 }
             }
         }
+
         (closing == yes) {
             out no
         }
         (changed == yes) {
             drawn()
         }
+
         time.sleep(16)
         out yes
     }

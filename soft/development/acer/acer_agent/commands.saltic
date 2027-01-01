@@ -196,6 +196,7 @@ Commands = Box {
         drum (REGISTRY) {
             @command = group.get(REGISTRY, beat)
             @words = command.name
+
             drum (command.params) {
                 @param = group.get(command.params, beat)
                 words = "{words} <{param}>"
@@ -204,6 +205,7 @@ Commands = Box {
                 @option = group.get(command.options, beat)
                 words = "{words} [{option}]"
             }
+
             @about = command.about
             parts = group.add(parts, "{words} — {about}")
         }

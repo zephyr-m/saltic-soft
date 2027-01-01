@@ -95,6 +95,7 @@ Board = Box {
         @life = piece_of(2, 46000, 11000, "Жизнь", [row_of("купить фильтр для воды", no, 0), row_of("оплатить домен", yes, 0), row_of("разобрать флешки", no, 0), row_of("ubuntu", yes, 1), row_of("фото", no, 1), row_of("старые проекты", no, 1)])
         @mind = piece_of(3, 20000, 36000, "Infinity Mind", [row_of("прочитать map10", yes, 0), row_of("жители check-row", yes, 0), row_of("холст на Saltic", no, 0), row_of("картинки и корзины", no, 0)])
         pieces = [saltic, life, mind]
+
         pages.founded(left, top, notch)
     }
 
@@ -107,6 +108,7 @@ Board = Box {
         ((kind == "piece") ○○ (kind == "tick")) {
             out parse_ops.parse_size(group.get(parts, 1))
         }
+
         out 0 - 1
     }
 
@@ -127,8 +129,10 @@ Board = Box {
         (wanted > last) {
             wanted = last
         }
+
         @spot_x = left + world(x)
         @spot_y = top + world(y)
+
         notch = wanted
         left = spot_x - world(x)
         top = spot_y - world(y)
@@ -151,6 +155,7 @@ Board = Box {
         @piece = piece_of(id, left + world(x), top + world(y), "Новый кусок", [row_of("новая строка", no, 0)])
         piece.page = pages.current
         pieces = group.add(pieces, piece)
+
         next = id + 1
     }
 
@@ -191,8 +196,10 @@ Board = Box {
         @parts = str.split(id, "-")
         @index = parse_ops.parse_size(group.get(parts, 1))
         @at = parse_ops.parse_size(group.get(parts, 2))
+
         @piece = group.get(pieces, index)
         @line = group.get(piece.rows, at)
+
         @done = yes
         (line.done == yes) {
             done = no

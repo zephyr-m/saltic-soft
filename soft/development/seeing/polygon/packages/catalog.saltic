@@ -42,16 +42,19 @@ Catalog = Box {
     skill refresh() {
         @found = []
         trouble = ""
+
         @place = catalog.Catalog {}
         place.settle(document(MANIFEST), document(LOCK))
         drum (CATALOGS) {
             @catalog_2 = group.get(CATALOGS, beat)
             @role = group.get(catalog_2, 0)
+
             @where = place.where(group.get(catalog_2, 1))
             @listed = file.read(where) rescue |err| {
                 trouble = "{where} не прочитался — {err}"
                 ""
             }
+
             @lines_2 = str.lines(listed)
             drum (lines_2) {
                 @line = group.get(lines_2, beat)
@@ -71,6 +74,7 @@ Catalog = Box {
                 }
             }
         }
+
         packages = found
         out none
     }

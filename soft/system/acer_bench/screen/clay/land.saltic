@@ -36,6 +36,7 @@ LandOwner = Box {
             }
             waves = group.add(waves, [kind, dice_ops.between(luck, 520, 1250), dice_ops.between(luck, 12, 50), dice_ops.roll(luck, 1024) * geometry.TURN / 1024])
         }
+
         land.waves = waves
         (dice_ops.chance(luck, 55) == yes) {
             land.pond = [dice_ops.between(luck, -200, 200), dice_ops.between(luck, -200, 200), dice_ops.between(luck, 50, 80)]
@@ -75,8 +76,10 @@ LandOwner = Box {
         (radius == 0) {
             out base
         }
+
         @dx = x - group.get(land.pond, 0)
         @dz = z - group.get(land.pond, 1)
+
         @reach = radius * 3 / 2
         @far = dx * dx + dz * dz
         (far >= reach * reach) {
@@ -94,6 +97,7 @@ LandOwner = Box {
         (radius == 0) {
             out no
         }
+
         @dx = x - group.get(land.pond, 0)
         @dz = z - group.get(land.pond, 1)
         @reach = radius * 3 / 2 + gap

@@ -44,22 +44,27 @@ Vectors = Box {
             @one = group.get(texts, beat)
             items = group.add(items, value_ops.string("{prefix}{one}"))
         }
+
         @body = writer_ops.encode(value_ops.object([value_ops.field("input", value_ops.array(items))]))
         (web.open == no) {
             web.connect(HOST, PORT)
         }
+
         @answer = web.post("/v1/embeddings", [["Content-Type", "application/json"]], str.to_bytes(body))
         ((answer.status == 200) == no) {
             out error.Embedder
         }
+
         @body_bytes = answer.body
         @made = []
         drum (group.count(texts)) {
             made = group.add(made, "")
         }
+
         @total = bytes.count(body_bytes)
         @at = 0
         @numbers = []
+
         @inside = no
         @start = -1
         @row = 0
@@ -93,6 +98,7 @@ Vectors = Box {
                 }
             }
         }
+
         ((row == group.count(texts)) == no) {
             out error.Embedder
         }

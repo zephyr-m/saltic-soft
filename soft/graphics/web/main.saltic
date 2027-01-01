@@ -139,6 +139,7 @@ Web = Box {
         @top = group.get(rect, 1)
         @right = group.get(rect, 2)
         @bottom = group.get(rect, 3)
+
         (x0 < left) {
             left = x0
         }
@@ -151,12 +152,14 @@ Web = Box {
         (y1 < top) {
             top = y1
         }
+
         (x0 > right) {
             right = x0
         }
         (x1 > right) {
             right = x1
         }
+
         (y0 > bottom) {
             bottom = y0
         }
@@ -201,6 +204,7 @@ Web = Box {
 
     skill around(stage, spinner, rect) {
         @left = sprite_left(stage, spinner.x)
+
         @top = sprite_top(stage, spinner.y)
         rect = grow(rect, left, top, left + SPIDER_WIDTH, top + SPIDER_HEIGHT)
         rect = grow(rect, spinner.aim_x - 9, spinner.aim_y - 9, spinner.aim_x + 9, spinner.aim_y + 9)
@@ -208,6 +212,7 @@ Web = Box {
             @p = weave_ops.point(spinner.web, spinner.fly)
             rect = grow(rect, group.get(p, 0) - 6, group.get(p, 1) - 6, group.get(p, 0) + 6, group.get(p, 1) + 6)
         }
+
         out rect
     }
 
@@ -216,6 +221,7 @@ Web = Box {
         @shake = spinner.frames % 3 - 1
         @x = group.get(p, 0) + shake
         @y = group.get(p, 1)
+
         @wing = graphics_ops.color(stage.frame, 200, 214, 235)
         graphics_ops.gfx_fill(stage.frame, x - 5, y - 4, 4, 3, wing)
         graphics_ops.gfx_fill(stage.frame, x + 2, y - 4, 4, 3, wing)
@@ -227,6 +233,7 @@ Web = Box {
         @top = group.get(rect, 1)
         @right = group.get(rect, 2)
         @bottom = group.get(rect, 3)
+
         (left < 0) {
             left = 0
         }
@@ -239,6 +246,7 @@ Web = Box {
         (bottom > stage.front.height - 1) {
             bottom = stage.front.height - 1
         }
+
         (right < left) {
             out none
         }
@@ -249,11 +257,13 @@ Web = Box {
         (spinner.fly >= 0) {
             draw_fly(stage, spinner)
         }
+
         @aim = graphics_ops.color(stage.frame, 248, 113, 113)
         ((spinner.phase == Phase.WEAVE) == no) {
             graphics_ops.gfx_fill(stage.frame, spinner.aim_x - 8, spinner.aim_y, 17, 1, aim)
             graphics_ops.gfx_fill(stage.frame, spinner.aim_x, spinner.aim_y - 8, 1, 17, aim)
         }
+
         spider_ops.paint_spider(stage.frame, sprite_left(stage, spinner.x), sprite_top(stage, spinner.y), 1)
         gop_ops.copy_rect(base, stage.front, stage.frame, left, top, right - left + 1, bottom - top + 1)
         out none
@@ -263,6 +273,7 @@ Web = Box {
         @layer = stage.layer
         @top = layer.height - HUD
         graphics_ops.gfx_fill(layer, 0, top, layer.width, HUD, canvas_ops.paint(layer, BACKGROUND))
+
         @flies = spinner.flies
         captions_ops.caption_paint(layer, stage.skin, 16, top + 10, "Паутина · мух поймано: {flies} · ← → ↑ ↓ прицел, Enter — муха, Esc — выход", HUD_SIZE, canvas_ops.paint(layer, TEXT))
         out [0, top, layer.width - 1, layer.height - 1]
@@ -295,6 +306,7 @@ Web = Box {
         (spinner.aim_x > stage.front.width - 10) {
             spinner.aim_x = stage.front.width - 10
         }
+
         (spinner.aim_y > stage.front.height - HUD - 10) {
             spinner.aim_y = stage.front.height - HUD - 10
         }
@@ -303,6 +315,7 @@ Web = Box {
             spinner.fly = target
             spinner.lit = target
             spinner.flash = FLASH_FRAMES
+
             spinner.pieces = weave_ops.walk(spinner.web, weave_ops.route(spinner.web, spinner.node, target), STEP)
             spinner.at = 0
             spinner.phase = Phase.HUNT
@@ -314,6 +327,7 @@ Web = Box {
     skill flash_rect(stage, spinner, ink) {
         @rect = [stage.front.width, stage.front.height, 0, 0]
         @last = group.count(spinner.web.points) - 1
+
         (spinner.lit > 0) {
             @before = stroke_pieces(stage, weave_ops.spiral_piece(spinner.web, spinner.lit - 1, ink, STEP), ink)
             rect = grow(rect, group.get(before, 0), group.get(before, 1), group.get(before, 2), group.get(before, 3))
@@ -331,6 +345,7 @@ Web = Box {
             spinner.flies = spinner.flies + 1
             spinner.node = spinner.fly
             spinner.fly = -1
+
             spinner.pieces = weave_ops.walk(spinner.web, weave_ops.route(spinner.web, spinner.node, hub), STEP)
             spinner.at = 0
             spinner.phase = Phase.RETURN
@@ -338,6 +353,7 @@ Web = Box {
         }
         spinner.node = hub
         spinner.phase = Phase.WAIT
+
         out [stage.front.width, stage.front.height, 0, 0]
     }
 
@@ -345,10 +361,12 @@ Web = Box {
         (spinner.at >= group.count(spinner.pieces)) {
             out finish_web(spinner, stage)
         }
+
         @piece = group.get(spinner.pieces, spinner.at)
         spinner.at = spinner.at + 1
         spinner.x = piece.x1
         spinner.y = piece.y1
+
         (piece.ink > 0) {
             out stroke_pieces(stage, [piece], piece.ink)
         }
@@ -358,6 +376,7 @@ Web = Box {
     skill tick_web(spinner, stage, base, link) {
         @rect = around(stage, spinner, [stage.front.width, stage.front.height, 0, 0])
         remote_ops.serve(link)
+
         @keyed = steer(spinner, stage, uefi_ops.poll_key(base, PAUSE))
         rect = grow(rect, group.get(keyed, 0), group.get(keyed, 1), group.get(keyed, 2), group.get(keyed, 3))
         ((spinner.phase == Phase.WAIT) == no) {
@@ -372,12 +391,15 @@ Web = Box {
                 rect = grow(rect, group.get(calm, 0), group.get(calm, 1), group.get(calm, 2), group.get(calm, 3))
             }
         }
+
         rect = around(stage, spinner, rect)
         compose(stage, rect, spinner, base)
+
         spinner.frames = spinner.frames + 1
         @at = spinner.at
         @total = group.count(spinner.pieces)
         @flies = spinner.flies
+
         out remote_ops.tell(link, "паутина: кусок {at} из {total}, мух {flies}")
     }
 
@@ -386,6 +408,7 @@ Web = Box {
         @top = layer.height - HUD
         graphics_ops.gfx_fill(layer, 0, top, layer.width, HUD, canvas_ops.paint(layer, BACKGROUND))
         captions_ops.caption_paint(layer, stage.skin, 16, top + 10, "Паутина упала: {problem} · Esc — выход", HUD_SIZE, canvas_ops.paint(layer, ink_color(FLASH)))
+
         compose(stage, [0, top, layer.width - 1, layer.height - 1], spinner, base)
         remote_ops.tell(link, "паутина упала: {problem}")
         always {
@@ -405,21 +428,27 @@ program() {
     @graphics_ops = Graphics {}
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
+
     @canvas_ops = Canvas {}
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @weave_ops = Weave {}
+
     @web_tool = Web {}
     @sides_ops = Sides {}
+
     @base = firmware_ops.guest_base()
     @front = gop_ops.gop_open(base)
     uefi_ops.forget_keys(base)
+
     @link = remote_ops.open_remote()
     @layer = gop_ops.buffer_like(base, front)
     @frame = gop_ops.buffer_like(base, front)
+
     @pages = gop_ops.buffer_pages(front)
     remote_ops.own(link, layer.frame, pages)
     remote_ops.own(link, frame.frame, pages)
+
     @stage = Stage {
         front = front,
         layer = layer,
@@ -427,6 +456,7 @@ program() {
         skin = sides_ops.skin(base)
     }
     graphics_ops.gfx_fill(layer, 0, 0, layer.width, layer.height, canvas_ops.paint(layer, BACKGROUND))
+
     @moment = uefi_ops.uefi_now(base)
     @web = weave_ops.design(front.width, front.height - HUD, moment.minute * 60 + moment.second + 1)
     @spinner = Spinner {
@@ -438,12 +468,14 @@ program() {
         aim_y = web.hub_y / 2
     }
     web_tool.draw_hud(stage, spinner)
+
     web_tool.compose(stage, [0, 0, front.width - 1, front.height - 1], spinner, base)
     always {
         web_tool.tick_web(spinner, stage, base, link) rescue |problem| { web_tool.broken(spinner, stage, base, link, problem) }
         (spinner.quit == yes) {
             uefi_ops.free_pages(base, layer.frame, pages)
             uefi_ops.free_pages(base, frame.frame, pages)
+
             @flies = spinner.flies
             reply_ops.home("паутина: мух поймано {flies}")
             out none

@@ -61,6 +61,7 @@ Case = Box {
         keeper.live_in("{work}/home")
         keeper.offer.address = "file://{work}/site"
         keeper.offer.key = hexed(seal.public_key(SEED))
+
         out none
     }
 
@@ -73,6 +74,7 @@ Case = Box {
     skill release(serial, version, seed) {
         bundle(version)
         step("tar -czf site/toy.tar.gz toy")
+
         @counted = process.capture(["sha256sum", "{work}/site/toy.tar.gz"], "", [])
         @sum = str.slice(counted.output, 0, 64)
         file.write("{work}/site/apps.json", "\{\"serial\": \"{serial}\", \"apps\": \{\"toy\": \{\"version\": \"{version}\", \"file\": \"toy.tar.gz\", \"sha256\": \"{sum}\"\}\}\}\n")
@@ -108,18 +110,23 @@ Case = Box {
         release(3, "3", OTHER)
         @foreign = broke("toy")
         saw("чужой ключ: {foreign}, стоит 2", ((foreign == "BadSeal") ○ (stands() == "2")))
+
         release(3, "3", SEED)
         step("sed -i 's/toy.tar/toy2.tar/' site/apps.json")
+
         @edited = broke("toy")
         saw("правленый список: {edited}, стоит 2", ((edited == "BadSeal") ○ (stands() == "2")))
         release(3, "3", SEED)
         step("echo x >> site/toy.tar.gz")
+
         @spoiled = broke("toy")
         saw("испорченный архив: {spoiled}, стоит 2", ((spoiled == "BadSum") ○ (stands() == "2")))
         release(1, "1", SEED)
+
         @stale = broke("toy")
         saw("старый выпуск: {stale}, стоит 2", ((stale == "OldOffer") ○ (stands() == "2")))
         step("mv site away")
+
         @offline = broke("toy")
         step("mv away site")
         out saw("нет сети: {offline}, стоит 2", ((offline == "NoOffer") ○ (stands() == "2")))
@@ -130,18 +137,22 @@ Case = Box {
         keeper.upgrade("toy")
         keeper.rollback("toy")
         saw("откат с 3 на 2", (stands() == "2"))
+
         keeper.upgrade("toy")
         saw("от 3 откатились — не ставится", (stands() == "2"))
         release(4, "0.4.0", SEED)
         keeper.upgrade("toy")
+
         saw("следующая 0.4.0 ставится", (stands() == "0.4.0"))
         keeper.place(bundle("0.3.9"))
         saw("скачанная 0.3.9 старее — остаётся 0.4.0", (stands() == "0.4.0"))
         keeper.place(bundle("своя"))
+
         release(5, "5", SEED)
         keeper.upgrade("toy")
         saw("своя сборка сама не заменяется", (stands() == "своя"))
         keeper.obtain("toy")
+
         out saw("install заменяет свою выпуском 5", (stands() == "5"))
     }
 
@@ -150,19 +161,24 @@ Case = Box {
         keeper.place(bundle("0.9.0"))
         saw("первый запуск скачанного ставит 0.9.0", (stands() == "0.9.0"))
         keeper.place(bundle("0.10.0"))
+
         saw("скачанная 0.10.0 новее 0.9.0", (stands() == "0.10.0"))
         release(1, "1", SEED)
         keeper.upgrade("toy")
         saw("обновилась до 1", (stands() == "1"))
+
         @before = process.capture(["readlink", "-f", "{work}/home/.local/bin/toy"], "", [])
         keeper.upgrade("toy")
+
         @after = process.capture(["readlink", "-f", "{work}/home/.local/bin/toy"], "", [])
         saw("та же версия не ставится снова", (before.output == after.output))
         step("cp $(command -v sh) home/.local/share/tarantul/apps/toy/current/live && mkfifo hold")
         step("$(readlink -f home/.local/share/tarantul/apps/toy/current)/live -c 'read line < hold' >live.log 2>&1 & echo $! > live.pid")
+
         release(2, "2", SEED)
         keeper.upgrade("toy")
         saw("обновилась до 2", (stands() == "2"))
+
         @old = process.capture([first_line(before.output)], "", [])
         out saw("файлы открытой 1 на месте", (first_line(old.output) == "1"))
     }
@@ -172,6 +188,7 @@ Case = Box {
         saw("папка открытой 1 цела после всех установок", (live == 0))
         step("kill $(cat live.pid) && sleep 1")
         release(6, "6", SEED)
+
         keeper.upgrade("toy")
         @left = process.capture(["sh", "-c", "cd home/.local/share/tarantul/apps && ls -A && ls -A toy | wc -l"], work, [])
         out saw("на полке только toy: две версии и две ссылки", (left.output == "toy\n4\n"))
@@ -185,9 +202,11 @@ program() {
     }
     case.begin()
     case.fresh_start()
+
     case.refusals()
     case.returns()
     case.tidy()
+
     (case.failed > 0) {
         out error.TestsFailed
     }

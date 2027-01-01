@@ -33,9 +33,11 @@ Cutter = Box {
     skill cut() {
         @top = [0.0, math.part(TOP, 0), 0.0]
         @bottom = [0.0, math.part(BOTTOM, 0), 0.0]
+
         @crown = ring(math.part(CROWN, 0), math.part(CROWN, 1), 0.5)
         @girdle = ring(math.part(GIRDLE, 0), math.part(GIRDLE, 1), 0.0)
         @pavilion = ring(math.part(PAVILION, 0), math.part(PAVILION, 1), 0.5)
+
         @all = group.concat(fan(top, crown), band(crown, girdle))
         all = group.concat(all, band(pavilion, girdle))
         all = group.concat(all, fan(bottom, pavilion))
@@ -61,6 +63,7 @@ Cutter = Box {
             @next = (beat + 1) % sides
             @here = group.get(upper, beat)
             @there = group.get(upper, next)
+
             @low = group.get(lower, next)
             made = group.add(made, face_of(here, group.get(lower, beat), low))
             made = group.add(made, face_of(here, there, low))

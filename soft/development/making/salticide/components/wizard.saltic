@@ -41,9 +41,11 @@ Wizard = Box {
     skill launch(choices) {
         open = yes
         step = 1
+
         draft = ""
         places = choices
         place = 0
+
         out none
     }
 
@@ -71,6 +73,7 @@ Wizard = Box {
             draft = str.without_last(draft)
             out no
         }
+
         draft = str.concat(draft, text)
         out no
     }
@@ -133,10 +136,13 @@ Wizard = Box {
             fill = "accent_soft"
             edge = "accent"
         }
+
         @icon = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted(group.get(item, 1))], ["tone", calls_ops.quoted("accent")], ["size", "22"]])
         @left = "\{\"box\": \{\"flow\": \"row\", \"gap\": 0, \"children\": [{icon}]\}\}"
+
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(group.get(item, 2))], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
         @note = calls_ops.jtml_call("hint", [["text", calls_ops.quoted(group.get(item, 3))]])
+
         @inside = "\{\"box\": \{\"height\": 110, \"padding\": 14, \"gap\": 8, \"children\": [{left}, {title}, {note}]\}\}"
         @look = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted(fill)], ["edge", calls_ops.quoted(edge)], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
         out "\{\"box\": \{\"id\": \"{KIND}{name}\", \"width\": {CARD}, \"gap\": 0, \"children\": [{look}]\}\}"
@@ -158,6 +164,7 @@ Wizard = Box {
             one = "ink"
             two = "quiet"
         }
+
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted("Новый проект")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "1"]])
         @first_step = calls_ops.jtml_call("words", [["text", calls_ops.quoted("① что")], ["tone", calls_ops.quoted(one)], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
         @second_step = calls_ops.jtml_call("words", [["text", calls_ops.quoted("② как зовут и где")], ["tone", calls_ops.quoted(two)], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
@@ -170,6 +177,7 @@ Wizard = Box {
             @choice = group.get(KINDS, beat)
             cards = group.add(cards, card(choice))
         }
+
         @row = calls_ops.jtml_join(cards)
         @question = calls_ops.jtml_call("caption", [["text", calls_ops.quoted("что делаем")]])
         @buttons = calls_ops.jtml_join(["\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", button(CANCEL, "отмена", no), button(NEXT, "дальше →", yes)])
@@ -186,8 +194,10 @@ Wizard = Box {
         @line = "\{\"box\": \{\"flow\": \"row\", \"height\": 36, \"padding\": [0, 12, 0, 12], \"align\": \"center\", \"gap\": 0, \"children\": [{typed}]\}\}"
         @field = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("well")], ["edge", calls_ops.quoted("accent")], ["border", "1"], ["grow", "1"], ["children", "[{line}]"]])
         @named = labeled("имя", field)
+
         @base = group.get(places, place)
         @placed = labeled("папка", button(PLACE, "{base}/  ▾", no))
+
         @made = folder()
         @lines = [calls_ops.jtml_call("caption", [["text", calls_ops.quoted("будет создано")]]), calls_ops.jtml_call("console-line", [["text", calls_ops.quoted("{made}/")], ["tone", calls_ops.quoted("ink")], ["size", "13"]])]
         @entries = planned()
@@ -196,6 +206,7 @@ Wizard = Box {
             @file_name = group.get(entry, 0)
             lines = group.add(lines, calls_ops.jtml_call("log-line", [["time", calls_ops.quoted("    {file_name}")], ["text", calls_ops.quoted(group.get(entry, 1))], ["tone", calls_ops.quoted("quiet")]]))
         }
+
         @shown = calls_ops.jtml_join(lines)
         @buttons = calls_ops.jtml_join(["\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", button(BACK, "← назад", no), button(CREATE, "создать", yes)])
         out "{named}, {placed}, \{\"box\": \{\"gap\": 6, \"padding\": [8, 0, 8, 0], \"children\": [{shown}]\}\}, \{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{buttons}]\}\}"
@@ -206,6 +217,7 @@ Wizard = Box {
         (step == 2) {
             body = second()
         }
+
         @head = steps()
         @inside = "\{\"box\": \{\"width\": 830, \"padding\": 24, \"gap\": 18, \"children\": [{head}, {body}]\}\}"
         @card = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("panel")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])

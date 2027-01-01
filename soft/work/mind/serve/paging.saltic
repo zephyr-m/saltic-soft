@@ -42,6 +42,7 @@ Paging = Box {
         @sheet = keeper.load()
         @book = sheet.pages
         @lines = []
+
         @archive = ""
         drum (book.records) {
             @page = group.get(book.records, beat)
@@ -64,17 +65,21 @@ Paging = Box {
         (str.bytes(name) == 0) {
             out work.rejected("нет аргумента «name»")
         }
+
         @keeper = work.keeper
         @sheet = keeper.load()
         @book = sheet.pages
+
         @taken = name_taken(book, name)
         (taken >= 0) {
             out work.rejected("страница «{name}» уже есть: id {taken}")
         }
+
         @id = book.page_added(sheet, name)
         @written = keeper.store(sheet)
         @kept = written.pages
         @title = kept.title_of(id)
+
         out "страница {id} «{title}»"
     }
 
@@ -93,9 +98,11 @@ Paging = Box {
         (str.bytes(name) == 0) {
             out work.rejected("нет аргумента «name»")
         }
+
         @keeper = work.keeper
         @sheet = keeper.load()
         @book = sheet.pages
+
         @id = work.chosen_page(sheet, arguments)
         (id < 0) {
             out work.rejected("нет аргумента «page»")
@@ -103,13 +110,16 @@ Paging = Box {
         (id == pages.ARCHIVE) {
             out work.rejected("архив не переименовывается")
         }
+
         @taken = name_taken(book, name)
         ((taken >= 0) ○ ((taken == id) == no)) {
             out work.rejected("страница «{name}» уже есть: id {taken}")
         }
+
         @page = group.get(book.records, book.spot_of(id))
         @was = page.name
         page.name = name
+
         @written = keeper.store(sheet)
         @kept = written.pages
         @title = kept.title_of(id)
@@ -121,8 +131,10 @@ Paging = Box {
         @sheet = keeper.load()
         @index = work.target(sheet, arguments)
         @piece = group.get(sheet.pieces, index)
+
         @book = sheet.pages
         book.archived(piece)
+
         @written = keeper.store(sheet)
         @kept = written.pages
         @name = kept.title_of(piece.page)
@@ -132,20 +144,24 @@ Paging = Box {
     skill restoring(work, arguments) {
         @keeper = work.keeper
         @sheet = keeper.load()
+
         @id = work.whole(arguments, "piece")
         @index = sheet.index_of(id)
         (index < 0) {
             out work.rejected("нет куска {id} (список — mind_list)")
         }
+
         @piece = group.get(sheet.pieces, index)
         (piece.archived == no) {
             out work.rejected("кусок {id} не в архиве")
         }
         @book = sheet.pages
         book.restored(piece)
+
         @written = keeper.store(sheet)
         @kept = written.pages
         @name = kept.title_of(piece.page)
+
         @back = group.get(written.pieces, written.index_of(id))
         @shown = rows_ops.shown(back)
         out "вернулся на страницу «{name}»:\n{shown}"

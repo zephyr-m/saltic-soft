@@ -87,6 +87,7 @@ Smith = Box {
         ((here == "") == no) {
             view.builder.target = here
         }
+
         view.custom.goals.home = here
         out none
     }
@@ -96,60 +97,75 @@ Smith = Box {
         (phase == BUILDING) {
             out view.told("уже собираю — подожди итога в журнале")
         }
+
         @recipe = shelf_ops.recipe(view.builder.target)
         @goals = view.custom.goals
         @aim = goals.detailed(works.target)
+
         @found = shelf_ops.source_for(origin, group.get(recipe, 1))
         (found == "") {
             out view.told("нечего собирать: для цели «{aim}» не нашла program() — открой её файл, выбери программу в шапке или возьми «собрать кастом»")
         }
+
         @spot = files.root_of(found)
         @lacking = shelf_ops.shelf_found(memo.root, group.get(spot, 0))
         ((lacking == "") == no) {
             out view.told(lacking)
         }
+
         launch = (open_after == yes) ○ (view.builder.target == shelf_ops.own_target())
         addressed(memo, found, spot, group.get(recipe, 5))
         works.opened("saltic {found} → {aim}")
+
         ((open_after == yes) ○ (launch == no)) {
             works.journal_put("эту цель здесь не запустить — только соберу", "quiet")
         }
+
         view.foot.mark = "…"
         fire(recipe) rescue |err| {
             phase = IDLE
             view.foot.mark = works.closed(no, "")
             out view.told("сборка не запустилась: {err}")
         }
+
         out view.told("")
     }
 
     skill addressed(memo, found, spot, ending) {
         repo = group.get(spot, 0)
         source = group.get(spot, 1)
+
         @home_place = memo.home()
         @key = str.replaced(str.without_suffix("{memo.root}/{repo}", "/."), "/", "_")
         place = "{home_place}/{PLACE}/{key}"
+
         @title = shelf_ops.program_titled(found)
         output = "{place}/{title}{ending}"
+
         out none
     }
 
     skill fire(recipe) {
         began = time.now()
+
         @dice = bytes.new(2)
         process.random(dice)
         @chance = bytes.get(dice, 0) * 256 + bytes.get(dice, 1)
         token = "{began}-{chance}"
+
         seen = 0
         marked = []
         phase = BUILDING
+
         @wish = "no"
         (launch == yes) {
             wish = "yes"
         }
+
         @tool = group.get(recipe, 2)
         @goal = group.get(recipe, 3)
         @heap = group.get(recipe, 4)
+
         @settings = ["SALTIC_HOME={shelf_ops.home}", "IDE_COMPILER={shelf_ops.compiler}", "IDE_CHIP={shelf_ops.chip}", "IDE_PLACE={place}", "IDE_TOKEN={token}", "IDE_SOURCE={source}", "IDE_OUTPUT={output}", "IDE_TOOL={tool}", "IDE_GOAL={goal}", "IDE_HEAP={heap}", "IDE_LAUNCH={wish}"]
         out process.run(["sh", "-c", SCRIPT], repo, settings)
     }
@@ -166,22 +182,27 @@ Smith = Box {
         @stamp = file.stamp(path) rescue |err| {
             out no
         }
+
         ((whole == no) ○ (stamp == marked)) {
             out no
         }
         marked = stamp
+
         @text = file.read(path) rescue |err| {
             out no
         }
+
         @rows = str.split(text, "\n")
         @ready = group.count(rows) - 1
         ((whole == yes) ○ ((group.get(rows, ready) == "") == no)) {
             ready = ready + 1
         }
+
         @fresh = ready - seen
         drum (fresh) {
             entered(view, cleaned(group.get(rows, seen + beat)))
         }
+
         seen = ready
         out (fresh > 0)
     }
@@ -192,13 +213,16 @@ Smith = Box {
         ((phase == RUNNING) ○○ (group.count(parts) < 4)) {
             out works.journal_put(text, "quiet")
         }
+
         @line = parse_ops.parse_size(group.get(parts, 1))
         @said = str.join(group.slice(parts, 3, group.count(parts)), "|")
+
         @label = group.get(str.split(said, ": "), 0)
         @path = located(label)
         (path == "") {
             out works.fault(said, "", line, 0)
         }
+
         @column = group.get(parts, 2)
         @words = str.without_prefix(said, "{label}: ")
         out works.fault("{path}:{line}:{column}  {words}", path, line, parse_ops.parse_size(column))
@@ -209,6 +233,7 @@ Smith = Box {
         ((repo == ".") == no) {
             front = "{repo}/"
         }
+
         @base = str.replaced(label, ".", "/")
         @places = [label, "{base}.saltic", "{base}/main.saltic"]
         drum (places) {
@@ -218,6 +243,7 @@ Smith = Box {
                 out path
             }
         }
+
         out ""
     }
 
@@ -236,18 +262,22 @@ Smith = Box {
         (phase == IDLE) {
             out no
         }
+
         @kind = "log"
         @finish = "built"
         (phase == RUNNING) {
             kind = "out"
             finish = "ended"
         }
+
         @words = build_answer(finish)
         @over = (group.count(words) > 0)
+
         @moved = poured(view, kind, over)
         (over == no) {
             out moved
         }
+
         pick {
             (phase == BUILDING) {
                 built(view, words)
@@ -261,21 +291,26 @@ Smith = Box {
 
     skill built(view, words) {
         @works = view.builder
+
         @spent = time.elapsed(began, time.now()) / 100
         @whole = spent / 10
         @tenth = spent % 10
         @seconds = "{whole},{tenth} с"
+
         phase = IDLE
         seen = 0
         marked = []
+
         (((group.get(words, 0) == "0") ○ (group.count(words) == 2)) == no) {
             works.journal_put("✗ не собралось · {seconds}", "down")
             view.foot.mark = works.closed(no, seconds)
             out none
         }
+
         @size = num.grouped(num.from_text(group.get(words, 1)))
         works.journal_put("✓ собралось · {size} байт · {seconds} · {output}", "up")
         view.foot.mark = works.closed(yes, seconds)
+
         (launch == yes) {
             phase = RUNNING
             works.journal_put("запускаю", "quiet")
@@ -286,6 +321,7 @@ Smith = Box {
     skill program_ended(view, words) {
         @works = view.builder
         phase = IDLE
+
         @code = group.get(words, 0)
         (code == "0") {
             out works.journal_put("программа закончилась", "quiet")

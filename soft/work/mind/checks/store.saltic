@@ -54,6 +54,7 @@ Checks = Box {
         (keeper.on_disk() == yes) {
             file.rename(keeper.where(), str.concat(keeper.where(), ".old"))
         }
+
         @sheet = Board {
             left = -1250,
             top = 300,
@@ -61,19 +62,23 @@ Checks = Box {
         }
         sheet.pieces = [sheet.piece_of(7, -4000, 70, "Кусок «с кавычками» \"и\" \\ слэшем", [sheet.row_of("строка ✓", yes, 2), sheet.row_of("вторая", no, 0)]), sheet.piece_of(2, 5, -6, "пустой", [])]
         keeper.store(sheet)
+
         @back = Store {
             folder = keeper.folder
         }
         @read = back.load()
         exam.equal("круг: тот же текст файла", format_ops.encoded(read), format_ops.encoded(sheet))
         exam.equal("круг: кусков", group.count(read.pieces), 2)
+
         @first = group.get(read.pieces, 0)
         exam.equal("круг: id", first.id, 7)
         exam.equal("круг: x со знаком", first.x, -4000)
         exam.equal("круг: имя куска", first.title, "Кусок «с кавычками» \"и\" \\ слэшем")
+
         @line = group.get(first.rows, 0)
         exam.equal("круг: текст строки", line.text, "строка ✓")
         exam.confirms("круг: галочка", line.done)
+
         exam.equal("круг: глубина", line.depth, 2)
         exam.equal("круг: вид окна", "{read.left} {read.top} {read.notch}", "-1250 300 9")
         exam.equal("круг: следующий id", read.next_id(), 8)
@@ -85,19 +90,23 @@ Checks = Box {
         (keeper.on_disk() == yes) {
             file.rename(keeper.where(), str.concat(keeper.where(), ".old"))
         }
+
         @sheet = keeper.load()
         exam.equal("образец: три куска", group.count(sheet.pieces), 3)
         exam.confirms("образец: файл записан", keeper.on_disk())
         exam.equal("образец: из файла — он же", text_of(keeper), format_ops.encoded(sheet))
+
         out none
     }
 
     skill old_format(exam) {
         @keeper = place(exam, "old")
         file.write(keeper.where(), "\{\"version\":1,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"x\":100,\"y\":200,\"title\":\"a\",\"rows\":[]\},\{\"x\":300,\"y\":400,\"title\":\"b\",\"rows\":[]\}]\}")
+
         @sheet = keeper.load()
         @second = group.get(sheet.pieces, 1)
         exam.equal("формат 1: id по порядку", "{second.id} {second.title}", "2 b")
+
         keeper.store(sheet)
         exam.confirms("формат 1: пишется версия 5", str.starts_with(file.read(keeper.where()), "\{\"version\":5,\"next\":3,"))
         out none
@@ -111,6 +120,7 @@ Checks = Box {
             kind = "{err}"
             none
         }
+
         exam.equal("битый: {label} — ошибка", kind, "BoardBroken")
         exam.confirms("битый: {label} — причина названа", (str.bytes(keeper.cause) > 0))
         exam.equal("битый: {label} — файл не тронут", file.read(keeper.where()), text)
@@ -122,18 +132,22 @@ Checks = Box {
         refused(exam, "версия", "\{\"version\":6,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[]\}")
         refused(exam, "дробь", "\{\"version\":2,\"view\":\{\"left\":1.5,\"top\":0,\"notch\":6\},\"pieces\":[]\}")
         refused(exam, "нет поля", "\{\"version\":2,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"x\":0\}]\}")
+
         refused(exam, "ступень", "\{\"version\":2,\"view\":\{\"left\":0,\"top\":0,\"notch\":99\},\"pieces\":[]\}")
         refused(exam, "нет id", "\{\"version\":2,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"x\":0,\"y\":0,\"title\":\"a\",\"rows\":[]\}]\}")
         refused(exam, "id дважды", "\{\"version\":2,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"id\":5,\"x\":0,\"y\":0,\"title\":\"a\",\"rows\":[]\},\{\"id\":5,\"x\":0,\"y\":0,\"title\":\"b\",\"rows\":[]\}]\}")
         @head = "\{\"version\":3,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"id\":1,\"x\":0,\"y\":0,\"title\":\"a\",\"rows\":[],"
+
         refused(exam, "вес 0", "{head}\"weight\":0\}]\}")
         refused(exam, "важность 4", "{head}\"importance\":4\}]\}")
         refused(exam, "род", "{head}\"kind\":\"cellar\"\}]\}")
         refused(exam, "after не число", "{head}\"after\":[\"a\"]\}]\}")
+
         refused(exam, "after 0", "{head}\"after\":[0]\}]\}")
         refused(exam, "шаг −1", "{head}\"step\":-1\}]\}")
         refused(exam, "версия 4 без next", "\{\"version\":4,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[]\}")
         refused(exam, "next ниже id", "\{\"version\":4,\"next\":2,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"id\":5,\"x\":0,\"y\":0,\"title\":\"a\",\"rows\":[]\}]\}")
+
         out none
     }
 
@@ -142,51 +156,63 @@ Checks = Box {
         (keeper.on_disk() == yes) {
             file.rename(keeper.where(), str.concat(keeper.where(), ".old"))
         }
+
         @sheet = Board {}
         sheet.seeded()
         @first = group.get(sheet.pieces, 0)
         first.weight = 3
+
         first.importance = 3
         first.kind = board.BASEMENT
         first.after = [2, 3]
         first.step = 4
+
         sheet.moved(0, 10, 0)
         exam.equal("поля: тяга их не теряет", "{first.weight} {first.kind} {first.step}", "3 basement 4")
         keeper.store(sheet)
+
         @back = Store {
             folder = keeper.folder
         }
         @read = back.load()
         @again = group.get(read.pieces, 0)
         @plain = group.get(read.pieces, 1)
+
         exam.equal("поля: круг формата 3", "{again.weight} {again.importance} {again.kind} {again.step}", "3 3 basement 4")
         exam.equal("поля: круг after", again.after, [2, 3])
         exam.equal("поля: умолчания", "{plain.weight} {plain.importance} {plain.kind} {plain.step}", "1 2 live 0")
         file.write(keeper.where(), "\{\"version\":2,\"view\":\{\"left\":0,\"top\":0,\"notch\":6\},\"pieces\":[\{\"id\":4,\"x\":0,\"y\":0,\"title\":\"a\",\"rows\":[]\}]\}")
+
         @old = keeper.load()
         @only = group.get(old.pieces, 0)
         exam.equal("поля: версия 2 — умолчания", "{only.weight} {only.importance} {only.kind} {only.step}", "1 2 live 0")
         exam.equal("поля: версия 2 — after пуст", group.count(only.after), 0)
+
         @window = place(exam, "traits-two")
         (window.on_disk() == yes) {
             file.rename(window.where(), str.concat(window.where(), ".old"))
         }
         window.load()
+
         @server = Store {
             folder = window.folder
         }
         @mine = window.load()
         @theirs = server.load()
+
         time.sleep(5)
         @marked = group.get(theirs.pieces, 1)
         marked.importance = 3
+
         server.store(theirs)
         time.sleep(5)
         @stepped = group.get(mine.pieces, 0)
         stepped.step = 1
+
         @merged = window.store(mine)
         @kept = group.get(merged.pieces, 1)
         @ours = group.get(merged.pieces, 0)
+
         exam.equal("поля: слияние — важность сервера на месте", kept.importance, 3)
         exam.equal("поля: слияние — шаг окна на месте", ours.step, 1)
         out none
@@ -197,6 +223,7 @@ Checks = Box {
         @sheet = Board {}
         sheet.seeded()
         keeper.store(sheet)
+
         @names = file.list(keeper.folder)
         exam.confirms("атомарно: файл на месте", group.contains(names, keeper.name))
         exam.equal("атомарно: в папке только файл", names, [keeper.name])
@@ -208,15 +235,19 @@ Checks = Box {
         @sheet = Board {}
         sheet.seeded()
         keeper.store(sheet)
+
         keeper.checked = time.now() - store.PERIOD - 1
         exam.denies("свежесть: своя запись — не чужая", keeper.fresh())
+
         time.sleep(20)
         file.write(keeper.where(), format_ops.encoded(Board {}))
         exam.denies("свежесть: раньше PERIOD не смотрит", keeper.fresh())
+
         keeper.checked = time.now() - store.PERIOD - 1
         exam.confirms("свежесть: чужая правка видна", keeper.fresh())
         @back = keeper.load()
         exam.equal("свежесть: перечитано", group.count(back.pieces), 0)
+
         keeper.checked = time.now() - store.PERIOD - 1
         exam.denies("свежесть: после чтения — снова своя", keeper.fresh())
         out none
@@ -228,41 +259,52 @@ Checks = Box {
             file.rename(window.where(), str.concat(window.where(), ".old"))
         }
         window.load()
+
         @server = Store {
             folder = window.folder
         }
         @mine = window.load()
         @theirs = server.load()
+
         time.sleep(5)
         window.store(moved_copy(mine, 1, 111))
         time.sleep(5)
+
         @ticked = theirs.pieces
         @piece = group.get(ticked, 1)
         @row = group.get(piece.rows, 0)
         theirs.pieces = group.replaced(ticked, 1, theirs.piece_of(piece.id, piece.x, piece.y, piece.title, group.replaced(piece.rows, 0, theirs.row_of(row.text, yes, row.depth))))
+
         @written = server.store(theirs)
         @first = group.get(written.pieces, 0)
         @second = group.get(written.pieces, 1)
         @first_row = group.get(second.rows, 0)
+
         exam.equal("двое: тяга окна не потеряна", first.x, 111)
         exam.confirms("двое: галочка сервера на месте", first_row.done)
         exam.equal("двое: в файле то же, что слито", text_of(window), format_ops.encoded(written))
+
         @mine_again = window.load()
         @theirs_again = server.load()
         mine_again.pieces = group.add(mine_again.pieces, mine_again.piece_of(mine_again.next_id(), 0, 0, "из окна", []))
         theirs_again.pieces = group.add(theirs_again.pieces, theirs_again.piece_of(theirs_again.next_id(), 0, 0, "от ИИ", []))
+
         time.sleep(5)
         window.store(mine_again)
         time.sleep(5)
+
         @both = server.store(theirs_again)
         exam.equal("двое: оба новых куска", group.count(both.pieces), 5)
         exam.confirms("двое: id разные", (both.index_of(4) >= 0) ○ (both.index_of(5) >= 0))
+
         @gone = window.load()
         @stale = server.load()
         gone.pieces = group.slice(gone.pieces, 1, group.count(gone.pieces))
+
         time.sleep(5)
         window.store(gone)
         time.sleep(5)
+
         @after = server.store(moved_copy(stale, 1, 999))
         exam.equal("двое: удаление побеждает правку", after.index_of(1), -1)
         out none
@@ -274,10 +316,12 @@ program() {
     @checks = Checks {}
     checks.round_trip(exam)
     checks.first_run(exam)
+
     checks.old_format(exam)
     checks.broken(exam)
     checks.traits(exam)
     checks.atomic(exam)
+
     checks.outside(exam)
     checks.two_owners(exam)
     out exam.done()

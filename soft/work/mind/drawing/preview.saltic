@@ -79,9 +79,11 @@ Preview = Box {
             }
         }
         atoms_ops.ui_draw(shot, preview_part(runtime, 0, holst), palette)
+
         left = sheet.left
         top = sheet.top
         percent = sheet.percent()
+
         active = yes
         stepped = time.now()
     }
@@ -90,10 +92,12 @@ Preview = Box {
         @root = runtime.root
         @now = sheet.percent()
         stepped = time.now()
+
         @wide = canvas.width - edge
         @x = edge + preview_rounded((sheet.left - left) * percent, 100 * board.HUNDRED)
         @y = preview_rounded((sheet.top - top) * percent, 100 * board.HUNDRED)
         @across = preview_rounded(wide * percent, now)
+
         @down = preview_rounded(canvas.height * percent, now)
         ((((x < 0) ○○ (y < 0)) ○○ (x + across > shot.width)) ○○ (y + down > shot.height)) {
             graphics_ops.gfx_fill(canvas, 0, 0, canvas.width, canvas.height, palette.ground)
@@ -105,10 +109,12 @@ Preview = Box {
     skill preview_slid(canvas, runtime, palette, sheet, holst) {
         @root = runtime.root
         stepped = time.now()
+
         @wide = canvas.width - edge
         @dx = preview_rounded((left - sheet.left) * percent, 100 * board.HUNDRED)
         @dy = preview_rounded((top - sheet.top) * percent, 100 * board.HUNDRED)
         graphics_ops.canvas_copy(shot, canvas, [0, 0, wide, canvas.height], [edge + dx, dy], no)
+
         @strips = []
         (dx > 0) {
             strips = group.add(strips, [edge, 0, dx, canvas.height])
@@ -119,6 +125,7 @@ Preview = Box {
         (dy > 0) {
             strips = group.add(strips, [edge, 0, wide, dy])
         }
+
         (dy < 0) {
             strips = group.add(strips, [edge, canvas.height + dy, wide, 0 - dy])
         }

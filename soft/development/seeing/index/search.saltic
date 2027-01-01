@@ -40,6 +40,7 @@ Search = Box {
     skill hit_of(meta, score) {
         @parts = str.split(meta, "\t")
         @digits = group.get(parts, 2)
+
         @number = 0
         drum (str.bytes(digits)) {
             number = number * 10 + str.byte(digits, beat) - 48
@@ -85,6 +86,7 @@ Search = Box {
                 leave
             }
         }
+
         @made = group.concat(group.add(group.slice(hits, 0, at), hit), group.slice(hits, at, group.count(hits)))
         (group.count(made) > WIDE) {
             made = group.slice(made, 0, WIDE)
@@ -101,6 +103,7 @@ Search = Box {
             drum (list) {
                 @one = group.get(list, beat)
                 @key = "{one.path}:{one.line}"
+
                 @gain = MILLION / (FUSE + beat + 1)
                 (dict.has(sums, key) == no) {
                     dict.set(sums, key, 0)
@@ -114,6 +117,7 @@ Search = Box {
                 dict.set(sums, key, dict.get(sums, key) + gain)
             }
         }
+
         @best = []
         drum (order) {
             @one = group.get(order, beat)

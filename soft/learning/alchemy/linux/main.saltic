@@ -34,25 +34,31 @@ program() {
     @read_ops = Read {}
     @jtml_ops = Jtml {}
     @atoms_ops = Atoms {}
+
     @icons_ops = icons.IconSet {}
     @ttf_ops = Ttf {}
     @screen_ops = Screen {}
     @window_ops = Window {}
+
     @linux_tool = Linux {}
     @host = window_ops.window_opened(screen.TITLE, screen.WIDTH, screen.HEIGHT)
     (group.count(host) == 0) {
         out none
     }
+
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
     @palette = atoms_ops.with_faces(themes_ops.theme_named("alchemy", canvas), linux_tool.face_linux(fonts.REGULAR), linux_tool.face_linux(fonts.BOLD), linux_tool.face_linux(fonts.MONO))
+
     @sheet = file.read_bytes(icons.SHEET)
     palette = atoms_ops.with_icons(palette, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
     @view = Page {}
+
     @tree = atoms_ops.fitted(read_ops.sheet_page(view.jtml()), no, palette)
     @runtime = jtml_ops.mount(canvas, tree)
     atoms_ops.ui_draw(canvas, runtime, palette)
     window_ops.window_shown(canvas, link)
+
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)
     @joined = bytes.new(12288)
@@ -73,8 +79,10 @@ program() {
                 screen_ops.minimize(link)
             }
         }
+
         screen_ops.pump(link, packet, hold, joined)
         time.sleep(50)
     }
+
     out none
 }

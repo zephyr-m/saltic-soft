@@ -96,6 +96,7 @@ Uefi = Box {
         @z1 = (z * cosine(spin.ay) - x * sine(spin.ay)) / 1024
         @y2 = (y * cosine(spin.ax) - z1 * sine(spin.ax)) / 1024
         @z2 = (y * sine(spin.ax) + z1 * cosine(spin.ax)) / 1024
+
         out Vertex {
             x = x1,
             y = y2,
@@ -124,6 +125,7 @@ Uefi = Box {
         @ct = cosine(theta)
         @nx = ct * cosine(phi) / 1024
         @ny = ct * sine(phi) / 1024
+
         @nz = sine(theta)
         out [Vertex {
             x = INNER * sx + ROUND * nx / 1024,
@@ -153,6 +155,7 @@ Uefi = Box {
                     theta = -90 + group.get(QUARTER, row)
                 }
             }
+
             drum (4) {
                 @quadrant = beat
                 @sx = side(cosine(quadrant * 90 + 45))
@@ -164,6 +167,7 @@ Uefi = Box {
                 }
             }
         }
+
         @columns = 4 * (SEGMENTS + 1)
         @quads = []
         drum (rows - 1) {
@@ -173,6 +177,7 @@ Uefi = Box {
                 quads = group.add(quads, [row * columns + beat, row * columns + next, (row + 1) * columns + next, (row + 1) * columns + beat])
             }
         }
+
         @top = (rows - 1) * columns
         quads = group.add(quads, [top + SEGMENTS, top + 2 * SEGMENTS + 1, top + 3 * SEGMENTS + 2, top + 4 * SEGMENTS + 3])
         quads = group.add(quads, [3 * SEGMENTS + 2, 2 * SEGMENTS + 1, SEGMENTS, 4 * SEGMENTS + 3])
@@ -199,6 +204,7 @@ Uefi = Box {
         (low < 0) {
             low = 0
         }
+
         (high > BOX - 1) {
             high = BOX - 1
         }
@@ -213,6 +219,7 @@ Uefi = Box {
                 ((a.y < b.y) ○ (y >= a.y) ○ (y < b.y)) {
                     inside = yes
                 }
+
                 ((b.y < a.y) ○ (y >= b.y) ○ (y < a.y)) {
                     inside = yes
                 }
@@ -226,6 +233,7 @@ Uefi = Box {
                     }
                 }
             }
+
             (left < 0) {
                 left = 0
             }
@@ -249,15 +257,18 @@ Uefi = Box {
             ny = ny + n.y
             nz = nz + n.z
         }
+
         @n = turn(nx / 4, ny / 4, nz / 4, spin)
         (n.z > -1) {
             out none
         }
+
         @dot = (n.x * group.get(LIGHT, 0) + n.y * group.get(LIGHT, 1) + n.z * group.get(LIGHT, 2)) / 1024
         (dot < 0) {
             dot = 0
         }
         @light = 380 + 640 * dot / 1024
+
         @face = dominant(nx, ny, nz)
         @tint = group.get(TINTS, face)
         out canvas.Rgb {
@@ -284,6 +295,7 @@ Uefi = Box {
             }
             out 1
         }
+
         (ax >= ay) {
             (nx < 0) {
                 out 2
@@ -304,6 +316,7 @@ Uefi = Box {
         }
         @left = BOX
         @top = BOX
+
         @right = 0
         @bottom = 0
         drum (points) {
@@ -314,6 +327,7 @@ Uefi = Box {
             (point_2.y < top) {
                 top = point_2.y
             }
+
             (point_2.x > right) {
                 right = point_2.x
             }
@@ -324,6 +338,7 @@ Uefi = Box {
         (spin.left < left) {
             left = spin.left
         }
+
         (spin.top < top) {
             top = spin.top
         }
@@ -336,6 +351,7 @@ Uefi = Box {
         (left < 0) {
             left = 0
         }
+
         (top < 0) {
             top = 0
         }
@@ -346,6 +362,7 @@ Uefi = Box {
             bottom = BOX - 1
         }
         graphics_ops.gfx_fill(buffer, left, top, right - left + 1, bottom - top + 1, canvas_ops.paint(buffer, canvas.PAPER))
+
         drum (mesh.quads) {
             @quad_2 = group.get(mesh.quads, beat)
             @color = quad_color(mesh, quad_2, spin)
@@ -364,6 +381,7 @@ Uefi = Box {
         }
         spin.left = BOX
         spin.top = BOX
+
         spin.right = 0
         spin.bottom = 0
         drum (points) {
@@ -374,6 +392,7 @@ Uefi = Box {
             (point.y < spin.top) {
                 spin.top = point.y
             }
+
             (point.x > spin.right) {
                 spin.right = point.x
             }
@@ -428,6 +447,7 @@ Uefi = Box {
         blit(screen, buffer, (screen.width - BOX) / 2, (screen.height - BOX) / 2 + 20, group.get(drawn, 0), group.get(drawn, 1))
         remote_ops.serve(link)
         steer(spin, uefi_ops.poll_key(base, PAUSE))
+
         (spin.paused == no) {
             spin.ax = (spin.ax + spin.sx + 360) % 360
             spin.ay = (spin.ay + spin.sy + 360) % 360
@@ -442,21 +462,26 @@ program() {
     @graphics_ops = Graphics {}
     @uefi_ops = uefi.Uefi {}
     @arena_map_ops = arena_map.ArenaMap {}
+
     @firmware_ops = Firmware {}
     @captions_ops = Captions {}
     @sides_ops = Sides {}
     @canvas_ops = Canvas {}
+
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
     @uefi_tool = Uefi {}
+
     @base = firmware_ops.guest_base()
     @screen = gop_ops.gop_open(base)
     uefi_ops.forget_keys(base)
+
     @link = remote_ops.open_remote()
     @room = arena_map_ops.arena_region("cube_buffer")
     (BOX * BOX * graphics.PIXEL_BYTES > room.bytes) {
         out error.CubeBufferTooSmall
     }
+
     @place = firmware_ops.fw_region(base, "cube_buffer")
     @buffer = graphics.Screen {
         width = BOX,
@@ -467,10 +492,12 @@ program() {
         memory = firmware_ops.guest(place, base)
     }
     graphics_ops.gfx_fill(screen, 0, 0, screen.width, screen.height, canvas_ops.paint(screen, canvas.PAPER))
+
     @skin = sides_ops.skin(base)
     captions_ops.heading_paint(screen, skin, 24, 18, "Скруглённый куб на Saltic", 18, canvas_ops.paint(screen, canvas.ZINC_900))
     captions_ops.caption_paint(screen, skin, 24, 48, "← → ↑ ↓ скорость, пробел пауза, Esc назад. Целые числа, таблица синусов, перспектива, свет.", 14, canvas_ops.paint(screen, canvas.ZINC_500))
     @spin = Spin {}
+
     @mesh = uefi_tool.build_mesh()
     graphics_ops.gfx_fill(buffer, 0, 0, BOX, BOX, canvas_ops.paint(buffer, canvas.PAPER))
     always {

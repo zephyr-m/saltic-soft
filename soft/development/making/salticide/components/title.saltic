@@ -70,9 +70,11 @@ Title = Box {
         (glossed == yes) {
             language = "EN+RU"
         }
+
         @space = "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}"
         @go = calls_ops.jtml_call("pill-go", [["text", calls_ops.quoted("собрать")]])
         @build = "\{\"box\": \{\"id\": \"{builds.BUILD}\", \"gap\": 0, \"children\": [{go}]\}\}"
+
         @items = [calls_ops.jtml_call("coin", []), menus, telling(), space, finding(), space]
         (building == yes) {
             @chosen = button("{menu.NAME}{menu.PROGRAM}", program_name, "package")
@@ -81,6 +83,7 @@ Title = Box {
             items = group.concat(items, [chosen, build, launch, special])
         }
         items = group.concat(items, [button(LANGUAGE, language, "languages"), themed(), sign("minimize", "minus"), sign("close", "x")])
+
         @inside = calls_ops.jtml_join(items)
         out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"flow\": \"row\", \"height\": {menu.TOP}, \"padding\": [0, 10, 0, 14], \"gap\": 4, \"align\": \"center\", \"children\": [{inside}]\}\}]\}\}"
     }

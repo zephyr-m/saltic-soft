@@ -131,6 +131,7 @@ Pulls = Box {
         @count = group.count(pull.files)
         @tens = count / 10 % 10
         @ones = count % 10
+
         @word = "файлов"
         ((ones > 0) ○ (ones < 5) ○ ((tens == 1) == no)) {
             word = "файла"
@@ -138,6 +139,7 @@ Pulls = Box {
         ((ones == 1) ○ ((tens == 1) == no)) {
             word = "файл"
         }
+
         out "{count} {word}, +{pull.plus} −{pull.minus}"
     }
 
@@ -186,6 +188,7 @@ Pulls = Box {
             @name = group.get(entry, 0)
             @mark = group.get(entry, 1)
             @drawn = looks_ops.leaf("", name, project.INDENT, no)
+
             rows = group.add(rows, looks_ops.lined("{FILE}{name}", drawn, mark, (name == path), no))
         }
         out rows
@@ -277,6 +280,7 @@ Pulls = Box {
         (key == chosen) {
             key = ""
         }
+
         chosen = key
         path = ""
         pulls_renewed(items)

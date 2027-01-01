@@ -61,6 +61,7 @@ View = Box {
                 fill = "down"
             }
         }
+
         @name = safe(group.get(desk.names, number - 1))
         out calls_ops.jtml_call("task-card", [["id", calls_ops.quoted("task-{number}")], ["number", calls_ops.quoted("{number}")], ["name", calls_ops.quoted(name)], ["fill", calls_ops.quoted(fill)], ["tone", calls_ops.quoted(tone)]])
     }
@@ -69,6 +70,7 @@ View = Box {
         @board_ops = board.BoardOwner {}
         @title = group.get(board.COLUMN_NAMES, column)
         @numbers = board_ops.tasks_in(desk, column)
+
         @cards = []
         drum (numbers) {
             @number = group.get(numbers, beat)
@@ -83,10 +85,12 @@ View = Box {
         drum (3) {
             columns = group.add(columns, column_card(desk, beat, COLUMN_WIDE))
         }
+
         @row = calls_ops.jtml_join(columns)
         @head = calls_ops.jtml_call("board-head", [["title", calls_ops.quoted("Задачи Saltic")], ["note", calls_ops.quoted(safe(note))]])
         @hints = calls_ops.jtml_call("label", [["text", calls_ops.quoted("стрелки — выбор · Enter — взять и положить · Пробел — открыть · Esc — выход")]])
         @chosen = calls_ops.quoted(chosen_line(desk))
+
         out "\{\"box\": \{\"fill\": \"ground\", \"padding\": 16, \"gap\": 12, \"children\": [{head}, {hints}, \{\"text\": \{\"value\": {chosen}, \"size\": 14, \"cut\": \"yes\"\}\}, \{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"children\": [{row}]\}\}]\}\}"
     }
 }

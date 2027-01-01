@@ -45,6 +45,7 @@ Packages = Box {
             folded = group.add(folded, role)
             out none
         }
+
         @left = []
         drum (folded) {
             @entry = group.get(folded, beat)
@@ -52,6 +53,7 @@ Packages = Box {
                 left = group.add(left, entry)
             }
         }
+
         folded = left
         out none
     }
@@ -61,6 +63,7 @@ Packages = Box {
             opened = group.add(opened, name)
             out none
         }
+
         @left = []
         drum (opened) {
             @entry = group.get(opened, beat)
@@ -68,6 +71,7 @@ Packages = Box {
                 left = group.add(left, entry)
             }
         }
+
         opened = left
         out none
     }
@@ -121,11 +125,13 @@ Packages = Box {
             @role = group.get(role_2, 0)
             @icon = group.get(role_2, 2)
             @tone = group.get(role_2, 3)
+
             @shut = group.contains(folded, role)
             @chevron = "chevron-down"
             (shut == yes) {
                 chevron = "chevron-right"
             }
+
             @total = 0
             drum (catalog.packages) {
                 @package_2 = group.get(catalog.packages, beat)
@@ -133,6 +139,7 @@ Packages = Box {
                     total = total + 1
                 }
             }
+
             made = group.add(made, calls_ops.jtml_call("tree-group", [["id", calls_ops.quoted("{GROUP}{role}")], ["chevron", calls_ops.quoted(chevron)], ["text", calls_ops.quoted(group.get(role_2, 1))], ["count", calls_ops.quoted("{total}")]]))
             (shut == no) {
                 drum (catalog.packages) {
@@ -143,6 +150,7 @@ Packages = Box {
                         (open == yes) {
                             arrow = "chevron-down"
                         }
+
                         made = group.add(made, package.row(arrow, icon, tone, "{PACKAGE}{package.name}"))
                         (open == yes) {
                             made = group.add(made, package.details())
@@ -158,6 +166,7 @@ Packages = Box {
         @total = group.count(catalog.packages)
         @many = found()
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Пакеты")], ["note", calls_ops.quoted("реестр tarantul — адаптеры и библиотеки, паспорта настоящие")], ["badge", calls_ops.quoted("найдено {many} из {total}")], ["tone", calls_ops.quoted("accent")]])
+
         @shown = "{query}|"
         @hint = "набери имя, заголовок или путь · Backspace — стереть"
         @rim = "line"
@@ -165,6 +174,7 @@ Packages = Box {
             hint = "{many} подходит"
             rim = "accent_rim"
         }
+
         @search = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted(shown)], ["hint", calls_ops.quoted(hint)], ["tone", calls_ops.quoted(rim)]])
         @tree = calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("реестр")], ["note", calls_ops.quoted("щёлкни по пакету — его паспорт")], ["radius", "16"], ["children", calls_ops.listed([layout_ops.shelf("column", 0, rows())])]])
         ((catalog.trouble == "") == no) {

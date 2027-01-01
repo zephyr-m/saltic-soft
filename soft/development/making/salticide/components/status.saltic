@@ -42,19 +42,23 @@ Status = Box {
         ((mark == "") == no) {
             label = "сборка {mark}"
         }
+
         @changed = "правки"
         (awaited > 0) {
             changed = "правки · {awaited}"
         }
+
         @tabs = calls_ops.jtml_join([mode_tab(CODE, "code", "код"), mode_tab(CHANGES, "git-compare", changed), mode_tab(BUILD, "hammer", label)])
         @items = [calls_ops.jtml_call("tray", [["fill", calls_ops.quoted("raise")], ["edge", calls_ops.quoted("line")], ["border", "0"], ["grow", "0"], ["children", "[\{\"box\": \{\"flow\": \"row\", \"gap\": 2, \"children\": [{tabs}]\}\}]"]])]
         ((note == "") == no) {
             items = group.add(items, calls_ops.jtml_call("status", [["icon", calls_ops.quoted("info")], ["text", calls_ops.quoted(note)], ["tone", calls_ops.quoted("ink")], ["mono", calls_ops.quoted("no")]]))
         }
+
         items = group.add(items, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}")
         ((path == "") == no) {
             items = group.add(items, calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(path)], ["tone", calls_ops.quoted("quiet")], ["size", "13"]]))
         }
+
         items = group.add(items, calls_ops.jtml_call("status", [["icon", calls_ops.quoted("text-cursor")], ["text", calls_ops.quoted(place)], ["tone", calls_ops.quoted("quiet")], ["mono", calls_ops.quoted("yes")]]))
         @inside = calls_ops.jtml_join(items)
         out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"flow\": \"row\", \"height\": 46, \"padding\": [0, 14, 0, 14], \"gap\": 16, \"align\": \"center\", \"children\": [{inside}]\}\}]\}\}"

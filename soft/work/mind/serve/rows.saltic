@@ -37,11 +37,13 @@ Rows = Box {
     skill shown(piece) {
         @x = piece.x / board.HUNDRED
         @y = piece.y / board.HUNDRED
+
         @traits = order_ops.about(piece)
         @head = "кусок {piece.id} «{piece.title}» · x {x}, y {y} · {traits}"
         (piece.step > 0) {
             head = "{head} · шаг {piece.step}"
         }
+
         @lines = [head]
         drum (piece.rows) {
             @number = beat + 1
@@ -70,6 +72,7 @@ Rows = Box {
                     }
                 }
             }
+
             @rest = str.slice(line, spaces, str.bytes(line))
             (str.bytes(rest) > 0) {
                 @number = beat + 1
@@ -78,6 +81,7 @@ Rows = Box {
                     cause = "строка {number} «{line}»: нужно «[ ] текст» или «[x] текст»"
                     out error.RowsRefused
                 }
+
                 @mark = BOX_OPEN
                 (done == yes) {
                     mark = BOX_DONE

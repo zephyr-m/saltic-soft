@@ -20,6 +20,7 @@ Checks = Box {
         file.make_folder(folder) rescue |err| {
             none
         }
+
         @keeper = Store {
             folder = folder
         }
@@ -32,6 +33,7 @@ Checks = Box {
     skill scrolling(exam) {
         @window = place(exam, "scroll")
         @field = window.load()
+
         @server = Store {
             folder = window.folder
         }
@@ -44,17 +46,21 @@ Checks = Box {
                 @id = sheet.next_id()
                 sheet.pieces = group.add(sheet.pieces, sheet.piece_of(id, 0, 0, "от сервера {beat}", [sheet.row_of("строка", no, 0)]))
                 sheet.next = id + 1
+
                 @first = group.get(sheet.pieces, 0)
                 first.importance = 3
                 first.weight = beat + 1
+
                 server.store(sheet)
                 added = group.add(added, id)
             }
         }
+
         @reader = Store {
             folder = window.folder
         }
         @final = reader.load()
+
         @kept = 0
         drum (added) {
             (final.index_of(group.get(added, beat)) >= 0) {
@@ -62,6 +68,7 @@ Checks = Box {
             }
         }
         exam.equal("листание: все куски сервера на месте", kept, group.count(added))
+
         @first = group.get(final.pieces, 0)
         exam.equal("листание: поля сервера на месте", "{first.weight} {first.importance}", "36 3")
         exam.equal("листание: вид окна записан", "{final.left} {final.top}", "{field.left} {field.top}")
@@ -71,14 +78,17 @@ Checks = Box {
     skill ids(exam) {
         @keeper = place(exam, "ids")
         @sheet = keeper.load()
+
         @top = sheet.next_id()
         sheet.pieces = group.add(sheet.pieces, sheet.piece_of(top, 0, 0, "последний", []))
         sheet.next = top + 1
         keeper.store(sheet)
+
         @again = keeper.load()
         again.pieces = group.slice(again.pieces, 0, group.count(again.pieces) - 1)
         keeper.store(again)
         exam.confirms("id: next в файле", str.contains(file.read(keeper.where()), "\"next\":{again.next}"))
+
         @fresh = Store {
             folder = keeper.folder
         }
@@ -94,12 +104,15 @@ Checks = Box {
             folder = window.folder
         }
         @theirs = server.load()
+
         @marked = group.get(theirs.pieces, 0)
         marked.importance = 1
         marked.kind = board.BASEMENT
         server.store(theirs)
+
         @stepped = group.get(mine.pieces, 0)
         stepped.step = 7
+
         @written = window.store(mine)
         @piece = group.get(written.pieces, 0)
         exam.equal("по полю: шаг окна, важность и род сервера", "{piece.step} {piece.importance} {piece.kind}", "7 1 basement")
@@ -112,6 +125,7 @@ program() {
     @checks = Checks {}
     checks.scrolling(exam)
     checks.ids(exam)
+
     checks.fields(exam)
     out exam.done()
 }

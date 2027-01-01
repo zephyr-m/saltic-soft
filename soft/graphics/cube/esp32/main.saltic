@@ -38,12 +38,14 @@ Esp32 = Box {
         (y >= (BOTTOM + 1) * 8) {
             out none
         }
+
         @at = y / 8 * 128 + x
         @bit = group.get(BITS, y % 8)
         @byte = arena.load8(at)
         (byte / bit % 2 == 0) {
             arena.store8(at, byte + bit)
         }
+
         out none
     }
 
@@ -54,6 +56,7 @@ Esp32 = Box {
         (steps < 0) {
             steps = 0 - steps
         }
+
         @other = dy
         (other < 0) {
             other = 0 - other
@@ -61,6 +64,7 @@ Esp32 = Box {
         (other > steps) {
             steps = other
         }
+
         (steps == 0) {
             out dot(x0, y0)
         }
@@ -86,11 +90,14 @@ Esp32 = Box {
     skill corner(point, turn) {
         @sine = group.get(SINE, turn % 64)
         @cosine = group.get(SINE, (turn + 16) % 64)
+
         @x = group.get(point, 0) * SIZE
         @y = group.get(point, 1) * SIZE
         @z = group.get(point, 2) * SIZE
+
         @x1 = (x * cosine - z * sine) / 127
         @z1 = (x * sine + z * cosine) / 127
+
         @tilt = turn / 2
         @y2 = (y * group.get(SINE, (tilt + 16) % 64) - z1 * group.get(SINE, tilt % 64)) / 127
         @z2 = (y * group.get(SINE, tilt % 64) + z1 * group.get(SINE, (tilt + 16) % 64)) / 127
@@ -106,15 +113,18 @@ program() {
         out none
     }
     io.show("куб крутится")
+
     drum (256) {
         arena.store32(beat * 4, 0)
     }
     esp32_tool.text(0, "Saltic ESP32")
     ssd1306_ops.picture()
+
     @turn = 0
     @frames = 0
     @rate = -1
     @since = time.now()
+
     @left = 0
     @right = 127
     always {
@@ -124,6 +134,7 @@ program() {
                 arena.store8(row + beat, 0)
             }
         }
+
         @points = []
         @low = 127
         @high = 0
@@ -134,10 +145,12 @@ program() {
             (group.get(point, 0) < low) {
                 low = group.get(point, 0)
             }
+
             (group.get(point, 0) > high) {
                 high = group.get(point, 0)
             }
         }
+
         (low < 0) {
             low = 0
         }
@@ -150,16 +163,19 @@ program() {
             @b = group.get(points, group.get(edge, 1))
             esp32_tool.line(group.get(a, 0), group.get(a, 1), group.get(b, 0), group.get(b, 1))
         }
+
         @from = left
         (low < from) {
             from = low
         }
+
         @to = right
         (high > to) {
             to = high
         }
         ssd1306_ops.region(TOP, BOTTOM, from, to)
         left = low
+
         right = high
         turn = turn + 1
         frames = frames + 1
@@ -170,6 +186,7 @@ program() {
             drum (32) {
                 arena.store32(BOTTOM * 128 + 128 + beat * 4, 0)
             }
+
             esp32_tool.text(7, "кадр/с {rate}")
             ssd1306_ops.region(7, 7, 0, 127)
         }

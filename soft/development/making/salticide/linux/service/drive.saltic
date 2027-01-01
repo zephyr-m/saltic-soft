@@ -38,6 +38,7 @@ Drive = Box {
     skill with_stick(names, lean) {
         @x = group.get(lean, 0)
         @y = group.get(lean, 1)
+
         @side = ""
         pick {
             ((y < 0 - STICK) ○ (y * y >= x * x)) {
@@ -53,6 +54,7 @@ Drive = Box {
                 side = "right"
             }
         }
+
         ((side == "") ○○ (group.contains(names, side) == yes)) {
             out names
         }
@@ -66,23 +68,29 @@ Drive = Box {
             queue = []
             lone = ""
             again = ""
+
             out ""
         }
+
         drum (held) {
             (group.contains(before, group.get(held, beat)) == no) {
                 came(group.get(held, beat), now)
             }
         }
+
         before = held
         repeats(held, now)
+
         (group.count(queue) == 0) {
             out ""
         }
+
         @first = group.get(queue, 0)
         @rest = []
         drum (group.count(queue) - 1) {
             rest = group.add(rest, group.get(queue, beat + 1))
         }
+
         queue = rest
         out first
     }
@@ -102,6 +110,7 @@ Drive = Box {
             lone_from = now
             out none
         }
+
         queue = group.add(queue, "LT+RT")
         lone = ""
         again = ""
@@ -111,9 +120,11 @@ Drive = Box {
     skill repeats(held, now) {
         (((lone == "") == no) ○ ((since(now, lone_from) >= CHORD) ○○ (group.contains(held, lone) == no))) {
             queue = group.add(queue, lone)
+
             again = lone
             again_from = now
             again_wait = DELAY
+
             lone = ""
         }
         (group.contains(held, again) == no) {
@@ -132,6 +143,7 @@ Drive = Box {
         ((live == no) ○○ (y == 0) ○○ (since(now, scrolled_from) < PACE)) {
             out 0
         }
+
         scrolled_from = now
         (y < 0) {
             out y / 50 - 1

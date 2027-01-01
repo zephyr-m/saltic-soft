@@ -30,10 +30,12 @@ Tabs = Box {
                 name = "● {name}"
             }
         }
+
         @base = [["id", calls_ops.quoted("{tab_prefix}{path}")], ["text", calls_ops.quoted(name)], ["close", calls_ops.quoted("{close_prefix}{path}")]]
         (str.ends_with(path, project.NATIVE) == yes) {
             out calls_ops.jtml_call(kind, base)
         }
+
         @seen = looks_ops.look(path)
         out calls_ops.jtml_call(other, group.concat(base, [["icon", calls_ops.quoted(group.get(seen, 1))], ["tint", calls_ops.quoted(group.get(seen, 2))]]))
     }

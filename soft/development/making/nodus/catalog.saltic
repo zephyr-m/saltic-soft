@@ -46,6 +46,7 @@ CatalogOwner = Box {
     skill load_catalog(base) {
         @text = notes_ops.load_note(base, CATALOG) rescue |err| { "" }
         @catalog = Catalog {}
+
         @lines_2 = str.lines(text)
         drum (lines_2) {
             @line = group.get(lines_2, beat)
@@ -65,6 +66,7 @@ CatalogOwner = Box {
                 }
             }
         }
+
         (group.count(catalog.entries) == 0) { catalog.entries = [Entry {
             file = FIRST,
             name = "пример"
@@ -82,6 +84,7 @@ CatalogOwner = Box {
             @name = str.replaced(entry.name, "|", "/")
             lines = group.add(lines, "program|{entry.file}|={name}")
         }
+
         lines = group.add(lines, "open|{catalog.open}")
         notes_ops.save_note(base, CATALOG, str.join(lines, "\n")) rescue |err| { none }
         out none
@@ -110,6 +113,7 @@ CatalogOwner = Box {
             }
             number = number + 1
         }
+
         @count = group.count(catalog.entries)
         catalog.entries = group.add(catalog.entries, Entry {
             file = file_name(number),

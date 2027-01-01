@@ -57,10 +57,12 @@ Net = Box {
         @ins = group.get(shape, 0)
         @mids = group.get(shape, 1)
         @outs = group.get(shape, 2)
+
         @w1 = group.get(weights, 0)
         @b1 = group.get(weights, 1)
         @w2 = group.get(weights, 2)
         @b2 = group.get(weights, 3)
+
         @hidden = []
         drum (mids) {
             @row = beat
@@ -71,8 +73,10 @@ Net = Box {
             (sum < 0.0) {
                 sum = 0.0
             }
+
             hidden = group.add(hidden, sum)
         }
+
         @answer = []
         drum (outs) {
             @row = beat
@@ -107,13 +111,16 @@ Net = Box {
         @ins = group.get(shape, 0)
         @mids = group.get(shape, 1)
         @outs = group.get(shape, 2)
+
         @pass = values(weights, state)
         @hidden = group.get(pass, 0)
         @answer = group.get(pass, 1)
+
         @w1 = group.get(weights, 0)
         @b1 = group.get(weights, 1)
         @w2 = group.get(weights, 2)
         @b2 = group.get(weights, 3)
+
         @delta = (0.0 + group.get(answer, action) - target) * rate
         @back = []
         drum (mids) {
@@ -123,6 +130,7 @@ Net = Box {
             }
             back = group.add(back, push)
         }
+
         @new_w2 = []
         drum (outs * mids) {
             @value = 0.0 + group.get(w2, beat)
@@ -131,11 +139,13 @@ Net = Box {
             }
             new_w2 = group.add(new_w2, value)
         }
+
         @new_b2 = group.replaced(b2, action, 0.0 + group.get(b2, action) - delta)
         @new_w1 = []
         drum (mids * ins) {
             new_w1 = group.add(new_w1, 0.0 + group.get(w1, beat) - 1.0 * group.get(back, beat / ins) * group.get(state, beat % ins))
         }
+
         @new_b1 = []
         drum (mids) {
             new_b1 = group.add(new_b1, 0.0 + group.get(b1, beat) - group.get(back, beat))

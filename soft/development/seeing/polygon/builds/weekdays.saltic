@@ -36,12 +36,14 @@ Weekdays = Box {
                 most = count
             }
         }
+
         @first_week = group.get(dates.weeks, 0)
         @bars = []
         drum (7) {
             @height = group.get(per_day, beat) * HIGHEST / most + 2
             @bar = calls_ops.jtml_call("bar", [["width", "36"], ["height", "{height}"], ["tone", calls_ops.quoted("accent_mid")], ["radius", "4"]])
             @column = "\{\"box\": \{\"height\": 100, \"justify\": \"end\", \"gap\": 0, \"children\": [{bar}]\}\}"
+
             @named = first_week.at(beat)
             bars = group.add(bars, layout_ops.shelf("column", 6, [column, calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted(named.short())], ["width", "36"], ["height", "16"]])]))
         }

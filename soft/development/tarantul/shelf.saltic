@@ -98,10 +98,12 @@ Shelf = Box {
     skill put(name, from) {
         @place = folder(name)
         steps.must(["mkdir", "-p", place], "папка {place}")
+
         @was = linked(name, CURRENT)
         @fresh = str.after_last(from, ".")
         steps.must(["chmod", "755", from], "права {from}")
         file.rename(from, "{place}/{fresh}")
+
         ((was == "") == no) {
             link(name, PREVIOUS, was)
         }
@@ -115,6 +117,7 @@ Shelf = Box {
         @kept = [CURRENT, PREVIOUS, HELD, linked(name, CURRENT), linked(name, PREVIOUS)]
         @real = process.capture(["readlink", "-f", place], "", [])
         @root = steps.first_line(real.output)
+
         @open = steps.running()
         @found = file.list(place)
         drum (found) {
@@ -133,8 +136,10 @@ Shelf = Box {
             io.show("tarantul: у «{name}» нет прошлой версии")
             out error.NoPrevious
         }
+
         @now = linked(name, CURRENT)
         @left = version(name, CURRENT)
+
         file.write("{place}/{HELD}", "{left}\n")
         link(name, CURRENT, was)
         out link(name, PREVIOUS, now)

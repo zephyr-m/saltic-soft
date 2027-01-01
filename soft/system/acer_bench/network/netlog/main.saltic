@@ -79,6 +79,7 @@ Netlog = Box {
             }
             found = group.add(found, [firmware_ops.read8(slot, base, 0), bytes])
         }
+
         out found
     }
 
@@ -91,12 +92,14 @@ Netlog = Box {
         @log = find_netlog(base)
         @next = firmware_ops.read16(log, base, 0)
         @filled = firmware_ops.read16(log, base, 2)
+
         @slot = firmware_ops.add(log, HEADER + next * SLOT)
         firmware_ops.write8(slot, base, 0, kind)
         firmware_ops.write8(slot, base, 1, group.count(line))
         drum (line) {
             firmware_ops.write8(slot, base, 2 + beat, group.get(line, beat))
         }
+
         firmware_ops.write16(log, base, 0, (next + 1) % SLOTS)
         (filled < SLOTS) {
             firmware_ops.write16(log, base, 2, filled + 1)
@@ -145,6 +148,7 @@ Netlog = Box {
             place = uefi_ops.pages_in_window(base, (width * whole.height * graphics.PIXEL_BYTES + 4095) / 4096)
             firmware_ops.write_phys32(log, base, offset, place)
         }
+
         out gop_ops.canvas_at(base, place, width, whole.height, whole)
     }
 }

@@ -84,6 +84,7 @@ Studio = Box {
     skill save(index) {
         @target = path(index)
         @part = "{target}.part"
+
         process.run(["mkdir", "-p", FOLDER], "", [])
         file.write_bytes(part, render(index))
         process.run(["mv", part, target], "", [])

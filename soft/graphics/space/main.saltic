@@ -80,6 +80,7 @@ Space = Box {
         @turned_x = (x * cos_y + z * sin_y) / TRIG_SCALE
         @turned_z = (z * cos_y - x * sin_y) / TRIG_SCALE
         @turned_y = (y * cos_x - turned_z * sin_x) / TRIG_SCALE
+
         @depth = (y * sin_x + turned_z * cos_x) / TRIG_SCALE + depth_offset
         (depth < 1) {
             depth = 1
@@ -89,6 +90,7 @@ Space = Box {
         point.x = turned_x * FOCAL_LENGTH / depth
         point.y = -turned_y * FOCAL_LENGTH / depth
         point.z = depth
+
         out none
     }
 
@@ -106,24 +108,29 @@ Space = Box {
         @angle_y = model.angle
         @size = 160
         project(model.cube, 0, -size, -size, -size, angle_y, angle_x, CUBE_DEPTH)
+
         project(model.cube, 1, size,     -size, -size, angle_y, angle_x, CUBE_DEPTH)
         project(model.cube, 2, size,     size,     -size, angle_y, angle_x, CUBE_DEPTH)
         project(model.cube, 3, -size, size,     -size, angle_y, angle_x, CUBE_DEPTH)
         project(model.cube, 4, -size, -size, size,     angle_y, angle_x, CUBE_DEPTH)
+
         project(model.cube, 5, size,     -size, size,     angle_y, angle_x, CUBE_DEPTH)
         project(model.cube, 6, size,     size,     size,     angle_y, angle_x, CUBE_DEPTH)
         project(model.cube, 7, -size, size,     size,     angle_y, angle_x, CUBE_DEPTH)
         center(model.cube, 8, CUBE_CENTER_X, CUBE_CENTER_Y)
+
         out none
     }
 
     skill place_triangle(model) {
         @angle_y = (ANGLE_STEPS - model.angle) % ANGLE_STEPS
         @angle_x = 4
+
         @size = 200
         project(model.triangle, 0, -size, -130, 0, angle_y, angle_x, TRIANGLE_DEPTH)
         project(model.triangle, 1, size,     -130, 0, angle_y, angle_x, TRIANGLE_DEPTH)
         project(model.triangle, 2, 0,        size,    0, angle_y, angle_x, TRIANGLE_DEPTH)
+
         center(model.triangle, 3, TRIANGLE_CENTER_X, TRIANGLE_CENTER_Y)
         out none
     }
@@ -139,6 +146,7 @@ Space = Box {
         @right = group.get(points, to)
         graphics_ops.graphics_line(screen, left.x, left.y, right.x, right.y, ink)
         graphics_ops.graphics_line(screen, left.x + 1, left.y, right.x + 1, right.y, ink)
+
         graphics_ops.graphics_line(screen, left.x, left.y + 1, right.x, right.y + 1, ink)
         out none
     }
@@ -148,14 +156,17 @@ Space = Box {
         edge(screen, model.cube, 1, 2, ink)
         edge(screen, model.cube, 2, 3, ink)
         edge(screen, model.cube, 3, 0, ink)
+
         edge(screen, model.cube, 4, 5, ink)
         edge(screen, model.cube, 5, 6, ink)
         edge(screen, model.cube, 6, 7, ink)
         edge(screen, model.cube, 7, 4, ink)
+
         edge(screen, model.cube, 0, 4, ink)
         edge(screen, model.cube, 1, 5, ink)
         edge(screen, model.cube, 2, 6, ink)
         edge(screen, model.cube, 3, 7, ink)
+
         out none
     }
 
@@ -164,6 +175,7 @@ Space = Box {
         @b = group.get(model.triangle, 1)
         @c = group.get(model.triangle, 2)
         graphics_ops.graphics_triangle(screen, a.x, a.y, b.x, b.y, c.x, c.y, ink)
+
         out none
     }
 
@@ -176,9 +188,11 @@ Space = Box {
     skill draw_space(screen, model) {
         graphics_ops.graphics_fill(screen, graphics.Ink.BACKGROUND)
         font_ops.graphics_text(screen, 180, 140, "## SALTIC SPACE", graphics.Ink.FOREGROUND)
+
         font_ops.graphics_body_text(screen, 180, 214, "TRIANGLE", graphics.Ink.FOREGROUND)
         font_ops.graphics_body_text(screen, 1120, 214, "CUBE", graphics.Ink.FOREGROUND)
         font_ops.graphics_body_text(screen, 180, 940, "INTEGER PERSPECTIVE / TWO FORMS / DIRECT SPACE", graphics.Ink.FOREGROUND)
+
         place(model)
         draw_shapes(screen, model, graphics.Ink.FOREGROUND)
         out none
@@ -189,6 +203,7 @@ Space = Box {
         model.angle = (model.angle + 1) % ANGLE_STEPS
         place(model)
         draw_shapes(screen, model, graphics.Ink.FOREGROUND)
+
         out model
     }
 }

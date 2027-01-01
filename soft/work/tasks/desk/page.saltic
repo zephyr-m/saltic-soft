@@ -47,12 +47,14 @@ Page = Box {
     skill column_jtml(desk, look) {
         @mirror_ops = Mirror {}
         @made = mirror_ops.board_of(desk)
+
         @head = calls_ops.jtml_call("board-head", [["title", calls_ops.quoted("Задачи Saltic")], ["note", calls_ops.quoted(note_of(desk))]])
         @parts = [head, calls_ops.jtml_call("label", [["text", calls_ops.quoted("свайп — колонки · касание — открыть")]])]
         (str.bytes(desk.problem) > 0) {
             @problem = calls_ops.quoted(view_ops.safe(desk.problem))
             parts = group.add(parts, "\{\"text\": \{\"value\": {problem}, \"size\": 13, \"tone\": \"down\", \"cut\": \"yes\"\}\}")
         }
+
         parts = group.add(parts, view_ops.column_card(made, look.column, WIDE))
         @inside = calls_ops.jtml_join(parts)
         out "\{\"box\": \{\"fill\": \"ground\", \"padding\": 16, \"gap\": 12, \"children\": [{inside}]\}\}"
@@ -83,6 +85,7 @@ Page = Box {
             mirror_ops.refresh(desk)
             out yes
         }
+
         (str.starts_with(id, "item-") == yes) {
             mirror_ops.tick(desk, tail(id, "item-"))
             out yes
@@ -100,6 +103,7 @@ Page = Box {
             }
             out no
         }
+
         @next = look.column + step
         (next < 0) {
             out no
@@ -107,6 +111,7 @@ Page = Box {
         (next > 2) {
             out no
         }
+
         look.column = next
         out yes
     }

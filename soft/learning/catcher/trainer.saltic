@@ -46,14 +46,17 @@ Trainer = Box {
         (chance < EPSILON_LOW) {
             chance = EPSILON_LOW
         }
+
         student.curious(chance)
         game.fresh(student.dice)
+
         drum (field.HIGH) {
             (game.over() == no) {
                 @state = game.state()
                 @action = student.chosen(state)
                 @reward = game.move(action)
                 student.observe(state, action, reward, game.state(), game.over())
+
                 (reward > 0) {
                     caught = caught + 1
                 }
@@ -62,6 +65,7 @@ Trainer = Box {
         ((episode % REPORT) == 0) {
             @percent = caught * 100 / REPORT
             history = group.add(history, percent)
+
             @curious = chance / 10
             io.show("ловец: эпизод {episode} — поймала {percent} %, любопытство {curious} %")
             caught = 0

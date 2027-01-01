@@ -51,31 +51,40 @@ program() {
     @themes_ops = Themes {}
     @jtml_ops = Jtml {}
     @atoms_ops = Atoms {}
+
     @icons_ops = icons.IconSet {}
     @ttf_ops = Ttf {}
+
     @screen_ops = Screen {}
     @window_ops = Window {}
     @jtmlview_tool = Jtmlview {}
+
     @host = window_ops.window_opened(TITLE, WIDE, HIGH)
     (group.count(host) == 0) {
         out none
     }
+
     @canvas = group.get(host, 0)
     @link = group.get(host, 1)
+
     @palette = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), jtmlview_tool.face_jtmlview(fonts.REGULAR), jtmlview_tool.face_jtmlview(fonts.BOLD), jtmlview_tool.face_jtmlview(fonts.MONO))
     @sheet = file.read_bytes(icons.SHEET)
     palette = atoms_ops.with_icons(palette, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
+
     @view = Gallery {
         wide = WIDE - 248 - 16,
         view = HIGH - 76 - 16
     }
     view.sized(palette)
+
     @runtime = jtmlview_tool.drawn(canvas, view, palette)
     window_ops.window_shown(canvas, link)
+
     @reader = gestures.Reader {}
     @packet = bytes.new(8192)
     @hold = bytes.new(4096)
     @joined = bytes.new(12288)
+
     always {
         (link.way_closed == yes) {
             leave
@@ -83,9 +92,11 @@ program() {
         (link.way_failed == yes) {
             leave
         }
+
         screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
+
         @changed = no
         drum (drained.gestures) {
             @gesture = group.get(drained.gestures, beat)
@@ -107,6 +118,7 @@ program() {
             runtime = jtmlview_tool.drawn(canvas, view, palette)
             window_ops.window_shown(canvas, link)
         }
+
         time.sleep(16)
     }
     out none

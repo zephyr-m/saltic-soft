@@ -48,6 +48,7 @@ Gem = Box {
         (misses(origin, direction) == yes) {
             out [best, normal]
         }
+
         drum (faces) {
             @face = group.get(faces, beat)
             @t = hit(face, origin, direction)
@@ -62,22 +63,26 @@ Gem = Box {
     skill hit(sides, origin, direction) {
         @ab = group.get(sides, 1)
         @ac = group.get(sides, 2)
+
         @side = math.cross(direction, ac)
         @det = math.dot(ab, side)
         ((det < FLAT) ○ (det > (0.0 - FLAT))) {
             out MISS
         }
         @inverse = 1.0 / det
+
         @from = math.minus(origin, group.get(sides, 0))
         @u = math.dot(from, side) * inverse
         ((u < 0.0) ○○ (u > 1.0)) {
             out MISS
         }
+
         @across = math.cross(from, ab)
         @v = math.dot(direction, across) * inverse
         ((v < 0.0) ○○ ((u + v) > 1.0)) {
             out MISS
         }
+
         @t = math.dot(ac, across) * inverse
         (t < NEAR) {
             out MISS
@@ -92,6 +97,7 @@ Gem = Box {
         (rest < 0.0) {
             out no
         }
+
         (along > 0.0) {
             out yes
         }

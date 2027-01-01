@@ -93,6 +93,7 @@ Indexer = Box {
             @base = home_dir()
             @tail = group.get(pair, 0)
             @folder = "{base}{tail}"
+
             @named = group.get(pair, 1)
             @paths = files(folder)
             drum (paths) {
@@ -171,6 +172,7 @@ Indexer = Box {
 
         file.write(INDEX, str.join(rows, "\n"))
         file.write(PROGRESS, "")
+
         @spent = seconds_since(began)
         io.show("index: готово — кусков {all}, посчитано {total}, за {spent} с → {INDEX}")
         out none
@@ -183,9 +185,11 @@ Indexer = Box {
         (stamp == loaded) {
             out none
         }
+
         metas = str.filled_lines(file.read(METAS))
         buffer = file.read_bytes(VECTORS)
         finder.opened(file.read(WORDS))
+
         loaded = stamp
         out none
     }
@@ -193,23 +197,28 @@ Indexer = Box {
     skill found_text(question) {
         @began = time.now()
         opened_index()
+
         @asked = maker.embedded([question], vectors.QUESTION)
         @numbers = near.vector_of(group.get(asked, 0))
+
         @hits = finder.by_vector(buffer, metas, numbers)
         @by_words = finder.worded(question, metas)
         @ranked = finder.fused(hits, by_words)
+
         @spent = ((time.now() - began + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS)
         @best = 0
         (group.count(hits) > 0) {
             @first = group.get(hits, 0)
             best = first.score
         }
+
         @worded = group.count(by_words)
         @lines = ["поиск: «{question}» — {spent} мс, индекс v{loaded} · вектор {best}, слов {worded}"]
         (worded < FEW_WORDS) {
             lines = ["поиск: «{question}» — ничего похожего (слов {worded}, вектор {best}); ближайшее:"]
             ranked = group.slice(ranked, 0, NEAREST)
         }
+
         drum (ranked) {
             @one = group.get(ranked, beat)
             @label = one.name
@@ -261,22 +270,27 @@ Indexer = Box {
     skill packed_out(lines, pieces) {
         @count = group.count(lines)
         @packed = bytes.new(count * DIM)
+
         @rows = []
         @words = Bm25 {}
         drum (lines) {
             @row = beat
             @parts = str.split(group.get(lines, row), "\t")
+
             @path = group.get(parts, 0)
             @line = group.get(parts, 2)
             @name = group.get(parts, 1)
             rows = group.add(rows, "{path}\t{name}\t{line}")
+
             @piece = group.get(pieces, row)
             words.indexed(piece.text)
             near.stored_row(packed, row, near.vector_of(group.get(parts, 4)))
         }
+
         file.write_bytes(VECTORS, packed)
         file.write(METAS, str.join(rows, "\n"))
         file.write(WORDS, words.saved())
+
         @before = file.read(STAMP) rescue |err| {
             "0"
         }
@@ -287,6 +301,7 @@ Indexer = Box {
                 number = number * 10 + code - 48
             }
         }
+
         @next = number + 1
         file.write(STAMP, "{next}")
         out none
@@ -294,6 +309,7 @@ Indexer = Box {
     skill surveyed() {
         @found = all_chunks()
         @total = group.count(found)
+
         @letters = 0
         @skills = 0
         drum (found) {
@@ -303,8 +319,10 @@ Indexer = Box {
                 skills = skills + 1
             }
         }
+
         @heads = total - skills
         io.show("index: кусков {total} — шапок {heads}, навыков {skills}; текста {letters} байт")
+
         @step = total / (SAMPLES + 1)
         drum (SAMPLES) {
             @one = group.get(found, step * (beat + 1))
@@ -317,6 +335,7 @@ Indexer = Box {
 
 program(command, question) {
     @tool = Indexer {}
+
     (command == "chunks") {
         out tool.surveyed()
     }
@@ -329,6 +348,7 @@ program(command, question) {
     (command == "serve") {
         out tool.listening()
     }
+
     io.show("index: команды — chunks, build, search «вопрос», serve (MCP; второе слово — пусто у chunks, build и serve)")
     out none
 }

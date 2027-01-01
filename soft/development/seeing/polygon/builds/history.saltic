@@ -19,9 +19,11 @@ History = Box {
             trouble = "date не ответил — {err}"
             out none
         }
+
         @today = Day {}
         today.read(asked.output)
         calendar.grid(today)
+
         @weeks = calendar.span()
         @log = process.capture(["git", "log", "--since={weeks} weeks ago", "--format=%cd", "--date=short"], "", []) rescue |err| {
             trouble = "git не запустился — {err}"
@@ -31,6 +33,7 @@ History = Box {
             trouble = "git log ответил кодом {log.code} — не репозиторий?"
             out none
         }
+
         @lines_2 = str.lines(log.output)
         drum (lines_2) {
             @line = group.get(lines_2, beat)
@@ -38,6 +41,7 @@ History = Box {
                 calendar.mark(line)
             }
         }
+
         trouble = ""
         out none
     }

@@ -77,6 +77,7 @@ Gallery = Box {
         (least > 0) {
             least = 0
         }
+
         (offset < least) {
             offset = least
         }
@@ -96,18 +97,22 @@ Gallery = Box {
         @name = group.get(library.NAMES, index)
         @text = library_ops.library_find(name)
         @names = samples_ops.params(text)
+
         @pairs = []
         drum (names) {
             @name_2 = group.get(names, beat)
             pairs = group.add(pairs, [name_2, samples_ops.sample(text, name_2)])
         }
+
         @made = calls_ops.jtml_call(name, pairs)
         @inside = made
         read_ops.sheet_page(made) rescue |err| { inside = calls_ops.jtml_call("label", [["text", calls_ops.quoted("не развернулся: {err}")]]) }
+
         @list = str.join(names, ", ")
         (group.count(names) == 0) {
             list = "без параметров"
         }
+
         @marks = []
         @useds = samples_ops.uses(text)
         drum (useds) {
@@ -120,8 +125,10 @@ Gallery = Box {
             }
             marks = group.add(marks, calls_ops.jtml_call("badge", [["text", calls_ops.quoted(used)], ["tone", calls_ops.quoted(tone)]]))
         }
+
         @raw = samples_ops.atoms_in(text)
         marks = group.add(marks, calls_ops.jtml_call("badge", [["text", calls_ops.quoted("атомов {raw}")], ["tone", calls_ops.quoted("quiet")]]))
+
         @padded = str.find(text, "\"padding\"", 0)
         @nested = str.find(text, "\"children\"", 0)
         (nested < 0) {
@@ -130,8 +137,10 @@ Gallery = Box {
         ((padded >= 0) ○ (padded < nested)) {
             inside = "\{\"box\": \{\"gap\": 0, \"align\": \"start\", \"children\": [{inside}]\}\}"
         }
+
         @meta = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(list)], ["tone", calls_ops.quoted("quiet")], ["size", "11"]])
         @made_of = calls_ops.jtml_call("strip", [["gap", "6"], ["children", calls_ops.listed(marks)]])
+
         @width = (wide - GAP * (COLUMNS - 1)) / COLUMNS
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted(name)], ["note", calls_ops.quoted("уровень {level}")], ["width", "{width}"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed([meta, made_of, inside])]])
     }
@@ -159,6 +168,7 @@ Gallery = Box {
                 }
             }
         }
+
         @rows = []
         @at = 0
         drum (cards) {
@@ -171,6 +181,7 @@ Gallery = Box {
                 at = end
             }
         }
+
         out calls_ops.jtml_call("stack", [["gap", "{GAP}"], ["justify", calls_ops.quoted("start")], ["grow", "0"], ["children", calls_ops.listed(rows)]])
     }
 
@@ -182,11 +193,13 @@ Gallery = Box {
             (number == level) {
                 kind = "file-row-current"
             }
+
             @many = samples_ops.level_count(number)
             @name = "уровень {number} · {many}"
             (number == 1) {
                 name = "атомы · 5"
             }
+
             rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{LEVEL}{number}")], ["name", calls_ops.quoted(name)], ["indent", "0"]]))
         }
         out calls_ops.jtml_call("side-list", [["title", calls_ops.quoted("уровни")], ["rows", calls_ops.listed(rows)], ["hint", calls_ops.quoted("колесо — листать")], ["width", "232"]])
@@ -194,8 +207,10 @@ Gallery = Box {
 
     skill jtml() {
         @title = calls_ops.jtml_call("figure", [["text", calls_ops.quoted("Жители UIEngine")], ["size", "20"], ["tone", calls_ops.quoted("ink")]])
+
         @total = group.count(library.NAMES)
         @count = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("{total}")], ["tone", calls_ops.quoted("mustard")]])
+
         @hint = calls_ops.jtml_call("label", [["text", calls_ops.quoted("метки — из каких жителей собран (цвет — их уровень), «атомов» — сколько сырых")]])
         @head = calls_ops.jtml_call("strip", [["gap", "12"], ["children", calls_ops.listed([title, count, hint])]])
         out calls_ops.jtml_call("viewer-deck", [["side", side()], ["head", head], ["content", content()], ["offset", "{offset}"], ["wide", "{wide}"]])

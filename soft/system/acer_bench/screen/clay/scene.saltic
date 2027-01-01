@@ -66,6 +66,7 @@ SceneOwner = Box {
         (radius == 0) {
             out no
         }
+
         @dx = x - group.get(world.land.pond, 0)
         @dz = z - group.get(world.land.pond, 1)
         @edge = radius * 5 / 4
@@ -78,6 +79,7 @@ SceneOwner = Box {
         (shore(world, x, z) == yes) {
             color = season_ops.mix_season(color, MUD, 45)
         }
+
         @lift = h / 2 + dice_ops.between(luck, -5, 5)
         (world.season.snow == yes) {
             lift = lift / 3
@@ -94,6 +96,7 @@ SceneOwner = Box {
         (c < 0) {
             c = 0
         }
+
         (r > side - 1) {
             r = side - 1
         }
@@ -108,6 +111,7 @@ SceneOwner = Box {
         @land_ops = land.LandOwner {}
         @half = CELLS * CELL / 2
         @side = CELLS + 1
+
         @body = mesh.Body {
             center = [0, 0, 0]
         }
@@ -119,6 +123,7 @@ SceneOwner = Box {
                 points = group.add(points, [x, land_ops.height(world.land, x, z), z])
             }
         }
+
         @normals = []
         @tints = []
         drum (side) {
@@ -129,6 +134,7 @@ SceneOwner = Box {
                 tints = group.add(tints, grass(world, luck, group.get(p, 0), group.get(p, 2), group.get(p, 1)))
             }
         }
+
         body.points = points
         body.normals = normals
         body.tints = tints
@@ -139,6 +145,7 @@ SceneOwner = Box {
                 body = mesh_ops.face_mesh(screen, body, a, a + 1, a + side + 1, a + side, group.get(normals, a), season_ops.rgb(group.get(tints, a)))
             }
         }
+
         out body
     }
 
@@ -149,6 +156,7 @@ SceneOwner = Box {
         (radius == 0) {
             out []
         }
+
         @color = WATER
         (world.season.snow == yes) {
             color = ICE
@@ -167,11 +175,13 @@ SceneOwner = Box {
                 @other = group.get(world.taken, beat)
                 @dx = x - group.get(other, 0)
                 @dz = z - group.get(other, 1)
+
                 @need = radius + group.get(other, 2) + GAP
                 (dx * dx + dz * dz < need * need) {
                     free = no
                 }
             }
+
             (free == yes) {
                 (keep == yes) {
                     world.taken = group.add(world.taken, [x, z, radius])
@@ -209,6 +219,7 @@ SceneOwner = Box {
             @z = group.get(place, 1)
             @crown = dice_ops.pick_one(luck, world.season.crowns)
             @bark = world.season.bark
+
             @kind = dice_ops.roll(luck, 3)
             (world.season.snow == yes) {
                 kind = 2
@@ -221,6 +232,7 @@ SceneOwner = Box {
                     out group.concat([ball(screen, world, x, z, 50, [8, 52, 8], bark, 4)], capped(screen, world, x, z, 96 + size * 3 / 4, [size * 3 / 4, size * 3 / 2, size * 3 / 4], crown, 7))
                 }
             }
+
             @parts = [ball(screen, world, x, z, 28, [8, 30, 8], bark, 4)]
             @lift = 56
             @r = size
@@ -229,6 +241,7 @@ SceneOwner = Box {
                 lift = lift + r * 3 / 4
                 r = r * 3 / 4
             }
+
             out parts
         }
         out []
@@ -241,17 +254,20 @@ SceneOwner = Box {
         (found) |place| {
             out capped(screen, world, group.get(place, 0), group.get(place, 1), size / 2, [size + 8, size * 2 / 3, size], world.season.stone, 5)
         }
+
         out []
     }
 
     skill house(screen, world, luck) {
         @forms_ops = Forms {}
         @dice_ops = dice.DiceOwner {}
+
         @scale = dice_ops.between(luck, 80, 120)
         @found = spot(world, luck, 90 * scale / 100, yes)
         (found) |place| {
             @x = group.get(place, 0)
             @z = group.get(place, 1)
+
             @roof = dice_ops.pick_one(luck, world.season.roofs)
             @parts = [forms_ops.superellipsoid(screen, on_ground(world, x, z, 50 * scale / 100), [72 * scale / 100, 56 * scale / 100, 60 * scale / 100], season_ops.rgb(dice_ops.pick_one(luck, WALLS)), 6)]
             parts = group.add(parts, forms_ops.superellipsoid(screen, on_ground(world, x, z, 120 * scale / 100), [86 * scale / 100, 22 * scale / 100, 72 * scale / 100], season_ops.rgb(roof), 6))
@@ -265,6 +281,7 @@ SceneOwner = Box {
         (found) |place| {
             @x = group.get(place, 0)
             @z = group.get(place, 1)
+
             @parts = [ball(screen, world, x, z, 28, [32, 28, 32], SNOW, 7), ball(screen, world, x, z, 74, [23, 21, 23], SNOW, 6), ball(screen, world, x, z, 108, [15, 14, 15], SNOW, 5)]
             parts = group.add(parts, ball(screen, world, x - 6, z + 13, 112, [3, 3, 3], [40, 40, 48], 2))
             parts = group.add(parts, ball(screen, world, x + 6, z + 13, 112, [3, 3, 3], [40, 40, 48], 2))
@@ -282,6 +299,7 @@ SceneOwner = Box {
             @z = group.get(place, 1)
             out [ball(screen, world, x, z, size * 2 / 3, [size, size * 3 / 4, size], PUMPKIN, 6), ball(screen, world, x, z, size * 3 / 2, [3, 6, 3], STEM, 2)]
         }
+
         out []
     }
 
@@ -290,6 +308,7 @@ SceneOwner = Box {
         @dice_ops = dice.DiceOwner {}
         @blooms = world.season.blooms
         @count = dice_ops.between(luck, group.get(blooms, 0), group.get(blooms, 1))
+
         (count == 0) {
             out []
         }
@@ -310,6 +329,7 @@ SceneOwner = Box {
         @chosen = world.season
         world.top = chosen.top
         world.low = chosen.low
+
         world.evening = dice_ops.chance(luck, 30)
         (world.evening == yes) {
             world.top = season.EVENING_TOP
@@ -324,18 +344,21 @@ SceneOwner = Box {
         @luck = Dice {
             state = seed
         }
+
         @world = Scene {
             seed = seed
         }
         world.land = land_ops.raise(luck)
         world.season = dice_ops.pick_one(luck, season.SEASONS)
         sky(world, luck)
+
         world.ground = field_scene(screen, world, luck)
         world.flats = pond(screen, world)
         @bodies = []
         drum (dice_ops.between(luck, 1, 2)) {
             bodies = group.concat(bodies, house(screen, world, luck))
         }
+
         (world.season.extra == season.SNOWMAN) {
             bodies = group.concat(bodies, snowman(screen, world, luck))
         }
@@ -350,10 +373,12 @@ SceneOwner = Box {
                 bodies = group.concat(bodies, pumpkin(screen, world, luck))
             }
         }
+
         bodies = group.concat(bodies, flowers(screen, world, luck))
         world.bodies = bodies
         world.flats = group.concat(world.flats, blots(screen, world))
         paint_scene(screen, world)
+
         out world
     }
 
@@ -365,9 +390,11 @@ SceneOwner = Box {
             @spot = group.get(world.taken, beat)
             @x = group.get(spot, 0)
             @z = group.get(spot, 1)
+
             @size = group.get(spot, 2)
             made = group.add(made, forms_ops.blot(screen, on_ground(world, x, z, 3), size, size * 3 / 4, tint))
         }
+
         out made
     }
 
@@ -377,6 +404,7 @@ SceneOwner = Box {
         drum (world.flats) {
             mesh_ops.paint_mesh(screen, group.get(world.flats, beat))
         }
+
         drum (world.bodies) {
             mesh_ops.paint_mesh(screen, group.get(world.bodies, beat))
         }

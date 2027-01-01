@@ -24,6 +24,7 @@ program() {
     @uart_ops = Uart {}
     @timer_ops = Timer {}
     @sound_ops = sound.SoundKit {}
+
     @pointer_ops = pointer.PointerKit {}
     @keyboard_ops = keyboard.KeyboardKit {}
     @launcher_ops = Launcher {}
@@ -52,6 +53,7 @@ program() {
             uart_ops.uart_line("звук недоступен, этап {sound_device.status}")
         }
     }
+
     @shell = launcher_ops.new_launcher(screen, sound_device)
     launcher_ops.draw(screen, shell)
     pointer_device = pointer_ops.pointer_cursor_show(screen, pointer_device)

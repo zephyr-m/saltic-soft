@@ -50,6 +50,7 @@ Bench = Box {
         choice.choice_taken("")
         choice.seen = ""
         choice.choice_recalled(memo)
+
         out none
     }
 
@@ -80,59 +81,73 @@ program() {
 
     view.pane.active = "{HERE}/page.saltic"
     exam.equal("на экране кода диск не читает", bench.tuned(), no)
+
     view.foot.mode = status.BUILD
     exam.equal("имя — программа открытого файла", bench.named(), "salticide")
     exam.equal("ничего не сменилось — не пересчитывает", bench.tuned(), no)
+
     view.pane.active = "soft/work/tasks/view.saltic"
     exam.equal("открыт другой файл — другое имя", bench.named(), "tasks")
+
     view.pane.active = "tarantul.json"
     exam.equal("программы нет — так и сказано", bench.named(), "нет программы")
 
     list.open = menu.PROGRAM
     bench.tuned()
     exam.equal("сборок не было — два пункта", bench.actions(), [menu.PICKED, menu.ALL])
+
     choice.choice_built(TASKS)
     choice.choice_built(IDE)
     choice.choice_built(TASKS)
+
     list.open = ""
     bench.tuned()
     list.open = menu.PROGRAM
     bench.tuned()
+
     exam.equal("последние — без повторов, новая сверху", bench.actions(), [menu.PICKED, "{menu.PICKED}{TASKS}", "{menu.PICKED}{IDE}", menu.ALL])
     exam.equal("отмечен открытый файл", list.item_state(menu.PICKED, "lab"), "selected")
     list.open = ""
 
     bench.wish_asked(menu.ALL)
     exam.equal("«все программы» — окно выбора", [finder.open, finder.wish], [yes, search.TAKEN])
+
     @sources = finder.files
     exam.equal("в нём и IDE, и задачи", [group.contains(sources, IDE), group.contains(sources, TASKS)], [yes, yes])
     exam.equal("входа чужой платформы нет", group.contains(sources, "{HERE}/uefi/main.saltic"), no)
+
     finder.routed("{search.FOUND}{IDE}")
     bench.wish_asked(finder.wish)
     exam.equal("выбранная держится при другом файле", bench.named(), "salticide")
     exam.equal("и от неё ищет сборка", choice.choice_origin(view), IDE)
+
     bench.restarted()
     exam.equal("после перезапуска выбор тот же", bench.named(), "salticide")
 
     bench.wish_asked(menu.PICKED)
     view.pane.active = "soft/work/tasks/view.saltic"
     exam.equal("«как открытый файл» возвращает прежнее", bench.named(), "tasks")
+
     bench.restarted()
     exam.equal("и после перезапуска — как открытый файл", bench.named(), "tasks")
 
     choice.choice_taken("{HERE}/gone/main.saltic")
     exam.equal("файл выбранной пропал — открытый файл", bench.named(), "tasks")
     exam.equal("и об этом сказано в полосе", view.foot.note, "программы «gone» больше нет — собираю как открытый файл")
+
     choice.choice_taken("{HERE}/gone/main.saltic")
     choice.choice_kept_for(memo)
     view.foot.note = ""
     bench.restarted()
+
     exam.equal("пропал между запусками — открытый файл", bench.named(), "tasks")
     exam.equal("и снова сказано в полосе", view.foot.note, "программы «gone» больше нет — собираю как открытый файл")
 
     view.foot.mode = status.CODE
     exam.equal("F5 с экрана кода — сборка", [view.press("f5"), view.foot.mode, view.wanted], [yes, status.BUILD, builds.BUILD])
+
     view.hunt(["a.saltic"])
     exam.equal("поиск файла прежний", [finder.wish, finder.names_matching()], [search.OPENED, ["a.saltic"]])
+
     out exam.done()
 }

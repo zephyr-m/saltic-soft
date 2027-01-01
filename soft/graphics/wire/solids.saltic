@@ -66,6 +66,7 @@ Solids = Box {
         @whole = (fine + 360 * FINE * 8) % (360 * FINE)
         @degree = whole / FINE
         @part = whole - degree * FINE
+
         @low = sine(degree)
         out low + (sine(degree + 1) - low) * part / FINE
     }
@@ -106,6 +107,7 @@ Solids = Box {
                 }
             }
         }
+
         @edges = []
         drum (points) {
             @first = beat
@@ -161,6 +163,7 @@ Solids = Box {
             @entry_2 = group.get(entry_2s, beat)
             found = group.add(found, [group.get(entry_2, 0) * ONE, group.get(entry_2, 1) * ONE, group.get(entry_2, 2) * ONE])
         }
+
         @entries = [[1, 1], [1, -1], [-1, 1], [-1, -1]]
         drum (entries) {
             @entry = group.get(entries, beat)
@@ -195,6 +198,7 @@ Solids = Box {
         drum (6) {
             points = group.add(points, [size * cosine(beat * 60) / ONE, -size, size * sine(beat * 60) / ONE])
         }
+
         @edges = []
         drum (6) {
             edges = group.add(group.add(group.add(edges, [beat, (beat + 1) % 6]), [beat + 6, (beat + 1) % 6 + 6]), [beat, beat + 6])
@@ -222,6 +226,7 @@ Solids = Box {
             }
         }
         points = group.add(points, [0, -size, 0])
+
         @bottom = RINGS * SLICES + 1
         @edges = []
         drum (RINGS) {
@@ -232,6 +237,7 @@ Solids = Box {
                 (ring == 0) {
                     edges = group.add(edges, [0, here])
                 }
+
                 (ring < RINGS - 1) {
                     edges = group.add(edges, [here, here + SLICES])
                 }
@@ -271,6 +277,7 @@ Solids = Box {
         @pairs = []
         drum (ROOM * 2 / CELL + 1) {
             @at = -ROOM + beat * CELL
+
             pairs = group.add(pairs, [[at, FLOOR, -ROOM], [at, FLOOR, ROOM]])
             pairs = group.add(pairs, [[-ROOM, FLOOR, at], [ROOM, FLOOR, at]])
             pairs = group.add(pairs, [[at, FLOOR, ROOM], [at, CEILING, ROOM]])
@@ -294,9 +301,11 @@ Solids = Box {
         @shapes = [room()]
         shapes = group.add(shapes, solid("октаэдр", octahedron(), 700, [-1600, -200, -1200], [6, 2]))
         shapes = group.add(shapes, sphere(900, [1400, -300, 900], [3, 1]))
+
         shapes = group.add(shapes, solid("тетраэдр", tetrahedron(), 520, [-2600, -500, 2300], [10, 4]))
         shapes = group.add(shapes, solid("икосаэдр", icosahedron(), 420, [200, 900, 2600], [4, 7]))
         shapes = group.add(shapes, solid("додекаэдр", dodecahedron(), 420, [2700, 0, -1900], [5, 3]))
+
         shapes = group.add(shapes, pyramid(800, [-300, -800, -2700], [8, 0]))
         shapes = group.add(shapes, prism(420, [2900, -700, 2700], [2, 5]))
         shapes = group.add(shapes, solid("малый тетраэдр", tetrahedron(), 220, [-3000, 1500, -800], [14, 9]))

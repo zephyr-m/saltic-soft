@@ -150,6 +150,7 @@ Colony = Box {
         (field_ops.open_cell(model, x, y) == no) {
             out no
         }
+
         worker.x = x
         worker.y = y
         out yes
@@ -175,6 +176,7 @@ Colony = Box {
         (moved == no) {
             moved = try_move(model, worker, 1, 0)
         }
+
         (moved == no) {
             moved = try_move(model, worker, 0, 1)
         }
@@ -192,6 +194,7 @@ Colony = Box {
         @dy = target_y - worker.y
         @step_x = 0
         @step_y = 0
+
         (dx > 0) {
             step_x = 1
         }
@@ -209,6 +212,7 @@ Colony = Box {
         (field_ops.magnitude(dx) == field_ops.magnitude(dy)) {
             x_first = (worker.pulse % 2 == 0)
         }
+
         @moved = no
         pick {
             (x_first == yes) {
@@ -271,12 +275,14 @@ Colony = Box {
         @target_x = worker.x
         @target_y = worker.y
         @best = BOARD_COLUMNS + BOARD_ROWS + 1
+
         @index = 0
         @count = group.count(model.foods)
         @preferred = 0
         (count > 0) {
             preferred = worker.route % count
         }
+
         drum (count) {
             @food = group.get(model.foods, index)
             (food.amount > 0) {
@@ -313,6 +319,7 @@ Colony = Box {
         (count >= MAX_WORKERS) {
             out none
         }
+
         model.stored = model.stored - BIRTH_COST
         model.born = model.born + 1
         model.workers = group.add(
@@ -339,11 +346,13 @@ Colony = Box {
         @old_count = group.count(model.workers)
         @old_food = field_ops.food_total(model)
         view_ops.clear_workers(screen, model)
+
         drum (old_count) {
             step_worker(model, group.get(model.workers, beat))
         }
         grow(model)
         view_ops.draw_workers(screen, model)
+
         @status_changed = (model.stored == old_stored)
         (status_changed == yes) {
             status_changed = (group.count(model.workers) == old_count)
@@ -354,6 +363,7 @@ Colony = Box {
         (status_changed == no) {
             view_ops.draw_counts(screen, model)
         }
+
         out model
     }
 
@@ -380,6 +390,7 @@ Colony = Box {
             }
             index = index + 1
         }
+
         model.foods = foods
         out none
     }
@@ -395,6 +406,7 @@ Colony = Box {
             }
             index = index + 1
         }
+
         model.foods = group.add(model.foods, Food {
             x = x,
             y = y,
@@ -450,6 +462,7 @@ Colony = Box {
                 view_ops.draw_worker(screen, worker)
             }
         }
+
         view_ops.draw_counts(screen, model)
         out model
     }
@@ -470,6 +483,7 @@ Colony = Box {
             view_ops.draw_tools(screen, model)
             out model
         }
+
         (field_ops.inside(x, y, BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_HEIGHT) == yes) {
             out edit_cell(
                 screen,

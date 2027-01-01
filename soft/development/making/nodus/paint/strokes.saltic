@@ -23,6 +23,7 @@ Strokes = Box {
         @top = y
         @right = x + width
         @bottom = y + height
+
         (left < 0) {
             left = 0
         }
@@ -35,6 +36,7 @@ Strokes = Box {
         (bottom > screen.height) {
             bottom = screen.height
         }
+
         (right <= left) {
             out none
         }
@@ -58,12 +60,14 @@ Strokes = Box {
             @row = beat
             @inset = 0
             @dy = 0
+
             (row < r) {
                 dy = r - row
             }
             (row >= height - r) {
                 dy = row - (height - r - 1)
             }
+
             (dy > 0) {
                 inset = r - num.root(r * r - dy * dy)
             }
@@ -76,6 +80,7 @@ Strokes = Box {
         @dx = x1 - x0
         @dy = y1 - y0
         @steps = num.root(dx * dx + dy * dy) + 1
+
         drum (steps + 1) {
             rect(screen, x0 + dx * beat / steps, y0 + dy * beat / steps, 2, 2, color)
         }
@@ -90,20 +95,25 @@ Strokes = Box {
         (pull < NEAR) {
             pull = NEAR
         }
+
         @x1 = x0 + pull
         @x2 = x3 - pull
+
         @cube = STEPS * STEPS * STEPS
         @px = x0
         @py = y0
         drum (STEPS) {
             @t = beat + 1
             @u = STEPS - t
+
             @x = (u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3) / cube
             @y = (u * u * u * y0 + 3 * u * u * t * y0 + 3 * u * t * t * y3 + t * t * t * y3) / cube
+
             segment(screen, px, py, x, y, color)
             px = x
             py = y
         }
+
         out none
     }
 }

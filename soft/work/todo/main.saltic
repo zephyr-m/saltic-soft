@@ -95,6 +95,7 @@ Todo = Box {
         @changed = no
         @index = 0
         @count = group.count(model.tasks)
+
         drum (count) {
             @task = group.get(model.tasks, index)
             @next = task
@@ -110,6 +111,7 @@ Todo = Box {
                 }
                 changed = yes
             }
+
             tasks = group.add(tasks, next)
             index = index + 1
         }
@@ -123,10 +125,12 @@ Todo = Box {
         (model.selected == 0) {
             out model
         }
+
         @tasks = []
         @changed = no
         @index = 0
         @count = group.count(model.tasks)
+
         drum (count) {
             @task = group.get(model.tasks, index)
             (task.id == model.selected) {
@@ -189,6 +193,7 @@ Todo = Box {
         @result = 0
         @index = 0
         @count = group.count(model.tasks)
+
         drum (count) {
             @task = group.get(model.tasks, index)
             (task.done == no) {
@@ -219,6 +224,7 @@ Todo = Box {
         @result = 0
         @index = 0
         @count = group.count(model.tasks)
+
         drum (count) {
             @task = group.get(model.tasks, index)
             (visible(model, task) == yes) {
@@ -242,6 +248,7 @@ Todo = Box {
         (task.done == yes) {
             mark = "[X] "
         }
+
         @prefix = "  "
         (task.id == model.selected) {
             prefix = "> "
@@ -253,6 +260,7 @@ Todo = Box {
         @items = []
         @index = 0
         @count = group.count(model.tasks)
+
         drum (count) {
             @task = group.get(model.tasks, index)
             (visible(model, task) == yes) {
@@ -301,6 +309,7 @@ Todo = Box {
             atom_ops.space(1),
             atom_ops.inscription("IN MEMORY")
         ])
+
         @list = atom_ops.atom_frame(atom.Flow.COLUMN, 0, 0, 1, 12, 16, 1, task_nodes(model))
         @workspace = atom_ops.atom_frame(atom.Flow.COLUMN, 0, 0, 1, 20, 16, 2, [
             atom_ops.inscription("### TASK WORKSPACE"),
@@ -312,6 +321,7 @@ Todo = Box {
             navigation,
             workspace
         ])
+
         @command = atom_ops.atom_frame(atom.Flow.ROW, 0, 75, 0, 8, 12, 2, [
             atom_ops.inscription(">"),
             atom_ops.field_grow("command", draft),

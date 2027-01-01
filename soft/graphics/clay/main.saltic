@@ -105,6 +105,7 @@ Clay = Box {
         (orbit.lift > 1400) {
             orbit.lift = 1400
         }
+
         pick {
             (key.char == SPACE) {
                 orbit.paused = (orbit.paused == no)
@@ -146,6 +147,7 @@ Clay = Box {
             orbit.counted = 0
             orbit.measured = now
         }
+
         out none
     }
 
@@ -154,6 +156,7 @@ Clay = Box {
         (now < 0) {
             out 2
         }
+
         @passed = 2
         (orbit.last >= 0) {
             passed = since(now, orbit.last)
@@ -162,6 +165,7 @@ Clay = Box {
         (passed >= SLOW) {
             orbit.slow = orbit.slow + 1
         }
+
         (passed > orbit.longest) {
             orbit.longest = passed
         }
@@ -183,23 +187,28 @@ Clay = Box {
             orbit.made = clock(set, base)
             orbit.last = -1
         }
+
         @passed = step(set, orbit)
         (orbit.paused == no) {
             orbit.angle = forms_ops.wrap(orbit.angle + orbit.speed * passed / 2)
         }
+
         @back = set.back
         back.vsync = orbit.vsync
         stage_ops.render(set, orbit.angle, orbit.lift, base)
         count_rate(orbit, clock(set, base))
+
         @rate = orbit.rate
         @frames = orbit.frames
         @faces = set.faces
+
         @sync = "vsync"
         (orbit.vsync == no) {
             sync = "без vsync"
         }
         @chosen = group.get(season.SEASONS, set.season)
         @season_name = chosen.name
+
         @seed = set.seed
         @baked = set.baked
         @drawer = "процессор"
@@ -208,22 +217,27 @@ Clay = Box {
             @missed = painter.missed
             @dropped = painter.dropped
             @vertices = painter.count
+
             (painter.broken == no) {
                 drawer = "видеокарта"
             }
             drawer = "{drawer} (сбоев {missed}, вершин {vertices}, не влезло {dropped})"
         }
+
         @slow = orbit.slow
         @w_sky = set.worst_sky
         @w_collect = set.worst_collect
         @w_gpu = set.worst_gpu
+
         @w_screen = set.worst_screen
         @stall_count = set.stalls
         @long = set.stall_long
+
         @render_tail = set.stall_render
         @blit_tail = set.stall_blit
         @stalls = " {stall_count}, последний [{long}: {render_tail}/{blit_tail}]"
         @longest = orbit.longest
+
         out remote_ops.tell(link, "пластилин: долгих кадров {slow}, самый долгий {longest}/60 с, небо {w_sky}, сбор {w_collect}, видеокарта {w_gpu}, экран {w_screen}; затыки{stalls}; {season_name}, зерно {seed}, кадров {frames}, в секунду {rate}, граней {faces}, слеплено за {baked} с, рисует {drawer}, {sync}")
     }
 
@@ -232,6 +246,7 @@ Clay = Box {
         graphics_ops.gfx_fill(front, 0, 0, front.width, 40, graphics_ops.color(front, 20, 22, 28))
         captions_ops.caption_paint(front, sides_ops.skin(base), 16, 12, "Пластилин упал: {problem} · Esc — выход", NOTE_SIZE, graphics_ops.color(front, 250, 204, 21))
         remote_ops.tell(link, "пластилин упал: {problem}")
+
         always {
             remote_ops.serve(link)
             @key = uefi_ops.poll_key(base, PAUSE)
@@ -249,23 +264,30 @@ program() {
     @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
     @captions_ops = Captions {}
+
     @sides_ops = Sides {}
     @canvas_ops = Canvas {}
     @stage_ops = stage.StageOwner {}
     @reply_ops = Reply {}
+
     @remote_ops = remote.RemoteOwner {}
     @clay_tool = Clay {}
+
     @base = firmware_ops.guest_base()
     @front = gop_ops.gop_open(base)
     uefi_ops.forget_keys(base)
+
     @link = remote_ops.open_remote()
     captions_ops.caption_paint(front, sides_ops.skin(base), 16, 12, "Пластилин: леплю полянку…", NOTE_SIZE, canvas_ops.paint(front, canvas.ZINC_900))
+
     @set = stage_ops.open_stage(base, front)
     @sky = set.sky
     @back = set.back
+
     @pages = stage_ops.pages(set)
     remote_ops.own(link, sky.frame, pages)
     remote_ops.own(link, back.frame, pages)
+
     @orbit = Orbit {
         made = clay_tool.clock(set, base),
         measured = clay_tool.clock(set, base)

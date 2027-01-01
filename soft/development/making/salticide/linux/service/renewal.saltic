@@ -58,6 +58,7 @@ Renewal = Box {
         (built == "") {
             out number
         }
+
         @date = visiting_ops.day(built)
         out "{number} · {date}"
     }
@@ -65,6 +66,7 @@ Renewal = Box {
     skill begin(place) {
         home = place
         began = version()
+
         @kept_text = file.read("{home}/{MEMORY}") rescue |err| {
             ""
         }
@@ -73,6 +75,7 @@ Renewal = Box {
             automatic = ((group.get(rows, 0) == OFF) == no)
             checked = num.from_text(group.get(rows, 1))
         }
+
         state = version_dated()
         (began == "") {
             state = "сборка из проекта — обновлять нечего"
@@ -89,6 +92,7 @@ Renewal = Box {
         (automatic == no) {
             word = OFF
         }
+
         process.run(["mkdir", "-p", "{home}/.local/share/salticide"], "", []) rescue |err| {
             out "выбор автообновления не записан: {err}"
         }
@@ -107,13 +111,16 @@ Renewal = Box {
         ((began == "") ○○ (began == LOCAL)) {
             out "обновление: {state}"
         }
+
         asked = (asked == yes) ○○ (human == yes)
         (token > 0) {
             out "обновление: {state}"
         }
+
         tried = time.today()
         token = time.now() + 1
         state = "ищу новую версию…"
+
         process.open("/bin/sh", ["sh", "-c", COMMAND, "{home}/{SHELF}", "{home}/{LOG}", "{home}/{DONE}", "{token}"], home, no, process.environment_with([]), no) rescue |err| {
             token = 0
             state = "не вышло: {err}"
@@ -131,10 +138,12 @@ Renewal = Box {
                 out yes
             }
         }
+
         @said = ""
         @text = file.read("{home}/{LOG}") rescue |err| {
             "{SPEAKER}журнал не читается: {err}"
         }
+
         @rows = str.lines(text)
         drum (rows) {
             @row = group.get(rows, beat)
@@ -142,6 +151,7 @@ Renewal = Box {
                 said = str.without_prefix(row, SPEAKER)
             }
         }
+
         state = said
         (str.ends_with(said, "свежая") == yes) {
             state = version_dated()
@@ -164,13 +174,16 @@ Renewal = Box {
             }
             out ""
         }
+
         @told_text = file.read("{home}/{DONE}") rescue |err| {
             out ""
         }
+
         @words = str.spaced(str.replaced(told_text, "\n", ""))
         (((group.count(words) == 2) ○ (group.get(words, 0) == "{token}")) == no) {
             out ""
         }
+
         token = 0
         @fresh = keeping_concluded(group.get(words, 1))
         @noted = ""
@@ -178,9 +191,11 @@ Renewal = Box {
             checked = time.today()
             noted = choice_kept()
         }
+
         @loud = (fresh == yes) ○○ (asked == yes) ○○ (view.about.open == yes) ○○ ((noted == "") == no)
         asked = no
         reflected(view)
+
         (loud == yes) {
             out "обновление: {state}{noted}"
         }

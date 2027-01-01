@@ -40,6 +40,7 @@ Programs = Box {
         (opened.failed == yes) {
             out none
         }
+
         @file = firmware_ops.pointer(child_at, base, 0)
         out firmware_ops.fw_call(base, firmware_ops.pointer(file, base, FILE_DELETE), [file])
     }
@@ -48,10 +49,13 @@ Programs = Box {
         @root = files_ops.saltic_root(base)
         @home = files_ops.files_create(base, root, HOME, files.DIRECTORY)
         @shelf = files_ops.files_create(base, home, SHELF, files.DIRECTORY)
+
         @removed = forget(base, shelf, file_name(name))
+
         files_ops.close_file(base, shelf)
         files_ops.close_file(base, home)
         files_ops.close_file(base, root)
+
         (removed == none) {
             out no
         }
@@ -69,20 +73,26 @@ Programs = Box {
         @root = files_ops.saltic_root(base)
         @home = files_ops.files_create(base, root, HOME, files.DIRECTORY)
         @shelf = files_ops.files_create(base, home, folder, files.DIRECTORY)
+
         forget(base, shelf, name)
         @file = files_ops.files_create(base, shelf, name, 0)
+
         @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)
         firmware_ops.write64(size_at, base, 0, firmware_ops.number(size))
+
         @written = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_WRITE), [file, size_at, image])
         (written.failed == yes) {
             out error.WriteFailed
         }
+
         @count = firmware_ops.read16(size_at, base, 0) + firmware_ops.read16(size_at, base, 2) * 65536
         firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_FLUSH), [file])
+
         files_ops.close_file(base, file)
         files_ops.close_file(base, shelf)
         files_ops.close_file(base, home)
         files_ops.close_file(base, root)
+
         out count
     }
 
@@ -90,8 +100,10 @@ Programs = Box {
         @root = files_ops.saltic_root(base) rescue |err| {
             out []
         }
+
         @found = files_ops.folder_names(base, root, shelf_path())
         files_ops.close_file(base, root)
+
         @names = []
         drum (found) {
             @entry = group.get(found, beat)

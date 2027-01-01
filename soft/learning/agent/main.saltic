@@ -39,6 +39,7 @@ Agent = Box {
         weights = net_ops.fresh_net(dice, inputs, hidden, actions)
         frozen = weights
         memory = []
+
         at = 0
         steps = 0
         out none
@@ -92,6 +93,7 @@ Agent = Box {
         (group.count(memory) >= batch) {
             trained()
         }
+
         steps = steps + 1
         ((steps % SYNC) == 0) {
             frozen = weights

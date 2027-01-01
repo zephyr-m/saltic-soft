@@ -133,6 +133,7 @@ Mind = Box {
         }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
+
         field = keeper.load()
         dress()
         build()
@@ -150,28 +151,34 @@ Mind = Box {
         @zoomed = drawing_ops.page(field, canvas.width, canvas.height)
         @pieces = group.count(zoomed.children)
         zoomed.children = group.add(zoomed.children, read_ops.sheet_page(sidebar.shelf(field, canvas.height)))
+
         @tray = trail.tray(side.SPAN, canvas.width - side.SPAN, canvas.height)
         (str.bytes(tray) > 0) {
             zoomed.children = group.add(zoomed.children, read_ops.sheet_page(tray))
         }
+
         @stand = canvas.height - frames.HIGH - plate.EDGE
         @corner = plate_ops.framed(solver, canvas.width, stand)
         (str.bytes(corner) > 0) {
             zoomed.children = group.add(zoomed.children, read_ops.sheet_page(corner))
         }
+
         zoomed.children = group.add(zoomed.children, read_ops.sheet_page(counter.frame_jtml(canvas.width - frames.WIDE - plate.EDGE, stand)))
         @counter_spot = group.count(zoomed.children) - 1
         (popup.shown == yes) {
             zoomed.children = group.add(zoomed.children, read_ops.sheet_page(popup.card()))
         }
+
         @read_at = time.now()
         @tree = atoms_ops.fitted(zoomed, no, palette)
         @fitted_at = time.now()
         runtime = jtml_ops.mount(canvas, tree)
+
         @placed_at = time.now()
         @arrows = drawing_ops.arrowed(field, tree, runtime.targets)
         counted_at = counter_spot + arrows
         holst = pieces + arrows
+
         (arrows > 0) {
             runtime = jtml_ops.mount(canvas, tree)
         }
@@ -181,22 +188,27 @@ Mind = Box {
             @piece = group.get(root.children, beat)
             piece.world = yes
         }
+
         palette.view = [drawing.UNIT, 0, 0]
         built_camera = [field.percent(), field.left, field.top]
         @drawn_ok = atoms_ops.ui_draw(canvas, runtime, palette)
+
         builds_logged = builds_logged + 1
         (builds_logged <= 5) {
             @logged_pen = palette.pen
             @hands = group.count(canvas.accel)
+
             @logged_name = logged_pen.name
             @logged_declines = logged_pen.declines
             @logged_cause = logged_pen.cause
             io.show("лог: сборка {builds_logged} — ui_draw -> {drawn_ok}, pen.name после кадра {logged_name} (frame_done его сбрасывает), отказов {logged_declines}, причина «{logged_cause}», рук у холста {hands}, frame {canvas.frame}, memory {canvas.memory}, {canvas.width}×{canvas.height}")
         }
+
         parts_logged = 0
         @drawer = palette.pen
         counter.drawer = drawer.name
         counter.frame_counted([["текст и разбор", read_at - began], ["мерка", fitted_at - read_at], ["места", placed_at - fitted_at], ["стрелки", arrowed_at - placed_at], ["рисунок", time.now() - arrowed_at]])
+
         viewed = no
         out none
     }
@@ -216,6 +228,7 @@ Mind = Box {
                 }
             }
         }
+
         out best
     }
 
@@ -226,11 +239,14 @@ Mind = Box {
             glow_x = link.way_pointer_x
             glow_y = link.way_pointer_y
         }
+
         @moved = ((glow_x == palette.glow_x) == no) ○○ ((glow_y == palette.glow_y) == no)
         @before = atoms_ops.glow_area(palette)
+
         palette.glow_x = glow_x
         palette.glow_y = glow_y
         @after = atoms_ops.glow_area(palette)
+
         @spots = []
         (group.count(before) > 0) {
             spots = group.add(spots, before)
@@ -238,6 +254,7 @@ Mind = Box {
         (group.count(after) > 0) {
             spots = group.add(spots, after)
         }
+
         lit = regions_ops.merged(spots, canvas.width, canvas.height)
         ((moved == yes) ○ (group.count(spots) < 2)) {
             lit = [[0, 0, canvas.width, canvas.height]]
@@ -255,6 +272,7 @@ Mind = Box {
             (gesture.x - gesture.dx < side.SPAN) {
                 grabbed = AWAY
             }
+
             @index = field.owner(under(gesture.x - gesture.dx, gesture.y - gesture.dy))
             @book = field.pages
             (((index >= 0) ○ (grabbed == PAN)) ○ ((book.current == pages.ARCHIVE) == no)) {
@@ -264,6 +282,7 @@ Mind = Box {
         (grabbed == AWAY) {
             out none
         }
+
         (grabbed == PAN) {
             field.panned(gesture.dx, gesture.dy)
             out none
@@ -277,12 +296,14 @@ Mind = Box {
             out yes
         }
         solver.closed()
+
         @book = field.pages
         @was_naming = sidebar.naming
         sidebar.naming = (id == side.NEW)
         (sidebar.naming == no) {
             sidebar.draft = ""
         }
+
         (sidebar.naming == yes) {
             popup.closed()
             out yes
@@ -299,6 +320,7 @@ Mind = Box {
             }
             out (field.ticked(id) ○○ was_naming)
         }
+
         popup.closed()
         (id == menu.NEW) {
             field.added(popup.x - side.SPAN, popup.y)
@@ -306,6 +328,7 @@ Mind = Box {
         (id == menu.ORDER) {
             order_ops.started(field, solver)
         }
+
         @index = field.index_of(popup.piece)
         (index >= 0) {
             @piece = group.get(field.pieces, index)
@@ -328,14 +351,17 @@ Mind = Box {
             @stand = canvas.height - frames.HIGH - plate.EDGE
             @left = canvas.width - frames.WIDE - plate.EDGE
             @fresh = atoms_ops.fitted(read_ops.sheet_page(counter.frame_jtml(left, stand)), no, palette)
+
             @root = runtime.root
             root.children = group.replaced(root.children, counted_at, fresh)
             parts = group.add(parts, [left, stand, frames.WIDE, frames.HIGH])
         }
+
         regions_ops.redraw(canvas, runtime, palette, parts)
         @drawer = palette.pen
         counter.drawer = drawer.name
         counter.frame_counted([["свет", time.now() - began]])
+
         out parts
     }
 
@@ -378,8 +404,10 @@ Mind = Box {
             out no
         }
         screen_ops.pump(link, packet, hold, joined)
+
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
+
         @changed = no
         @camera = no
         drum (drained.gestures) {
@@ -391,6 +419,7 @@ Mind = Box {
                     }
                     popup.closed()
                     towed(gesture)
+
                     unsaved = yes
                     pick {
                         ((grabbed == PAN) ○○ (gesture.text == "middle")) {
@@ -409,6 +438,7 @@ Mind = Box {
                         closer = 0 - 1
                     }
                     trail.flashed(wheel_label(gesture))
+
                     pick {
                         (gesture.ctrl == yes) {
                             field.magnified(closer, gesture.x - side.SPAN, gesture.y)
@@ -443,6 +473,7 @@ Mind = Box {
                         @aimed = group.get(field.pieces, hit)
                         popup.piece = aimed.id
                     }
+
                     popup.archive = (book.current == pages.ARCHIVE)
                     popup.opened(gesture.x, gesture.y, canvas.width, canvas.height)
                     changed = yes
@@ -467,6 +498,7 @@ Mind = Box {
         (reader.left_held == no) {
             grabbed = FREE
         }
+
         (synced() == yes) {
             changed = yes
         }
@@ -480,6 +512,7 @@ Mind = Box {
         (trail.faded() == yes) {
             changed = yes
         }
+
         @moved = follow()
         ((popup.shown == yes) ○ (moved == yes)) {
             (popup.hovered(under(palette.glow_x, palette.glow_y)) == yes) {
@@ -491,6 +524,7 @@ Mind = Box {
                 changed = yes
             }
         }
+
         @calm = (time.now() - settle + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
         @rested = ((viewed == yes) ○ ((reader.left_held == no) ○ (calm >= REST)))
         pick {
@@ -507,10 +541,12 @@ Mind = Box {
                     @view_s = group.get(view_now, 0)
                     @view_x = group.get(view_now, 1)
                     @view_y = group.get(view_now, 2)
+
                     @logged_pen = palette.pen
                     @logged_name = logged_pen.name
                     io.show("лог: камера — вид [{view_s}, {view_x}, {view_y}], ui_viewed -> {viewed}, pen.name {logged_name}, частичных кадров после сборки {parts_logged}")
                 }
+
                 (viewed == no) {
                     build()
                 }
@@ -524,6 +560,7 @@ Mind = Box {
                 window_ops.window_parts(canvas, link, glowed())
             }
         }
+
         @wait = IDLE
         (((solver.running == yes) ○○ (group.count(trail.shown) > 0)) ○○ (unsaved == yes)) {
             wait = BUSY
@@ -531,6 +568,7 @@ Mind = Box {
         (viewed == yes) {
             wait = REST
         }
+
         descriptor.poll(link.way_fd, wait) rescue |err| {
             no
         }

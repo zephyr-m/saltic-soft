@@ -91,6 +91,7 @@ Changes = Box {
     skill scroll(steps) {
         first = first + steps * STEP
         @bottom = group.count(pairs) - rows_fitting()
+
         (first > bottom) {
             first = bottom
         }
@@ -140,6 +141,7 @@ Changes = Box {
                 (root == ".") {
                     title = "корень"
                 }
+
                 @many = group.count(mine)
                 rows = group.add(rows, looks_ops.bough("{REPO}{root}", "{title} · {many}", 0, open))
                 (open == yes) {
@@ -150,6 +152,7 @@ Changes = Box {
                         ((root == ".") == no) {
                             inner = str.without_prefix(path, "{root}/")
                         }
+
                         rows = group.add(rows, change_row(item, inner, project.INDENT))
                     }
                 }
@@ -211,20 +214,24 @@ Changes = Box {
         @head = calls_ops.jtml_call("caption", [["text", calls_ops.quoted(title)]])
         @listed = calls_ops.jtml_join(rows)
         @shift = slides.x_of(SIDEWAYS)
+
         @sized = "\"grow\": 1"
         (wide > 0) {
             sized = "\"width\": {wide}"
         }
+
         out "\{\"box\": \{{sized}, \"gap\": 0, \"children\": [\{\"box\": \{\"padding\": [12, 10, 8, 12], \"gap\": 0, \"children\": [{head}]\}\}, \{\"box\": \{\"id\": \"{SIDEWAYS}\", \"scroll\": \"x\", \"offset_x\": {shift}, \"grow\": 1, \"gap\": 0, \"children\": [{listed}]\}\}]\}\}"
     }
 
     skill paired_rows() {
         @left = []
         @right = []
+
         @count = rows_fitting()
         (group.count(pairs) - first < count) {
             count = group.count(pairs) - first
         }
+
         drum (count) {
             @pair = group.get(pairs, first + beat)
             @id = "{LINE}{pair.now}"
@@ -243,6 +250,7 @@ Changes = Box {
                     (pair.was == 0) {
                         left_tone = "raise"
                     }
+
                     @right_tone = ""
                     @right_stripe = ""
                     (pair.came == yes) {
@@ -252,11 +260,13 @@ Changes = Box {
                     (pair.now == 0) {
                         right_tone = "raise"
                     }
+
                     left = group.add(left, cell_of(id, pair.was, pair.before, left_tone, left_stripe))
                     right = group.add(right, cell_of(id, pair.now, pair.after, right_tone, right_stripe))
                 }
             }
         }
+
         (group.count(pairs) == 0) {
             left = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("выбери файл слева")]])]
         }
@@ -287,6 +297,7 @@ Changes = Box {
         (group.count(files) == 0) {
             names = group.add(names, calls_ops.jtml_call("hint", [["text", calls_ops.quoted("правок нет — или папка не в git")]]))
         }
+
         @listed = calls_ops.jtml_join(names)
         @half = (room - list_wide - 20) / 2
         @before_wide = handles.size_of(SPLIT_GRIP, half, LEAST, room - list_wide - LEAST)
@@ -309,6 +320,7 @@ Changes = Box {
             @after = column("стало", right, beside - before_wide - GRIP - DECK)
             @head = waiting.pull_headed(calls_ops, beside)
             @deck = calls_ops.jtml_call("console-deck", [["top", head], ["left", before], ["middle", split_grip], ["right", after]])
+
             parts = [list, list_grip, deck]
         }
 

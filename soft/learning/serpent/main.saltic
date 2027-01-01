@@ -77,10 +77,12 @@ Serpent = Box {
         }
         canvas = group.get(host, 0)
         link = group.get(host, 1)
+
         palette = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), typeface_of(fonts.REGULAR), typeface_of(fonts.BOLD), typeface_of(fonts.MONO))
         clock = time.now()
         teacher.start(clock)
         show.fresh()
+
         out drawn()
     }
 
@@ -105,17 +107,20 @@ Serpent = Box {
     skill chart() {
         words("средний счёт за каждые {trainer.REPORT} партий", CHART_X, CHART_Y - 30, 15, "quiet")
         shapes_ops.shape(canvas, CHART_X, CHART_Y, CHART_W, CHART_H, 12, colour("well"))
+
         @count = group.count(teacher.history)
         @first = 0
         (count > BARS) {
             first = count - BARS
         }
+
         @top = 5
         drum (teacher.history) {
             (beat > top) {
                 top = beat
             }
         }
+
         @bar = (CHART_W - 16) / BARS
         @index = 0
         drum (count - first) {
@@ -124,6 +129,7 @@ Serpent = Box {
             shapes_ops.shape(canvas, CHART_X + 8 + index * bar, CHART_Y + CHART_H - 8 - tall, bar - 2, tall + 2, 2, colour("up"))
             index = index + 1
         }
+
         words("шкала до {top} яблок", CHART_X, CHART_Y + CHART_H + 14, 13, "quiet")
         out none
     }
@@ -132,11 +138,14 @@ Serpent = Box {
         shapes_ops.shape(canvas, 0, 0, WIDE, HIGH, 0, colour("ground"))
         @curious = teacher.chance / 10
         @steps = teacher.student.steps
+
         words("Змея учится", FIELD_X, 24, 26, "ink")
         words("партий {teacher.games} · шагов учёбы {steps} · любопытство {curious} % · рекорд {teacher.best}", FIELD_X, 60, 15, "quiet")
+
         @width = snake.BOARD_COLUMNS * CELL
         @height = snake.BOARD_ROWS * CELL
         shapes_ops.shape(canvas, FIELD_X - 6, FIELD_Y - 6, width + 12, height + 12, 12, colour("well"))
+
         @food = show.model.food
         shapes_ops.shape(canvas, FIELD_X + food.x * CELL + 3, FIELD_Y + food.y * CELL + 3, CELL - 6, CELL - 6, (CELL - 6) / 2, colour("watermelon"))
         @index = 0
@@ -146,11 +155,14 @@ Serpent = Box {
             (index == 0) {
                 tone = "mustard"
             }
+
             shapes_ops.shape(canvas, FIELD_X + entry.x * CELL + 2, FIELD_Y + entry.y * CELL + 2, CELL - 4, CELL - 4, 6, colour(tone))
             index = index + 1
         }
+
         words("на поле: {show.model.score} яблок · лучшая партия на поле {shown_best}", FIELD_X, FIELD_Y + height + 20, 17, "ink")
         chart()
+
         words("глаза сети: опасность прямо, справа, слева · куда едет · где яблоко", CHART_X, CHART_Y + CHART_H + 50, 14, "quiet")
         words("сеть 11 → 48 → 3 · глубокое Q-обучение с нуля на Saltic", CHART_X, CHART_Y + CHART_H + 74, 14, "quiet")
         words("играет наша «Змейка» как есть", CHART_X, CHART_Y + CHART_H + 98, 14, "quiet")
@@ -164,12 +176,14 @@ Serpent = Box {
         screen_ops.pump(link, packet, hold, joined)
         @drained = reader.drain(link.way_events)
         link.way_events = drained.core
+
         @now = time.now()
         @spent = now - clock
         (spent < 0) {
             spent = spent + time.DAY_MILLISECONDS
         }
         clock = now
+
         drum (100000) {
             teacher.step_once()
             @used = time.now() - now
@@ -192,6 +206,7 @@ Serpent = Box {
                 }
             }
         }
+
         drawn()
         time.sleep(TICK)
         out yes

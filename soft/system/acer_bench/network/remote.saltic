@@ -131,6 +131,7 @@ RemoteOwner = Box {
         @card = rtl8111_ops.rtl_open()
         rtl8111_ops.configure(card)
         rtl8111_ops.wait_link(card) rescue |err| { none }
+
         @cabled = rtl8111_ops.has_bit(rtl8111_ops.status(card), rtl8111.PHY_LINK)
         @remote = Remote {
             card = card,
@@ -138,6 +139,7 @@ RemoteOwner = Box {
         }
         @rings = rtl8111_ops.rtl_rings(card)
         stream_ops.send(card, "программа: сеть открыта, кабель {cabled}, {rings}")
+
         @wifi = handoff_ops.adopt(card.base) rescue |err| { none }
         remote.wifi = wifi
         (cabled == no) {
@@ -190,6 +192,7 @@ RemoteOwner = Box {
             }
             out none
         }
+
         (net_ops.is_udp_to(bytes, PORT) == no) {
             out none
         }
@@ -206,6 +209,7 @@ RemoteOwner = Box {
             out none
         }
         logged(remote, journal.ASK, packet.payload)
+
         (mrpc_ops.is_request(packet.payload) == yes) {
             (theirs(remote, packet) == yes) {
                 out packet
@@ -230,6 +234,7 @@ RemoteOwner = Box {
                 }
                 remote.shot_bytes = taken
                 reply_text(remote, packet, shot_ops.caption(remote.card, taken))
+
                 (remote.via == "cable") {
                     drum ((taken + shot.SHOT_CHUNK - 1) / shot.SHOT_CHUNK) {
                         shot_ops.send_chunk(remote.card, taken, packet, beat)
@@ -242,6 +247,7 @@ RemoteOwner = Box {
             reply_text(remote, packet, key_reply(str.without_prefix(packet.text, "key ")))
             out none
         }
+
         pick {
             (packet.text == "state") {
                 @told = remote.state
@@ -278,6 +284,7 @@ RemoteOwner = Box {
         (call.ok == no) {
             out send_to(remote, packet, packet.from_port, mrpc_ops.mrpc_failure(call, "invalid_param", call.message, "", 0))
         }
+
         pick {
             (call.cmd == "state") {
                 @told = remote.state
@@ -318,6 +325,7 @@ RemoteOwner = Box {
             @isr = num.hex_wide(pending, 4)
             stream_ops.send(remote.card, "программа: круг {rounds}, isr 0x{isr} — кольцо приёма было полным, сбросила")
         }
+
         (rounds % HEARTBEAT == 0) {
             @rings = rtl8111_ops.rtl_rings(remote.card)
             stream_ops.send(remote.card, "программа: круг {rounds}, {rings}")
@@ -334,6 +342,7 @@ RemoteOwner = Box {
                 }
             }
         }
+
         @packets = []
         drum (rtl8111.RX_COUNT) {
             (rtl8111_ops.received(remote.card, beat) == yes) {
@@ -341,6 +350,7 @@ RemoteOwner = Box {
                 rtl8111_ops.rtl_release(remote.card, beat)
                 @size = group.count(bytes)
                 stream_ops.send(remote.card, "программа: круг {rounds}, принят кадр {size} байт в ячейке {beat}")
+
                 remote.via = "cable"
                 @packet = answer(remote, bytes)
                 (packet) |packet| {
@@ -356,12 +366,14 @@ RemoteOwner = Box {
             (bytes == none) {
                 leave
             }
+
             remote.via = "wifi"
             @packet = answer(remote, bytes)
             (packet) |packet| {
                 packets = group.add(packets, packet)
             }
         }
+
         handoff_ops.write_counters(remote.wifi)
         out packets
     }
@@ -389,6 +401,7 @@ RemoteOwner = Box {
         (call.ok == no) {
             out no
         }
+
         @found = mrpc_ops.find(remote.commands, call.cmd)
         (found) |found| {
             out yes
@@ -429,6 +442,7 @@ RemoteOwner = Box {
             out none
         }
         netlog_ops.add_netlog(remote.card.base, kind, bytes) rescue |err| { none }
+
         (remote.drawn == no) {
             out none
         }

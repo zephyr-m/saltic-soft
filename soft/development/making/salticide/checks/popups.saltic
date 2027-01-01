@@ -35,15 +35,18 @@ Stand = Box {
                 id = group.get(ids, beat)
             })
         }
+
         @plan = Plan {
             targets = spots
         }
         @near = view.page_reach(plan)
+
         @names = []
         drum (near.targets) {
             @spot = group.get(near.targets, beat)
             names = group.add(names, spot.id)
         }
+
         out str.join(names, " ")
     }
 
@@ -67,34 +70,43 @@ program() {
     @stand = Stand {}
     @view = stand.view
     @window = view.custom
+
     @row = "{custom.PICK}acer"
     @button = Spot {
         id = custom.OPEN
     }
     exam.equal("кнопка в шапке просит окошко", stand.pushed(button), custom.OPEN)
+
     window.goals.home = "linux"
     window.goals.able = ["linux", "linux-arm64", "acer"]
     window.custom_opened()
+
     exam.equal("сразу выбрана не эта машина", window.chosen, "linux-arm64")
     exam.equal("окошко открыто — код под ним не мешает", stand.reached(["line-100", row, custom.CARD]), "{row} {custom.CARD}")
+
     stand.pushed(Spot {
         id = row
     })
     exam.equal("строка выбирается", window.chosen, "acer")
+
     stand.pushed(Spot {
         id = custom.CARD
     })
     exam.equal("пустое место окошка — открыто, выбор прежний", [window.open, window.chosen], [yes, "acer"])
+
     stand.pushed(Spot {})
     exam.equal("щелчок мимо — закрыто", window.open, no)
+
     window.custom_opened()
     exam.equal("Esc — страница его приняла", view.press("escape"), yes)
     exam.equal("и закрыла окошко", window.open, no)
+
     window.custom_opened()
     @start = Spot {
         id = custom.GO
     }
     exam.equal("«собрать» просит сборку", stand.pushed(start), custom.GO)
+
     @themes = Spot {
         id = "{menu.NAME}{menu.LOOK}",
         x = 1400,
@@ -107,15 +119,19 @@ program() {
         exam.equal("список тем раскрыт и помещается", (view.menus.left + menu.WIDTH < 1600), yes)
         exam.equal("щелчок по строке — тема {name}", stand.pushed(stand.at(beat)), "{menu.THEME}{name}")
     }
+
     stand.pushed(themes)
     exam.equal("список раскрыт — код под ним не мешает", stand.reached(["line-100", "{menu.ITEM}{menu.THEME}lab"]), "{menu.ITEM}{menu.THEME}lab")
+
     exam.equal("щелчок мимо темы не меняет", stand.pushed(Spot {
         id = "line-100"
     }), "")
     exam.equal("и закрывает список", view.menus.open, "")
+
     stand.pushed(themes)
     view.press("escape")
     exam.equal("Esc закрывает список", view.menus.open, "")
+
     @list = view.menus
     exam.equal("нынешняя тема отмечена", [list.item_state("{menu.THEME}lab", "lab"), list.item_state("{menu.THEME}cream", "lab")], ["selected", ""])
     out exam.done()

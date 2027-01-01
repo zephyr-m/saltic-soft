@@ -37,6 +37,7 @@ Notes = Box {
         (opened.failed == yes) {
             out none
         }
+
         @old = firmware_ops.pointer(child_at, base, 0)
         out firmware_ops.fw_call(base, firmware_ops.pointer(old, base, FILE_DELETE), [old])
     }
@@ -47,21 +48,26 @@ Notes = Box {
         (group.count(written) > note_limit()) {
             out error.NoteTooBig
         }
+
         @buffer = note_buffer(base)
         drum (written) {
             firmware_ops.write8(buffer, base, beat, group.get(written, beat))
         }
+
         @root = files_ops.saltic_root(base)
         @folder = files_ops.files_create(base, root, FOLDER, files.DIRECTORY)
         drop_note(base, folder, name)
         @file = files_ops.files_create(base, folder, name, 0)
+
         @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)
         firmware_ops.write64(size_at, base, 0, firmware_ops.number(group.count(written)))
         @done = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_WRITE), [file, size_at, buffer])
+
         firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_FLUSH), [file])
         files_ops.close_file(base, file)
         files_ops.close_file(base, folder)
         files_ops.close_file(base, root)
+
         (done.failed == yes) {
             out error.WriteFailed
         }
@@ -75,15 +81,18 @@ Notes = Box {
             files_ops.close_file(base, root)
             out ""
         }
+
         @buffer = note_buffer(base)
         @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)
         firmware_ops.write64(size_at, base, 0, firmware_ops.number(note_limit()))
         @asked = firmware_ops.fw_call(base, firmware_ops.pointer(file, base, files.FILE_READ), [file, size_at, buffer])
+
         files_ops.close_file(base, file)
         files_ops.close_file(base, root)
         (asked.failed == yes) {
             out ""
         }
+
         @size = firmware_ops.read16(size_at, base, 0)
         @found = []
         drum (size) {

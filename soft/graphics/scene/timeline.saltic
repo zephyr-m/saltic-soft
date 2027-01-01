@@ -32,6 +32,7 @@ Timeline = Box {
         @name = group.get(item, 0)
         @tone = group.get(item, 1)
         @keys = group.get(item, 2)
+
         @cells = [calls_ops.jtml_call("tick-label", [["text", calls_ops.quoted(name)], ["width", "90"], ["height", "22"]])]
         drum (length / STEP + 1) {
             @at = beat * STEP
@@ -51,9 +52,11 @@ Timeline = Box {
             @track_2 = group.get(tracks, beat)
             rows = group.add(rows, track(track_2))
         }
+
         @play = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("▶ играть")], ["fill", calls_ops.quoted("up_soft")], ["tone", calls_ops.quoted("up")]])
         @stop = calls_ops.jtml_call("chip", [["text", calls_ops.quoted("пауза")], ["fill", calls_ops.quoted("panel")], ["tone", calls_ops.quoted("quiet")]])
         @where = calls_ops.jtml_call("badge", [["text", calls_ops.quoted("кадр {frame} из {length}")], ["tone", calls_ops.quoted("accent")]])
+
         @controls = "\{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"align\": \"center\", \"children\": [{play}, {stop}, {where}]\}\}"
         rows = group.add(rows, controls)
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("таймлайн")], ["note", calls_ops.quoted("24 кадра/с · образец")], ["width", "0"], ["radius", "14"], ["grow", "1"], ["children", calls_ops.listed(rows)]])

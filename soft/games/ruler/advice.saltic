@@ -98,10 +98,12 @@ Advice = Box {
         ((group.get(coming, 0) < 0) ○ (grain_days < WARN_DAYS)) {
             out shortage(home, "field", "Зерна мало, а поле даёт меньше, чем вы едите.")
         }
+
         @wood_days = home.stock_days(home.wood, home.wood_need())
         ((group.get(coming, 1) < 0) ○ (wood_days < WARN_DAYS)) {
             out shortage(home, "forest", "Дров мало, а лес даёт меньше, чем сгорает.")
         }
+
         @idle = home.idle()
         (idle > 0) {
             out Tip {

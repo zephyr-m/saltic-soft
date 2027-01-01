@@ -67,8 +67,10 @@ Schema = Box {
         @started = clock.local()
         laptop.ask()
         acer.ask()
+
         phone.ask()
         board.ask()
+
         took = clock.local() - started
         asked = yes
         pending = no
@@ -93,17 +95,22 @@ Schema = Box {
     skill jtml() {
         @middle = (wide - CARD_WIDE) / 2
         @right = wide - CARD_WIDE
+
         @lane = ROW + CARD_HIGH / 2
         @drop = ROW + CARD_HIGH + 160
         @parts = [wire(CARD_WIDE, lane, middle - CARD_WIDE, WIRE, acer.wire_tone()), wire(middle + CARD_WIDE, lane, right - middle - CARD_WIDE, WIRE, phone.wire_tone()), wire(middle + CARD_WIDE / 2, ROW + CARD_HIGH, WIRE, drop - ROW - CARD_HIGH, board.wire_tone())]
+
         parts = group.add(parts, label(CARD_WIDE + 16, lane - 22, "кабель LAN · mRPC"))
         parts = group.add(parts, label(middle + CARD_WIDE + 16, lane - 22, "USB · adb"))
         parts = group.add(parts, label(middle + CARD_WIDE / 2 + 14, ROW + CARD_HIGH + 60, "USB · /dev/ttyUSB0"))
+
         parts = group.add(parts, acer.card(1, 0, ROW))
         parts = group.add(parts, laptop.card(0, middle, ROW))
         parts = group.add(parts, phone.card(2, right, ROW))
         parts = group.add(parts, board.card(3, middle, drop))
+
         @inside = calls_ops.jtml_join(parts)
+
         @stage = "\{\"box\": \{\"height\": {STAGE_HIGH}, \"gap\": 0, \"children\": [{inside}]\}\}"
         @alive = 0
         @entries = [laptop, acer, phone, board]
@@ -113,6 +120,7 @@ Schema = Box {
                 alive = alive + 1
             }
         }
+
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Устройства")], ["note", calls_ops.quoted("живой опрос — щёлкни по карточке, чтобы спросить заново")], ["badge", calls_ops.quoted("на связи {alive} из 4 · {took} мс")], ["tone", calls_ops.quoted("up")]])
         out calls_ops.listed([head, stage])
     }
