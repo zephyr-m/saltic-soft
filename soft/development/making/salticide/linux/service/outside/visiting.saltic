@@ -3,13 +3,28 @@
 -- навыков совпадают с навыками IDE при другой арности (закон 17).
 --
 -- Visiting — хозяин, без полей: card_value(folder, key) -> текст поля key из
---     <folder>/app.json или "" (нет файла или поля)
+--     <folder>/app.json или "" (нет файла или поля); day(date) -> «1 января 2027» из
+--     «2027-01-01», другой текст — как есть
 
 use io.file
 use core.str
+use core.num
 use core.group
 
+MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+
 Visiting = Box {
+    skill day(date) {
+        @parts = str.split(date, "-")
+        ((group.count(parts) == 3) == no) {
+            out date
+        }
+        @year = group.get(parts, 0)
+        @month = group.get(MONTHS, num.from_text(group.get(parts, 1)) - 1)
+        @number = num.from_text(group.get(parts, 2))
+        out "{number} {month} {year}"
+    }
+
     skill card_value(folder, key) {
         @card = file.read("{folder}/app.json") rescue |err| {
             out ""

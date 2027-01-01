@@ -8,14 +8,16 @@
 --     версия на полке при запуске ("" — не с полки); automatic — раз в сутки сама;
 --     checked — день последней удачной проверки, tried — день последней попытки этого
 --     запуска (не вышло — ещё раз при следующем запуске или завтра); token — номер
---     идущей проверки, 0 — не идёт; asked — её попросил человек; state — итог словами
+--     идущей проверки, 0 — не идёт; asked — её попросил человек; state — итог словами:
+--     всё свежее — номер и день версии, а не «последняя» (решение автора 01.01.2027)
 --     begin(home) -> "" или строка журнала: вспомнить выбор
 --     arrived(view) -> строка для полосы или "": начать суточную проверку, забрать итог
 --     switched() -> "" или почему не записано: включить или выключить
 --     searched(human) -> строка журнала: проверить сейчас
 --     reflected(view) — сказать окну «О программе» переключатель и итог
 -- SHELF — папка нынешней версии от домашней; MEMORY — выбор и день проверки; DONE —
---     «номер код» закончившего keeper; version() -> версия на полке или ""
+--     «номер код» закончившего keeper; version() -> версия на полке или "";
+--     dated() -> она же с днём сборки: «0.1.0 · 1 января 2027»
 -- Внутри: choice_kept() — записать MEMORY; concluded(code) — итог по коду и журналу keeper
 
 use io.file
@@ -50,6 +52,16 @@ Renewal = Box {
         out visiting_ops.card_value("{home}/{SHELF}", "version")
     }
 
+    skill dated() {
+        @number = version()
+        @built = visiting_ops.card_value("{home}/{SHELF}", "built")
+        (built == "") {
+            out number
+        }
+        @date = visiting_ops.day(built)
+        out "{number} · {date}"
+    }
+
     skill begin(place) {
         home = place
         began = version()
@@ -61,10 +73,7 @@ Renewal = Box {
             automatic = ((group.get(rows, 0) == OFF) == no)
             checked = num.from_text(group.get(rows, 1))
         }
-        state = "сегодня ещё не проверялось"
-        (checked == time.today()) {
-            state = "сегодня проверено"
-        }
+        state = dated()
         (began == "") {
             state = "сборка из проекта — обновлять нечего"
             out ""
@@ -117,7 +126,8 @@ Renewal = Box {
         ((now == "") == no) {
             ((now == began) == no) {
                 began = now
-                state = "скачана {now} — включится при следующем открытии"
+                @fresh = dated()
+                state = "{fresh} — после перезапуска"
                 out yes
             }
         }
@@ -134,7 +144,7 @@ Renewal = Box {
         }
         state = said
         (str.ends_with(said, "свежая") == yes) {
-            state = "последняя версия"
+            state = dated()
         }
         ((code == "0") == no) {
             state = "не вышло: {said}"
