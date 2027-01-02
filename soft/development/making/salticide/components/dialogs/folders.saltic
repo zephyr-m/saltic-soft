@@ -9,8 +9,9 @@
 -- routed(id) -> что сказать хозяину: BROWSE (place сменилась — дай её папки), REOPEN
 --     (выбрана chosen), CANCEL (закрыт) или "" — кнопка не его
 -- unveil(place, entries) — открыть на месте place; parent() -> папка выше
---     («/» — выше некуда); jtml() -> JTML
--- Внутри: row(path) — строка папки
+--     («/» — выше некуда); window_jtml(wide, tall) -> JTML окна посередине экрана
+--     wide × tall
+-- Внутри: row(path) — строка папки, житель menu-row
 
 use core.str
 use core.group
@@ -76,13 +77,11 @@ Folders = Box {
 
     skill row(path) {
         @name = str.after_last(path, "/")
-        @icon = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted("folder")], ["tone", calls_ops.quoted("accent")], ["size", "16"]])
-        @text = calls_ops.jtml_call("words", [["text", calls_ops.quoted(name)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
-        out "\{\"box\": \{\"id\": \"{GO}{path}\", \"flow\": \"row\", \"height\": 30, \"align\": \"center\", \"gap\": 10, \"children\": [{icon}, {text}]\}\}"
+        out calls_ops.jtml_call("menu-row", [["id", calls_ops.quoted("{GO}{path}")], ["icon", calls_ops.quoted("folder")], ["text", calls_ops.quoted(name)], ["count", calls_ops.quoted("")]])
     }
 
-    skill jtml() {
-        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted("Открыть папку проекта")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
+    skill window_jtml(wide, tall) {
+        @title = frame_ops.titled_row(calls_ops, "Открыть папку проекта")
         @where = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(place)], ["tone", calls_ops.quoted("ink")], ["size", "13"]])
 
         @rows = []
@@ -100,12 +99,11 @@ Folders = Box {
             rows = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("папок внутри нет")]])]
         }
 
-        @buttons = frame_ops.window_lane(calls_ops, 8, [
+        @buttons = [
             frame_ops.pushing(calls_ops, UP, "↑ выше", no),
-            frame_ops.spring(calls_ops),
             frame_ops.pushing(calls_ops, CANCEL, "отмена", no),
             frame_ops.pushing(calls_ops, HERE, "открыть эту", yes)
-        ])
-        out frame_ops.window_framed(calls_ops, 14, [title, where, frame_ops.pile(calls_ops, 2, rows), buttons])
+        ]
+        out frame_ops.window_framed(calls_ops, ["", frame.WIDTH, wide, tall], title, group.concat([where, frame_ops.spaced(calls_ops, 8)], rows), buttons)
     }
 }

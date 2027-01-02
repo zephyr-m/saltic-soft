@@ -1,6 +1,6 @@
 -- custom — окошко «Собрать кастом»: под какую машину собрать, когда не под эту (решение автора
 -- 01.01.2027: «собрать» — всегда под эту машину, о процессоре человек не думает). Вид — готовые
--- жители Attacus: piece, caption, menu-row, menu-row-current, pill, pill-go; здесь — только
+-- жители Attacus: dialog, caption, menu-row, menu-row-current, pill, pill-go; здесь — только
 -- строки (building/aims), выбор и кнопки.
 --
 -- Custom { open, goals, chosen, wide, tall } — открыто ли; цели; имя выбранной; размер окна IDE —
@@ -13,7 +13,7 @@
 --     custom_jtml(calls_ops) -> JTML; calls_ops — Calls страницы
 -- OPEN — id кнопки в шапке; PICK — начало id строки (дальше имя цели); GO, CANCEL — id кнопок; CARD — само
 --     окошко; OWN — начало всех своих id
--- Внутри: custom_row(calls_ops, row) — строка
+-- Внутри: custom_rows(calls_ops, row) -> жители строки: цель или подпись с отступами
 
 use core.str
 use core.group
@@ -28,7 +28,6 @@ CARD = "custom-card"
 OWN = "custom-"
 TITLE = "собрать кастом"
 WIDTH = 400
-INDENT = 10
 
 Custom = Box {
     open = no,
@@ -95,12 +94,11 @@ Custom = Box {
         out []
     }
 
-    skill custom_row(calls_ops, row) {
+    skill custom_rows(calls_ops, row) {
         @name = group.get(row, 0)
         @text = calls_ops.quoted(group.get(row, 2))
         (group.get(row, 1) == "") {
-            @title = calls_ops.jtml_call("caption", [["text", text]])
-            out "\{\"box\": \{\"padding\": [14, {INDENT}, 6, {INDENT}], \"gap\": 0, \"children\": [{title}]\}\}"
+            out [frame_ops.spaced(calls_ops, 12), calls_ops.jtml_call("caption", [["text", text]]), frame_ops.spaced(calls_ops, 4)]
         }
 
         @kind = "menu-row"
@@ -112,22 +110,19 @@ Custom = Box {
             }
         }
 
-        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted(id)], ["icon", calls_ops.quoted(group.get(row, 1))], ["text", text], ["count", calls_ops.quoted(group.get(row, 3))]])
+        out [calls_ops.jtml_call(kind, [["id", calls_ops.quoted(id)], ["icon", calls_ops.quoted(group.get(row, 1))], ["text", text], ["count", calls_ops.quoted(group.get(row, 3))]])]
     }
 
     skill custom_jtml(calls_ops) {
         @lines = []
         @rows = goals.aims_rows()
         drum (rows) {
-            lines = group.add(lines, custom_row(calls_ops, group.get(rows, beat)))
+            lines = group.concat(lines, custom_rows(calls_ops, group.get(rows, beat)))
         }
 
         @cancel = frame_ops.pushing(calls_ops, CANCEL, "отмена", no)
         @go = frame_ops.pushing(calls_ops, GO, "собрать", yes)
-        @buttons = calls_ops.jtml_join([frame_ops.spring(calls_ops), cancel, go])
-        lines = group.add(lines, "\{\"box\": \{\"flow\": \"row\", \"padding\": [14, 0, 2, 0], \"gap\": 8, \"children\": [{buttons}]\}\}")
-
-        @sheet = calls_ops.jtml_call("piece", [["id", calls_ops.quoted(CARD)], ["width", "{WIDTH}"], ["title", calls_ops.quoted(TITLE)], ["rows", calls_ops.listed(lines)]])
-        out "\{\"box\": \{\"at\": [0, 0], \"width\": {wide}, \"height\": {tall}, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{sheet}]\}\}"
+        @title = calls_ops.jtml_call("section-head", [["text", calls_ops.quoted(TITLE)]])
+        out frame_ops.window_framed(calls_ops, [CARD, WIDTH, wide, tall], title, lines, [cancel, go])
     }
 }

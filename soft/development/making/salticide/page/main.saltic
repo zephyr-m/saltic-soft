@@ -138,20 +138,29 @@ Page = Box {
             body = review.jtml()
         }
 
+        @dialog = ""
         (maker.open == yes) {
-            body = maker.jtml()
+            dialog = maker.window_jtml(custom.wide, custom.tall)
         }
         (chooser.open == yes) {
-            body = chooser.jtml()
+            dialog = chooser.window_jtml(custom.wide, custom.tall)
         }
         (finder.open == yes) {
-            body = finder.jtml()
+            dialog = finder.window_jtml(custom.wide, custom.tall)
+        }
+
+        ((dialog == "") == no) {
+            body = calls_ops.jtml_call("gap", [["grow", "1"]])
         }
 
         head.building = (foot.mode == status.BUILD)
         foot.awaited = group.count(review.waiting.items)
 
         @parts = [head.titled(menus.titles()), line, body, line, foot.jtml()]
+        ((dialog == "") == no) {
+            parts = group.add(parts, dialog)
+        }
+
         ((menus.open == "") == no) {
             parts = group.add(parts, menus.drop(head.theme))
         }

@@ -5,7 +5,8 @@
 -- Цель сборки здесь не выбирается: она у сборки (решение автора 27.11.2026).
 --
 -- Wizard { open, step, kind, draft, places, place } — открыт ли, шаг 1 или 2,
---     вид, набранное имя, папки на выбор и номер выбранной; jtml() -> JTML
+--     вид, набранное имя, папки на выбор и номер выбранной;
+--     window_jtml(wide, tall) -> JTML окна посередине экрана wide × tall
 -- KIND — начало id карточки вида; NEXT, BACK, CREATE, CANCEL, PLACE — id кнопок
 -- launch(places) — открыть с первого шага; folder() -> папка нового проекта;
 -- typed(text) -> yes, если набор просит создать (Enter на втором шаге; Enter на
@@ -14,7 +15,7 @@
 --     planned() -> [[файл, что в нём]] по виду
 -- Внутри: card(item) — карточка вида; button(id, text, go) — кнопка;
 --     labeled(text, value) — строка с подписью слева; first(),
---     second() — тело шага; steps() — строка шагов
+--     second() -> [строки, кнопки] шага; steps() — строка шагов
 
 use core.str
 use core.group
@@ -172,8 +173,8 @@ Wizard = Box {
         }
 
         @question = calls_ops.jtml_call("caption", [["text", calls_ops.quoted("что делаем")]])
-        @buttons = [frame_ops.spring(calls_ops), frame_ops.pushing(calls_ops, CANCEL, "отмена", no), frame_ops.pushing(calls_ops, NEXT, "дальше →", yes)]
-        out [question, frame_ops.window_lane(calls_ops, 12, cards), frame_ops.window_lane(calls_ops, 8, buttons)]
+        @buttons = [frame_ops.pushing(calls_ops, CANCEL, "отмена", no), frame_ops.pushing(calls_ops, NEXT, "дальше →", yes)]
+        out [[question, frame_ops.spaced(calls_ops, 12), frame_ops.window_lane(calls_ops, 12, cards)], buttons]
     }
 
     skill labeled(text, value) {
@@ -201,16 +202,18 @@ Wizard = Box {
 
         @shown = calls_ops.jtml_join(lines)
         @created_list = "\{\"box\": \{\"gap\": 6, \"padding\": [8, 0, 8, 0], \"children\": [{shown}]\}\}"
-        @buttons = [frame_ops.spring(calls_ops), frame_ops.pushing(calls_ops, BACK, "← назад", no), frame_ops.pushing(calls_ops, CREATE, "создать", yes)]
-        out [named, placed, created_list, frame_ops.window_lane(calls_ops, 8, buttons)]
+        @buttons = [frame_ops.pushing(calls_ops, BACK, "← назад", no), frame_ops.pushing(calls_ops, CREATE, "создать", yes)]
+        out [[named, frame_ops.spaced(calls_ops, 12), placed, frame_ops.spaced(calls_ops, 12), created_list], buttons]
     }
 
-    skill jtml() {
+    skill window_jtml(wide, tall) {
         @body = first()
         (step == 2) {
             body = second()
         }
 
-        out frame_ops.window_framed(calls_ops, 18, group.concat([steps()], body))
+        @rows = group.get(body, 0)
+        @buttons = group.get(body, 1)
+        out frame_ops.window_framed(calls_ops, ["", frame.WIDTH, wide, tall], steps(), rows, buttons)
     }
 }

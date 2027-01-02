@@ -18,6 +18,7 @@
 --     программа, иначе ""
 -- unfold(name, x) — раскрыть name под x или закрыть, если оно уже раскрыто
 -- picked(x, y) -> действие пункта под точкой ("" — мимо); меню закрывается
+-- TOP, PAD, ROW — верх списка, его поле и шаг строк жителя context-menu (строка 36 и промежуток 2)
 -- Внутри: items() -> пункты раскрытого: [действие, значок, текст, клавиши]
 
 use core.group
@@ -38,7 +39,7 @@ FILE_ITEMS = [["new", "folder-plus", "Новый проект", ""], ["open", "f
 BUILD_ITEMS = [["build", "hammer", "Собрать", "LT+RT"], ["run", "play", "Запустить", "select"], ["custom", "settings-2", "Собрать кастом…", ""]]
 TOP = 50
 PAD = 6
-ROW = 36
+ROW = 38
 WIDTH = 270
 MARGIN = 10
 
@@ -155,9 +156,6 @@ Menu = Box {
             rows = group.add(rows, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{ITEM}{action}")], ["icon", calls_ops.quoted(group.get(item_2, 1))], ["text", calls_ops.quoted(group.get(item_2, 2))], ["count", calls_ops.quoted(group.get(item_2, 3))]]))
         }
 
-        @inside = calls_ops.jtml_join(rows)
-        @list = "\{\"box\": \{\"padding\": {PAD}, \"gap\": 0, \"children\": [{inside}]\}\}"
-        @card = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("raise")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{list}]"]])
-        out "\{\"box\": \{\"at\": [{left}, {TOP}], \"width\": {WIDTH}, \"gap\": 0, \"children\": [{card}]\}\}"
+        out calls_ops.jtml_call("context-menu", [["id", calls_ops.quoted("")], ["at", "[{left}, {TOP}]"], ["width", "{WIDTH}"], ["rows", calls_ops.listed(rows)]])
     }
 }

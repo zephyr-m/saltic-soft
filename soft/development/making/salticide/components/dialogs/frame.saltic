@@ -1,26 +1,31 @@
--- frame — окно SalticIDE посередине рабочей области и его ряд кнопок: одно на мастера, поиск и
--- выбор папки; всё — готовыми жителями библиотеки.
+-- frame — окно SalticIDE посередине экрана: готовый житель dialog библиотеки, один на мастера,
+-- поиск, выбор папки и «собрать кастом».
 --
 -- Frame — хозяин, без полей; calls_ops — сборщик вызовов JTML от окна:
---     window_framed(calls_ops, gap, parts) -> окно шириной WIDTH, части parts друг под другом через gap
---     window_lane(calls_ops, gap, items) -> ряд; pile(calls_ops, gap, items) -> столбик
+--     window_framed(calls_ops, place, head, rows, buttons) -> окно: head — шапка, rows — строки друг под
+--         другом, buttons — кнопки справа внизу; place — [id самого окна или "", его ширина, ширина и
+--         высота экрана]
+--     spaced(calls_ops, height) -> пустая строка высотой height
+--     titled_row(calls_ops, text) -> заголовок окна
+--     window_lane(calls_ops, gap, items) -> ряд
 --     pushing(calls_ops, id, text, go) -> кнопка; go — главная
---     spring(calls_ops) -> пустое место, которое тянется
+-- WIDTH — ширина большого окна
+
+use core.group
 
 WIDTH = 830
-PADDING = 24
 
 Frame = Box {
     skill window_lane(calls_ops, gap, items) {
         out calls_ops.jtml_call("strip", [["gap", "{gap}"], ["children", calls_ops.listed(items)]])
     }
 
-    skill pile(calls_ops, gap, items) {
-        out calls_ops.jtml_call("stack", [["gap", "{gap}"], ["children", calls_ops.listed(items)]])
+    skill spaced(calls_ops, height) {
+        out calls_ops.jtml_call("gap", [["height", "{height}"]])
     }
 
-    skill spring(calls_ops) {
-        out calls_ops.jtml_call("gap", [["grow", "1"]])
+    skill titled_row(calls_ops, text) {
+        out calls_ops.jtml_call("words", [["text", calls_ops.quoted(text)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
     }
 
     skill pushing(calls_ops, id, text, go) {
@@ -31,11 +36,20 @@ Frame = Box {
         out calls_ops.jtml_call(kind, [["id", calls_ops.quoted(id)], ["text", calls_ops.quoted(text)]])
     }
 
-    skill window_framed(calls_ops, gap, parts) {
-        @inside = calls_ops.jtml_call("card", [["gap", "{gap}"], ["padding", "{PADDING}"], ["width", "{WIDTH}"], ["children", calls_ops.listed(parts)]])
-        @card = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("panel")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
+    skill window_framed(calls_ops, place, head, rows, buttons) {
+        @id = group.get(place, 0)
+        @width = group.get(place, 1)
+        @wide = group.get(place, 2)
+        @tall = group.get(place, 3)
 
-        @middle = calls_ops.jtml_call("strip", [["gap", "0"], ["justify", calls_ops.quoted("center")], ["children", "[{card}]"]])
-        out calls_ops.jtml_call("stack", [["gap", "0"], ["justify", calls_ops.quoted("center")], ["grow", "1"], ["children", "[{middle}]"]])
+        out calls_ops.jtml_call("dialog", [
+            ["id", calls_ops.quoted(id)],
+            ["wide", "{wide}"],
+            ["tall", "{tall}"],
+            ["width", "{width}"],
+            ["head", head],
+            ["rows", calls_ops.listed(rows)],
+            ["buttons", calls_ops.listed(buttons)]
+        ])
     }
 }
