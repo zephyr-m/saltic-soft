@@ -12,20 +12,18 @@
 --     touch(index) — щелчок по клетке: выбрать, второй соседний — обмен
 --     settle() -> yes, если был шаг каскада; ходы кончились — итог уровня
 --     possible() -> [a, b] обмена, дающего ряд, или []; show_hint()
---     kind_of(value) / power_of(value) / near(a, b) / swapped(cells, a, b) /
+--     calmed() — рядов больше нет: итог уровня; runs_cleared(found) — убрать ряды;
 --     dealt() / no_runs_at(cells, index) / note(text) / clear_marks(marks) /
 --     fall() — внутри
--- KINDS — видов камней; LINE_ROW, LINE_COLUMN, STAR — силы; POINTS — очков за
+-- KINDS — видов камней; POINTS — очков за
 -- камень; LOG — строк журнала; LEVEL_TARGET, LEVEL_MOVES — цель и ходы уровня
 
 use core.group
 use tarantul.random
 use soft.games.gems.board.runs
+use soft.games.gems.board.jewels
 
 KINDS = 6
-LINE_ROW = 1
-LINE_COLUMN = 2
-STAR = 3
 POINTS = 10
 LOG = 6
 LEVEL_TARGET = 1500
@@ -38,6 +36,7 @@ Board = Box {
     cells = [],
     dice = Random {},
     finder = Runs {},
+    jewel_ops = Jewels {},
     score = 0,
     start_score = 0,
     level = 1,
@@ -49,14 +48,6 @@ Board = Box {
     hint = [],
     log = [],
     last = -1
-
-    skill kind_of(value) {
-        out value % runs.POWER_STEP
-    }
-
-    skill power_of(value) {
-        out value / runs.POWER_STEP
-    }
 
     skill note(text) {
         log = group.add(log, text)
@@ -120,31 +111,19 @@ Board = Box {
         out note("уровень {level}: набрать {target} за {moves} ходов")
     }
 
-    skill near(a, b) {
-        @da = a % width - b % width
-        @db = a / width - b / width
-        out ((da * da + db * db) == 1)
-    }
-
-    skill swapped(made, a, b) {
-        @first = group.get(made, a)
-        @result = group.replaced(made, a, group.get(made, b))
-        out group.replaced(result, b, first)
-    }
-
     skill possible() {
         drum (width * height) {
             @a = beat
             @right = a + 1
             @down = a + width
 
-            ((((a % width) + 1) < width) ○ (group.count(finder.runs(swapped(cells, a, right), width, height)) > 0)) {
+            ((((a % width) + 1) < width) ○ (group.count(finder.runs(jewel_ops.traded(cells, a, right), width, height)) > 0)) {
                 out [a, right]
             }
-            ((down < (width * height)) ○ (group.count(finder.runs(swapped(cells, a, down), width, height)) > 0)) {
+            ((down < (width * height)) ○ (group.count(finder.runs(jewel_ops.traded(cells, a, down), width, height)) > 0)) {
                 out [a, down]
             }
-            ((power_of(group.get(cells, a)) == STAR) == yes) {
+            ((jewel_ops.stone_power(group.get(cells, a)) == jewels.STAR) == yes) {
                 out [a, right % (width * height)]
             }
         }
@@ -170,7 +149,7 @@ Board = Box {
             selected = -1
             out none
         }
-        (near(selected, index) == no) {
+        (jewel_ops.side_by_side(selected, index, width) == no) {
             selected = index
             out none
         }
@@ -178,8 +157,8 @@ Board = Box {
         @a = selected
         selected = -1
 
-        @star_a = (power_of(group.get(cells, a)) == STAR)
-        @star_b = (power_of(group.get(cells, index)) == STAR)
+        @star_a = (jewel_ops.stone_power(group.get(cells, a)) == jewels.STAR)
+        @star_b = (jewel_ops.stone_power(group.get(cells, index)) == jewels.STAR)
         ((star_a == yes) ○○ (star_b == yes)) {
             @other = group.get(cells, index)
             @star = a
@@ -188,10 +167,10 @@ Board = Box {
                 star = index
             }
 
-            @kind = kind_of(other)
+            @kind = jewel_ops.stone_kind(other)
             @marks = [star]
             drum (width * height) {
-                (((power_of(group.get(cells, beat)) == STAR) == no) ○ (kind_of(group.get(cells, beat)) == kind)) {
+                (((jewel_ops.stone_power(group.get(cells, beat)) == jewels.STAR) == no) ○ (jewel_ops.stone_kind(group.get(cells, beat)) == kind)) {
                     marks = group.add(marks, beat)
                 }
             }
@@ -204,7 +183,7 @@ Board = Box {
             out note("звезда: убраны все камни вида {kind}")
         }
 
-        @trial = swapped(cells, a, index)
+        @trial = jewel_ops.traded(cells, a, index)
         (group.count(finder.runs(trial, width, height)) == 0) {
             out note("так ряда нет")
         }
@@ -229,15 +208,15 @@ Board = Box {
             head = head + 1
             ((group.contains(gone, index) == no) ○ (group.get(cells, index) >= 0)) {
                 gone = group.add(gone, index)
-                @power = power_of(group.get(cells, index))
+                @power = jewel_ops.stone_power(group.get(cells, index))
                 pick {
-                    (power == LINE_ROW) {
+                    (power == jewels.LINE_ROW) {
                         @row = index / width
                         drum (width) {
                             queue = group.add(queue, row * width + beat)
                         }
                     }
-                    (power == LINE_COLUMN) {
+                    (power == jewels.LINE_COLUMN) {
                         @column = index % width
                         drum (height) {
                             queue = group.add(queue, beat * width + column)
@@ -282,85 +261,67 @@ Board = Box {
         (busy == no) {
             out no
         }
-        @empty = no
-        drum (cells) {
-            (group.get(cells, beat) < 0) {
-                empty = yes
-            }
-        }
-        (empty == yes) {
+        (jewel_ops.has_gaps(cells) == yes) {
             fall()
             out yes
         }
 
         @found = finder.runs(cells, width, height)
-        (group.count(found) == 0) {
-            busy = no
-            chain = 0
-            (score >= target) {
-                note("уровень {level} пройден: {score} очков")
-                level = level + 1
-                begin_level()
-                out yes
+        pick {
+            (group.count(found) == 0) {
+                calmed()
             }
-            (moves <= 0) {
-                score = start_score
-                note("ходы кончились — уровень {level} заново")
-                begin_level()
-                out yes
+            {
+                runs_cleared(found)
             }
+        }
+        out yes
+    }
 
-            (group.count(possible()) == 0) {
-                cells = dealt()
-                note("ходов нет — поле перемешано")
-            }
-            out yes
+    skill calmed() {
+        busy = no
+        chain = 0
+        (score >= target) {
+            note("уровень {level} пройден: {score} очков")
+            level = level + 1
+            out begin_level()
+        }
+        (moves <= 0) {
+            score = start_score
+            note("ходы кончились — уровень {level} заново")
+            out begin_level()
         }
 
+        (group.count(possible()) == 0) {
+            cells = dealt()
+            note("ходов нет — поле перемешано")
+        }
+        out none
+    }
+
+    skill runs_cleared(found) {
         chain = chain + 1
+        @specials = jewel_ops.specials_from(found, cells, last, width)
         @marks = []
-        @specials = []
         drum (found) {
-            @run = group.get(found, beat)
-            marks = group.concat(marks, run)
-            @length = group.count(run)
-            (length >= 4) {
-                @keep = group.get(run, length / 2)
-                (group.contains(run, last) == yes) {
-                    keep = last
-                }
-
-                @kind = kind_of(group.get(cells, keep))
-                @power = LINE_ROW
-                ((group.get(run, 1) - group.get(run, 0)) == width) {
-                    power = LINE_COLUMN
-                }
-
-                (length >= 5) {
-                    power = STAR
-                }
-                specials = group.add(specials, [keep, kind + power * runs.POWER_STEP])
-            }
+            marks = group.concat(marks, group.get(found, beat))
         }
 
         @gained = clear_marks(marks)
-        drum (specials) {
-            @special_2 = group.get(specials, beat)
-            cells = group.replaced(cells, group.get(special_2, 0), group.get(special_2, 1))
-        }
-
         last = -1
         @word = ""
         (chain > 1) {
             word = " · цепочка ×{chain}"
         }
+
         note("ряды: +{gained}{word}")
 
         drum (specials) {
             @special = group.get(specials, beat)
-            @power = power_of(group.get(special, 1))
+            @stone = group.get(special, 1)
+            cells = group.replaced(cells, group.get(special, 0), stone)
             pick {
-                (power == STAR) {
+                (jewel_ops.stone_power(stone) == jewels.STAR) {
                     note("собрано пять — звезда")
                 }
                 {
@@ -368,6 +329,6 @@ Board = Box {
                 }
             }
         }
-        out yes
+        out none
     }
 }

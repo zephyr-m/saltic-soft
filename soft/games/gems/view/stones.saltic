@@ -15,7 +15,7 @@
 use core.group
 use tarantul.uiengine.draw.atoms.tones
 use tarantul.uiengine.draw.shapes
-use soft.games.gems.board
+use soft.games.gems.board.jewels
 use soft.games.gems.board.runs
 
 TONES = ["watermelon", "accent", "mustard"]
@@ -79,13 +79,13 @@ Stones = Box {
         }
         @light = colour(palette, "ink")
         pick {
-            (power == board.LINE_ROW) {
+            (power == jewels.LINE_ROW) {
                 shapes_ops.shape(canvas, x + GAP, y + cell / 2 - 3, cell - GAP * 2, 6, 3, light)
             }
-            (power == board.LINE_COLUMN) {
+            (power == jewels.LINE_COLUMN) {
                 shapes_ops.shape(canvas, x + cell / 2 - 3, y + GAP, 6, cell - GAP * 2, 3, light)
             }
-            (power == board.STAR) {
+            (power == jewels.STAR) {
                 shapes_ops.shape(canvas, x0 + third, y0 + third, inner - third * 2, inner - third * 2, (inner - third * 2) / 2, light)
                 shapes_ops.shape_ring(canvas, x + GAP, y + GAP, cell - GAP * 2, cell - GAP * 2, (cell - GAP * 2) / 2, 3, light)
             }

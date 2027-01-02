@@ -1,0 +1,79 @@
+-- jewels — камни «Самоцветов» без поля: вид и сила в числе клетки, соседство,
+-- обмен и особые камни, которые остаются от длинных рядов.
+--
+-- Jewels — хозяин, без полей:
+--     stone_kind(value) / stone_power(value) — вид и сила камня в клетке
+--     side_by_side(a, b, width) -> yes, если клетки — соседи
+--     traded(cells, a, b) -> клетки после обмена
+--     has_gaps(cells) -> yes, если есть пустая клетка
+--     specials_from(found, cells, last, width) -> [[клетка, значение]] — по ряду от
+--         четырёх: луч (4) или звезда (5); место — где ходил игрок (last) или середина
+--     special_power(run, width) -> сила особого камня ряда
+-- LINE_ROW, LINE_COLUMN, STAR — силы
+
+use core.group
+use soft.games.gems.board.runs
+
+LINE_ROW = 1
+LINE_COLUMN = 2
+STAR = 3
+
+Jewels = Box {
+    skill stone_kind(value) {
+        out value % runs.POWER_STEP
+    }
+
+    skill stone_power(value) {
+        out value / runs.POWER_STEP
+    }
+
+    skill side_by_side(a, b, width) {
+        @da = a % width - b % width
+        @db = a / width - b / width
+        out ((da * da + db * db) == 1)
+    }
+
+    skill traded(made, a, b) {
+        @first = group.get(made, a)
+        @result = group.replaced(made, a, group.get(made, b))
+        out group.replaced(result, b, first)
+    }
+
+    skill has_gaps(cells) {
+        drum (cells) {
+            (group.get(cells, beat) < 0) {
+                out yes
+            }
+        }
+        out no
+    }
+
+    skill special_power(run, width) {
+        (group.count(run) >= 5) {
+            out STAR
+        }
+        ((group.get(run, 1) - group.get(run, 0)) == width) {
+            out LINE_COLUMN
+        }
+        out LINE_ROW
+    }
+
+    skill specials_from(found, cells, last, width) {
+        @specials = []
+        drum (found) {
+            @run = group.get(found, beat)
+            @length = group.count(run)
+            (length >= 4) {
+                @keep = group.get(run, length / 2)
+                (group.contains(run, last) == yes) {
+                    keep = last
+                }
+
+                @kind = stone_kind(group.get(cells, keep))
+                @power = special_power(run, width)
+                specials = group.add(specials, [keep, kind + power * runs.POWER_STEP])
+            }
+        }
+        out specials
+    }
+}

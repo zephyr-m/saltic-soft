@@ -5,7 +5,7 @@
 --
 -- Mailbox { owner, letters, folder, chosen } — адрес ящика, письма, открытая
 --     папка, номер выбранного письма
--- sample() — наполнить образцом
+-- sample() — наполнить образцом: inbox_letters() — входящие, own_letters() — свои
 -- folders() -> JTML панели папок; list() -> JTML списка писем папки;
 --     letter_opened() -> JTML открытого письма; choose(id) -> yes, если щелчок что-то
 --     поменял; unread(name) -> сколько непрочитанных в папке; holds(name,
@@ -33,7 +33,12 @@ Mailbox = Box {
     calls_ops = Calls {}
 
     skill sample() {
-        letters = [Letter {
+        letters = group.concat(inbox_letters(), own_letters())
+        out none
+    }
+
+    skill inbox_letters() {
+        out [Letter {
             author = "Fable",
             letters = "FA",
             tone = "accent",
@@ -91,7 +96,11 @@ Mailbox = Box {
             time = "вчера",
             tags = ["пульт"],
             lines = ["Дребезг 40 мс на кнопке 3 — подними порог до 60."]
-        }, Letter {
+        }]
+    }
+
+    skill own_letters() {
+        out [Letter {
             author = "Зэф",
             letters = "ЗЭ",
             tone = "mustard",
@@ -110,7 +119,6 @@ Mailbox = Box {
             folder = "отправленные",
             lines = ["Saltic 310:82:286 вышел: реестр в своём репозитории."]
         }]
-        out none
     }
 
     skill holds(name, item) {

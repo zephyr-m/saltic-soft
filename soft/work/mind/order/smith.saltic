@@ -10,9 +10,12 @@
 -- называет Order.looped).
 -- Время — O(n² + связи): на каждом шаге — проход по всем кускам.
 --
--- Smith — хозяин, без полей
+-- Smith — хозяин; поля — ход расстановки:
+--     { need, leads, placed, last } — сколько after куска ещё не стоит; кого он пускает;
+--     стоит ли; место последнего или −1. Сами куски — у доски, сюда их не класть (OwnerTaken)
 --     ranked(pieces) -> те же куски по порядку; Looped
--- Внутри: better(a, b) -> yes, если a раньше b по Смиту; spot(ids, id) -> место id или −1
+-- Внутри: linked(pieces) — связи after в need и leads; chosen_next(pieces) -> место следующего или −1;
+--     calmer(pieces, best, live) -> L вместо второго подвала подряд; stood(at) — поставить; better(a, b) -> yes, если a раньше b по Смиту
 -- STRAIN — штраф двух подвалов подряд
 
 use core.dict
@@ -22,6 +25,11 @@ use soft.work.mind.board
 STRAIN = 5
 
 Smith = Box {
+    need = [],
+    leads = [],
+    placed = [],
+    last = -1
+
     skill better(a, b) {
         @mine = a.importance * b.weight
         @theirs = b.importance * a.weight
@@ -34,20 +42,13 @@ Smith = Box {
         out (mine > theirs)
     }
 
-    skill ranked(pieces) {
-        @count = group.count(pieces)
+    skill linked(pieces) {
         @places = dict.new()
         drum (pieces) {
             @piece = group.get(pieces, beat)
             dict.set(places, "{piece.id}", beat)
         }
 
-        @need = []
-        @leads = []
-        drum (pieces) {
-            need = group.add(need, 0)
-            leads = group.add(leads, [])
-        }
         drum (pieces) {
             @piece = group.get(pieces, beat)
             @mine = beat
@@ -61,53 +62,73 @@ Smith = Box {
                 }
             }
         }
+        out none
+    }
 
-        @placed = []
+    skill chosen_next(pieces) {
+        @count = group.count(pieces)
+        @best = -1
+        @live = -1
         drum (pieces) {
-            placed = group.add(placed, no)
+            ((group.get(placed, beat) == no) ○ (group.get(need, beat) == 0)) {
+                @piece = group.get(pieces, beat)
+                ((best < 0) ○○ (better(piece, group.get(pieces, (best + count) % count)) == yes)) {
+                    best = beat
+                }
+                ((piece.kind == board.LIVE) ○ ((live < 0) ○○ (better(piece, group.get(pieces, (live + count) % count)) == yes))) {
+                    live = beat
+                }
+            }
         }
+
+        out calmer(pieces, best, live)
+    }
+
+    skill calmer(pieces, best, live) {
+        (((best < 0) ○○ (live < 0)) ○○ (last < 0)) {
+            out best
+        }
+
+        @top = group.get(pieces, best)
+        @before = group.get(pieces, last)
+
+        @other = group.get(pieces, live)
+        @cellars = ((top.kind == board.BASEMENT) ○ (before.kind == board.BASEMENT))
+        ((cellars == yes) ○ (other.weight * top.importance - top.weight * other.importance < STRAIN)) {
+            out live
+        }
+        out best
+    }
+
+    skill stood(at) {
+        placed = group.replaced(placed, at, yes)
+        last = at
+
+        @next = group.get(leads, at)
+        drum (next) {
+            @later = group.get(next, beat)
+            need = group.replaced(need, later, group.get(need, later) - 1)
+        }
+        out none
+    }
+
+    skill ranked(pieces) {
+        @count = group.count(pieces)
+        need = group.filled(0, count)
+        leads = group.filled([], count)
+
+        placed = group.filled(no, count)
+        last = -1
+        linked(pieces)
 
         @order = []
-        @last = -1
         drum (count) {
-            @best = -1
-            @live = -1
-            drum (pieces) {
-                ((group.get(placed, beat) == no) ○ (group.get(need, beat) == 0)) {
-                    @piece = group.get(pieces, beat)
-                    ((best < 0) ○○ (better(piece, group.get(pieces, (best + count) % count)) == yes)) {
-                        best = beat
-                    }
-                    ((piece.kind == board.LIVE) ○ ((live < 0) ○○ (better(piece, group.get(pieces, (live + count) % count)) == yes))) {
-                        live = beat
-                    }
-                }
+            @at = chosen_next(pieces)
+            (at < 0) {
+                out error.Looped
             }
-            (best >= 0) {
-                @chosen = best
-                @top = group.get(pieces, best)
-                ((last >= 0) ○ ((live >= 0) ○ (top.kind == board.BASEMENT))) {
-                    @before = group.get(pieces, last)
-                    @other = group.get(pieces, live)
-                    ((before.kind == board.BASEMENT) ○ (other.weight * top.importance - top.weight * other.importance < STRAIN)) {
-                        chosen = live
-                    }
-                }
-
-                placed = group.replaced(placed, chosen, yes)
-                order = group.add(order, group.get(pieces, chosen))
-                last = chosen
-
-                @next = group.get(leads, chosen)
-                drum (next) {
-                    @later = group.get(next, beat)
-                    need = group.replaced(need, later, group.get(need, later) - 1)
-                }
-            }
-        }
-
-        (group.count(order) < count) {
-            out error.Looped
+            stood(at)
+            order = group.add(order, group.get(pieces, at))
         }
         out order
     }

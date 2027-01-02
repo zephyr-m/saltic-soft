@@ -11,8 +11,10 @@
 --     06.12.2026 — из global-check языка); rest(folder) — в folder оставить KEPT последних .png (имена начинаются с
 --     даты), старые — на покой в folder/RESTING
 -- Cell { code, ink, paper, bold } — клетка: код символа, номера цветов, жирный
--- Paint { colors } — палитра: группа "r;g;b", номер 0 — фон; Row { cells } — строка
--- Внутри: cells_read — строка в клетки, color_of — номер цвета, mask_of — 16 строк
+-- Paint { colors } — палитра: группа "r;g;b", номер 0 — фон;
+-- Row { cells } — строка; Pen { ink, paper, bold } — чем писать следующую букву: цвета и жирность из ESC
+-- Внутри: cells_read — строка в клетки (code_end — где кончился ESC, pen_styled —
+--     перо по его числам, RESET — сброс, triple_at — "r;g;b"), color_of — номер цвета, mask_of — 16 строк
 --     маски символа, draw_cell — клетка в пиксели
 -- Receipt — хозяин навыков модуля (СОП, 29.11.2026): зовут через его экземпляр
 
@@ -26,6 +28,8 @@ use workbench.check.global.view.png
 
 KEPT = 3
 RESTING = "покой"
+ESCAPE = 27
+RESET = ["0"]
 SCALE = 2
 MARGIN = 2
 BACKGROUND = "30;29;28"
@@ -69,6 +73,12 @@ Row = Box {
     cells = []
 }
 
+Pen = Box {
+    ink = 1,
+    paper = 0,
+    bold = no
+}
+
 Receipt = Box {
     lettering_ops = Lettering {}
 
@@ -95,88 +105,93 @@ Receipt = Box {
         out value
     }
 
+    skill code_end(signs, from) {
+        (from >= group.count(signs)) {
+            out group.count(signs)
+        }
+        drum (group.count(signs) - from) {
+            @code = str.byte(group.get(signs, from + beat), 0)
+            (code >= 64) {
+                out from + beat
+            }
+        }
+        out group.count(signs)
+    }
+
+    skill triple_at(parts, index) {
+        @red = number_at(parts, index)
+        @green = number_at(parts, index + 1)
+        @blue = number_at(parts, index + 2)
+        out "{red};{green};{blue}"
+    }
+
+    skill pen_styled(paint, pen, parts) {
+        @index = 0
+        always {
+            (index >= group.count(parts)) {
+                leave
+            }
+            @kind = number_at(parts, index)
+            pick {
+                (kind == 0) {
+                    pen.ink = color_of(paint, TEXT)
+                    pen.paper = 0
+                    pen.bold = no
+                }
+                (kind == 1) {
+                    pen.bold = yes
+                    pen.ink = color_of(paint, BRIGHT)
+                }
+                (kind == 38) {
+                    pen.ink = color_of(paint, triple_at(parts, index + 2))
+                    index = index + 4
+                }
+                (kind == 48) {
+                    pen.paper = color_of(paint, triple_at(parts, index + 2))
+                    index = index + 4
+                }
+            }
+            index = index + 1
+        }
+        out none
+    }
+
     skill cells_read(paint, text) {
         @row = Row {}
-        @ink = color_of(paint, TEXT)
-        @paper = 0
-        @bold = no
+        @pen = Pen {}
+        pen_styled(paint, pen, RESET)
 
-        @letters_2 = str.letters(text)
+        @signs = str.letters(text)
         @at = 0
+
         always {
-            (at >= group.count(letters_2)) {
+            (at >= group.count(signs)) {
                 leave
             }
 
-            @lead = group.get(letters_2, at)
-            @step = 1
-            (str.byte(lead, 0) == 27) {
-                @end = at + 2
-                always {
-                    (end >= group.count(letters_2)) {
-                        leave
-                    }
-                    @code = str.byte(group.get(letters_2, end), 0)
-                    (code >= 64) {
-                        leave
-                    }
-                    end = end + 1
-                }
-                ((end < group.count(letters_2)) ○ (group.get(letters_2, end) == "m")) {
-                    @parts = group.without(str.split(str.letter_slice(text, at + 2, end), ";"), "")
-                    (group.count(parts) == 0) {
-                        ink = color_of(paint, TEXT)
-                        paper = 0
-                        bold = no
-                    }
-                    @index = 0
-                    always {
-                        (index >= group.count(parts)) {
-                            leave
+            @lead = group.get(signs, at)
+            pick {
+                (str.byte(lead, 0) == ESCAPE) {
+                    @end = code_end(signs, at + 2)
+                    ((end < group.count(signs)) ○ (group.get(signs, end) == "m")) {
+                        @parts = group.without(str.split(str.letter_slice(text, at + 2, end), ";"), "")
+                        (group.count(parts) == 0) {
+                            parts = RESET
                         }
-                        @kind = number_at(parts, index)
-                        pick {
-                            (kind == 0) {
-                                ink = color_of(paint, TEXT)
-                                paper = 0
-                                bold = no
-                            }
-                            (kind == 1) {
-                                bold = yes
-                                ink = color_of(paint, BRIGHT)
-                            }
-                            (kind == 38) {
-                                @red = number_at(parts, index + 2)
-                                @green = number_at(parts, index + 3)
-                                @blue = number_at(parts, index + 4)
-
-                                ink = color_of(paint, "{red};{green};{blue}")
-                                index = index + 4
-                            }
-                            (kind == 48) {
-                                @red = number_at(parts, index + 2)
-                                @green = number_at(parts, index + 3)
-                                @blue = number_at(parts, index + 4)
-
-                                paper = color_of(paint, "{red};{green};{blue}")
-                                index = index + 4
-                            }
-                        }
-                        index = index + 1
+                        pen_styled(paint, pen, parts)
                     }
+                    at = end + 1
                 }
-                step = end + 1 - at
+                {
+                    row.cells = group.add(row.cells, Cell {
+                        code = str.code_of(lead),
+                        ink = pen.ink,
+                        paper = pen.paper,
+                        bold = pen.bold
+                    })
+                    at = at + 1
+                }
             }
-
-            ((str.byte(lead, 0) == 27) == no) {
-                row.cells = group.add(row.cells, Cell {
-                    code = str.code_of(lead),
-                    ink = ink,
-                    paper = paper,
-                    bold = bold
-                })
-            }
-            at = at + step
         }
         out row.cells
     }

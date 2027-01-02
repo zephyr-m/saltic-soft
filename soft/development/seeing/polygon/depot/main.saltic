@@ -9,7 +9,8 @@
 --     по пакету [время коммита, дата, ⇡ ли, состояние проверки], проверок,
 --     сломанных, коммитов без пуша, пакетов, менявшихся за неделю, причина сбоя
 --     refresh() — перечитать; jtml() -> список JTML экрана
--- Внутри: specs(path) -> пути пакета для git (сам git — git.Git, git_ops.output
+-- Внутри: refresh по шагам — catalogs_read() -> no, если каталог не прочитался;
+--     checks_counted(tests), packages_marked(tests) — проверки и отметки пакетов; specs(path) -> пути пакета для git (сам git — git.Git, git_ops.output
 --     в REGISTRY; ряды и столбики — layout.Layout, layout_ops.shelf);
 --     proof_state(path, listed) -> состояние проверки пакета; author(filled) ->
 --     кто заполнил паспорт; floors() — пакеты по этажам; alerts() — тревоги;
@@ -70,13 +71,27 @@ Depot = Box {
 
     skill refresh() {
         trouble = ""
+        (catalogs_read() == no) {
+            out none
+        }
+
+        @tests = str.filled_lines(git_ops.output(["ls-files", "registry/*/checks/*.saltic"], REGISTRY))
+        checks_counted(tests)
+        packages_marked(tests)
+
+        @counted = group.get(group.concat(str.lines(git_ops.output(["rev-list", "--count", "origin/main..HEAD"], REGISTRY)), ["0"]), 0)
+        ahead = digits.parse_size(counted)
+        out none
+    }
+
+    skill catalogs_read() {
         @found = []
         drum (registry.CATALOGS) {
             @entry = group.get(registry.CATALOGS, beat)
             @list = group.get(entry, 1)
             @listed = file.read("{REGISTRY}/{list}") rescue |err| {
                 trouble = io.trouble("реестр не прочитался", err)
-                out none
+                out no
             }
 
             @lines = str.lines(listed)
@@ -98,8 +113,10 @@ Depot = Box {
         }
 
         packages = found
-        @tests = str.filled_lines(git_ops.output(["ls-files", "registry/*/checks/*.saltic"], REGISTRY))
+        out yes
+    }
 
+    skill checks_counted(tests) {
         checks = 0
         broken = 0
         drum (tests) {
@@ -112,7 +129,10 @@ Depot = Box {
                 }
             }
         }
+        out none
+    }
 
+    skill packages_marked(tests) {
         @recent = str.filled_lines(git_ops.output(["log", "--since=7.days", "--name-only", "--format="], REGISTRY))
         @marks = []
         week = 0
@@ -142,8 +162,6 @@ Depot = Box {
         }
 
         stamps = marks
-        @counted = group.get(group.concat(str.lines(git_ops.output(["rev-list", "--count", "origin/main..HEAD"], REGISTRY)), ["0"]), 0)
-        ahead = digits.parse_size(counted)
         out none
     }
 
