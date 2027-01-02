@@ -11,11 +11,11 @@
 use core.str
 use core.group
 use tarantul.firmware
-use tarantul.net
+use tarantul.firmware.wide
 
 Smbios = Box {
     firmware_ops = Firmware {},
-    net_ops = Net {}
+    wide_ops = Wide {}
 
     skill snippet() {
         @base = firmware_ops.guest_base()
@@ -110,7 +110,7 @@ Smbios = Box {
                 current = current + 1
             }
             ((code > 0) ○ (current == index)) {
-                text = str.concat(text, net_ops.printable(code))
+                text = str.concat(text, wide_ops.printable(code))
             }
         }
 
