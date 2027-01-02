@@ -137,6 +137,9 @@ Page = Box {
             cards = [review.columns_deck()]
         }
 
+        @edge = calls_ops.jtml_call("divider", [["width", "1"]])
+        list = group.add(list, edge)
+
         @dialog = ""
         (maker.open == yes) {
             dialog = maker.window_jtml(custom.wide, custom.tall)
