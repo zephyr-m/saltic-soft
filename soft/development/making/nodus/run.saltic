@@ -20,9 +20,10 @@
 --
 -- значения (Val, NUMBER, TEXT, LIST, MILLI, DIGITS) и операции узлов — ребёнок node_values,
 -- слова и сравнения — values.words
--- Run { base, shelf, nodes, now, slots, depth, values, states, children } —
+-- Run { base, shelf, nodes, now, slots, depth, values, states, clock } —
 --     пересчёт одного графа: slots — пришедшее узлам «вход», states — WAITING,
---     BUSY, DONE, FAILED; children — пересчёты вставок (для такта)
+--     BUSY, DONE, FAILED; clock — такт: вставка запоминает своё сразу
+--     после счёта, хранить её пересчёт нельзя — граф вставки принадлежит узлу
 -- evaluate(base, shelf, nodes_graph, now, live, clock) — посчитать граф; now
 --     — секунды × MILLI; live — точка графикам; clock — такт регистрам
 -- number_of(text) -> число из «3», «-2», «0.5»; NotNumber
@@ -60,7 +61,7 @@ Run = Box {
     depth = 0,
     values = [],
     states = [],
-    children = []
+    clock = no
 }
 
 NodusRun = Box {
@@ -165,7 +166,7 @@ NodusRun = Box {
             @slot = []
             (node.kind == graph.IN) {
                 (inputs_seen < group.count(bound)) {
-                    slot = [group.get(bound, inputs_seen)]
+                    slot = words_ops.copied([group.get(bound, inputs_seen)])
                 }
                 inputs_seen = inputs_seen + 1
             }
@@ -223,10 +224,6 @@ NodusRun = Box {
         out outputs
     }
 
-    skill put(items, index, value) {
-        out group.concat(group.add(group.slice(items, 0, index), value), group.slice(items, index + 1, group.count(items)))
-    }
-
     skill input(run, index, entry) {
         @found = source(run.nodes, index, entry)
         (found) |link| {
@@ -243,6 +240,21 @@ NodusRun = Box {
         out none
     }
 
+    skill inserted(run, node, args) {
+        (run.depth >= DEPTH) {
+            out none
+        }
+
+        @inner = start(run.base, run.shelf, instance_of(run, node), run.now, args, run.depth + 1)
+        inner.clock = run.clock
+        @given = outputs_from(inner)
+        (run.clock == yes) {
+            latch(inner)
+        }
+
+        out given
+    }
+
     skill compute(run, node, args, slot) {
         @title = node.title
         pick {
@@ -253,12 +265,7 @@ NodusRun = Box {
                 out none
             }
             (node.kind == graph.CALL) {
-                (run.depth >= DEPTH) {
-                    out none
-                }
-                @inner = start(run.base, run.shelf, instance_of(run, node), run.now, args, run.depth + 1)
-                run.children = group.add(run.children, inner)
-                out outputs_from(inner)
+                out inserted(run, node, args)
             }
         }
 
@@ -363,18 +370,18 @@ NodusRun = Box {
             out none
         }
 
-        run.states = put(run.states, index, BUSY)
+        run.states = group.replaced(run.states, index, BUSY)
         @made = work(run, index)
 
         @final = FAILED
         @kept = []
         (made) |made| {
             final = DONE
-            kept = made
+            kept = words_ops.copied(made)
         }
 
-        run.states = put(run.states, index, final)
-        run.values = put(run.values, index, kept)
+        run.states = group.replaced(run.states, index, final)
+        run.values = group.replaced(run.values, index, kept)
 
         (final == FAILED) {
             out none
@@ -384,6 +391,7 @@ NodusRun = Box {
 
     skill evaluate(base, shelf, nodes_graph, now, live, clock) {
         @run = start(base, shelf, nodes_graph, now, [], 0)
+        run.clock = clock
         drum (nodes_graph.nodes) {
             @node = group.get(nodes_graph.nodes, beat)
             node.result = ""
@@ -412,6 +420,7 @@ NodusRun = Box {
         (clock == yes) {
             latch(run)
         }
+
         out none
     }
 
@@ -423,7 +432,7 @@ NodusRun = Box {
             (node.title == "регистр") {
                 @got = input(run, beat, 0)
                 (got) |got| {
-                    next = [got]
+                    next = words_ops.copied([got])
                 }
             }
             latched = group.add(latched, next)
@@ -435,11 +444,6 @@ NodusRun = Box {
             (group.count(next) > 0) {
                 node.memory = next
             }
-        }
-
-        drum (run.children) {
-            @child = group.get(run.children, beat)
-            latch(child)
         }
         out none
     }

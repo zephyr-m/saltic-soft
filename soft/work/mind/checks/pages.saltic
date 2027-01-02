@@ -291,9 +291,12 @@ Checks = Box {
         exam.equal("окно: холст правее меню — кусок 80 точек мира стоит на {side.SPAN} + 80", group.get(saltic, 0), side.SPAN + 80)
 
         @row_y = group.get(first, 1) + 4
-        exam.equal("окно: мышь над строкой меню — страница", window.under(10, row_y), "page-1")
-        exam.equal("окно: мышь над пустым меню — ничего", window.under(10, HIGH - 100), "")
-        exam.equal("окно: мышь над куском — кусок", window.under(side.SPAN + 90, group.get(saltic, 1) + 4), "piece-0")
+        @camera_ops = window.drawing_ops
+        @stage = window.runtime
+
+        exam.equal("окно: мышь над строкой меню — страница", camera_ops.target_under(stage.targets, 10, row_y), "page-1")
+        exam.equal("окно: мышь над пустым меню — ничего", camera_ops.target_under(stage.targets, 10, HIGH - 100), "")
+        exam.equal("окно: мышь над куском — кусок", camera_ops.target_under(stage.targets, side.SPAN + 90, group.get(saltic, 1) + 4), "piece-0")
 
         @bar = window.sidebar
         exam.confirms("окно: щелчок «Новая страница» — ввод имени", window.clicked(side.NEW) ○ bar.naming)

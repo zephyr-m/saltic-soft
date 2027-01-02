@@ -460,21 +460,10 @@ CheckBoard = Box {
         out (checks.finished() == no)
     }
 
-    skill step() {
-        (link.way_closed == yes) {
-            out no
-        }
-        (link.way_failed == yes) {
-            out no
-        }
-
-        screen_ops.pump(link, packet, hold, joined)
-        @drained = reader.drain(link.way_events)
-        link.way_events = drained.core
-
+    skill gestured(signs) {
         @changed = no
-        drum (drained.gestures) {
-            @gesture = group.get(drained.gestures, beat)
+        drum (signs) {
+            @gesture = group.get(signs, beat)
             pick {
                 (gesture.kind == gestures.Kind.CLICK) {
                     @hit = jtml_ops.jtml_hit(runtime, gesture.x, gesture.y)
@@ -497,6 +486,22 @@ CheckBoard = Box {
                 }
             }
         }
+        out changed
+    }
+
+    skill step() {
+        (link.way_closed == yes) {
+            out no
+        }
+        (link.way_failed == yes) {
+            out no
+        }
+
+        screen_ops.pump(link, packet, hold, joined)
+        @drained = reader.drain(link.way_events)
+        link.way_events = drained.core
+
+        @changed = gestured(drained.gestures)
 
         @running = live()
         (changed == yes) {

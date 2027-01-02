@@ -9,8 +9,7 @@
 -- отпущены, вид от колеса — когда колесо затихло на QUIET мс; чужую правку файла (MCP) Mind
 -- видит за ~0,5 с. Правки текста куска пока нет. Страницы (07.12.2026, board/pages) — левое
 -- меню mind/menu/side (холст — правее него, side.SPAN; мышь над меню — только меню): щелчок —
--- холст страницы со своей камерой, «Новая страница» — имя с
--- клавиатуры; правый клик по куску — «В архив», в архиве — «Вернуть на место» (удаления нет);
+-- холст страницы со своей камерой, «Новая страница» — имя с клавиатуры; правый клик по куску — «В архив», в архиве — «Вернуть на место» (удаления нет);
 -- в архиве куски не тянутся и галочки не ставятся. Меню «Расставить порядок» (mind/order):
 -- сразу номер шага (Смит) и стрелки шагов (раскладка кадра мерится дважды: стрелкам нужны
 -- рамки), потом clingo в фоне — плашка справа внизу; щелчок мимо готовой плашки убирает её.
@@ -21,11 +20,12 @@
 --     keeper — файл холста, unsaved — есть незаписанная правка; sidebar — меню страниц;
 --     grabbed — кусок под тягой, PAN — холст, AWAY — тяга с меню (ничего), FREE — нет; order_ops — порядок,
 --     solver — доводка clingo в фоне (order/run), plate_ops — её плашка (order/plate); counter —
---     счётчик кадров; holst — детей холста (слой мира); built_camera — камера кадра, viewed — вид
+--     счётчик кадров; holst — детей холста (слой мира); built_camera — камера кадра, viewed — вид;
+--     stale — этому кадру нужна сборка, gliding — сдвинулась только камера
 --     open() — окно и первый кадр; NoWindow; step() -> no, когда окно закрыто
--- Внутри: face(path) -> шрифт; dress() — палитра; build() — кадр; glowed() -> куски кадра света;
---     under(x, y) -> id самой маленькой цели под точкой или ""; follow() -> yes, если свет за
---     мышью сдвинулся (вход и выход указателя — свет на весь экран: без света сетка горит вся);
+-- Внутри: dress() — палитра; gestured(gesture) — жест; wheeled(gesture) — колесо;
+--     presented(moved) — показать, если есть что; build() — кадр; glowed() -> куски кадра света;
+--     follow() -> yes, если свет за мышью сдвинулся (вход и выход указателя — свет на весь экран: без света сетка горит вся);
 --     towed(gesture) — тяга; clicked(id) -> yes, если что-то поменялось; synced() -> yes, если холст перечитан или слит с чужой правкой (своя запись — не кадр)
 -- TITLE, WIDE, HIGH — окно; WHEEL_STEP — точек холста на шаг колеса; QUIET — мс тишины
 -- колеса до записи вида (settle — последний шаг); оборот ждёт ввод на сокете Wayland
@@ -100,6 +100,8 @@ Mind = Box {
     counter = Frames {},
     built_camera = [100, 0, 0],
     viewed = no,
+    stale = no,
+    gliding = no,
     builds_logged = 0,
     camera_logged = 0,
     parts_logged = 0,
@@ -122,10 +124,6 @@ Mind = Box {
     calls_ops = Calls {},
     themes_ops = Themes {}
 
-    skill face(path) {
-        out typeface_ops.from_bytes(file.read_bytes(path))
-    }
-
     skill open() {
         @host = window_ops.window_opened(TITLE, WIDE, HIGH)
         (group.count(host) == 0) {
@@ -142,7 +140,13 @@ Mind = Box {
 
     skill dress() {
         @sheet = file.read_bytes(icons.SHEET)
-        @faced = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), face(fonts.REGULAR), face(fonts.BOLD), face(fonts.MONO))
+        @paths = [fonts.REGULAR, fonts.BOLD, fonts.MONO]
+        @faces = []
+        drum (paths) {
+            faces = group.add(faces, typeface_ops.from_bytes(file.read_bytes(group.get(paths, beat))))
+        }
+
+        @faced = atoms_ops.with_faces(themes_ops.theme_named("soft", canvas), group.get(faces, 0), group.get(faces, 1), group.get(faces, 2))
         palette = atoms_ops.with_icons(faced, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))
     }
 
@@ -213,25 +217,6 @@ Mind = Box {
         out none
     }
 
-    skill under(x, y) {
-        @best = ""
-        @least = 0 - 1
-        @aside = (x < side.SPAN)
-        drum (runtime.targets) {
-            @target = group.get(runtime.targets, beat)
-            @inside = (((x >= target.x) ○ (y >= target.y)) ○ ((x < target.x + target.width) ○ (y < target.y + target.height)))
-            ((inside == yes) ○ ((aside == no) ○○ (str.starts_with(target.id, side.PAGE) == yes))) {
-                @area = target.width * target.height
-                ((least < 0) ○○ (area < least)) {
-                    least = area
-                    best = target.id
-                }
-            }
-        }
-
-        out best
-    }
-
     skill follow() {
         @glow_x = 0 - 1
         @glow_y = 0 - 1
@@ -273,7 +258,7 @@ Mind = Box {
                 grabbed = AWAY
             }
 
-            @index = field.owner(under(gesture.x - gesture.dx, gesture.y - gesture.dy))
+            @index = field.owner(drawing_ops.target_under(runtime.targets, gesture.x - gesture.dx, gesture.y - gesture.dy))
             @book = field.pages
             (((index >= 0) ○ (grabbed == PAN)) ○ ((book.current == pages.ARCHIVE) == no)) {
                 grabbed = index
@@ -365,21 +350,6 @@ Mind = Box {
         out parts
     }
 
-    skill wheel_label(gesture) {
-        pick {
-            ((gesture.across == yes) ○ (gesture.amount > 0)) {
-                out "Колесо →"
-            }
-            (gesture.across == yes) {
-                out "Колесо ←"
-            }
-            (gesture.amount > 0) {
-                out "Колесо ↓"
-            }
-        }
-        out "Колесо ↑"
-    }
-
     skill synced() {
         @calm = (time.now() - settle + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
         ((unsaved == yes) ○ (((reader.left_held == no) ○ (reader.middle_held == no)) ○ (calm >= QUIET))) {
@@ -396,143 +366,99 @@ Mind = Box {
         out no
     }
 
-    skill step() {
-        (link.way_closed == yes) {
-            out no
-        }
-        (link.way_failed == yes) {
-            out no
-        }
-        screen_ops.pump(link, packet, hold, joined)
+    skill gestured(gesture) {
+        pick {
+            (gesture.kind == gestures.Kind.DRAG) {
+                (popup.shown == yes) {
+                    stale = yes
+                }
+                popup.closed()
+                towed(gesture)
 
-        @drained = reader.drain(link.way_events)
-        link.way_events = drained.core
-
-        @changed = no
-        @camera = no
-        drum (drained.gestures) {
-            @gesture = group.get(drained.gestures, beat)
-            pick {
-                (gesture.kind == gestures.Kind.DRAG) {
-                    (popup.shown == yes) {
-                        changed = yes
+                unsaved = yes
+                pick {
+                    ((grabbed == PAN) ○○ (gesture.text == "middle")) {
+                        gliding = yes
+                        settle = time.now()
                     }
-                    popup.closed()
-                    towed(gesture)
-
-                    unsaved = yes
-                    pick {
-                        ((grabbed == PAN) ○○ (gesture.text == "middle")) {
-                            camera = yes
-                            settle = time.now()
-                        }
-                        ((grabbed == AWAY) == no) {
-                            changed = yes
-                        }
+                    ((grabbed == AWAY) == no) {
+                        stale = yes
                     }
                 }
-                (gesture.kind == gestures.Kind.WHEEL) {
-                    @shift = 0 - gesture.amount * WHEEL_STEP
-                    @closer = 1
-                    (gesture.amount > 0) {
-                        closer = 0 - 1
+            }
+            (gesture.kind == gestures.Kind.WHEEL) {
+                wheeled(gesture)
+            }
+            (gesture.kind == gestures.Kind.HOLD) {
+                pick {
+                    (gesture.amount == 1) {
+                        trail.pressed(gesture.text)
                     }
-                    trail.flashed(wheel_label(gesture))
-
-                    pick {
-                        (gesture.ctrl == yes) {
-                            field.magnified(closer, gesture.x - side.SPAN, gesture.y)
-                        }
-                        ((gesture.ctrl == no) ○ (gesture.across == yes)) {
-                            field.panned(shift, 0)
-                        }
-                        ((gesture.ctrl == no) ○ (gesture.across == no)) {
-                            field.panned(0, shift)
-                        }
+                    (gesture.amount == 0) {
+                        trail.released(gesture.text)
                     }
-                    unsaved = yes
-                    settle = time.now()
-                    camera = yes
                 }
-                (gesture.kind == gestures.Kind.HOLD) {
-                    pick {
-                        (gesture.amount == 1) {
-                            trail.pressed(gesture.text)
-                        }
-                        (gesture.amount == 0) {
-                            trail.released(gesture.text)
-                        }
-                    }
-                    changed = yes
-                }
-                ((gesture.kind == gestures.Kind.RIGHT) ○ (gesture.x >= side.SPAN)) {
-                    @hit = field.owner(under(gesture.x, gesture.y))
+                stale = yes
+            }
+            ((gesture.kind == gestures.Kind.RIGHT) ○ (gesture.x >= side.SPAN)) {
+                popup.aimed(field, drawing_ops.target_under(runtime.targets, gesture.x, gesture.y))
+                popup.opened_at(gesture.x, gesture.y, canvas.width, canvas.height)
+                stale = yes
+            }
+            ((gesture.kind == gestures.Kind.TYPE) ○ (sidebar.naming == yes)) {
+                @name = sidebar.typed(gesture.text)
+                (str.bytes(name) > 0) {
                     @book = field.pages
-                    popup.piece = 0
-                    (hit >= 0) {
-                        @aimed = group.get(field.pieces, hit)
-                        popup.piece = aimed.id
-                    }
-
-                    popup.archive = (book.current == pages.ARCHIVE)
-                    popup.opened_at(gesture.x, gesture.y, canvas.width, canvas.height)
-                    changed = yes
+                    book.turned_to(field, book.page_added(field, name))
+                    unsaved = yes
                 }
-                ((gesture.kind == gestures.Kind.TYPE) ○ (sidebar.naming == yes)) {
-                    @name = sidebar.typed(gesture.text)
-                    (str.bytes(name) > 0) {
-                        @book = field.pages
-                        book.turned_to(field, book.page_added(field, name))
-                        unsaved = yes
-                    }
-                    changed = yes
-                }
-                (gesture.kind == gestures.Kind.CLICK) {
-                    (clicked(under(gesture.x, gesture.y)) == yes) {
-                        unsaved = yes
-                        changed = yes
-                    }
+                stale = yes
+            }
+            (gesture.kind == gestures.Kind.CLICK) {
+                (clicked(drawing_ops.target_under(runtime.targets, gesture.x, gesture.y)) == yes) {
+                    unsaved = yes
+                    stale = yes
                 }
             }
         }
-        (reader.left_held == no) {
-            grabbed = FREE
-        }
+        out none
+    }
 
-        (synced() == yes) {
-            changed = yes
+    skill wheeled(gesture) {
+        @shift = 0 - gesture.amount * WHEEL_STEP
+        @closer = 1
+        (gesture.amount > 0) {
+            closer = 0 - 1
         }
-        (order_ops.polishing(field, solver) == yes) {
-            unsaved = yes
-            changed = yes
-        }
-        (solver.second_turned() == yes) {
-            changed = yes
-        }
-        (trail.faded() == yes) {
-            changed = yes
-        }
+        trail.wheeled(gesture)
 
-        @moved = follow()
-        ((popup.shown == yes) ○ (moved == yes)) {
-            (popup.hovered(under(palette.glow_x, palette.glow_y)) == yes) {
-                changed = yes
+        pick {
+            (gesture.ctrl == yes) {
+                field.magnified(closer, gesture.x - side.SPAN, gesture.y)
             }
-        }
-        (moved == yes) {
-            (sidebar.hovered(under(palette.glow_x, palette.glow_y)) == yes) {
-                changed = yes
+            (gesture.across == yes) {
+                field.panned(shift, 0)
+            }
+            {
+                field.panned(0, shift)
             }
         }
 
+        unsaved = yes
+        settle = time.now()
+        gliding = yes
+        out none
+    }
+
+    skill presented(moved) {
         @calm = (time.now() - settle + time.DAY_MILLISECONDS) % time.DAY_MILLISECONDS
         @rested = ((viewed == yes) ○ ((reader.left_held == no) ○ (calm >= REST)))
         pick {
-            ((changed == yes) ○○ (rested == yes)) {
+            ((stale == yes) ○○ (rested == yes)) {
                 build()
                 window_ops.window_shown(canvas, link)
             }
-            (camera == yes) {
+            (gliding == yes) {
                 palette.view = drawing_ops.camera_view(field, built_camera)
                 viewed = atoms_ops.ui_viewed(canvas, palette)
                 camera_logged = camera_logged + 1
@@ -560,6 +486,52 @@ Mind = Box {
                 window_ops.window_parts(canvas, link, glowed())
             }
         }
+        out none
+    }
+
+    skill step() {
+        ((link.way_closed == yes) ○○ (link.way_failed == yes)) {
+            out no
+        }
+        screen_ops.pump(link, packet, hold, joined)
+
+        @drained = reader.drain(link.way_events)
+        link.way_events = drained.core
+
+        stale = no
+        gliding = no
+        drum (drained.gestures) {
+            gestured(group.get(drained.gestures, beat))
+        }
+        (reader.left_held == no) {
+            grabbed = FREE
+        }
+
+        (synced() == yes) {
+            stale = yes
+        }
+        (order_ops.polishing(field, solver) == yes) {
+            unsaved = yes
+            stale = yes
+        }
+        (solver.second_turned() == yes) {
+            stale = yes
+        }
+        (trail.faded() == yes) {
+            stale = yes
+        }
+
+        @moved = follow()
+        (moved == yes) {
+            @pointed = drawing_ops.target_under(runtime.targets, palette.glow_x, palette.glow_y)
+            ((popup.shown == yes) ○ (popup.hovered(pointed) == yes)) {
+                stale = yes
+            }
+            (sidebar.hovered(pointed) == yes) {
+                stale = yes
+            }
+        }
+        presented(moved)
 
         @wait = IDLE
         (((solver.running == yes) ○○ (group.count(trail.shown) > 0)) ○○ (unsaved == yes)) {

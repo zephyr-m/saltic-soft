@@ -13,7 +13,6 @@ soft/development/making/nodus/values/node_values.saltic box_crowded NodeValues 1
 soft/development/making/nodus/run.saltic box_crowded NodusRun 15
 soft/development/seeing/check_board/board.saltic box_crowded Board 16
 soft/development/seeing/check_board/main.saltic box_crowded CheckBoard 16
-soft/development/seeing/check_board/main.saltic skill_wall CheckBoard.step 74
 soft/development/seeing/check_board/page.saltic box_crowded Page 27
 soft/development/seeing/polygon folder_crowded - 11
 soft/development/seeing/polygon/builds/calendar.saltic box_crowded Calendar 13
@@ -48,10 +47,8 @@ soft/system/acer_bench/storage/disk.saltic box_crowded Disk 27
 soft/system/acer_bench/uiengine/shapes.saltic box_crowded Shapes 15
 soft/system/qemu_desk/launcher.saltic box_crowded Launcher 22
 soft/vision/gaze/gazenet.saltic box_crowded Gazenet 13
-soft/work/mind/android/main.saltic skill_wall Phone.step 84
 soft/work/mind/board/main.saltic box_crowded Board 14
 soft/work/mind/checks folder_crowded - 10
-soft/work/mind/main.saltic skill_wall Mind.step 164
 soft/work/tasks/board.saltic box_crowded BoardOwner 19
 soft/work/todo/main.saltic box_crowded Todo 19
 soft/communication/mail/client.saltic view_outside Client.head 4
