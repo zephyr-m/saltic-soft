@@ -4,7 +4,7 @@
 -- плотность, 13…16 — безопасная область, 17 — пальцев, 18… — их x, y; 4 / 5, 6 — касание), всё
 -- своё — в безопасной области. Видимый размер меню и счётчика — scale = плотность × 100 / MDPI;
 -- холст — самая крупная ступень board.ZOOMS, где кусок с полями EDGE входит в ширину. Открыта
--- первая страница, камера — на кусок первого шага (board.jumped).
+-- первая страница, камера — на кусок первого шага (android/focus).
 -- Жесты — словарь input/gestures, как у окна (пальцы в ядро событий кладёт input/hand; тап между
 -- кадрами — по счёту касаний 6, точка 4 / 5): DRAG — холст, PINCH — ступень масштаба к середине,
 -- LONG — меню окна (mind/menu: «В архив», «Новый кусок», «Расставить порядок» — мгновенный, Смит,
@@ -26,7 +26,7 @@
 --     open() — доска, страница, камера, первый кадр; step() — ждать события, жесты, запись, кадр
 -- Внутри: whole() -> окно у телефона; inner() -> область window; area_now() -> [left, top,
 --     right, bottom]; dressed(screen) — палитра (шрифты и значки из FILES); present() — показ;
---     focused(wide, high) — страница и камера; built() — дерево; felt(now) -> жесты кадра;
+--     redrawn(began) — сдвиг снимка или полный кадр; built() — дерево; felt(now) -> жесты кадра;
 --     acted(gesture) -> yes, если кадр сменился; menu_chosen(id) — пункт меню
 -- FILES — папка приложения; MDPI — плотность масштаба 100; EDGE, SLOP — поля и сдвиг до тяги, точки
 -- при 100; IDLE, TICK_EVERY — мс ожидания; WAKE — кусок firmware с трубой; NUDGES — байт за чтение
@@ -56,6 +56,7 @@ use soft.work.mind.drawing.preview
 use soft.work.mind.store
 use soft.work.mind.menu
 use soft.work.mind.order
+use soft.work.mind.android.focus
 use tarantul.input.events
 use tarantul.input.gestures
 use tarantul.input.hand
@@ -95,6 +96,7 @@ Phone = Box {
     nudges = bytes.new(NUDGES),
     drawing_ops = Drawing {},
     order_ops = Order {},
+    focus_ops = Focus {},
     graphics_ops = Graphics {},
     ttf_ops = Ttf {},
     icons_ops = icons.IconSet {},
@@ -161,37 +163,6 @@ Phone = Box {
         owed = [owed_x, owed_y, cpu.firmware(30) - group.get(area, 0) - owed_x, cpu.firmware(31) - group.get(area, 1) - owed_y]
     }
 
-    skill focused(wide, high) {
-        @book = field.pages
-        @first = pages.ARCHIVE
-        drum (book.records) {
-            @page = group.get(book.records, beat)
-            ((first == pages.ARCHIVE) ○ ((page.id == pages.ARCHIVE) == no)) {
-                first = page.id
-            }
-        }
-        book.turned_to(field, first)
-
-        drum (board.ZOOMS) {
-            (board.WIDTH * group.get(board.ZOOMS, beat) / 100 + EDGE * 2 * scale / 100 <= wide) {
-                field.notch = beat
-            }
-        }
-        @spot = 0 - 1
-        @least = 0
-        drum (field.pieces) {
-            @piece = group.get(field.pieces, beat)
-            (((book.shows(piece) == yes) ○ (piece.step > 0)) ○ ((spot < 0) ○○ (piece.step < least))) {
-                spot = beat
-                least = piece.step
-            }
-        }
-
-        (spot >= 0) {
-            field.jumped(spot, wide, high)
-        }
-    }
-
     skill built() {
         @canvas = inner()
         @root = drawing_ops.page(field, canvas.width, canvas.height)
@@ -231,7 +202,7 @@ Phone = Box {
         dressed(screen)
 
         @canvas = inner()
-        focused(canvas.width, canvas.height)
+        focus_ops.focused(field, canvas.width, canvas.height, EDGE * 2 * scale / 100)
         built()
         @density = cpu.firmware(12)
 
@@ -311,14 +282,7 @@ Phone = Box {
                 unsaved = yes
             }
             (gesture.kind == gestures.Kind.LONG) {
-                popup.piece = 0
-                @hit = field.owner(drawing_ops.target_under(runtime.targets, gesture.x, gesture.y))
-                (hit >= 0) {
-                    @aimed = group.get(field.pieces, hit)
-                    popup.piece = aimed.id
-                }
-
-                popup.archive = (book.current == pages.ARCHIVE)
+                popup.aimed(field, drawing_ops.target_under(runtime.targets, gesture.x, gesture.y))
                 popup.opened_at(gesture.x * 100 / scale, gesture.y * 100 / scale, wide * 100 / scale, high * 100 / scale)
             }
             ((gesture.kind == gestures.Kind.CLICK) == no) {
@@ -336,6 +300,45 @@ Phone = Box {
         }
 
         out yes
+    }
+
+    skill redrawn(began) {
+        (rebuild == no) {
+            @slid_at = time.now()
+            @sliding = inner()
+            @counter_left = sliding.width * 100 / scale - frames.WIDE - EDGE
+            @counter_top = sliding.height * 100 / scale - frames.HIGH - EDGE
+
+            @slid_root = runtime.root
+            slid_root.children = group.replaced(slid_root.children, counted_at, atoms_ops.fitted(zoom_ops.zoomed(read_ops.sheet_page(counter.frame_jtml(counter_left, counter_top)), scale), no, palette))
+            pick {
+                (field.percent() == preview.percent) {
+                    preview.preview_slid(sliding, runtime, palette, field, counted_at)
+                }
+                {
+                    preview.preview_shown(sliding, runtime, palette, field, counted_at)
+                }
+            }
+
+            present()
+            counter.frame_counted([["жесты", slid_at - began], ["сдвиг", time.now() - slid_at]])
+            out none
+        }
+
+        preview.active = no
+        rebuild = no
+        built()
+        @drawn_at = time.now()
+
+        @screen = window
+        graphics_ops.gfx_fill(screen, 0, 0, screen.width, group.get(area, 1), palette.ground)
+        graphics_ops.gfx_fill(screen, 0, group.get(area, 3), screen.width, screen.height - group.get(area, 3), palette.ground)
+        atoms_ops.ui_draw(inner(), runtime, palette)
+
+        present()
+        counter.frame_counted([["жесты", drawn_at - began], ["рисунок", time.now() - drawn_at]])
+        counter_due = yes
+        out none
     }
 
     skill step() {
@@ -383,42 +386,8 @@ Phone = Box {
             rebuild = yes
         }
 
-        ((changed == yes) ○ (rebuild == no)) {
-            @slid_at = time.now()
-            @sliding = inner()
-            @counter_left = sliding.width * 100 / scale - frames.WIDE - EDGE
-            @counter_top = sliding.height * 100 / scale - frames.HIGH - EDGE
-
-            @slid_root = runtime.root
-            slid_root.children = group.replaced(slid_root.children, counted_at, atoms_ops.fitted(zoom_ops.zoomed(read_ops.sheet_page(counter.frame_jtml(counter_left, counter_top)), scale), no, palette))
-            pick {
-                (field.percent() == preview.percent) {
-                    preview.preview_slid(sliding, runtime, palette, field, counted_at)
-                }
-                {
-                    preview.preview_shown(sliding, runtime, palette, field, counted_at)
-                }
-            }
-
-            present()
-            counter.frame_counted([["жесты", slid_at - began], ["сдвиг", time.now() - slid_at]])
-            out none
-        }
         (changed == yes) {
-            preview.active = no
-            rebuild = no
-            built()
-            @drawn_at = time.now()
-
-            @screen = window
-            graphics_ops.gfx_fill(screen, 0, 0, screen.width, group.get(area, 1), palette.ground)
-            graphics_ops.gfx_fill(screen, 0, group.get(area, 3), screen.width, screen.height - group.get(area, 3), palette.ground)
-            atoms_ops.ui_draw(inner(), runtime, palette)
-
-            present()
-            counter.frame_counted([["жесты", drawn_at - began], ["рисунок", time.now() - drawn_at]])
-            counter_due = yes
-            out none
+            out redrawn(began)
         }
         (counter_due == no) {
             out none

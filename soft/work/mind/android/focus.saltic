@@ -1,0 +1,56 @@
+-- focus — с чего телефон начинает показывать холст (ребёнок mind/android): первая
+-- страница, самая крупная ступень масштаба, где кусок с полями входит в ширину, и камера
+-- на куске первого шага.
+--
+-- Focus — хозяин:
+--     focused(field, wide, high, margin) — поставить страницу и камеру доски; wide, high —
+--         область экрана, margin — поля по бокам куска вместе, точки экрана
+-- Внутри: first_page(book) -> номер первой страницы или архив; first_step(field) -> место
+--     куска с наименьшим шагом или −1
+
+use core.group
+use soft.work.mind.board
+use soft.work.mind.board.pages
+
+Focus = Box {
+    skill first_page(book) {
+        drum (book.records) {
+            @page = group.get(book.records, beat)
+            ((page.id == pages.ARCHIVE) == no) {
+                out page.id
+            }
+        }
+        out pages.ARCHIVE
+    }
+
+    skill first_step(field) {
+        @book = field.pages
+        @spot = 0 - 1
+        @least = 0
+        drum (field.pieces) {
+            @piece = group.get(field.pieces, beat)
+            (((book.shows(piece) == yes) ○ (piece.step > 0)) ○ ((spot < 0) ○○ (piece.step < least))) {
+                spot = beat
+                least = piece.step
+            }
+        }
+
+        out spot
+    }
+
+    skill focused(field, wide, high, margin) {
+        @book = field.pages
+        book.turned_to(field, first_page(book))
+        drum (board.ZOOMS) {
+            (board.WIDTH * group.get(board.ZOOMS, beat) / 100 + margin <= wide) {
+                field.notch = beat
+            }
+        }
+
+        @spot = first_step(field)
+        (spot >= 0) {
+            field.jumped(spot, wide, high)
+        }
+        out none
+    }
+}

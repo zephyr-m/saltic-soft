@@ -1,6 +1,6 @@
 -- android — проверки Mind на телефоне без телефона, в памяти. Попадание: тап по строке куска
 -- (drawing.row_under) — кружок ближайшей по высоте строки, мимо строк и куска — пусто;
--- target_under — самая маленькая цель. Камера (Phone.focused): первая страница, самая крупная
+-- target_under — самая маленькая цель. Камера (Focus.focused): первая страница, самая крупная
 -- ступень, где кусок с полями входит в ширину, кусок первого шага. Путь пальцев: Hand и Reader
 -- (input) — тяга пальцем двигает камеру. Жесты на доске (Phone.acted): DRAG — камера, PINCH —
 -- ступень, CLICK — галочка с записью, LONG — меню, CLICK по «В архив» — кусок в архиве (сами
@@ -26,6 +26,7 @@ use soft.work.mind.store
 use soft.work.mind.store.format
 use soft.work.mind.menu
 use soft.work.mind.android
+use soft.work.mind.android.focus
 use tarantul.input.events
 use tarantul.input.gestures
 use tarantul.input.hand
@@ -112,7 +113,9 @@ program() {
     exam.equal("цель под точкой — самая маленькая", painter.target_under(checks.targets(), 15, 45), "tick-0-0")
 
     @phone = checks.phone()
-    phone.focused(406, 904)
+    @focus_ops = Focus {}
+    focus_ops.focused(phone.field, 406, 904, android.EDGE * 2 * phone.scale / 100)
+
     @field = phone.field
     @book = field.pages
 

@@ -5,7 +5,8 @@
 --     words(title, args) -> [Val] или none: список, длина, равно, склеить, добавить,
 --         взять (с 0), меньше, или, и, исключающее или; args — пришедшие Val
 -- Внутри: length(a) — длина; joined_pair(title, a, b) — пара любых значений;
---     numbers_compared(title, a, b) — пара чисел; truth(fact) -> [Val]: «да» — 1, «нет» — 0
+--     numbers_compared(title, a, b) — пара чисел; truth(fact) -> [Val]: «да» — 1, «нет» — 0;
+--     copied(values) -> такие же Val, но свои: у Box один хозяин, а значение узла хранит он сам
 
 use core.str
 use core.group
@@ -104,6 +105,20 @@ Words = Box {
             }
         }
         out none
+    }
+
+    skill copied(values) {
+        @own = []
+        drum (values) {
+            @one = group.get(values, beat)
+            own = group.add(own, node_values.Val {
+                kind = one.kind,
+                number = one.number,
+                text = one.text,
+                items = copied(one.items)
+            })
+        }
+        out own
     }
 
     skill truth(fact) {

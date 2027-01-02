@@ -8,6 +8,7 @@
 -- Ghosts { shown } — плашки по порядку
 --     pressed(label) — клавиша зажата; released(label) — отпущена;
 --     flashed(label) — разовое (колесо): сразу тает
+--     wheeled(gesture) — шаг колеса: стрелка, куда крутят
 --     faded() -> yes, если что-то таяло (кадр надо перерисовать)
 --     tray(left, wide, high) -> текст JTML слоя призраков (полоса от left шириной wide, низ
 --         окна высотой high) или "" — призраков нет
@@ -65,6 +66,21 @@ Ghosts = Box {
 
     skill flashed(label) {
         put(label, no)
+    }
+
+    skill wheeled(gesture) {
+        pick {
+            ((gesture.across == yes) ○ (gesture.amount > 0)) {
+                out flashed("Колесо →")
+            }
+            (gesture.across == yes) {
+                out flashed("Колесо ←")
+            }
+            (gesture.amount > 0) {
+                out flashed("Колесо ↓")
+            }
+        }
+        out flashed("Колесо ↑")
     }
 
     skill released(label) {

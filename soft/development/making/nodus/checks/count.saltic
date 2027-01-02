@@ -1,0 +1,104 @@
+-- count — проверки счёта Nodus без экрана (nodus/run): пример считается много раз подряд,
+-- одно значение расходится по нескольким узлам, списки растут и берутся по месту,
+-- регистр копит по тактам, цифры встают рядом, вставленная программа отдаёт своё.
+-- У Box один хозяин: раньше пересланное дальше значение роняло счёт (OwnerTaken).
+--
+-- program() — проверки, итог «пройдено N, провалено M»
+-- Checks — хозяин навыков файла: sheet_of(cards, wires) -> Graph; cards — [заголовок,
+--     значение, сколько входов], wires — [от узла, к узлу, вход];
+--     told(sheet, rounds) -> итоги узлов строкой после rounds пересчётов с тактом;
+--     calling(inside, exit, source) -> Graph: узел source → вставка inside → показать; вход
+--     вставки — её нулевой узел, выход — узел exit
+
+use core.group
+use core.str
+use craft.mantis
+use soft.development.making.nodus.graph
+use soft.development.making.nodus.run
+
+Checks = Box {
+    counter = run.NodusRun {}
+
+    skill sheet_of(cards, wires) {
+        @sheet = Graph {}
+        drum (cards) {
+            @card = group.get(cards, beat)
+            sheet.nodes = group.add(sheet.nodes, graph.Node {
+                title = group.get(card, 0),
+                value = group.get(card, 1),
+                inputs = group.filled("вход", group.get(card, 2)),
+                outputs = ["выход"]
+            })
+        }
+
+        drum (wires) {
+            @wire = group.get(wires, beat)
+            sheet.links = group.add(sheet.links, graph.Link {
+                from = group.get(wire, 0),
+                to = group.get(wire, 1),
+                entry = group.get(wire, 2)
+            })
+        }
+        out sheet
+    }
+
+    skill told(sheet, rounds) {
+        drum (rounds) {
+            @shelf = run.Shelf {}
+            counter.evaluate([], shelf, sheet, 30000, yes, yes)
+        }
+
+        @results = []
+        drum (sheet.nodes) {
+            @node = group.get(sheet.nodes, beat)
+            results = group.add(results, node.result)
+        }
+        out str.join(results, " | ")
+    }
+
+    skill calling(inside, exit, source) {
+        @entrance = group.get(inside.nodes, 0)
+        entrance.kind = graph.IN
+        @way_out = group.get(inside.nodes, exit)
+        way_out.kind = graph.OUT
+
+        @sheet = sheet_of([source, ["вставка", "", 1], ["показать", "", 1]], [[0, 1, 0], [1, 2, 0]])
+        @called = group.get(sheet.nodes, 1)
+        called.kind = graph.CALL
+        called.inside = [inside]
+
+        out sheet
+    }
+}
+
+program() {
+    @checks = Checks {}
+    @exam = Mantis {}
+    @owner = graph.GraphOwner {}
+    exam.equal("пример считается три раза подряд", checks.told(owner.example(), 3), "30 | 0.499 | 0.499 | 3 | 4 | 7 | 7")
+
+    @fan = checks.sheet_of([["число", "5", 0], ["показать", "", 1], ["график", "", 1]], [[0, 1, 0], [0, 2, 0]])
+    exam.equal("одно значение — двум узлам", checks.told(fan, 2), "5 | 5 | 5")
+
+    @lists = checks.sheet_of([["список", "", 0], ["текст", "да", 0], ["добавить", "", 2], ["добавить", "", 2], ["число", "1", 0], ["взять", "", 2], ["показать", "", 1]], [[0, 2, 0], [1, 2, 1], [2, 3, 0], [2, 3, 1], [3, 5, 0], [4, 5, 1], [3, 6, 0]])
+    exam.equal("список растёт и берётся по месту", checks.told(lists, 2), "[] | 'да' | ['да'] | ['да', ['да']] | 1 | ['да'] | ['да', ['да']]")
+
+    @loop = checks.sheet_of([["число", "1", 0], ["сложить", "", 2], ["регистр", "", 1]], [[0, 1, 0], [2, 1, 1], [1, 2, 0]])
+    exam.equal("регистр копит по тактам", checks.told(loop, 4), "1 | 4 | 3")
+
+    @digits = checks.sheet_of([["число", "7", 0], ["цифра", "", 1], ["рядом", "", 2], ["экран", "", 1]], [[0, 1, 0], [1, 2, 0], [1, 2, 1], [2, 3, 0]])
+    checks.told(digits, 2)
+    @shown = group.get(digits.nodes, 3)
+    exam.equal("две цифры рядом на экране", group.get(shown.picture, 0), [1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1])
+
+    @echo = checks.sheet_of([["а", "", 0], ["итог", "", 1]], [[0, 1, 0]])
+    @repeating = checks.calling(echo, 1, ["текст", "привет", 0])
+    exam.equal("вставленная программа отдаёт пришедшее", checks.told(repeating, 2), "'привет' | 'привет' | 'привет'")
+
+    @sum = checks.sheet_of([["а", "", 0], ["сумма", "", 1], ["сложить", "", 2], ["регистр", "", 1]], [[0, 2, 0], [3, 2, 1], [2, 3, 0], [2, 1, 0]])
+    @growing = checks.calling(sum, 1, ["число", "2", 0])
+    exam.equal("регистр вставленной программы копит по тактам", checks.told(growing, 3), "2 | 6 | 6")
+    exam.done()
+
+    out none
+}

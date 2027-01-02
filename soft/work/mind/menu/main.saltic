@@ -9,7 +9,8 @@
 --
 -- Menu { shown, x, y, hover, piece, archive } — открыто ли, угол на экране, пункт под
 --     указателем; piece — id куска под указателем при открытии (0 — пусто), archive —
---     открыт ли архив (их ставит окно до opened_at)
+--     открыт ли архив (их ставит aimed до opened_at)
+--     aimed(field, id) — запомнить кусок под целью id (0 — мимо) и открыт ли архив
 --     opened_at(spot_x, spot_y, wide, high) — открыть у точки, не вылезая за окно wide × high
 --         (пунктов нет — не открывается); closed() — закрыть
 --     hovered(id) -> yes, если пункт под указателем сменился
@@ -19,6 +20,7 @@
 
 use core.str
 use core.group
+use soft.work.mind.board.pages
 use tarantul.uiengine.jtml.calls
 
 NEW = "menu-new"
@@ -73,6 +75,19 @@ Menu = Box {
         x = left
         y = top
         hover = ""
+    }
+
+    skill aimed(field, id) {
+        @book = field.pages
+        archive = (book.current == pages.ARCHIVE)
+        piece = 0
+
+        @hit = field.owner(id)
+        (hit >= 0) {
+            @target = group.get(field.pieces, hit)
+            piece = target.id
+        }
+        out none
     }
 
     skill closed() {
