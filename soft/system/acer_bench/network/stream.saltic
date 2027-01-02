@@ -1,10 +1,13 @@
 -- stream — журнал по кабелю к нам в файл: строка — один кадр UDP с 10.0.0.2 на
 -- 10.0.0.1:5557, MAC получателя широковещательный (адрес нашей машины знать не
 -- нужно). Принимает tools/log_receiver.py и дописывает в .cache/acer/net.log с
--- нашим временем. Только кабель (rtl8111); ошибок не бросает — не ушло, молчим:
--- журнал не должен ронять того, кого он журналирует.
+-- нашим временем. Только кабель (rtl8111); ошибок не бросает: журнал не должен
+-- ронять того, кого он журналирует. Не ушло — причина в ответе.
 --
--- send(card, text) — отправить строку (длиннее LIMIT байт — обрезается)
+-- send(card, text) — отправить строку (длиннее LIMIT байт — обрезается) ->
+--     "" или причина, почему не ушла
+-- send_fresh(card, text) — то же, но строку, равную прошлой здесь, не повторяет:
+--     для сбоев, которые случаются каждый кадр; said — эта прошлая строка
 
 use core.group
 use tarantul.rtl8111
@@ -18,6 +21,7 @@ PORT = 5557
 LIMIT = 1400
 
 Stream = Box {
+    said = "",
     net_ops = Net {},
     rtl8111_ops = Rtl8111 {}
 
@@ -28,7 +32,17 @@ Stream = Box {
             bytes = group.slice(bytes, 0, LIMIT)
         }
 
-        rtl8111_ops.rtl_send(card, net_ops.udp_frame_bytes(card.mac, SELF, EVERYONE, HOST, PORT, PORT, bytes)) rescue |err| { none }
-        out none
+        rtl8111_ops.rtl_send(card, net_ops.udp_frame_bytes(card.mac, SELF, EVERYONE, HOST, PORT, PORT, bytes)) rescue |err| {
+            out "{err}"
+        }
+        out ""
+    }
+
+    skill send_fresh(card, text) {
+        (text == said) {
+            out ""
+        }
+        said = text
+        out send(card, text)
     }
 }

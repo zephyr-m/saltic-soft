@@ -15,7 +15,8 @@
 -- холст, стрелки — двигать его, Esc — выход. По сети — state, quit, key, shot.
 --
 -- Desk { base, whole, back, nodes, view, palette, skin, dirty, unsaved,
---     changed, catalog, wanted, link } — unsaved: не на диске, changed:
+--     changed, catalog, wanted, trouble, link } — trouble: почему не сохранено
+--     (в строке внизу), unsaved: не на диске, changed:
 --     секунда правки; skin — палитра UIEngine со шрифтами TTF (карточки,
 --     список и строка — жители, look)
 -- dressed(whole, base, link) -> skin; шрифтов нет — Spleen, причина — в журнал
@@ -89,6 +90,7 @@ Desk = Box {
     rounds = 0,
     second = -1,
     shelf = run.Shelf {},
+    trouble = "",
     link = none
 }
 Nodus = Box {
@@ -117,6 +119,9 @@ Nodus = Box {
             chosen = node.title
             hint = "стрелки — двигать узел"
         }
+        ((desk.trouble == "") == no) {
+            hint = "не сохранено: {desk.trouble}"
+        }
 
         @entry = catalog_ops.entry_at(desk.catalog, desk.catalog.open)
         out "{entry.name}  |  узлов {nodes}  |  связей {links}  |  выбрано: {chosen}  |  {hint}  |  Tab — выбор  |  Esc — выход"
@@ -124,7 +129,13 @@ Nodus = Box {
 
     skill save_now(desk) {
         @disk_ops = Disk {}
-        out disk_ops.save(desk.base, file(desk), desk.nodes, desk.view)
+        desk.trouble = ""
+        disk_ops.save(desk.base, file(desk), desk.nodes, desk.view) rescue |err| {
+            desk.trouble = "{err}"
+            desk.dirty = yes
+            0
+        }
+        out none
     }
 
     skill file(desk) {
@@ -162,7 +173,10 @@ Nodus = Box {
         }
 
         registry.open = wanted
-        catalog_ops.save_catalog(desk.base, registry)
+        catalog_ops.save_catalog(desk.base, registry) rescue |err| {
+            desk.trouble = "{err}"
+            0
+        }
 
         @view = look.View {}
         desk.nodes = opened(desk.base, registry, view)

@@ -86,8 +86,7 @@ CatalogOwner = Box {
         }
 
         lines = group.add(lines, "open|{catalog.open}")
-        notes_ops.save_note(base, CATALOG, str.join(lines, "\n")) rescue |err| { none }
-        out none
+        out notes_ops.save_note(base, CATALOG, str.join(lines, "\n"))
     }
 
     skill file_name(number) {

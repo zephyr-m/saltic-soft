@@ -42,10 +42,10 @@ Answer = Box {
 
             @inside = str.split(str.slice(atom, 3, str.bytes(atom) - 1), ",")
             @id = num.from_text(group.get(inside, 0)) rescue |err| {
-                out broken("clingo: непонятный атом «{atom}»")
+                out broken("clingo: непонятный атом «{atom}» ({err})")
             }
             @spot = num.from_text(group.get(inside, 1)) rescue |err| {
-                out broken("clingo: непонятный атом «{atom}»")
+                out broken("clingo: непонятный атом «{atom}» ({err})")
             }
             pairs = group.add(pairs, [id, spot])
         }
@@ -65,7 +65,7 @@ Answer = Box {
             }
             (str.starts_with(line, "Optimization:") == yes) {
                 @value = num.from_text(str.trimmed(str.without_prefix(line, "Optimization:"))) rescue |err| {
-                    out broken("clingo: непонятная стоимость «{line}»")
+                    out broken("clingo: непонятная стоимость «{line}» ({err})")
                 }
                 cost = value
                 (was == 0) {

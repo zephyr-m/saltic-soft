@@ -161,7 +161,11 @@ AcerAgent = Box {
         (agent.frames > seen) {
             out none
         }
-        out saver_ops.frame_saver(agent.dream, agent.card.base) rescue |err| { none }
+        out saver_ops.frame_saver(agent.dream, agent.card.base) rescue |err| {
+            trace_ops.urgent(agent.trace, agent.card.base, "saver: frame failed ({err}), saver off")
+            desk_ops.wake(agent)
+            none
+        }
     }
 
     skill press(agent, key) {
@@ -203,7 +207,7 @@ AcerAgent = Box {
             trace_ops.urgent(agent.trace, agent.card.base, "wifi: access point dropped us, joining again")
             inputs_ops.wifi_stage(agent, 0, "точка пропала, ищу заново")
 
-            inputs_ops.wifi_up(agent, desk.WIFI_NETWORK, desk.VERSION) rescue |err| { none }
+            inputs_ops.wifi_up(agent, desk.WIFI_NETWORK, desk.VERSION) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "wifi: not brought up ({err})") }
             out none
         }
         drum (WIFI_FRAMES) {
@@ -281,7 +285,7 @@ AcerAgent = Box {
                     desk_ops.doze(agent)
                 }
                 @tracer = agent.trace
-                sides_ops.tick_sides(agent.card.base, agent.card, agent.meter, tracer.skin) rescue |err| { none }
+                sides_ops.tick_sides(agent.card.base, agent.card, agent.meter, tracer.skin) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: sides not drawn ({err})") }
             }
         }
         out none
@@ -361,14 +365,14 @@ AcerAgent = Box {
         }
 
         agent.active_at = desk_ops.day_second(card.base)
-        system_panel_ops.measure_disk(card.base) rescue |err| { none }
+        system_panel_ops.measure_disk(card.base) rescue |err| { trace_ops.event(tracer, card.base, "panel: disk not measured ({err})") }
 
         desk_ops.clear_screen(agent)
         feed_ops.show_reply(agent, feed_ops.text_bytes_feed("Wi-Fi выключен — поднять командой wifi", 200))
         watch_link(agent)
 
-        netlog_ops.say_text(card.base, "агент Saltic {desk.VERSION} слушает 10.0.0.2:5555")
-        sides_ops.log(card.base, tracer.skin) rescue |err| { none }
+        netlog_ops.say_text(card.base, "агент Saltic {desk.VERSION} слушает 10.0.0.2:5555") rescue |err| { trace_ops.event(tracer, card.base, "panel: hello not written ({err})") }
+        sides_ops.log(card.base, tracer.skin) rescue |err| { trace_ops.event(tracer, card.base, "panel: network not drawn ({err})") }
 
         serve(agent) rescue |err| {
             last_cry(card, tracer.skin, "агент остановился: {err}")
@@ -388,7 +392,7 @@ program() {
     io.show("Saltic agent: commands over the network")
     @done = agent_tool.run() rescue |err| {
         io.show("FAILED: {err}")
-        feed_ops.banner(firmware_ops.guest_base(), atoms.Palette {}, "агент не запустился: {err}") rescue |again| { none }
+        feed_ops.banner(firmware_ops.guest_base(), atoms.Palette {}, "агент не запустился: {err}") rescue |again| { io.show("banner failed: {again}") }
         none
     }
 

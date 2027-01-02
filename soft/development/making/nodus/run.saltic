@@ -362,6 +362,9 @@ NodusRun = Box {
         pick {
             (title == "число") {
                 @value = values_ops.number_of(node.value) rescue |err| {
+                    ((err == error.NotNumber) == no) {
+                        out err
+                    }
                     out none
                 }
                 out [values_ops.numeric(value)]

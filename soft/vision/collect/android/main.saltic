@@ -241,7 +241,7 @@ program() {
         bridge = bridge
     }
     camera_ops.camera_open(eye) rescue |err| {
-        out io.show("collect: камера не открылась: {eye.problem}")
+        out io.show("collect: камера не открылась: {eye.problem} ({err})")
     }
 
     @started = time.now()

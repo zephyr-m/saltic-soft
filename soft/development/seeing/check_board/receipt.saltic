@@ -273,6 +273,9 @@ Receipt = Box {
 
     skill run_receipt(log, folder, green) {
         @text = file.read(log) rescue |err| {
+            ((err == error.FileMissing) == no) {
+                out err
+            }
             out none
         }
 

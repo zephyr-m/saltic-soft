@@ -66,7 +66,7 @@ Store = Box {
     skill board_of(source) {
         @sheet = format_ops.decoded(source) rescue |err| {
             cause = str.concat(where(), ": {format_ops.cause}")
-            io.show("Infinity Mind: файл холста битый — {cause}")
+            io.show("Infinity Mind: файл холста битый — {cause} ({err})")
             out error.BoardBroken
         }
         out sheet

@@ -130,7 +130,7 @@ RemoteOwner = Box {
     skill open_remote() {
         @card = rtl8111_ops.rtl_open()
         rtl8111_ops.configure(card)
-        rtl8111_ops.wait_link(card) rescue |err| { none }
+        @link = rtl8111_ops.wait_link(card) rescue |err| { "нет линка ({err})" }
 
         @cabled = rtl8111_ops.has_bit(rtl8111_ops.status(card), rtl8111.PHY_LINK)
         @remote = Remote {
@@ -138,7 +138,7 @@ RemoteOwner = Box {
             cabled = cabled
         }
         @rings = rtl8111_ops.rtl_rings(card)
-        stream_ops.send(card, "программа: сеть открыта, кабель {cabled}, {rings}")
+        stream_ops.send(card, "программа: сеть открыта, кабель {cabled}, {link}, {rings}")
 
         @wifi = handoff_ops.adopt(card.base) rescue |err| { none }
         remote.wifi = wifi
@@ -335,10 +335,10 @@ RemoteOwner = Box {
         ((remote.rounds % PANEL_EVERY == 0) ○ (remote.panels == yes)) {
             pick {
                 (remote.drawn == yes) {
-                    sides_ops.tick_sides(remote.card.base, remote.card, meter, painted(remote)) rescue |err| { none }
+                    sides_ops.tick_sides(remote.card.base, remote.card, meter, painted(remote)) rescue |err| { stream_ops.send_fresh(remote.card, "программа: боковые панели не нарисованы ({err})") }
                 }
                 {
-                    system_panel_ops.tick_system_panel(remote.card.base, remote.card, meter) rescue |err| { none }
+                    system_panel_ops.tick_system_panel(remote.card.base, remote.card, meter) rescue |err| { stream_ops.send_fresh(remote.card, "программа: счётчики панели не обновлены ({err})") }
                 }
             }
         }
@@ -441,12 +441,12 @@ RemoteOwner = Box {
         (remote.panels == no) {
             out none
         }
-        netlog_ops.add_netlog(remote.card.base, kind, bytes) rescue |err| { none }
+        netlog_ops.add_netlog(remote.card.base, kind, bytes) rescue |err| { stream_ops.send_fresh(remote.card, "программа: строка журнала не записана ({err})") }
 
         (remote.drawn == no) {
             out none
         }
-        out sides_ops.log(remote.card.base, painted(remote)) rescue |err| { none }
+        out sides_ops.log(remote.card.base, painted(remote)) rescue |err| { stream_ops.send_fresh(remote.card, "программа: журнал на панели не нарисован ({err})") }
     }
 
     skill own_panels(remote) {

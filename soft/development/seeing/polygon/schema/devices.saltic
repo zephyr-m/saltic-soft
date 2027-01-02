@@ -141,6 +141,7 @@ Devices = Box {
         alive = no
 
         @link = wire_ops.open_wire(ACER, ACER_PORT) rescue |err| {
+            first = "{ACER}:{ACER_PORT} молчит ({err})"
             out none
         }
 
@@ -177,7 +178,7 @@ Devices = Box {
         alive = no
 
         @asked = process.capture([ADB, "devices"], "", []) rescue |err| {
-            first = "adb не запустился"
+            first = "adb не запустился ({err})"
             out none
         }
 
