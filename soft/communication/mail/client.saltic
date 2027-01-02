@@ -48,7 +48,7 @@ Client = Box {
 
     skill jtml() {
         @left = shelf("row", 12, 0, [rail(), box.folders()])
-        @body = shelf("row", 12, 1, [left, box.list(), box.opened()])
+        @body = shelf("row", 12, 1, [left, box.list(), box.letter_opened()])
 
         @folder = box.folder
         @fresh = box.unread("входящие")

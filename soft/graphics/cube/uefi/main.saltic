@@ -8,7 +8,7 @@
 -- project(place, spin) -> Vertex на экране буфера (z — глубина)
 -- dominant(nx, ny, nz) -> номер грани
 -- Extent { left, top, right, bottom } — область буфера: reach(x, y) — расширить до точки,
---     clip() — обрезать по буферу; bounds(points) -> Extent; dirty(now, seen) -> что перерисовать
+--     extent_clipped() — обрезать по буферу; bounds(points) -> Extent; dirty(now, seen) -> что перерисовать
 -- fill_quad(buffer, points, color) — заливка четырёхугольника построчно
 -- quad_color(shape, quad, spin) -> Rgb или none для обратной грани
 -- render(buffer, shape, spin) -> [область, строк] — кадр в буфер
@@ -95,7 +95,7 @@ Cube = Box {
             out none
         }
 
-        skill clip() {
+        skill extent_clipped() {
             (left < 0) {
                 left = 0
             }
@@ -265,7 +265,7 @@ Cube = Box {
         area.reach(seen.left, seen.top)
         area.reach(seen.right, seen.bottom)
 
-        area.clip()
+        area.extent_clipped()
         out area
     }
 

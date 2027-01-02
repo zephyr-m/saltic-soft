@@ -3,12 +3,11 @@
 --
 -- Step { name, marker, seen, since } — случай; since — мс, когда пульт его увидел
 -- Probe — хозяин, без полей:
---     since(moment) -> мс от moment (сутки по кругу)
 --     number(text) -> число из цифр текста (нецифры пропускает)
 --     from_probe(branch, fields, launched) — строка PROBE в ветку: ok, bad, last, случаи или
 --         шаги (scan), код и время (took — только если launched = yes)
 --     scan(branch) — шаги самосборки, кодировщиков и платы по строкам журнала
--- DAY — мс в сутках; CASES / CASE — метки списка случаев и текущего случая в журнале;
+-- CASES / CASE — метки списка случаев и текущего случая в журнале;
 -- UNREAD — слова ветке, чей журнал не открылся: одна и та же беда пишется в журнал один раз
 
 use core.str
@@ -17,7 +16,6 @@ use core.group
 use io
 use io.file
 
-DAY = 86400000
 CASES = "случаи: "
 CASE = "случай: "
 UNREAD = "журнал не прочитан"
@@ -30,14 +28,6 @@ Step = Box {
 }
 
 Probe = Box {
-    skill since(moment) {
-        @gone = time.now() - moment
-        (gone < 0) {
-            gone = gone + DAY
-        }
-        out gone
-    }
-
     skill number(text) {
         @value = 0
         drum (str.bytes(text)) {
@@ -106,7 +96,7 @@ Probe = Box {
             branch.code = number(code)
             branch.done = yes
             (launched == yes) {
-                branch.took = since(branch.since)
+                branch.took = time.since(branch.since)
             }
         }
         out none

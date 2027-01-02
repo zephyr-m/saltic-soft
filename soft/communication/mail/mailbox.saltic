@@ -7,7 +7,7 @@
 --     папка, номер выбранного письма
 -- sample() — наполнить образцом
 -- folders() -> JTML панели папок; list() -> JTML списка писем папки;
---     opened() -> JTML открытого письма; choose(id) -> yes, если щелчок что-то
+--     letter_opened() -> JTML открытого письма; choose(id) -> yes, если щелчок что-то
 --     поменял; unread(name) -> сколько непрочитанных в папке; holds(name,
 --     item) -> yes, если письмо в папке (в «важном» — все со звездой)
 -- FOLDERS — [значок, имя]; FOLDER, LETTER — начала id
@@ -168,7 +168,7 @@ Mailbox = Box {
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted(folder)], ["note", calls_ops.quoted("{shown} писем · {fresh} новых · образец")], ["width", "460"], ["radius", "14"], ["grow", "0"], ["children", calls_ops.listed(rows)]])
     }
 
-    skill opened() {
+    skill letter_opened() {
         @item = group.get(letters, chosen)
         @made = item.reading()
 

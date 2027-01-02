@@ -8,7 +8,7 @@
 -- Agent { dice, weights, frozen, memory, at, steps, chance, batch, gamma,
 --     rate } — born(seed, inputs, hidden, actions) — новая сеть, пустая память
 --     curious(per_mille) — доля случайных ходов
---     chosen(state) -> действие (ε-жадно); greedy(state) -> лучшее
+--     action_chosen(state) -> действие (ε-жадно); greedy(state) -> лучшее
 --     observe(state, action, reward, next, done) — снимок и шаг учёбы
 --     target_of(shot) -> цель снимка; trained() — batch снимков
 -- MEMORY — снимков в кольце; SYNC — шагов между копиями сети
@@ -54,7 +54,7 @@ Agent = Box {
         out net_ops.best(group.get(net_ops.values(weights, state), 1))
     }
 
-    skill chosen(state) {
+    skill action_chosen(state) {
         (dice.below(1000) < chance) {
             out dice.below(group.count(group.get(weights, 3)))
         }
