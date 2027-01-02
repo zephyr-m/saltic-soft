@@ -192,7 +192,6 @@ Painter = Box {
 
         @ink = rgb(139, 148, 164)
         @live = rgb(71, 222, 124)
-        @root = rgb(196, 206, 224)
 
         @wide = shape.dimension_size(shape.on_axis(0))
         @high = shape.dimension_size(shape.on_axis(1))
@@ -219,11 +218,7 @@ Painter = Box {
                     @corners = box_seen(x, y, z, hx, hy, hz)
 
                     @spot = cell_of(ix, iy, beat)
-                    @many = bricks.count_at(spot) + bricks.seed_at(spot)
-                    @light = live
-                    (bricks.count_at(spot) == 0) {
-                        light = root
-                    }
+                    @many = bricks.count_at(spot)
 
                     (many > 0) {
                         @fill = 30 + many * 30
@@ -235,8 +230,8 @@ Painter = Box {
                             edge = 255
                         }
 
-                        graphics_ops.canvas_polygon(canvas, [group.get(corners, 4), group.get(corners, 5), group.get(corners, 6), group.get(corners, 7)], light, fill)
-                        box_lines(corners, light, edge)
+                        graphics_ops.canvas_polygon(canvas, [group.get(corners, 4), group.get(corners, 5), group.get(corners, 6), group.get(corners, 7)], live, fill)
+                        box_lines(corners, live, edge)
                     }
                     (many == 0) {
                         box_lines(corners, ink, alpha)
@@ -439,7 +434,7 @@ Painter = Box {
         }
         @left = canvas.width - 16 - CARD_WIDE
         @cell = cell_of(hover_x, hover_y, hover_z)
-        @many = bricks.count_at(cell) + bricks.seed_at(cell)
+        @many = bricks.count_at(cell)
 
         @names = []
         (many > 0) {
@@ -629,7 +624,6 @@ Painter = Box {
 
         @ink = graphics_ops.gfx_mix(ground, rgb(139, 148, 164), 35)
         @live = rgb(71, 222, 124)
-        @root = rgb(196, 206, 224)
 
         @wide = shape.dimension_size(shape.on_axis(0))
         @high = shape.dimension_size(shape.on_axis(1))
@@ -645,9 +639,6 @@ Painter = Box {
                     @tone = ink
 
                     @spot = cell_of(ix, iy, beat)
-                    (bricks.seed_at(spot) > 0) {
-                        tone = root
-                    }
                     (bricks.count_at(spot) > 0) {
                         tone = live
                     }
