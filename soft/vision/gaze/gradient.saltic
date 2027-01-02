@@ -1,0 +1,168 @@
+-- gradient — обратный проход сети взгляда (gazenet): насколько каждый вес виноват в
+-- ошибке одного снимка. Нужен только обучению (soft/vision/gaze/linux/main), телефон
+-- его не берёт. Идёт от ответа ко входу, слой за слоем; каждый вес считается целиком
+-- по порядку, без правки групп на месте.
+--
+-- Gradient — хозяин:
+--     grads(net, pass, target) -> Net градиентов одного снимка; target — [x, y] в −1…1
+-- Внутри (d_out, d_z2, d_z1 — ошибка на выходе, на второй и на первой свёртке):
+--     answer_error(pass, target) / second_error(net, pass, d_out) /
+--     first_error(net, pass, d_z2) — ошибка слоя; spread(net, d_z2, f, y, x) — что точка
+--     первой свёртки добавила второй; biases(errors, filters, area) — сдвиги фильтров;
+--     dense_weights(pass, d_out) / second_weights(pass, d_z2) / first_weights(pass, d_z1)
+--     — веса слоя; item(list, index) — чтение градиента
+-- Произведения значений из групп начинаются с 1.0 * — почему, сказано в gazenet
+
+use core.group
+use soft.vision.gaze.gazenet
+
+Gradient = Box {
+    skill item(list, index) {
+        out group.get(list, index)
+    }
+
+    skill answer_error(pass, target) {
+        @d_out = group.filled(0.0, 0)
+        drum (gazenet.OUT) {
+            d_out = group.add(d_out, 0.0 + group.get(pass.answer, beat) - group.get(target, beat))
+        }
+        out d_out
+    }
+
+    skill dense_weights(pass, d_out) {
+        @weights = []
+        drum (gazenet.OUT) {
+            @d = item(d_out, beat)
+            drum (gazenet.DENSE) {
+                weights = group.add(weights, 1.0 * d * group.get(pass.a2, beat))
+            }
+        }
+        out weights
+    }
+
+    skill second_error(net, pass, d_out) {
+        @d_z2 = group.filled(0.0, 0)
+        drum (gazenet.DENSE) {
+            @i = beat
+            @sum = 0.0
+            drum (gazenet.OUT) {
+                sum = sum + 1.0 * group.get(net.w3, beat * gazenet.DENSE + i) * item(d_out, beat)
+            }
+
+            ((group.get(pass.z2, i) > 0.0) == no) {
+                sum = 0.0
+            }
+            d_z2 = group.add(d_z2, sum)
+        }
+        out d_z2
+    }
+
+    skill biases(errors, filters, area) {
+        @made = []
+        drum (filters) {
+            @f = beat
+            @bias = 0.0
+            drum (area) {
+                bias = bias + item(errors, f * area + beat)
+            }
+            made = group.add(made, bias)
+        }
+        out made
+    }
+
+    skill second_weights(pass, d_z2) {
+        @weights = []
+        drum (gazenet.C2) {
+            @g = beat
+            drum (gazenet.C1) {
+                @f = beat
+                drum (9) {
+                    @ky = beat / 3
+                    @kx = beat % 3
+                    @sum = 0.0
+                    drum (gazenet.B_H) {
+                        @oy = beat
+                        drum (gazenet.B_W) {
+                            sum = sum + 1.0 * item(d_z2, (g * gazenet.B_H + oy) * gazenet.B_W + beat) * group.get(pass.a1, (f * gazenet.A_H + oy * 2 + ky) * gazenet.A_W + beat * 2 + kx)
+                        }
+                    }
+
+                    weights = group.add(weights, sum)
+                }
+            }
+        }
+        out weights
+    }
+
+    skill first_error(net, pass, d_z2) {
+        @d_z1 = group.filled(0.0, 0)
+        drum (gazenet.C1) {
+            @f = beat
+            drum (gazenet.A_H) {
+                @y = beat
+                drum (gazenet.A_W) {
+                    @sum = spread(net, d_z2, f, y, beat)
+                    ((group.get(pass.z1, (f * gazenet.A_H + y) * gazenet.A_W + beat) > 0.0) == no) {
+                        sum = 0.0
+                    }
+                    d_z1 = group.add(d_z1, sum)
+                }
+            }
+        }
+        out d_z1
+    }
+
+    skill spread(net, d_z2, f, y, x) {
+        @sum = 0.0
+        drum (9) {
+            @ky = beat / 3
+            @kx = beat % 3
+            @dy = y - ky
+            @dx = x - kx
+
+            @whole = (((dy >= 0) ○ (dx >= 0)) ○ ((dy % 2 == 0) ○ (dx % 2 == 0)))
+            @inside = ((dy / 2 < gazenet.B_H) ○ (dx / 2 < gazenet.B_W))
+            (whole ○ inside) {
+                drum (gazenet.C2) {
+                    sum = sum + 1.0 * group.get(net.w2, (beat * gazenet.C1 + f) * 9 + ky * 3 + kx) * item(d_z2, (beat * gazenet.B_H + dy / 2) * gazenet.B_W + dx / 2)
+                }
+            }
+        }
+        out sum
+    }
+
+    skill first_weights(pass, d_z1) {
+        @weights = []
+        drum (gazenet.C1) {
+            @f = beat
+            drum (9) {
+                @ky = beat / 3
+                @kx = beat % 3
+                @sum = 0.0
+                drum (gazenet.A_H) {
+                    @oy = beat
+                    drum (gazenet.A_W) {
+                        sum = sum + 1.0 * item(d_z1, (f * gazenet.A_H + oy) * gazenet.A_W + beat) * group.get(pass.input, (oy * 2 + ky) * gazenet.IN_W + beat * 2 + kx)
+                    }
+                }
+
+                weights = group.add(weights, sum)
+            }
+        }
+        out weights
+    }
+
+    skill grads(net, pass, target) {
+        @d_out = answer_error(pass, target)
+        @d_z2 = second_error(net, pass, d_out)
+        @d_z1 = first_error(net, pass, d_z2)
+        out gazenet.Net {
+            w1 = first_weights(pass, d_z1),
+            b1 = biases(d_z1, gazenet.C1, gazenet.A_H * gazenet.A_W),
+            w2 = second_weights(pass, d_z2),
+            b2 = biases(d_z2, gazenet.C2, gazenet.B_H * gazenet.B_W),
+            w3 = dense_weights(pass, d_out),
+            b3 = d_out
+        }
+    }
+}

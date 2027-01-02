@@ -155,7 +155,7 @@ soft/development/making/nodus/main.saltic tarantul.graphics
 soft/development/making/nodus/main.saltic tarantul.gop
 soft/development/making/nodus/main.saltic tarantul.uiengine.draw.atoms
 soft/development/making/nodus/main.saltic tarantul.uiengine.themes
-soft/development/making/nodus/node_values.saltic tarantul.lettering.geometry
+soft/development/making/nodus/values/node_values.saltic tarantul.lettering.geometry
 soft/development/making/nodus/paint/strokes.saltic tarantul.graphics
 soft/development/making/nodus/run.saltic tarantul.lettering.geometry
 soft/development/making/salticide/components/builds.saltic tarantul.uiengine.jtml.calls

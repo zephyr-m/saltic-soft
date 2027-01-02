@@ -54,6 +54,7 @@ use tarantul.qca9377.handoff
 use tarantul.qca9377.traffic
 use tarantul.net
 use soft.system.acer_bench.network.uplink
+use soft.system.acer_bench.network.standing
 use soft.system.acer_bench.network.shot
 use craft.text.parse
 use soft.system.acer_bench.network.reply
@@ -79,7 +80,6 @@ PANEL_EVERY = 8
 HEARTBEAT = 100
 WIFI_FRAMES = 4
 REPLY_LIMIT = 1400
-QUIET_STATE = "программа не рассказала о себе (нет remote.tell)"
 COMMANDS = [
     mrpc.Command {
         name = "state",
@@ -118,6 +118,7 @@ Remote = Box {
 
 RemoteOwner = Box {
     uplink_ops = Uplink {},
+    standing_ops = Standing {},
     reply_ops = Reply {},
     shot_ops = Shot {},
     stream_ops = Stream {},
@@ -204,14 +205,15 @@ RemoteOwner = Box {
         }
         @packet = net_ops.udp(bytes)
         (str.starts_with(packet.text, PART) == yes) {
+            @index = parse_ops.parse_size(str.without_prefix(packet.text, PART))
             (remote.via == "wifi") {
-                @piece = shot_ops.chunk_frame(remote.wifi.mac, remote.wifi.ip, remote.card.base, remote.shot_bytes, packet, parse_ops.parse_size(str.without_prefix(packet.text, PART)))
+                @piece = shot_ops.chunk_frame(remote.wifi.mac, remote.wifi.ip, remote.card.base, remote.shot_bytes, packet, index)
                 (piece) |piece| {
                     transmit(remote, piece)
                 }
                 out none
             }
-            shot_ops.send_chunk(remote.card, remote.shot_bytes, packet, parse_ops.parse_size(str.without_prefix(packet.text, PART)))
+            shot_ops.send_chunk(remote.card, remote.shot_bytes, packet, index)
             out none
         }
         line_logged(remote, journal.ASK, packet.payload)
@@ -223,31 +225,17 @@ RemoteOwner = Box {
             answer_mrpc(remote, packet)
             out none
         }
-        pick {
-            (packet.text == "shot") {
-                @taken = shot_ops.capture(remote.card) rescue |err| {
-                    reply_text(remote, packet, "снимок не сделан: {err} (участок shot — половина экрана до 1920 × 1080)")
-                    out none
-                }
-                remote.shot_bytes = taken
-                reply_text(remote, packet, shot_ops.caption(remote.card, remote.shot_bytes))
-                out none
-            }
-            (packet.text == STREAM) {
-                @taken = shot_ops.capture(remote.card) rescue |err| {
-                    reply_text(remote, packet, "снимок не сделан: {err} (участок shot — половина экрана до 1920 × 1080)")
-                    out none
-                }
-                remote.shot_bytes = taken
-                reply_text(remote, packet, shot_ops.caption(remote.card, taken))
+        ((packet.text == "shot") ○○ (packet.text == STREAM)) {
+            @report = shot_ops.reported(remote)
+            @taken = group.get(report, 1)
+            reply_text(remote, packet, group.get(report, 0))
 
-                (remote.via == "cable") {
-                    drum ((taken + shot.SHOT_CHUNK - 1) / shot.SHOT_CHUNK) {
-                        shot_ops.send_chunk(remote.card, taken, packet, beat)
-                    }
+            ((packet.text == STREAM) ○ (remote.via == "cable")) {
+                drum ((taken + shot.SHOT_CHUNK - 1) / shot.SHOT_CHUNK) {
+                    shot_ops.send_chunk(remote.card, taken, packet, beat)
                 }
-                out none
             }
+            out none
         }
         (str.starts_with(packet.text, "key ") == yes) {
             reply_text(remote, packet, key_reply(str.without_prefix(packet.text, "key ")))
@@ -256,19 +244,12 @@ RemoteOwner = Box {
 
         pick {
             (packet.text == "state") {
-                @told = remote.state
-                (str.bytes(told) == 0) {
-                    told = QUIET_STATE
-                }
-                reply_text(remote, packet, told)
+                reply_text(remote, packet, standing_ops.state_told(remote.state))
                 out none
             }
             (packet.text == "quit") {
                 reply_text(remote, packet, "выхожу на главный экран")
-                drum (remote.owned) {
-                    @entry = group.get(remote.owned, beat)
-                    uefi_ops.free_pages(firmware_ops.guest_base(), group.get(entry, 0), group.get(entry, 1))
-                }
+                standing_ops.pages_freed(remote.owned, uefi_ops, firmware_ops.guest_base())
                 reply_ops.home("вышла по команде quit")
                 out none
             }
@@ -293,18 +274,11 @@ RemoteOwner = Box {
 
         pick {
             (call.cmd == "state") {
-                @told = remote.state
-                (str.bytes(told) == 0) {
-                    told = QUIET_STATE
-                }
-                out send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode(told), 0, REPLY_LIMIT))
+                out send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode(standing_ops.state_told(remote.state)), 0, REPLY_LIMIT))
             }
             (call.cmd == "quit") {
                 send_to(remote, packet, packet.from_port, mrpc_ops.success(call, utf8_ops.encode("выхожу на главный экран"), 0, REPLY_LIMIT))
-                drum (remote.owned) {
-                    @entry = group.get(remote.owned, beat)
-                    uefi_ops.free_pages(firmware_ops.guest_base(), group.get(entry, 0), group.get(entry, 1))
-                }
+                standing_ops.pages_freed(remote.owned, uefi_ops, firmware_ops.guest_base())
                 reply_ops.home("вышла по команде quit")
                 out none
             }

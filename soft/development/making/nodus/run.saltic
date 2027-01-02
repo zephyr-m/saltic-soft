@@ -18,7 +18,8 @@
 -- держит вызывающий. Ошибка входа или вида — значения нет. Результат — в
 -- node.result, график копит node.history (HISTORY чисел).
 --
--- значения (Val, NUMBER, TEXT, LIST, MILLI, DIGITS) и операции узлов — ребёнок node_values
+-- значения (Val, NUMBER, TEXT, LIST, MILLI, DIGITS) и операции узлов — ребёнок node_values,
+-- слова и сравнения — values.words
 -- Run { base, shelf, nodes, now, slots, depth, values, states, children } —
 --     пересчёт одного графа: slots — пришедшее узлам «вход», states — WAITING,
 --     BUSY, DONE, FAILED; children — пересчёты вставок (для такта)
@@ -35,7 +36,8 @@ use tarantul.lettering.geometry
 use soft.development.making.nodus.graph
 use soft.development.making.nodus.disk
 use soft.development.making.nodus.look
-use soft.development.making.nodus.node_values
+use soft.development.making.nodus.values.node_values
+use soft.development.making.nodus.values.words
 
 HISTORY = 60
 DEPTH = 64
@@ -64,7 +66,8 @@ Run = Box {
 NodusRun = Box {
     disk_ops = Disk {},
     graph_ops = graph.GraphOwner {},
-    values_ops = node_values.NodeValues {}
+    values_ops = node_values.NodeValues {},
+    words_ops = Words {}
 
     skill ticking(nodes_graph) {
         drum (nodes_graph.nodes) {
@@ -112,106 +115,6 @@ NodusRun = Box {
         shelf.files = group.add(shelf.files, file)
         shelf.graphs = group.add(shelf.graphs, inside)
         out inside
-    }
-
-    skill words(title, args) {
-        (title == "список") {
-            out [node_values.Val {
-                kind = node_values.LIST
-            }]
-        }
-        (group.count(args) == 0) {
-            out none
-        }
-
-        @a = group.get(args, 0)
-        (title == "длина") {
-            (a.kind == node_values.TEXT) {
-                out [values_ops.numeric(str.count(a.text) * node_values.MILLI)]
-            }
-            (a.kind == node_values.LIST) {
-                out [values_ops.numeric(group.count(a.items) * node_values.MILLI)]
-            }
-            out none
-        }
-
-        (group.count(args) < 2) {
-            out none
-        }
-        @b = group.get(args, 1)
-        pick {
-            (title == "равно") {
-                (values_ops.same(a, b) == yes) {
-                    out [values_ops.numeric(node_values.MILLI)]
-                }
-                out [values_ops.numeric(0)]
-            }
-            (title == "склеить") {
-                @left = values_ops.plain(a)
-                @right = values_ops.plain(b)
-                out [values_ops.textual("{left}{right}")]
-            }
-            (title == "добавить") {
-                ((a.kind == node_values.LIST) == no) {
-                    out none
-                }
-                out [node_values.Val {
-                    kind = node_values.LIST,
-                    items = group.add(a.items, b)
-                }]
-            }
-            (title == "взять") {
-                ((a.kind == node_values.LIST) == no) {
-                    out none
-                }
-                ((b.kind == node_values.NUMBER) == no) {
-                    out none
-                }
-
-                @at = b.number / node_values.MILLI
-                (at < 0) {
-                    out none
-                }
-                (at >= group.count(a.items)) {
-                    out none
-                }
-
-                out [group.get(a.items, at)]
-            }
-        }
-
-        (values_ops.numbers(args, 2) == yes) {
-            pick {
-                (title == "меньше") {
-                    (a.number < b.number) {
-                        out [values_ops.numeric(node_values.MILLI)]
-                    }
-                    out [values_ops.numeric(0)]
-                }
-                (title == "или") {
-                    ((a.number == 0) ○ (b.number == 0)) {
-                        out [values_ops.numeric(0)]
-                    }
-                    out [values_ops.numeric(node_values.MILLI)]
-                }
-                (title == "и") {
-                    (a.number == 0) {
-                        out [values_ops.numeric(0)]
-                    }
-                    (b.number == 0) {
-                        out [values_ops.numeric(0)]
-                    }
-                    out [values_ops.numeric(node_values.MILLI)]
-                }
-                (title == "исключающее или") {
-                    ((a.number == 0) == (b.number == 0)) {
-                        out [values_ops.numeric(0)]
-                    }
-                    out [values_ops.numeric(node_values.MILLI)]
-                }
-            }
-        }
-        out none
     }
 
     skill fold(run, node, args) {
@@ -390,7 +293,7 @@ NodusRun = Box {
             out counted
         }
 
-        @worded = words(title, args)
+        @worded = words_ops.words(title, args)
         (worded) |worded| {
             out worded
         }

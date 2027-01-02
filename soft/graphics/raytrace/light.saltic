@@ -1,0 +1,281 @@
+-- light — свет трассировки целыми числами (ONE = 1024): луч, сферы и пол, небо, тень,
+-- блик и отражение. Экрана не знает: строки и пиксели — у main (Raytrace).
+--
+-- Ray { ox, oy, oz, dx, dy, dz } / Hit { t, sphere, nx, ny, nz } /
+--     Shade { red, green, blue }
+-- Light — хозяин:
+--     trace(ray, depth) -> Shade; depth — сколько ещё отражений
+--     normalized(x, y, z) -> Ray с направлением
+-- Внутри: root(value) -> целый корень; beyond(value, limit) -> yes/no; sharpened(value, times)
+--     — в квадрат times раз; hit_sphere(ray, index) -> t или FAR; nearest(ray) -> Hit (сфера
+--     или пол); sky(ray) -> Shade; shadowed(px, py, pz) -> yes/no; paint_of(hit, px, pz) ->
+--     [красный, зелёный, синий, зеркальность]; lit_share(hit, px, py, pz) -> сколько света
+--     падает, в тени 0; mirrored(ray, hit, px, py, pz) -> отражённый Ray
+
+use core.group
+
+ONE = 1024
+FAR = 40960
+REACH = 100000
+FLOOR = 0
+LIGHT = [-461, 778, -481]
+SPHERES = [
+    [-1500, 900, 600, 900, 231, 110, 80, 25],
+    [300, 1000, 1400, 1000, 42, 157, 144, 25],
+    [1900, 750, 300, 750, 99, 102, 241, 25],
+    [-300, 420, -900, 420, 235, 235, 240, 80]
+]
+
+Ray = Box {
+    ox = 0,
+    oy = 0,
+    oz = 0,
+    dx = 0,
+    dy = 0,
+    dz = 0
+}
+
+Hit = Box {
+    t = 40960,
+    sphere = -1,
+    nx = 0,
+    ny = 0,
+    nz = 0
+}
+
+Shade = Box {
+    red = 0,
+    green = 0,
+    blue = 0
+}
+
+Light = Box {
+    skill root(value) {
+        (value < 2) {
+            out value
+        }
+        @guess = value
+        @next = (guess + 1) / 2
+        drum (40) {
+            (next >= guess) {
+                out guess
+            }
+            guess = next
+            next = (value / guess + guess) / 2
+        }
+
+        out guess
+    }
+
+    skill normalized(x, y, z) {
+        @length = root(x * x + y * y + z * z)
+        (length < 1) {
+            length = 1
+        }
+        out Ray {
+            dx = x * ONE / length,
+            dy = y * ONE / length,
+            dz = z * ONE / length
+        }
+    }
+
+    skill beyond(value, limit) {
+        (value > limit) {
+            out yes
+        }
+        (value < -limit) {
+            out yes
+        }
+        out no
+    }
+
+    skill hit_sphere(ray, index) {
+        @s = group.get(SPHERES, index)
+        @ox = ray.ox - group.get(s, 0)
+        @oy = ray.oy - group.get(s, 1)
+        @oz = ray.oz - group.get(s, 2)
+
+        (beyond(ox, REACH)) {
+            out FAR
+        }
+        (beyond(oy, REACH)) {
+            out FAR
+        }
+        (beyond(oz, REACH)) {
+            out FAR
+        }
+        @radius = group.get(s, 3)
+
+        @b = (ox * ray.dx / 4 + oy * ray.dy / 4 + oz * ray.dz / 4) / 256
+        @qx = ox - b * ray.dx / ONE
+        @qy = oy - b * ray.dy / ONE
+        @qz = oz - b * ray.dz / ONE
+
+        (beyond(qx, radius)) {
+            out FAR
+        }
+        (beyond(qy, radius)) {
+            out FAR
+        }
+        (beyond(qz, radius)) {
+            out FAR
+        }
+
+        @disc = radius * radius - qx * qx - qy * qy - qz * qz
+        (disc < 0) {
+            out FAR
+        }
+
+        @spread = root(disc)
+        @t = -b - spread
+        (t < 8) {
+            t = -b + spread
+        }
+
+        (t < 8) {
+            out FAR
+        }
+        out t
+    }
+
+    skill nearest(ray) {
+        @best = Hit {}
+        drum (SPHERES) {
+            @t = hit_sphere(ray, beat)
+            (t < best.t) {
+                best.t = t
+                best.sphere = beat
+            }
+        }
+        (ray.dy < 0) {
+            @t = (FLOOR - ray.oy) * ONE / ray.dy
+            ((t > 8) ○ (t < best.t)) {
+                best.t = t
+                best.sphere = -1
+
+                best.nx = 0
+                best.ny = ONE
+                best.nz = 0
+                out best
+            }
+        }
+
+        (best.sphere > -1) {
+            @s = group.get(SPHERES, best.sphere)
+            @radius = group.get(s, 3)
+
+            best.nx = (ray.ox + ray.dx * best.t / ONE - group.get(s, 0)) * ONE / radius
+            best.ny = (ray.oy + ray.dy * best.t / ONE - group.get(s, 1)) * ONE / radius
+            best.nz = (ray.oz + ray.dz * best.t / ONE - group.get(s, 2)) * ONE / radius
+        }
+        out best
+    }
+
+    skill sky(ray) {
+        @up = ray.dy
+        (up < 0) {
+            up = 0
+        }
+        out Shade {
+            red = 250 - up * 70 / ONE,
+            green = 250 - up * 50 / ONE,
+            blue = 252 - up * 10 / ONE
+        }
+    }
+
+    skill shadowed(px, py, pz) {
+        @probe = Ray {
+            ox = px,
+            oy = py,
+            oz = pz,
+            dx = group.get(LIGHT, 0),
+            dy = group.get(LIGHT, 1),
+            dz = group.get(LIGHT, 2)
+        }
+        drum (SPHERES) {
+            (hit_sphere(probe, beat) < FAR) {
+                out yes
+            }
+        }
+        out no
+    }
+
+    skill sharpened(value, times) {
+        @result = value
+        drum (times) {
+            result = result * result / ONE
+        }
+        out result
+    }
+
+    skill paint_of(hit, px, pz) {
+        (hit.sphere < 0) {
+            @square = ((px + 81920) / ONE + (pz + 81920) / ONE) % 2
+            (square == 1) {
+                out [70, 70, 82, 18]
+            }
+            out [238, 238, 242, 18]
+        }
+        out group.slice(group.get(SPHERES, hit.sphere), 4, 8)
+    }
+
+    skill lit_share(hit, px, py, pz) {
+        @diffuse = (hit.nx * group.get(LIGHT, 0) + hit.ny * group.get(LIGHT, 1) + hit.nz * group.get(LIGHT, 2)) / ONE
+        (diffuse <= 0) {
+            out 0
+        }
+        (shadowed(px + hit.nx / 64, py + hit.ny / 64, pz + hit.nz / 64) == yes) {
+            out 0
+        }
+        out diffuse
+    }
+
+    skill mirrored(ray, hit, px, py, pz) {
+        @facing = (ray.dx * hit.nx + ray.dy * hit.ny + ray.dz * hit.nz) / ONE
+        @bent = normalized(ray.dx - 2 * facing * hit.nx / ONE, ray.dy - 2 * facing * hit.ny / ONE, ray.dz - 2 * facing * hit.nz / ONE)
+
+        bent.ox = px + hit.nx / 64
+        bent.oy = py + hit.ny / 64
+        bent.oz = pz + hit.nz / 64
+        out bent
+    }
+
+    skill trace(ray, depth) {
+        @hit = nearest(ray)
+        (hit.t == FAR) {
+            out sky(ray)
+        }
+
+        @px = ray.ox + ray.dx * hit.t / ONE
+        @py = ray.oy + ray.dy * hit.t / ONE
+
+        @pz = ray.oz + ray.dz * hit.t / ONE
+        @diffuse = lit_share(hit, px, py, pz)
+        @bent = mirrored(ray, hit, px, py, pz)
+
+        @along = (bent.dx * group.get(LIGHT, 0) + bent.dy * group.get(LIGHT, 1) + bent.dz * group.get(LIGHT, 2)) / ONE
+        @shine = 0
+        ((diffuse > 0) ○ (along > 0)) {
+            shine = sharpened(along, 5) * 230 / ONE
+        }
+
+        @glow = 260 + 760 * diffuse / ONE
+        @paint = paint_of(hit, px, pz)
+        @shade = Shade {
+            red = group.get(paint, 0) * glow / ONE + shine,
+            green = group.get(paint, 1) * glow / ONE + shine,
+            blue = group.get(paint, 2) * glow / ONE + shine
+        }
+        (depth == 0) {
+            out shade
+        }
+
+        @mirror = group.get(paint, 3)
+        @bounce = trace(bent, depth - 1)
+        out Shade {
+            red = (shade.red * (100 - mirror) + bounce.red * mirror) / 100,
+            green = (shade.green * (100 - mirror) + bounce.green * mirror) / 100,
+            blue = (shade.blue * (100 - mirror) + bounce.blue * mirror) / 100
+        }
+    }
+}
