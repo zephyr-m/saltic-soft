@@ -17,7 +17,7 @@
 --     только в холст, на экран не кладёт
 -- tick_sides(base, card, meter, palette) — счётчики раз в секунду (system_panel.tick)
 --     и, если прошла секунда, панель «Система»
--- Внутри: look(whole) -> panels.Look стороны; shown_sides(base, canvas, text, palette)
+-- Внутри: look(whole) -> panels.Look стороны; shown_sides(canvas, text, palette)
 --     -> runtime нарисованного в холсте; face(base, at) -> typeface.Fount по адресу
 
 use core.str
@@ -107,7 +107,7 @@ Sides = Box {
         out atoms_ops.with_faces(plain, group.get(faces, 0), group.get(faces, 1), group.get(faces, 2))
     }
 
-    skill shown_sides(base, canvas, text, palette) {
+    skill shown_sides(canvas, text, palette) {
         @tree = atoms_ops.fitted(read_ops.sheet_page(text), no, palette)
         @runtime = jtml_ops.mount(canvas, tree)
         atoms_ops.ui_draw(canvas, runtime, palette)
@@ -121,7 +121,7 @@ Sides = Box {
         @canvas = netlog_ops.canvas(base, netlog.LEFT_CANVAS, side, whole)
 
         @text = calls_ops.jtml_call("side-deck", [["panel", panels_ops.network(look(whole), netlog_ops.entries(base))]])
-        shown_sides(base, canvas, text, palette)
+        shown_sides(canvas, text, palette)
         out gop_ops.gop_put(base, canvas, whole, 0)
     }
 
@@ -147,7 +147,7 @@ Sides = Box {
         @canvas = netlog_ops.canvas(base, system_panel.RIGHT_CANVAS, side, whole)
 
         @text = calls_ops.jtml_call("side-deck", [["panel", panels_ops.system(look(whole), told)]])
-        shown_sides(base, canvas, text, palette)
+        shown_sides(canvas, text, palette)
         (meter.hidden == yes) {
             out none
         }

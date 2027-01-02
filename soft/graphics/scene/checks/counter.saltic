@@ -39,7 +39,7 @@ program() {
 
     @fd = descriptor.memory("scene-counter-check")
     descriptor.resize(fd, WIDE * HIGH * graphics.PIXEL_BYTES)
-    @window = scene.Scene {}
+    @window = Scene {}
 
     window.canvas = graphics.Screen {
         width = WIDE,

@@ -139,7 +139,7 @@ program() {
     @desk = mirror.Desk {
         link = wire_ops.open_wire(host, PORT)
     }
-    @look = page.View {}
+    @look = page.Look {}
 
     mirror_ops.refresh(desk)
     @runtime = android_tool.mounted(desk, look, palette)

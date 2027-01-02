@@ -4,13 +4,14 @@
     python3 soft/development/acer/host/snippet.py 'out "привет с Acer"'
     python3 soft/development/acer/host/snippet.py -f кусок.saltic
 Шапка `-- …` и строки `use …` уходят наверх программы. Кусок со своими
-навыками объявляет `skill snippet()` сам — тогда он идёт в программу как есть.
+навыками — Box с навыком `snippet()` (навык всегда чей-то, закон 9) — идёт в программу как есть.
 Компилятор — переменная SALTIC_COMPILER или полка bootstrap/ языка (SALTIC_HOME,
 иначе ../saltic); сборка — из корня saltic-soft: прошивку привозит tarantul софта.
 SNIPPET_DATA=файл — приложить данные: программа дополняется до 1 МБ, файл идёт
 следом и остаётся в памяти агента; адрес — константы DATA_HI и DATA_LO.
 """
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -56,12 +57,13 @@ def program(snippet, constants=""):
             header.append(line)
         else:
             (uses if line.startswith("use ") else body).append(line)
-    head = header + ["use os.network.reply"] + uses + ([constants] if constants else [])
-    if any(line.startswith("skill snippet()") for line in body):
-        inner = "\n".join(body)
-        return "\n".join(head) + f"\n\n{inner}\n\nprogram() {{\n    @said = snippet() rescue |err| {{ \"ошибка куска: {{err}}\" }}\n    reply.finish(said)\n    out none\n}}\n"
-    inner = "\n".join("    " + line for line in body)
-    return "\n".join(head) + f"\n\nskill snippet() {{\n{inner}\n}}\n\nprogram() {{\n    @said = snippet() rescue |err| {{ \"ошибка куска: {{err}}\" }}\n    reply.finish(said)\n    out none\n}}\n"
+    head = header + ["use soft.system.acer_bench.network.reply"] + uses + ([constants] if constants else [])
+    inner = "\n".join(body)
+    owner = re.search(r"^(\w+) = Box \{\n(?:(?!^\}).*\n)*?    skill snippet\(\)", inner, re.M)
+    name = owner.group(1) if owner else "Snippet"
+    if owner is None:
+        inner = "Snippet = Box {\n    skill snippet() {\n" + "\n".join("        " + line for line in body) + "\n    }\n}"
+    return "\n".join(head) + f"\n\n{inner}\n\nprogram() {{\n    @piece = {name} {{}}\n    @reply_ops = Reply {{}}\n    @said = piece.snippet() rescue |err| {{ \"ошибка куска: {{err}}\" }}\n    reply_ops.finish(said)\n    out none\n}}\n"
 
 
 if len(sys.argv) < 2:

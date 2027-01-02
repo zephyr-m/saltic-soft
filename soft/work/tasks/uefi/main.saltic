@@ -72,7 +72,7 @@ Session = Box {
     palette = atoms.Palette {},
     painted = "кадра ещё не было"
 }
-Uefi = Box {
+Tasks = Box {
     remote_ops = remote.RemoteOwner {},
     board_ops = board.BoardOwner {},
     task_view_ops = task_view.TaskView {},
@@ -81,7 +81,7 @@ Uefi = Box {
     answers_ops = Answers {},
     firmware_ops = Firmware {},
     clock_ops = Clock {},
-    uefi_ops = uefi.Uefi {},
+    uefi_ops = Uefi {},
     gop_ops = Gop {},
     atoms_ops = Atoms {},
     jtml_ops = Jtml {},
@@ -427,7 +427,7 @@ Uefi = Box {
 program() {
     @themes_ops = Themes {}
     @gop_ops = Gop {}
-    @uefi_ops = uefi.Uefi {}
+    @uefi_ops = Uefi {}
     @firmware_ops = Firmware {}
 
     @store_ops = Store {}
@@ -435,7 +435,7 @@ program() {
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
 
-    @tasks_tool = Uefi {}
+    @tasks_tool = Tasks {}
     @base = firmware_ops.guest_base()
     uefi_ops.forget_keys(base)
     @desk = store_ops.load_desk(base) rescue |err| { board_ops.starting_board() }

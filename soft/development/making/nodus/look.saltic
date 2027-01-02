@@ -483,7 +483,7 @@ Look = Box {
 
     skill joint(screen, from, to, link, view, palette) {
         @graph_ops = graph.GraphOwner {}
-        out strokes_ops.curve(screen, spot(view, from.x + from.width) + view.x, spot(view, from.y + graph_ops.port_y(from, link.exit)) + view.y, spot(view, to.x) + view.x, spot(view, to.y + graph_ops.port_y(to, link.entry)) + view.y, palette.link)
+        out strokes_ops.curve(screen, spot(view, from.x + from.width) + view.x, spot(view, from.y + graph_ops.port_y(link.exit)) + view.y, spot(view, to.x) + view.x, spot(view, to.y + graph_ops.port_y(link.entry)) + view.y, palette.link)
     }
 
     skill spot(view, value) {

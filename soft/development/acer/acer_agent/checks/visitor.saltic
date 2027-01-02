@@ -1,9 +1,13 @@
--- visitor — программа: проверка upload — печатает приветствие, ждёт в цикле
--- и возвращается к агенту.
+-- visitor — программа: проверка upload — печатает приветствие, считает в цикле,
+-- сверяет счёт и возвращается к агенту.
 --
--- program() — вход
+-- program() -> none; TestsFailed — счёт не сошёлся
+-- TURNS — кругов цикла
 
 use io
+use craft.mantis
+
+TURNS = 30000000
 
 program() {
     io.show("")
@@ -11,11 +15,15 @@ program() {
     io.show("  *** The agent loaded me from its memory and started me.      ***")
     io.show("")
 
-    @x = 0
-    drum (30000000) {
-        x = beat
+    @counted = 0
+    drum (TURNS) {
+        counted = counted + 1
     }
 
+    @exam = Mantis {}
+    exam.equal("цикл досчитал до конца", counted, TURNS)
+
     io.show("  visitor: done, returning to the agent")
-    out none
+
+    out exam.done()
 }

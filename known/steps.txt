@@ -97,7 +97,7 @@ soft/development/seeing/polygon/circles/main.saltic 64
 soft/development/seeing/polygon/depot/main.saltic 128
 soft/development/seeing/polygon/main.saltic 128
 soft/development/seeing/polygon/overview/main.saltic 128
-soft/development/seeing/polygon/packages/catalog.saltic 64
+soft/development/seeing/polygon/packages/registry.saltic 32
 soft/development/seeing/polygon/packages/main.saltic 128
 soft/development/seeing/polygon/packages/package.saltic 32
 soft/development/seeing/polygon/packages/passport.saltic 32
@@ -131,7 +131,7 @@ soft/games/bastion/world/main.saltic 256
 soft/games/bastion/world/tower.saltic 64
 soft/games/gems/board/main.saltic 256
 soft/games/gems/board/runs.saltic 32
-soft/games/gems/checks/selfplay.saltic 64
+soft/games/gems/checks/selfplay.saltic 32
 soft/games/gems/main.saltic 128
 soft/games/gems/view/panel.saltic 32
 soft/games/gems/view/stones.saltic 64
@@ -199,6 +199,7 @@ soft/learning/serpent/arena.saltic 64
 soft/learning/serpent/main.saltic 128
 soft/learning/serpent/trainer.saltic 32
 soft/music/piano/main.saltic 128
+soft/music/piano/notes.saltic 128
 soft/science/colony/colony_field.saltic 64
 soft/science/colony/colony_view.saltic 128
 soft/science/colony/main.saltic 256

@@ -1,6 +1,6 @@
 -- passport — паспорт пакета реестра для экрана «Пакеты» Полигона: сам читает
 -- <папка пакета>/passport.json (JSON «поле → текст»); нет файла или он не JSON — так и
--- записано в title. Вынесен из catalog (закон 22: у модуля один хозяин).
+-- записано в title. Вынесен из registry (закон 22: у модуля один хозяин).
 --
 -- Passport { title, version, state, made_for, depends, does, floor, filled } — поля
 --     паспорта (title, own_version, state, architectures, depends_on,

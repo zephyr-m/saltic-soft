@@ -157,7 +157,7 @@ Pack = Box {
     skill picture(found, place) {
         @icon = group.get(found, 5)
         (icon == "logo") {
-            @png_ops = png.Png {}
+            @png_ops = Png {}
             file.write_bytes("{place}/icon.png", png_ops.printed(logo(), SIZE, SIZE, INK))
             out ["icon.png", "64x64"]
         }

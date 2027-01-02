@@ -13,10 +13,10 @@
 -- Work — промежуточные матрицы одного примера (прямой и обратный ход); workspace()
 -- snippet() -> текст отчёта
 -- Внутри: exp(x) — своя экспонента (деление пополам и ряд Тейлора);
---     product(l, r, into, keep): into = l·r; product_left: into = lᵀ·r;
+--     Products — умножения: product(l, r, into, keep): into = l·r; product_left: into = lᵀ·r;
 --     product_right: into = l·rᵀ (keep = yes — прибавить к into); step(w, input,
 --     grad): w −= RATE·inputᵀ·grad; forward, learn, guess
--- Transformer — хозяин навыков файла (СОП, 29.11.2026); snippet() создаёт его и зовёт через него
+-- Transformer — хозяин навыков файла; snippet() — вход куска
 
 use core.str
 use core.group
@@ -64,46 +64,80 @@ Work = Box {
     dx = Matrix {}
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-skill snippet() {
-    @uefi_ops = Uefi {}
-    @firmware_ops = Firmware {}
-    @transformer_tool = Transformer {}
-
-    @base = firmware_ops.guest_base()
-    @model = transformer_tool.fresh()
-    @scratch = transformer_tool.workspace()
-    @lines = ["трансформер: разворот {LENGTH} токенов словаря {VOCAB}, D = {D}, одна голова, эпох {EPOCHS} по {SAMPLES} примеров"]
-
-    @started = transformer_tool.seconds(uefi_ops.uefi_now(base))
-    lines = transformer_tool.train(model, scratch, lines)
-    @spent = transformer_tool.seconds(uefi_ops.uefi_now(base)) - started
-    lines = group.add(lines, "время обучения: {spent} с")
-
-    out str.join(transformer_tool.answers(model, scratch, lines), "\n")
-}
-
 Transformer = Box {
+    uefi_ops = Uefi {},
+    firmware_ops = Firmware {},
+    products = Products {}
+
+    Products = Box {
+        skill product(left, right, into, keep) {
+            drum (matrix.rows(left)) {
+                @row = beat
+                drum (matrix.columns(right)) {
+                    @column = beat
+                    @sum = 0.0
+                    (keep == yes) {
+                        sum = matrix.get(into, row, column)
+                    }
+
+                    drum (matrix.columns(left)) {
+                        sum = sum + matrix.get(left, row, beat) * matrix.get(right, beat, column)
+                    }
+                    matrix.set(into, row, column, sum)
+                }
+            }
+            out none
+        }
+
+        skill product_left(left, right, into) {
+            drum (matrix.columns(left)) {
+                @row = beat
+                drum (matrix.columns(right)) {
+                    @column = beat
+                    @sum = 0.0
+                    drum (matrix.rows(left)) {
+                        sum = sum + matrix.get(left, beat, row) * matrix.get(right, beat, column)
+                    }
+                    matrix.set(into, row, column, sum)
+                }
+            }
+            out none
+        }
+
+        skill product_right(left, right, into, keep) {
+            drum (matrix.rows(left)) {
+                @row = beat
+                drum (matrix.rows(right)) {
+                    @column = beat
+                    @sum = 0.0
+                    (keep == yes) {
+                        sum = matrix.get(into, row, column)
+                    }
+
+                    drum (matrix.columns(left)) {
+                        sum = sum + matrix.get(left, row, beat) * matrix.get(right, column, beat)
+                    }
+                    matrix.set(into, row, column, sum)
+                }
+            }
+            out none
+        }
+    }
+
+    skill snippet() {
+        @base = firmware_ops.guest_base()
+        @model = fresh()
+        @scratch = workspace()
+        @lines = ["трансформер: разворот {LENGTH} токенов словаря {VOCAB}, D = {D}, одна голова, эпох {EPOCHS} по {SAMPLES} примеров"]
+
+        @started = seconds(uefi_ops.uefi_now(base))
+        lines = train(model, scratch, lines)
+        @spent = seconds(uefi_ops.uefi_now(base)) - started
+        lines = group.add(lines, "время обучения: {spent} с")
+
+        out str.join(answers(model, scratch, lines), "\n")
+    }
+
     skill exp(x) {
         (x < -40.0) {
             out 0.0
@@ -190,59 +224,6 @@ Transformer = Box {
         }
     }
 
-    skill product(left, right, into, keep) {
-        drum (matrix.rows(left)) {
-            @row = beat
-            drum (matrix.columns(right)) {
-                @column = beat
-                @sum = 0.0
-                (keep == yes) {
-                    sum = matrix.get(into, row, column)
-                }
-
-                drum (matrix.columns(left)) {
-                    sum = sum + matrix.get(left, row, beat) * matrix.get(right, beat, column)
-                }
-                matrix.set(into, row, column, sum)
-            }
-        }
-        out none
-    }
-
-    skill product_left(left, right, into) {
-        drum (matrix.columns(left)) {
-            @row = beat
-            drum (matrix.columns(right)) {
-                @column = beat
-                @sum = 0.0
-                drum (matrix.rows(left)) {
-                    sum = sum + matrix.get(left, beat, row) * matrix.get(right, beat, column)
-                }
-                matrix.set(into, row, column, sum)
-            }
-        }
-        out none
-    }
-
-    skill product_right(left, right, into, keep) {
-        drum (matrix.rows(left)) {
-            @row = beat
-            drum (matrix.rows(right)) {
-                @column = beat
-                @sum = 0.0
-                (keep == yes) {
-                    sum = matrix.get(into, row, column)
-                }
-
-                drum (matrix.columns(left)) {
-                    sum = sum + matrix.get(left, row, beat) * matrix.get(right, column, beat)
-                }
-                matrix.set(into, row, column, sum)
-            }
-        }
-        out none
-    }
-
     skill step(w, input, grad) {
         drum (matrix.rows(w)) {
             @row = beat
@@ -301,11 +282,11 @@ Transformer = Box {
             }
         }
 
-        product(work.x, model.query, work.q, no)
-        product(work.x, model.key, work.k, no)
-        product(work.x, model.value, work.v, no)
+        products.product(work.x, model.query, work.q, no)
+        products.product(work.x, model.key, work.k, no)
+        products.product(work.x, model.value, work.v, no)
 
-        product_right(work.q, work.k, work.att, no)
+        products.product_right(work.q, work.k, work.att, no)
         drum (LENGTH) {
             @row = beat
             drum (LENGTH) {
@@ -314,9 +295,9 @@ Transformer = Box {
         }
 
         softmax_rows(work.att)
-        product(work.att, work.v, work.h, no)
+        products.product(work.att, work.v, work.h, no)
 
-        product(work.h, model.out_weight, work.probs, no)
+        products.product(work.h, model.out_weight, work.probs, no)
         drum (LENGTH) {
             @row = beat
             drum (VOCAB) {
@@ -344,7 +325,7 @@ Transformer = Box {
             }
         }
 
-        product_right(work.dz, model.out_weight, work.dh, no)
+        products.product_right(work.dz, model.out_weight, work.dh, no)
         step(model.out_weight, work.h, work.dz)
         drum (VOCAB) {
             @column = beat
@@ -355,8 +336,8 @@ Transformer = Box {
             matrix.set(model.out_shift, 0, column, matrix.get(model.out_shift, 0, column) - RATE * sum)
         }
 
-        product_right(work.dh, work.v, work.da, no)
-        product_left(work.att, work.dh, work.dv)
+        products.product_right(work.dh, work.v, work.da, no)
+        products.product_left(work.att, work.dh, work.dv)
         drum (LENGTH) {
             @row = beat
             @dot = 0.0
@@ -368,12 +349,12 @@ Transformer = Box {
             }
         }
 
-        product(work.ds, work.k, work.dq, no)
-        product_left(work.ds, work.q, work.dk)
+        products.product(work.ds, work.k, work.dq, no)
+        products.product_left(work.ds, work.q, work.dk)
 
-        product_right(work.dq, model.query, work.dx, no)
-        product_right(work.dk, model.key, work.dx, yes)
-        product_right(work.dv, model.value, work.dx, yes)
+        products.product_right(work.dq, model.query, work.dx, no)
+        products.product_right(work.dk, model.key, work.dx, yes)
+        products.product_right(work.dv, model.value, work.dx, yes)
 
         step(model.query, work.x, work.dq)
         step(model.key, work.x, work.dk)

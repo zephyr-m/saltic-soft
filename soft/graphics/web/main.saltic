@@ -10,7 +10,8 @@
 -- Stage { front, layer, frame } — экран и два буфера
 -- Spinner { web, pieces, at, x, y, phase, aim_x, aim_y, fly, flies, node,
 --     flash, lit, quit, frames } — состояние; lit — точка спирали, чьи нити
---     горят вспышкой (муху могут съесть раньше, чем вспышка погаснет)
+--     горят вспышкой (муху могут съесть раньше, чем вспышка погаснет); phase — машина Phase:
+--     WEAVE —settle→ WAIT —chase→ HUNT —head_home→ RETURN —settle→ WAIT
 -- ink_color(ink) -> пиксель нити / stroke_pieces(stage, pieces, ink) -> прямоугольник
 -- grow(rect, x0, y0, x1, y1) -> прямоугольник [x0, y0, x1, y1], объединение
 -- compose(stage, rect, spinner, base) — layer → frame, спрайты, frame → экран
@@ -61,13 +62,6 @@ TEXT = canvas.Rgb {
     blue = 190
 }
 
-Phase = enum {
-    WEAVE,
-    WAIT,
-    HUNT,
-    RETURN
-}
-
 Stage = Box {
     front = graphics.Screen {},
     layer = graphics.Screen {},
@@ -91,7 +85,23 @@ Spinner = Box {
     lit = 0,
     quit = no,
     frames = 0
+
+    Phase = machine {
+        WEAVE {
+            settle => WAIT
+        }
+        WAIT {
+            chase => HUNT
+        }
+        HUNT {
+            head_home => RETURN
+        }
+        RETURN {
+            settle => WAIT
+        }
+    }
 }
+
 Web = Box {
     weave_ops = Weave {},
     remote_ops = remote.RemoteOwner {},
@@ -174,7 +184,7 @@ Web = Box {
         @color = ink_color(ink)
         drum (pieces) {
             @piece = group.get(pieces, beat)
-            shapes_ops.stroke(stage.layer, piece.x0, piece.y0, piece.x1, piece.y1, 1, color, BACKGROUND)
+            shapes_ops.stroke(stage.layer, piece.x0, piece.y0, piece.x1, piece.y1, 1, color)
             rect = grow(rect, piece.x0 - 2, piece.y0 - 2, piece.x1 + 2, piece.y1 + 2)
         }
         out rect
@@ -259,7 +269,7 @@ Web = Box {
         }
 
         @aim = graphics_ops.color(stage.frame, 248, 113, 113)
-        ((spinner.phase == Phase.WEAVE) == no) {
+        ((spinner.phase == Spinner.Phase.WEAVE) == no) {
             graphics_ops.gfx_fill(stage.frame, spinner.aim_x - 8, spinner.aim_y, 17, 1, aim)
             graphics_ops.gfx_fill(stage.frame, spinner.aim_x, spinner.aim_y - 8, 1, 17, aim)
         }
@@ -310,7 +320,7 @@ Web = Box {
         (spinner.aim_y > stage.front.height - HUD - 10) {
             spinner.aim_y = stage.front.height - HUD - 10
         }
-        ((key.char == ENTER) ○ (spinner.phase == Phase.WAIT)) {
+        ((key.char == ENTER) ○ (spinner.phase == Spinner.Phase.WAIT)) {
             @target = weave_ops.nearest(spinner.web, spinner.aim_x, spinner.aim_y)
             spinner.fly = target
             spinner.lit = target
@@ -318,7 +328,7 @@ Web = Box {
 
             spinner.pieces = weave_ops.walk(spinner.web, weave_ops.route(spinner.web, spinner.node, target), STEP)
             spinner.at = 0
-            spinner.phase = Phase.HUNT
+            spinner.chase()
             out flash_rect(stage, spinner, FLASH)
         }
         out [stage.front.width, stage.front.height, 0, 0]
@@ -341,18 +351,18 @@ Web = Box {
 
     skill finish_web(spinner, stage) {
         @hub = group.count(spinner.web.points)
-        (spinner.phase == Phase.HUNT) {
+        (spinner.phase == Spinner.Phase.HUNT) {
             spinner.flies = spinner.flies + 1
             spinner.node = spinner.fly
             spinner.fly = -1
 
             spinner.pieces = weave_ops.walk(spinner.web, weave_ops.route(spinner.web, spinner.node, hub), STEP)
             spinner.at = 0
-            spinner.phase = Phase.RETURN
+            spinner.head_home()
             out draw_hud(stage, spinner)
         }
         spinner.node = hub
-        spinner.phase = Phase.WAIT
+        spinner.settle()
 
         out [stage.front.width, stage.front.height, 0, 0]
     }
@@ -379,7 +389,7 @@ Web = Box {
 
         @keyed = steer(spinner, stage, uefi_ops.poll_key(base, PAUSE))
         rect = grow(rect, group.get(keyed, 0), group.get(keyed, 1), group.get(keyed, 2), group.get(keyed, 3))
-        ((spinner.phase == Phase.WAIT) == no) {
+        ((spinner.phase == Spinner.Phase.WAIT) == no) {
             @drawn = step(spinner, stage)
             rect = grow(rect, group.get(drawn, 0), group.get(drawn, 1), group.get(drawn, 2), group.get(drawn, 3))
         }

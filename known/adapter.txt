@@ -115,7 +115,6 @@ soft/development/acer/host/snippets/memmap.saltic tarantul.firmware
 soft/development/acer/host/snippets/memmap.saltic tarantul.firmware.uefi
 soft/development/acer/host/snippets/modes.saltic tarantul.firmware
 soft/development/acer/host/snippets/modes.saltic tarantul.firmware.uefi
-soft/development/acer/host/snippets/modes.saltic tarantul.graphics
 soft/development/acer/host/snippets/smbios.saltic tarantul.firmware
 soft/development/acer/host/snippets/smbios.saltic tarantul.net
 soft/development/acer/host/snippets/transformer.saltic tarantul.firmware

@@ -2,25 +2,21 @@
 -- Запуск (посылку собирает tools/wifi_pack.py):
 --   python3 tools/wifi_pack.py /tmp/wifi-pack.bin
 --   SNIPPET_DATA=/tmp/wifi-pack.bin python3 tools/snippet.py -f tools/snippets/wifi.saltic
--- Wifi — хозяин навыков файла (СОП, 29.11.2026); snippet() создаёт его и зовёт через него
+-- Wifi — хозяин навыков файла; snippet() — вход куска
 
 use tarantul.firmware
 use tarantul.qca9377
 
-
-skill snippet() {
-    @qca9377_ops = Qca9377 {}
-    @wifi_tool = Wifi {}
-
-    @chip = qca9377_ops.wifi_open()
-    @told = wifi_tool.steps(chip) rescue |err| { "ошибка: {err}" }
-
-    qca9377_ops.quiet(chip)
-    out told
-}
-
 Wifi = Box {
     qca9377_ops = Qca9377 {}
+
+    skill snippet() {
+        @chip = qca9377_ops.wifi_open()
+        @told = steps(chip) rescue |err| { "ошибка: {err}" }
+
+        qca9377_ops.quiet(chip)
+        out told
+    }
 
     skill steps(chip) {
         @started = qca9377_ops.start(chip)

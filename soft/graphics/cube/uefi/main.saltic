@@ -1,18 +1,19 @@
 -- cube — программа: вращающийся скруглённый куб с освещением, целые числа
--- (множитель 1024, таблица синусов SINES по градусам). Рисует в буфер 480×480
+-- (множитель 1024, синусы — sines). Рисует в буфер 480×480
 -- в арене и копирует на экран; стрелки — скорость, пробел — пауза, Esc — назад.
 --
--- Vertex { x, y, z } / Mesh { places, normals, quads, columns } /
---     Spin { ax, ay, sx, sy, paused, left, top, right, bottom, quit, frames }
--- sine / cosine(angle) -> ×1024 / turn(x, y, z, spin) -> Vertex повёрнутая
+-- Сетка — mesh (Mesh, Vertex)
+-- Spin { ax, ay, sx, sy, paused, seen, quit, frames } — seen: где куб был в прошлом кадре
+-- turn(x, y, z, spin) -> Vertex повёрнутая
 -- project(place, spin) -> Vertex на экране буфера (z — глубина)
--- side(angle_cos) -> ±1 / surface(phi, theta, sx, sy, sz) -> [точка, нормаль]
--- build_mesh() -> Mesh / magnitude(value) / dominant(nx, ny, nz) -> номер грани
+-- dominant(nx, ny, nz) -> номер грани
+-- Extent { left, top, right, bottom } — область буфера: reach(x, y) — расширить до точки,
+--     clip() — обрезать по буферу; bounds(points) -> Extent; dirty(now, seen) -> что перерисовать
 -- fill_quad(buffer, points, color) — заливка четырёхугольника построчно
--- quad_color(mesh, quad, spin) -> Rgb или none для обратной грани
--- render(buffer, mesh, spin) -> [область, строк] — кадр в буфер
+-- quad_color(shape, quad, spin) -> Rgb или none для обратной грани
+-- render(buffer, shape, spin) -> [область, строк] — кадр в буфер
 -- blit(screen, buffer, left, top, area, rows) — область буфера на экран
--- steer(spin, key) / next_frame(screen, buffer, mesh, spin, base, link)
+-- steer(spin, key) / next_frame(screen, buffer, shape, spin, base, link)
 -- program() — вход
 
 use core.mem
@@ -27,17 +28,14 @@ use soft.system.acer_bench.network.remote
 use soft.system.acer_bench.uiengine.canvas
 use soft.system.acer_bench.screen.captions
 use soft.system.acer_bench.screen.sides
+use soft.graphics.cube.uefi.mesh
+use soft.graphics.cube.uefi.sines
 use core.num
 use core.usize
 use core.address
 use core.u32
 
-SINES = [0, 18, 36, 54, 71, 89, 107, 125, 143, 160, 178, 195, 213, 230, 248, 265, 282, 299, 316, 333, 350, 367, 384, 400, 416, 433, 449, 465, 481, 496, 512, 527, 543, 558, 573, 587, 602, 616, 630, 644, 658, 672, 685, 698, 711, 724, 737, 749, 761, 773, 784, 796, 807, 818, 828, 839, 849, 859, 868, 878, 887, 896, 904, 912, 920, 928, 935, 943, 949, 956, 962, 968, 974, 979, 984, 989, 994, 998, 1002, 1005, 1008, 1011, 1014, 1016, 1018, 1020, 1022, 1023, 1023, 1024, 1024, 1024, 1023, 1023, 1022, 1020, 1018, 1016, 1014, 1011, 1008, 1005, 1002, 998, 994, 989, 984, 979, 974, 968, 962, 956, 949, 943, 935, 928, 920, 912, 904, 896, 887, 878, 868, 859, 849, 839, 828, 818, 807, 796, 784, 773, 761, 749, 737, 724, 711, 698, 685, 672, 658, 644, 630, 616, 602, 587, 573, 558, 543, 527, 512, 496, 481, 465, 449, 433, 416, 400, 384, 367, 350, 333, 316, 299, 282, 265, 248, 230, 213, 195, 178, 160, 143, 125, 107, 89, 71, 54, 36, 18, 0, -18, -36, -54, -71, -89, -107, -125, -143, -160, -178, -195, -213, -230, -248, -265, -282, -299, -316, -333, -350, -367, -384, -400, -416, -433, -449, -465, -481, -496, -512, -527, -543, -558, -573, -587, -602, -616, -630, -644, -658, -672, -685, -698, -711, -724, -737, -749, -761, -773, -784, -796, -807, -818, -828, -839, -849, -859, -868, -878, -887, -896, -904, -912, -920, -928, -935, -943, -949, -956, -962, -968, -974, -979, -984, -989, -994, -998, -1002, -1005, -1008, -1011, -1014, -1016, -1018, -1020, -1022, -1023, -1023, -1024, -1024, -1024, -1023, -1023, -1022, -1020, -1018, -1016, -1014, -1011, -1008, -1005, -1002, -998, -994, -989, -984, -979, -974, -968, -962, -956, -949, -943, -935, -928, -920, -912, -904, -896, -887, -878, -868, -859, -849, -839, -828, -818, -807, -796, -784, -773, -761, -749, -737, -724, -711, -698, -685, -672, -658, -644, -630, -616, -602, -587, -573, -558, -543, -527, -512, -496, -481, -465, -449, -433, -416, -400, -384, -367, -350, -333, -316, -299, -282, -265, -248, -230, -213, -195, -178, -160, -143, -125, -107, -89, -71, -54, -36, -18]
 BOX = 480
-INNER = 400
-ROUND = 200
-SEGMENTS = 4
-QUARTER = [0, 22, 45, 68, 90]
 DISTANCE = 3000
 FOCAL = 400
 LIGHT = [-358, -563, -778]
@@ -50,54 +48,78 @@ SCAN_ESCAPE = 23
 SPACE = 32
 PAUSE = 2000
 
-Vertex = Box {
-    x = 0,
-    y = 0,
-    z = 0
-}
-
-Mesh = Box {
-    places = [],
-    normals = [],
-    quads = [],
-    columns = 0
-}
-
 Spin = Box {
     ax = 20,
     ay = 30,
     sx = 1,
     sy = 2,
     paused = no,
-    left = 0,
-    top = 0,
-    right = 480,
-    bottom = 480,
+    seen = Cube.Extent {
+        left = 0,
+        top = 0,
+        right = BOX,
+        bottom = BOX
+    },
     quit = no,
     frames = 0
 }
-Uefi = Box {
+
+Cube = Box {
     remote_ops = remote.RemoteOwner {},
     canvas_ops = Canvas {},
-    uefi_ops = uefi.Uefi {},
+    uefi_ops = Uefi {},
     gop_ops = Gop {},
-    graphics_ops = Graphics {}
+    graphics_ops = Graphics {},
+    sines_ops = Sines {}
 
-    skill sine(angle) {
-        out group.get(SINES, (angle + 3600) % 360)
-    }
+    Extent = Box {
+        left = BOX,
+        top = BOX,
+        right = 0,
+        bottom = 0
 
-    skill cosine(angle) {
-        out sine(angle + 90)
+        skill reach(x, y) {
+            (x < left) {
+                left = x
+            }
+            (y < top) {
+                top = y
+            }
+
+            (x > right) {
+                right = x
+            }
+            (y > bottom) {
+                bottom = y
+            }
+            out none
+        }
+
+        skill clip() {
+            (left < 0) {
+                left = 0
+            }
+            (top < 0) {
+                top = 0
+            }
+
+            (right > BOX - 1) {
+                right = BOX - 1
+            }
+            (bottom > BOX - 1) {
+                bottom = BOX - 1
+            }
+            out none
+        }
     }
 
     skill turn(x, y, z, spin) {
-        @x1 = (x * cosine(spin.ay) + z * sine(spin.ay)) / 1024
-        @z1 = (z * cosine(spin.ay) - x * sine(spin.ay)) / 1024
-        @y2 = (y * cosine(spin.ax) - z1 * sine(spin.ax)) / 1024
-        @z2 = (y * sine(spin.ax) + z1 * cosine(spin.ax)) / 1024
+        @x1 = (x * sines_ops.cosine(spin.ay) + z * sines_ops.sine(spin.ay)) / 1024
+        @z1 = (z * sines_ops.cosine(spin.ay) - x * sines_ops.sine(spin.ay)) / 1024
+        @y2 = (y * sines_ops.cosine(spin.ax) - z1 * sines_ops.sine(spin.ax)) / 1024
+        @z2 = (y * sines_ops.sine(spin.ax) + z1 * sines_ops.cosine(spin.ax)) / 1024
 
-        out Vertex {
+        out mesh.Vertex {
             x = x1,
             y = y2,
             z = z2
@@ -107,85 +129,10 @@ Uefi = Box {
     skill project(place, spin) {
         @p = turn(place.x, place.y, place.z, spin)
         @depth = p.z + DISTANCE
-        out Vertex {
+        out mesh.Vertex {
             x = BOX / 2 + p.x * FOCAL / depth,
             y = BOX / 2 + p.y * FOCAL / depth,
             z = p.z
-        }
-    }
-
-    skill side(angle_cos) {
-        (angle_cos < 0) {
-            out -1
-        }
-        out 1
-    }
-
-    skill surface(phi, theta, sx, sy, sz) {
-        @ct = cosine(theta)
-        @nx = ct * cosine(phi) / 1024
-        @ny = ct * sine(phi) / 1024
-
-        @nz = sine(theta)
-        out [Vertex {
-            x = INNER * sx + ROUND * nx / 1024,
-            y = INNER * sy + ROUND * ny / 1024,
-            z = INNER * sz + ROUND * nz / 1024
-        }, Vertex {
-            x = nx,
-            y = ny,
-            z = nz
-        }]
-    }
-
-    skill build_mesh() {
-        @places = []
-        @normals = []
-        @rows = 2 * SEGMENTS + 2
-        drum (rows) {
-            @row = beat
-            @sz = -1
-            @theta = 0
-            pick {
-                (row > SEGMENTS) {
-                    sz = 1
-                    theta = group.get(QUARTER, row - SEGMENTS - 1)
-                }
-                {
-                    theta = -90 + group.get(QUARTER, row)
-                }
-            }
-
-            drum (4) {
-                @quadrant = beat
-                @sx = side(cosine(quadrant * 90 + 45))
-                @sy = side(sine(quadrant * 90 + 45))
-                drum (SEGMENTS + 1) {
-                    @pair = surface(quadrant * 90 + group.get(QUARTER, beat), theta, sx, sy, sz)
-                    places = group.add(places, group.get(pair, 0))
-                    normals = group.add(normals, group.get(pair, 1))
-                }
-            }
-        }
-
-        @columns = 4 * (SEGMENTS + 1)
-        @quads = []
-        drum (rows - 1) {
-            @row = beat
-            drum (columns) {
-                @next = (beat + 1) % columns
-                quads = group.add(quads, [row * columns + beat, row * columns + next, (row + 1) * columns + next, (row + 1) * columns + beat])
-            }
-        }
-
-        @top = (rows - 1) * columns
-        quads = group.add(quads, [top + SEGMENTS, top + 2 * SEGMENTS + 1, top + 3 * SEGMENTS + 2, top + 4 * SEGMENTS + 3])
-        quads = group.add(quads, [3 * SEGMENTS + 2, 2 * SEGMENTS + 1, SEGMENTS, 4 * SEGMENTS + 3])
-        out Mesh {
-            places = places,
-            normals = normals,
-            quads = quads,
-            columns = columns
         }
     }
 
@@ -247,12 +194,12 @@ Uefi = Box {
         out none
     }
 
-    skill quad_color(mesh, quad, spin) {
+    skill quad_color(shape, quad, spin) {
         @nx = 0
         @ny = 0
         @nz = 0
         drum (quad) {
-            @n = group.get(mesh.normals, beat)
+            @n = group.get(shape.normals, beat)
             nx = nx + n.x
             ny = ny + n.y
             nz = nz + n.z
@@ -278,17 +225,10 @@ Uefi = Box {
         }
     }
 
-    skill magnitude(value) {
-        (value < 0) {
-            out -value
-        }
-        out value
-    }
-
     skill dominant(nx, ny, nz) {
-        @ax = magnitude(nx)
-        @ay = magnitude(ny)
-        @az = magnitude(nz)
+        @ax = nx * nx
+        @ay = ny * ny
+        @az = nz * nz
         ((az >= ax) ○ (az >= ay)) {
             (nz < 0) {
                 out 0
@@ -308,64 +248,44 @@ Uefi = Box {
         out 5
     }
 
-    skill render(buffer, mesh, spin) {
+    skill bounds(points) {
+        @extent = Extent {}
+        drum (points) {
+            @point = group.get(points, beat)
+            extent.reach(point.x, point.y)
+        }
+        out extent
+    }
+
+    skill dirty(now, seen) {
+        @area = Extent {}
+        area.reach(now.left, now.top)
+        area.reach(now.right, now.bottom)
+
+        area.reach(seen.left, seen.top)
+        area.reach(seen.right, seen.bottom)
+
+        area.clip()
+        out area
+    }
+
+    skill render(buffer, shape, spin) {
         @points = []
-        drum (mesh.places) {
-            @place = group.get(mesh.places, beat)
+        drum (shape.places) {
+            @place = group.get(shape.places, beat)
             points = group.add(points, project(place, spin))
         }
-        @left = BOX
-        @top = BOX
 
-        @right = 0
-        @bottom = 0
-        drum (points) {
-            @point_2 = group.get(points, beat)
-            (point_2.x < left) {
-                left = point_2.x
-            }
-            (point_2.y < top) {
-                top = point_2.y
-            }
+        @now = bounds(points)
+        @area = dirty(now, spin.seen)
 
-            (point_2.x > right) {
-                right = point_2.x
-            }
-            (point_2.y > bottom) {
-                bottom = point_2.y
-            }
-        }
-        (spin.left < left) {
-            left = spin.left
-        }
+        @wide = area.right - area.left + 1
+        @rows = area.bottom - area.top + 1
+        graphics_ops.gfx_fill(buffer, area.left, area.top, wide, rows, canvas_ops.paint(buffer, canvas.PAPER))
 
-        (spin.top < top) {
-            top = spin.top
-        }
-        (spin.right > right) {
-            right = spin.right
-        }
-        (spin.bottom > bottom) {
-            bottom = spin.bottom
-        }
-        (left < 0) {
-            left = 0
-        }
-
-        (top < 0) {
-            top = 0
-        }
-        (right > BOX - 1) {
-            right = BOX - 1
-        }
-        (bottom > BOX - 1) {
-            bottom = BOX - 1
-        }
-        graphics_ops.gfx_fill(buffer, left, top, right - left + 1, bottom - top + 1, canvas_ops.paint(buffer, canvas.PAPER))
-
-        drum (mesh.quads) {
-            @quad_2 = group.get(mesh.quads, beat)
-            @color = quad_color(mesh, quad_2, spin)
+        drum (shape.quads) {
+            @quad_2 = group.get(shape.quads, beat)
+            @color = quad_color(shape, quad_2, spin)
             (color) |color| {
                 @quad = []
                 drum (quad_2) {
@@ -374,33 +294,13 @@ Uefi = Box {
                 fill_quad(buffer, quad, canvas_ops.paint(buffer, color))
             }
         }
-        @area = Vertex {
-            x = left,
-            y = top,
-            z = right - left + 1
-        }
-        spin.left = BOX
-        spin.top = BOX
 
-        spin.right = 0
-        spin.bottom = 0
-        drum (points) {
-            @point = group.get(points, beat)
-            (point.x < spin.left) {
-                spin.left = point.x
-            }
-            (point.y < spin.top) {
-                spin.top = point.y
-            }
-
-            (point.x > spin.right) {
-                spin.right = point.x
-            }
-            (point.y > spin.bottom) {
-                spin.bottom = point.y
-            }
-        }
-        out [area, bottom - top + 1]
+        spin.seen = now
+        out [mesh.Vertex {
+            x = area.left,
+            y = area.top,
+            z = wide
+        }, rows]
     }
 
     skill blit(screen, buffer, left, top, area, rows) {
@@ -442,8 +342,8 @@ Uefi = Box {
         out none
     }
 
-    skill next_frame(screen, buffer, mesh, spin, base, link) {
-        @drawn = render(buffer, mesh, spin)
+    skill next_frame(screen, buffer, shape, spin, base, link) {
+        @drawn = render(buffer, shape, spin)
         blit(screen, buffer, (screen.width - BOX) / 2, (screen.height - BOX) / 2 + 20, group.get(drawn, 0), group.get(drawn, 1))
         remote_ops.serve(link)
         steer(spin, uefi_ops.poll_key(base, PAUSE))
@@ -460,7 +360,7 @@ Uefi = Box {
 program() {
     @gop_ops = Gop {}
     @graphics_ops = Graphics {}
-    @uefi_ops = uefi.Uefi {}
+    @uefi_ops = Uefi {}
     @arena_map_ops = arena_map.ArenaMap {}
 
     @firmware_ops = Firmware {}
@@ -470,7 +370,7 @@ program() {
 
     @reply_ops = Reply {}
     @remote_ops = remote.RemoteOwner {}
-    @uefi_tool = Uefi {}
+    @cube_tool = Cube {}
 
     @base = firmware_ops.guest_base()
     @screen = gop_ops.gop_open(base)
@@ -498,10 +398,12 @@ program() {
     captions_ops.caption_paint(screen, skin, 24, 48, "← → ↑ ↓ скорость, пробел пауза, Esc назад. Целые числа, таблица синусов, перспектива, свет.", 14, canvas_ops.paint(screen, canvas.ZINC_500))
     @spin = Spin {}
 
-    @mesh = uefi_tool.build_mesh()
+    @shape = Mesh {}
+    shape.build_mesh()
+
     graphics_ops.gfx_fill(buffer, 0, 0, BOX, BOX, canvas_ops.paint(buffer, canvas.PAPER))
     always {
-        uefi_tool.next_frame(screen, buffer, mesh, spin, base, link)
+        cube_tool.next_frame(screen, buffer, shape, spin, base, link)
         (spin.quit == yes) {
             @frames = spin.frames
             reply_ops.home("куб: кадров {frames}")

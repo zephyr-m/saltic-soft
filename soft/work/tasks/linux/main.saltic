@@ -70,7 +70,7 @@ program() {
     @desk = mirror.Desk {
         link = wire_ops.open_wire(HOST, PORT)
     }
-    @view = page.View {}
+    @view = page.Look {}
 
     mirror_ops.refresh(desk)
     @runtime = linux_tool.drawn(canvas, desk, view, palette)
