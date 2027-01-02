@@ -19,7 +19,7 @@ use tarantul.firmware
 use tarantul.graphics
 use tarantul.gop
 use tarantul.firmware.uefi
-use tarantul.net
+use tarantul.firmware.wide
 use soft.system.acer_bench.network.reply
 use soft.system.acer_bench.network.remote
 use soft.system.acer_bench.uiengine.canvas
@@ -67,7 +67,7 @@ ChatOwner = Box {
     uefi_ops = Uefi {},
     gop_ops = Gop {},
     graphics_ops = Graphics {},
-    net_ops = Net {}
+    wide_ops = Wide {}
 
     skill wrap_chat(text, limit, skin) {
         @lines = []
@@ -105,26 +105,26 @@ ChatOwner = Box {
         @line_high = captions_ops.caption_high(skin, TEXT_SIZE)
         @height = group.count(lines) * line_high + 2 * BUBBLE_PADDING
 
-        @wide = 0
+        @line_width = 0
         drum (lines) {
             @size = captions_ops.caption_width(skin, group.get(lines, beat), TEXT_SIZE)
-            (size > wide) {
-                wide = size
+            (size > line_width) {
+                line_width = size
             }
         }
-        wide = wide + 2 * BUBBLE_PADDING
+        line_width = line_width + 2 * BUBBLE_PADDING
 
         @x = MARGIN
         @fill = canvas.ZINC_100
         @ink = canvas.ZINC_900
         (message.mine == yes) {
-            x = screen.width - MARGIN - wide
+            x = screen.width - MARGIN - line_width
             fill = canvas.ZINC_900
             ink = canvas.PAPER
         }
 
         @top = bottom - height
-        shapes_ops.rounded(screen, x, top, wide, height, 12, fill, canvas.PAPER)
+        shapes_ops.rounded(screen, x, top, line_width, height, 12, fill, canvas.PAPER)
 
         drum (lines) {
             captions_ops.caption_paint(screen, skin, x + BUBBLE_PADDING, top + BUBBLE_PADDING + beat * line_high, group.get(lines, beat), TEXT_SIZE, canvas_ops.paint(screen, ink))
@@ -256,7 +256,7 @@ ChatOwner = Box {
             out none
         }
 
-        chat.typed = str.concat(chat.typed, net_ops.printable(key.char))
+        chat.typed = str.concat(chat.typed, wide_ops.printable(key.char))
         out draw_input(screen, chat)
     }
 

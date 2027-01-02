@@ -167,7 +167,7 @@ Replies = Box {
 
     skill prepare_disk(agent, words) {
         @base = agent.card.base
-        @target = disk_ops.find_target(base, files_ops.handles_with(base, files.BY_PROTOCOL, files.BLOCK_IO_GUID), files.BLOCK_IO_GUID)
+        @target = disk_ops.find_target(base, files_ops.disks(base), files.BLOCK_IO_GUID)
         @size = target.megabytes
 
         (group.count(words) < 2) {

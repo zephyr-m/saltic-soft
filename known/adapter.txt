@@ -4,7 +4,7 @@ soft/communication/chat/main.saltic tarantul.firmware
 soft/communication/chat/main.saltic tarantul.graphics
 soft/communication/chat/main.saltic tarantul.gop
 soft/communication/chat/main.saltic tarantul.firmware.uefi
-soft/communication/chat/main.saltic tarantul.net
+soft/communication/chat/main.saltic tarantul.firmware.wide
 soft/communication/chat/main.saltic tarantul.uiengine.draw.atoms
 soft/communication/mail/client.saltic tarantul.uiengine.jtml.calls
 soft/communication/mail/letter.saltic tarantul.uiengine.jtml.calls
@@ -116,7 +116,7 @@ soft/development/acer/host/snippets/memmap.saltic tarantul.firmware.uefi
 soft/development/acer/host/snippets/modes.saltic tarantul.firmware
 soft/development/acer/host/snippets/modes.saltic tarantul.firmware.uefi
 soft/development/acer/host/snippets/smbios.saltic tarantul.firmware
-soft/development/acer/host/snippets/smbios.saltic tarantul.net
+soft/development/acer/host/snippets/smbios.saltic tarantul.firmware.wide
 soft/development/acer/host/snippets/transformer.saltic tarantul.firmware
 soft/development/acer/host/snippets/transformer.saltic tarantul.firmware.uefi
 soft/development/acer/host/snippets/wifi.saltic tarantul.firmware
