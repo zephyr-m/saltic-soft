@@ -1,0 +1,280 @@
+-- turn — один оборот окна SalticIDE: ввод, письма агентов, геймпад, просьбы страницы, сверка с
+-- диском, кадр и ответ.
+--
+-- Turn { glow, packet, hold, joined, turns, closing, changed, letter, heard } — glow — светлячок;
+--     closing — пора выходить, changed — экран рисовать заново, letter — письмо из ящика этого
+--     оборота, heard — что на него ответить; app — окно (linux/main):
+--     step(app) -> no, когда пора выходить
+-- Внутри, по порядку: sensed — жесты мыши и клавиши (struck, scrolled_over), mail_read — письма
+--     раз в CHECK оборотов, stick_read — живой геймпад, wishes_heard — просьбы страницы, cared —
+--     сборка и сверка с диском, redrawn_all — кадр и память проекта, replied — ответ на письмо;
+--     answered_by(words) — ответ руки: «нажата close» закрывает окно
+
+use core.str
+use core.time
+use core.bytes
+use core.group
+use tarantul.luciola
+use soft.development.making.salticide.page.zones
+use soft.development.making.salticide.page.mouse
+use soft.development.making.salticide.page.rolling
+use soft.development.making.salticide.page.keyboard
+use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.status
+use soft.development.making.salticide.linux.pad.answer
+use soft.development.making.salticide.linux.pad.mailbox
+use soft.development.making.salticide.linux.turn.hand
+
+CHECK = 6
+CLOSED = "нажата close"
+
+Turn = Box {
+    glow = Luciola {},
+    packet = bytes.new(8192),
+    hold = bytes.new(4096),
+    joined = bytes.new(12288),
+    turns = 0,
+    closing = no,
+    changed = no,
+    letter = mailbox.Letter {},
+    heard = "",
+    hand_ops = Hand {},
+    zones_ops = Zones {},
+    mouse_ops = Mouse {},
+    answer_ops = Answer {},
+    rolling_ops = Rolling {},
+    keyboard_ops = Keyboard {}
+
+    skill step(app) {
+        @link = app.link
+        ((link.way_failed == yes) ○○ (link.way_closed == yes)) {
+            out no
+        }
+
+        @pace = app.pace
+        pace.turn_begun(time.now())
+        closing = no
+        changed = no
+
+        sensed(app)
+        mail_read(app)
+
+        stick_read(app)
+        wishes_heard(app)
+        cared(app)
+
+        (closing == yes) {
+            ((letter.seq == 0) == no) {
+                @mail = app.mail
+                mail.answer(letter.seq, "\{\"app\": \"SalticIDE\", \"focus\": null, \"note\": \"окно закрывается\"\}")
+            }
+            out no
+        }
+
+        redrawn_all(app)
+        replied(app)
+        app.note(pace.frames_told(time.now()))
+        time.sleep(pace.turn_rest(time.now()))
+
+        out yes
+    }
+
+    skill sensed(app) {
+        @link = app.link
+        @view = app.view
+        @screen = app.screen_ops
+        screen.pump(link, packet, hold, joined)
+
+        zones_ops.mark(view, glow, app.canvas.width, app.canvas.height)
+        @felt = glow.sense(link.way_events, app.runtime)
+        link.way_events = felt.core
+        drum (felt.intents) {
+            @touch = group.get(felt.intents, beat)
+            pick {
+                (touch.act == luciola.Act.TOW) {
+                    app.note("тяну окно за шапку от {touch.x},{touch.y}")
+                    screen.drag(link)
+                }
+                (touch.act == luciola.Act.DRAG) {
+                    (rolling_ops.towed(view, app.runtime, touch.x, touch.y, touch.dx) == yes) {
+                        changed = yes
+                    }
+                }
+                (touch.act == luciola.Act.PRESS) {
+                    @handles = view.review.handles
+                    handles.let_go()
+                    app.padded = no
+
+                    @poked = hand_ops.poke(app, touch)
+                    closing = (closing == yes) ○○ (poked == hand.CLOSING)
+                    changed = (changed == yes) ○○ (poked == hand.CHANGED)
+                }
+                (touch.act == luciola.Act.MIDDLE) {
+                    (mouse_ops.dropped(view, touch.id) == yes) {
+                        changed = yes
+                    }
+                }
+                (touch.act == luciola.Act.TYPE) {
+                    keyboard_ops.keys_written(view, touch.text)
+                    app.save()
+                    changed = yes
+                }
+                (touch.act == luciola.Act.KEY) {
+                    struck_key(app, touch)
+                }
+                (touch.act == luciola.Act.SCROLL) {
+                    scrolled_over(app, touch)
+                }
+            }
+        }
+
+        out none
+    }
+
+    skill struck_key(app, touch) {
+        app.note("клавиша {touch.text}, ctrl {touch.ctrl}")
+        (keyboard_ops.struck(app.view, touch.text) == no) {
+            closing = (closing == yes) ○○ (touch.text == "escape")
+            out none
+        }
+
+        app.save()
+        @link = app.link
+        link.way_closed = (link.way_closed == yes) ○ ((touch.text == "escape") == no)
+        changed = yes
+
+        out none
+    }
+
+    skill scrolled_over(app, touch) {
+        app.note("колесо {touch.amount} над «{touch.zone}», вбок {touch.across}")
+        @view = app.view
+        pick {
+            ((touch.across == yes) ○○ ((view.foot.mode == status.CHANGES) ○ (touch.zone == zones.TREE))) {
+                rolling_ops.slid(view, app.runtime, touch.x, touch.y, touch.across, touch.amount)
+            }
+            {
+                rolling_ops.wheeled(view, touch.zone, touch.amount, touch.rush, time.now())
+            }
+        }
+
+        changed = yes
+        out none
+    }
+
+    skill answered_by(words) {
+        changed = yes
+        (words == CLOSED) {
+            closing = yes
+        }
+        out words
+    }
+
+    skill mail_read(app) {
+        letter = mailbox.Letter {}
+        heard = ""
+        turns = turns + 1
+        ((turns % CHECK == 0) == no) {
+            out none
+        }
+
+        @crowd = app.crowd
+        app.note(crowd.muster(app.canvas, app.palette, no))
+
+        @served = crowd.serve(app.canvas, app.palette, app.ops, app.memo.root, time.now(), app.wishes_ops.orders_ops)
+        drum (served) {
+            app.note(group.get(served, beat))
+            changed = yes
+        }
+
+        @mail = app.mail
+        letter = mail.letter_taken()
+        ((letter.seq == 0) == no) {
+            heard = answered_by(hand_ops.handled(app, letter))
+        }
+        out none
+    }
+
+    skill stick_read(app) {
+        @stick = app.stick
+        @live = app.link.way_focused
+        @nudge = stick.stick_letter(live, time.now())
+        ((nudge.id == "") == no) {
+            answered_by(hand_ops.handled(app, nudge))
+        }
+
+        (stick.stick_rolled(app.view, app.ops, app.aim, app.runtime.targets, live, time.now()) == yes) {
+            changed = yes
+        }
+        out none
+    }
+
+    skill wishes_heard(app) {
+        @view = app.view
+        ((view.wanted == "") == no) {
+            changed = yes
+        }
+        (str.starts_with(view.wanted, menu.THEME) == yes) {
+            app.repaint(str.without_prefix(view.wanted, menu.THEME))
+        }
+
+        @wishes = app.wishes_ops
+        @wish = wishes.wishes_granted(view, app.files, app.memo, app.voice, app.aim, app.fresher)
+
+        closing = (closing == yes) ○○ (group.get(wish, 0) == yes)
+        app.note(group.get(wish, 1))
+        view.wanted = ""
+        out none
+    }
+
+    skill cared(app) {
+        (rolling_ops.drifted(app.view, time.now()) == yes) {
+            changed = yes
+        }
+
+        @wishes = app.wishes_ops
+        (wishes.forged(app.view, app.files) == yes) {
+            changed = yes
+        }
+
+        @upkeep = app.upkeep_ops
+        @care = upkeep.tended(app.view, app.files, app.voice, app.fresher, changed)
+        changed = (changed == yes) ○○ (group.get(care, 0) == yes)
+        out app.note(group.get(care, 1))
+    }
+
+    skill redrawn_all(app) {
+        @stick = app.stick
+        @moved = stick.watched(time.now(), app.canvas.width, app.canvas.height)
+        app.note(stick.said)
+
+        ((moved == yes) ○○ (changed == yes)) {
+            app.painted()
+        }
+        (changed == yes) {
+            @memo = app.memo
+            app.note(memo.jot(app.view, app.files))
+        }
+        out none
+    }
+
+    skill replied(app) {
+        (letter.seq == 0) {
+            out none
+        }
+
+        @view = app.view
+        ((view.foot.note == "") == no) {
+            heard = "{heard}; в полосе: {view.foot.note}"
+        }
+
+        @ops = app.ops
+        @aim = app.aim
+        @usable = ops.usable(view, app.runtime.targets)
+        aim.land(usable)
+
+        @mail = app.mail
+        @told = answer_ops.pad_told(view, aim, usable, "SalticIDE — проект {app.memo.root}", heard)
+        out app.note(mail.answer(letter.seq, told))
+    }
+}

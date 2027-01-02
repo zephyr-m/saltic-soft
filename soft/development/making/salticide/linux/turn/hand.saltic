@@ -1,0 +1,154 @@
+-- hand — рука SalticIDE: что делает щелчок мыши и кнопка геймпада (живого или агента).
+--
+-- Hand { mouse_ops } — хозяин; app — окно (linux/main):
+--     poke(app, touch) -> CLOSING, CHANGED или "": сначала агенты (перестать следить, щелчок по
+--         аватарке), потом кнопки окна, страница и Ctrl+щелчок — к определению
+--     handled(app, letter) -> что сказать: нажать кнопку геймпада
+-- Внутри: aimed_go(app) — к определению имени под курсором (lens/jump); page_poked(app, touch) ->
+--     yes, если щелчок что-то поменял: в слое меню — ему, дерево — здесь, остальное — page/mouse
+
+use core.str
+use core.time
+use core.group
+use workbench.agent.lens.jump
+use soft.development.making.salticide.page.zones
+use soft.development.making.salticide.page.mouse
+use soft.development.making.salticide.components.editor
+use soft.development.making.salticide.components.project
+use soft.development.making.salticide.linux.pad.joystick
+
+CLOSING = "closing"
+CHANGED = "changed"
+
+Hand = Box {
+    mouse_ops = Mouse {}
+
+    skill aimed_go(app) {
+        @view = app.view
+        @pane = view.pane
+        @aiming = Jump {
+            path = pane.active,
+            rows = pane.lines
+        }
+
+        @found = aiming.places(pane.light, pane.column)
+        (group.count(found) == 0) {
+            out view.told("не нашла, где родилось имя под курсором")
+        }
+
+        @target = group.get(found, 0)
+        app.note("к определению: {target.path}:{target.line}")
+
+        @files = app.files
+        @text = files.read(target.path)
+        view.reach(target.path, text.lines, text.whole, target.line, target.column)
+
+        @more = group.count(found) - 1
+        (more > 0) {
+            view.told("с этим именем ещё мест: {more} — показала первое")
+        }
+        out none
+    }
+
+    skill page_poked(app, touch) {
+        @view = app.view
+        @files = app.files
+        (touch.zone == zones.MENU) {
+            out mouse_ops.clicked(view, touch)
+        }
+
+        (str.starts_with(touch.id, project.FOLDER) == yes) {
+            files.toggle(str.without_prefix(touch.id, project.FOLDER))
+            view.files(files.rows())
+            out yes
+        }
+        (str.starts_with(touch.id, project.FILE) == yes) {
+            @path = str.without_prefix(touch.id, project.FILE)
+            @text = files.read(path)
+            view.file_opened(path, text.lines, text.whole)
+            out yes
+        }
+        out mouse_ops.clicked(view, touch)
+    }
+
+    skill poke(app, touch) {
+        @view = app.view
+        app.note("клик {touch.x},{touch.y} → «{touch.id}» {touch.zone}")
+        ((app.following == "") == no) {
+            app.following = ""
+            view.told("перестала следить — твой вид")
+            out CHANGED
+        }
+
+        @pen = app.pen
+        @who = pen.avatar_hit(touch.x, touch.y)
+        ((who == "") == no) {
+            app.following = who
+            view.told("слежу за агентом {who}: вижу его вид; щелчок — отцепиться")
+            out CHANGED
+        }
+
+        pick {
+            (touch.id == "close") {
+                out CLOSING
+            }
+            (touch.id == "minimize") {
+                @screen = app.screen_ops
+                screen.minimize(app.link)
+            }
+            (touch.id == joystick.TURN) {
+                @stick = app.stick
+                app.note(stick.head_turned())
+                out CHANGED
+            }
+        }
+
+        @done = ""
+        (page_poked(app, touch) == yes) {
+            done = CHANGED
+        }
+        ((touch.ctrl == yes) ○ (str.starts_with(touch.id, editor.LINE) == yes)) {
+            aimed_go(app)
+            done = CHANGED
+        }
+        out done
+    }
+
+    skill handled(app, letter) {
+        app.padded = yes
+        app.note("кнопка геймпада: {letter.cmd} «{letter.id}» (seq {letter.seq}, 0 — живой геймпад)")
+        ((letter.cmd == "button") == no) {
+            out "unknown_cmd: {letter.cmd} — есть только button"
+        }
+
+        @view = app.view
+        @aim = app.aim
+        (letter.id == "Y") {
+            @finder = view.finder
+            @tree = app.files.tree_ops
+            finder.reveal(tree.everything("."))
+            aim.id = ""
+        }
+
+        @ops = app.ops
+        @usable = ops.usable(view, app.runtime.targets)
+        aim.land(usable)
+
+        @verdict = ops.pushed(view, aim, usable, letter.id, time.now())
+        @touch = group.get(verdict, 1)
+        ((touch.id == "") == no) {
+            poke(app, touch)
+        }
+
+        @front = view.pane.active
+        @closed = (str.starts_with(touch.id, editor.CLOSE) == yes) ○ ((front == "") == no)
+        ((str.starts_with(touch.id, project.FILE) == yes) ○○ (closed == yes)) {
+            aim.id = "{editor.TAB}{front}"
+        }
+
+        ((letter.text == "") == no) {
+            out ops.texted(view, letter.text)
+        }
+        out group.get(verdict, 0)
+    }
+}

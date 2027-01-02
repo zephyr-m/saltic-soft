@@ -11,14 +11,19 @@
 --         view.wanted (quit, new, open, browse, search, found, review, language,
 --         reach, просьбы о сборке (building/orders), ошибка журнала, reopen, about и кнопки его окна: копия,
 --         автообновление, «обновить» — fresher, service/renewal); закрыться — yes для quit и reopen; строка журнала — "" или
---         что записать (reopen — ответ memo.move)
+--         что записать (reopen — ответ places.move)
+-- Внутри, по роду просьбы: language_turned — кнопка «язык» по кругу: EN → RU
+--     (только смотреть) → EN+RU (подстрочник, править можно) → EN; window_wished — мастер, выбор папки, поиск;
+--     reviewing — «правки», переход к строке, ошибка журнала; about_granted — «О программе»
 
 use core.str
 use core.group
 use soft.development.making.salticide.components.builds
 use soft.development.making.salticide.components.editor
 use soft.development.making.salticide.components.status
-use soft.development.making.salticide.components.about
+use soft.development.making.salticide.components.title
+use soft.development.making.salticide.components.dialogs.about
+use soft.development.making.salticide.page.mouse
 use soft.development.making.salticide.linux.service.facts
 use soft.development.making.salticide.building.smith
 use soft.development.making.salticide.building.orders
@@ -77,9 +82,11 @@ Wishes = Box {
     }
 
     skill reviewed(view, files) {
-        files.changed = files.changes()
+        @git = files.git
+        files.changed = git.changes()
+
         view.review.files = files.changed
-        view.review.repos = files.repos()
+        view.review.repos = git.repos()
         ((view.review.chosen == "") ○ (view.review.waiting.chosen == "") ○ (group.count(files.changed) > 0)) {
             view.review.chosen = group.get(group.get(files.changed, 0), 0)
         }
@@ -89,25 +96,58 @@ Wishes = Box {
         out none
     }
 
-    skill wishes_granted(view, files, memo, voice, aim, fresher) {
-        @closing = no
-        @said = ""
+    skill language_turned(view, memo, voice) {
+        (voice.folder == "") {
+            @places = memo.places_ops
+            voice.parrot_ready(places.home())
+        }
+        (voice.present == no) {
+            out view.told("русский вид: нет глоссария ~/.local/share/salticide/psittacus/glossary.txt")
+        }
+
+        @pane = view.pane
         pick {
-            (view.wanted == "quit") {
-                closing = yes
+            (pane.russian == yes) {
+                pane.russian = no
+                pane.glossed = yes
             }
+            (pane.glossed == yes) {
+                pane.glossed = no
+            }
+            {
+                pane.russian = yes
+            }
+        }
+        pane.relaid()
+
+        view.head.russian = pane.russian
+        view.head.glossed = pane.glossed
+
+        voice.reload()
+        voice.taught(pane.words)
+        pane.named = ""
+        out none
+    }
+
+    skill window_wished(view, files, memo, aim) {
+        @tree = files.tree_ops
+        @chooser = view.chooser
+        pick {
             (view.wanted == "new") {
-                view.offer(files.project_places())
+                @maker = view.maker
+                maker.launch(tree.project_places())
             }
             (view.wanted == "open") {
-                @start = memo.here()
-                view.seek(start, files.folders_in(start))
+                @places = memo.places_ops
+                @start = places.here()
+                chooser.unveil(start, tree.folders_in(start))
             }
             (view.wanted == "browse") {
-                view.chooser.entries = files.folders_in(view.chooser.place)
+                chooser.entries = tree.folders_in(chooser.place)
             }
-            (view.wanted == "search") {
-                view.hunt(files.everything("."))
+            (view.wanted == title.SEARCH) {
+                @finder = view.finder
+                finder.reveal(tree.everything("."))
                 aim.id = ""
             }
             (view.wanted == "found") {
@@ -116,24 +156,14 @@ Wishes = Box {
                 view.file_opened(found, text.lines, text.whole)
                 aim.id = "{editor.TAB}{found}"
             }
-            (view.wanted == "review") {
+        }
+        out none
+    }
+
+    skill reviewing(view, files, aim) {
+        pick {
+            (view.wanted == mouse.REVIEW) {
                 reviewed(view, files)
-            }
-            (view.wanted == "language") {
-                (voice.folder == "") {
-                    voice.parrot_ready(memo.home())
-                }
-                pick {
-                    (voice.present == no) {
-                        view.told("русский вид: нет глоссария ~/.local/share/salticide/psittacus/glossary.txt")
-                    }
-                    {
-                        view.language_turned()
-                        voice.reload()
-                        voice.taught(view.pane.words)
-                        view.pane.named = ""
-                    }
-                }
             }
             (view.wanted == "reach") {
                 @line = view.review.aimed
@@ -146,12 +176,16 @@ Wishes = Box {
                 @works = view.builder
                 led(view, files, aim, works.faulted(view.wanted))
             }
-            (orders_ops.orderly(view.wanted) == yes) {
-                said = orders_ops.ordered(view, files, memo, smithy)
-                aim.id = ""
-            }
-            (view.wanted == "about") {
-                view.about_shown(facts.upper, group.concat(facts.lower, facts.machine()))
+        }
+        out none
+    }
+
+    skill about_granted(view, aim, fresher) {
+        @card = view.about
+        @said = ""
+        pick {
+            (view.wanted == title.ABOUT) {
+                card.about_opened(facts.upper, group.concat(facts.lower, facts.machine()))
                 fresher.reflected(view)
                 aim.id = ""
             }
@@ -165,18 +199,33 @@ Wishes = Box {
                 fresher.reflected(view)
             }
             (view.wanted == about.COPY) {
-                said = clip_ops.to_clipboard(view.about_text())
+                said = clip_ops.to_clipboard(card.about_plain())
                 view.told(said)
                 (said == "") {
                     view.told("скопировано: сведения о программе в буфере обмена")
                 }
             }
-            (view.wanted == "reopen") {
-                @moved = memo.move(view.chooser.chosen)
-                said = moved
-                closing = yes
-            }
         }
-        out [closing, said]
+        out said
+    }
+
+    skill wishes_granted(view, files, memo, voice, aim, fresher) {
+        (view.wanted == title.LANGUAGE) {
+            language_turned(view, memo, voice)
+            out [no, ""]
+        }
+        (view.wanted == "reopen") {
+            @places = memo.places_ops
+            out [yes, places.move(view.chooser.chosen)]
+        }
+        (orders_ops.orderly(view.wanted) == yes) {
+            @ordered = orders_ops.ordered(view, files, memo, smithy)
+            aim.id = ""
+            out [no, ordered]
+        }
+
+        window_wished(view, files, memo, aim)
+        reviewing(view, files, aim)
+        out [(view.wanted == "quit"), about_granted(view, aim, fresher)]
     }
 }

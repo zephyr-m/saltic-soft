@@ -1,0 +1,33 @@
+-- zones — зоны кадра SalticIDE для светлячка: что тянут, что листают, что накрыто окном.
+--
+-- Zones { cover_ops } — хозяин:
+--     mark(view, glow, width, height) — открытое окно или меню — слой MENU на весь кадр, шапка
+--         HEAD — тянуть окно, TREE и CODE — прокрутка
+
+use tarantul.luciola
+use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.project
+use soft.development.making.salticide.page.cover
+
+TREE = "tree"
+CODE = "code"
+MENU = "menu"
+HEAD = "head"
+
+Zones = Box {
+    cover_ops = Cover {}
+
+    skill mark(view, glow, width, height) {
+        glow.clear()
+        (((view.menus.open == "") == no) ○○ (cover_ops.page_covered(view) == yes)) {
+            glow.zone(luciola.ZoneKind.LAYER, MENU, 0, 0, width, height)
+        }
+
+        @below = height - menu.TOP
+        glow.zone(luciola.ZoneKind.TOW, HEAD, 0, 0, width, menu.TOP)
+        glow.zone(luciola.ZoneKind.SCROLL, TREE, 0, menu.TOP, project.WIDTH, below)
+        glow.zone(luciola.ZoneKind.SCROLL, CODE, project.WIDTH, menu.TOP, width - project.WIDTH, below)
+
+        out none
+    }
+}

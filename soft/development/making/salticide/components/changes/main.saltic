@@ -43,6 +43,7 @@ use tarantul.uiengine.jtml.calls
 use tarantul.uiengine.jtml.scrolls
 use tarantul.uiengine.jtml.grips
 use soft.development.making.salticide.syntax
+use soft.development.making.salticide.syntax.scopes
 use soft.development.making.salticide.components.project
 use soft.development.making.salticide.components.changes.pulls
 
@@ -201,7 +202,7 @@ Changes = Box {
         @shown_number = ""
         (number > 0) {
             shown_number = "{number}"
-            @pieces = syntax_ops.line_syntax(text, number, syntax.Info {})
+            @pieces = syntax_ops.line_syntax(text, number, scopes.Info {})
             drum (pieces) {
                 @piece = group.get(pieces, beat)
                 tokens = group.add(tokens, calls_ops.jtml_call("code-token", [["text", calls_ops.quoted(piece.value)], ["tone", calls_ops.quoted(piece.tone)], ["fade", calls_ops.quoted("")]]))

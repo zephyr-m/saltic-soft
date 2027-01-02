@@ -1,0 +1,245 @@
+-- editor — редактор SalticIDE: вкладки и shown строк открытого файла с
+-- подсветкой по смыслу (salticide/syntax), начиная с first; курсор — строка
+-- light и столбец column (в буквах, с нуля), курсор — стекло поверх буквы (code-glass); вид —
+-- житель editor, строки — code-line из code-token (id строки — LINE и номер,
+-- по нему щелчок ставит курсор). Правка: набор, Enter (с отступом строки),
+-- Backspace, Delete, Tab (INDENT), стрелки, Home, End, страницы; writable no —
+-- только читать.
+--
+-- Editor { lines, info, first, light, column, advance, shown, tabs, active, dirty, writable, room,
+--     stripes, striped, russian, glossed, words, named, modules } — строки файла, разбор, первая
+--     показанная строка, курсор, ширина буквы кода в точках (её знает хозяин окна), сколько строк
+--     влезает (SHOWN, пока страница не скажет иначе: page.fit), пути открытых файлов и активный,
+--     правлен ли с открытия или сохранения, можно ли править; room — высота области кода в точках
+--     stripes — полоски правок [[с, по, тон]] у номеров, striped — для какого файла они посчитаны
+--     russian — русский вид: имена кода словами из words (имя → перевод, наполняет linux/memory/
+--         parrot), курсора нет — только смотреть; glossed — подстрочник: код как есть, над именем
+--         мелко перевод (строка GLOSSED_ROW); named — для какого файла имена уже заявлены;
+--         modules — последнее слово каждого use
+-- jtml() -> текст JTML; нет ни вкладок, ни строк — приветствие
+-- row_height() -> ROW или GLOSSED_ROW, relaid() — сколько строк влезает заново
+-- named_here() -> имена файла без повторов
+-- TAB — начало id вкладки (дальше путь): щелчок переключает файл; CLOSE —
+--     начало id крестика на вкладке: щелчок закрывает файл
+-- ROW — высота строки кода в точках; GUTTER — точек от края строки до кода (обязан
+--     совпадать с жителем code-line: полоса номера 50 + отступ 12)
+--     (номер и отступ жителя code-line)
+-- scroll(steps) — прокрутка на STEP строк за шаг колеса, в пределах файла
+-- point(id, x) -> yes, если id — строка кода: курсор на неё, x — точек от
+--     края строки, по нему столбец
+-- jump(at, high) — щелчок по полосе прокрутки (TRACK) на высоте at из high:
+--     туда же и код; полоса — житель scrollbar, ползунок — видимая часть файла
+-- place() -> «строка:столбец» с единицы
+-- Дети: strokes — набор и движение курсора, naming — имена и русский вид, tokens — строка
+--     жителями, tabs — вкладки и приветствие, desk — открытые файлы
+-- Внутри: row — вид строки; follow — курсор на виду; last — нижняя первая строка; bar — полоса
+
+use core.str
+use core.group
+use core.dict
+use craft.text.parse
+use tarantul.uiengine.jtml.calls
+use soft.development.making.salticide.syntax
+use soft.development.making.salticide.syntax.scopes
+use soft.development.making.salticide.components.editor.tabs
+use soft.development.making.salticide.components.editor.naming
+use soft.development.making.salticide.components.editor.tokens
+
+SHOWN = 35
+STEP = 3
+ROW = 20
+GLOSSED_ROW = 28
+GUTTER = 62
+LEAST = 24
+TRACK = "scroll-track"
+LINE = "line-"
+TAB = "tab:"
+CLOSE = "close:"
+
+Editor = Box {
+    lines = [],
+    info = scopes.Info {},
+    first = 1,
+    light = 1,
+    column = 0,
+    advance = 8,
+    shown = SHOWN,
+    tabs = [],
+    active = "",
+    dirty = no,
+    writable = yes,
+    stripes = [],
+    striped = "",
+    russian = no,
+    glossed = no,
+    room = 0,
+    words = dict.new(),
+    named = "",
+    modules = dict.new(),
+    parse_ops = Parse {},
+    syntax_ops = Syntax {},
+    calls_ops = Calls {},
+    tabs_ops = Tabs {},
+    naming_ops = Naming {},
+    tokens_ops = Tokens {}
+
+    skill row(number) {
+        @line = group.get(lines, number - 1)
+        @using = str.starts_with(line, "use ")
+        @pieces = syntax_ops.line_syntax(line, number, info)
+        @said = naming_ops.code_spoken(pieces, using, russian, words, modules)
+
+        @tone = ""
+        @cursor = -1
+        (number == light) {
+            tone = "select"
+            (russian == no) {
+                cursor = column
+            }
+        }
+
+        @letters = tokens_ops.line_tokens(calls_ops, pieces, said, cursor)
+        @stripe = tokens_ops.stripe_at(stripes, number)
+        @base = [["id", calls_ops.quoted("{LINE}{number}")], ["number", calls_ops.quoted("{number}")], ["tokens", calls_ops.listed(letters)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe)]]
+        (glossed == no) {
+            out calls_ops.jtml_call("code-line", base)
+        }
+
+        @marks = naming_ops.marks_of(pieces, using, advance, words, modules)
+        out calls_ops.jtml_call("code-line-glossed", group.add(base, ["glosses", calls_ops.listed(tokens_ops.glosses(calls_ops, marks))]))
+    }
+
+    skill row_height() {
+        (glossed == yes) {
+            out GLOSSED_ROW
+        }
+        out ROW
+    }
+
+    skill relaid() {
+        (room > 0) {
+            shown = room / row_height()
+        }
+        out scroll(0)
+    }
+
+    skill named_here() {
+        modules = naming_ops.modules_of(lines)
+        out naming_ops.listed_names(lines, info, modules)
+    }
+
+    skill last() {
+        @bottom = group.count(lines) - shown + 1
+        (bottom < 1) {
+            out 1
+        }
+        out bottom
+    }
+
+    skill scroll(steps) {
+        first = first + steps * STEP
+        (first > last()) {
+            first = last()
+        }
+        (first < 1) {
+            first = 1
+        }
+        out none
+    }
+
+    skill jump(at, high) {
+        (high < 1) {
+            out none
+        }
+
+        first = 1 + (last() - 1) * at / high
+        (first > last()) {
+            first = last()
+        }
+        (first < 1) {
+            first = 1
+        }
+        out none
+    }
+
+    skill bar() {
+        @track = shown * ROW
+        @size = track
+
+        @total = group.count(lines)
+        (total > shown) {
+            size = track * shown / total
+        }
+        (size < LEAST) {
+            size = LEAST
+        }
+
+        @offset = 0
+        (last() > 1) {
+            offset = (track - size) * (first - 1) / (last() - 1)
+        }
+
+        out calls_ops.jtml_call("scrollbar", [["id", calls_ops.quoted(TRACK)], ["offset", "{offset}"], ["size", "{size}"], ["height", "{track}"]])
+    }
+
+    skill place() {
+        @shown_column = column + 1
+        out "{light}:{shown_column}"
+    }
+
+    skill follow() {
+        (light < first) {
+            first = light
+        }
+        (light >= first + shown) {
+            first = light - shown + 1
+        }
+        (first < 1) {
+            first = 1
+        }
+
+        @size = str.count(group.get(lines, light - 1))
+        (column > size) {
+            column = size
+        }
+        out none
+    }
+
+    skill point(id, x) {
+        (str.starts_with(id, LINE) == no) {
+            out no
+        }
+
+        light = parse_ops.parse_size(str.without_prefix(id, LINE))
+        column = (x - GUTTER + advance / 2) / advance
+        (column < 0) {
+            column = 0
+        }
+
+        follow()
+        out yes
+    }
+
+    skill jtml() {
+        @heads = []
+        drum (tabs) {
+            @tab_2 = group.get(tabs, beat)
+            heads = group.add(heads, tabs_ops.tab(tab_2, active, dirty, TAB, CLOSE))
+        }
+
+        (group.count(lines) == 0) {
+            out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(tabs_ops.greeting())], ["scroll", bar()]])
+        }
+
+        @rows = []
+        @count = shown
+        (group.count(lines) - first + 1 < count) {
+            count = group.count(lines) - first + 1
+        }
+
+        drum (count) {
+            rows = group.add(rows, row(first + beat))
+        }
+        out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(rows)], ["scroll", bar()]])
+    }
+}

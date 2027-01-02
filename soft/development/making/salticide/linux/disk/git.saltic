@@ -1,0 +1,129 @@
+-- git — что о проекте знает git (костыль: чужая программа): репозитории, правки, разница файла.
+--
+-- Git { roots, scanned, tree_ops } — репозитории проекта и найдены ли они:
+--     repos() -> репозитории (один раз за запуск): корень и папки на 1–2 уровня вглубь с .git; нет
+--         ни одного — «.» (git найдёт репо выше)
+--     root_of(path) -> [репо, путь внутри него]
+--     changes() -> [[путь, тон]] — из `git status --short` в каждом репо, пути — от корня проекта;
+--         новый — comment, удалён — down, иначе — mustard; не git — []
+--     compared_lines(path, context) -> строки `git diff` файла с HEAD; context — «-U0», «-U3»
+-- Внутри: holds_git(place) -> yes, если в папке .git; changes_in(root) — правки одного репо
+
+use io.file
+use core.str
+use core.group
+use core.process
+use soft.development.making.salticide.linux.disk.tree
+
+Git = Box {
+    roots = [],
+    scanned = no,
+    tree_ops = Tree {}
+
+    skill holds_git(place) {
+        @names = file.list(place) rescue |err| {
+            out no
+        }
+        out group.contains(names, ".git")
+    }
+
+    skill repos() {
+        (scanned == yes) {
+            out roots
+        }
+        scanned = yes
+
+        @found = []
+        (holds_git(".") == yes) {
+            found = ["."]
+        }
+
+        @firsts = tree_ops.folders_in(".")
+        drum (firsts) {
+            @first = group.get(firsts, beat)
+            (holds_git(first) == yes) {
+                found = group.add(found, first)
+            }
+            @seconds = tree_ops.folders_in(first)
+            drum (seconds) {
+                @second = group.get(seconds, beat)
+                (holds_git(second) == yes) {
+                    found = group.add(found, second)
+                }
+            }
+        }
+
+        (group.count(found) == 0) {
+            found = ["."]
+        }
+        roots = found
+        out roots
+    }
+
+    skill root_of(path) {
+        @best = "."
+        drum (repos()) {
+            @root = group.get(roots, beat)
+            (((root == ".") == no) ○ (str.starts_with(path, "{root}/") == yes) ○ (str.bytes(root) > str.bytes(best))) {
+                best = root
+            }
+        }
+        (best == ".") {
+            out [best, path]
+        }
+        out [best, str.without_prefix(path, "{best}/")]
+    }
+
+    skill changes() {
+        @found = []
+        drum (repos()) {
+            found = group.concat(found, changes_in(group.get(roots, beat)))
+        }
+        out found
+    }
+
+    skill changes_in(root) {
+        @seen = process.capture(["git", "status", "--short", "--untracked-files=all", "."], root, []) rescue |err| {
+            out []
+        }
+
+        @found = []
+        @lines = str.lines(seen.output)
+        drum (lines) {
+            @line = group.get(lines, beat)
+            (str.bytes(line) > 3) {
+                @code = str.slice(line, 0, 2)
+                @moved = str.split(str.slice(line, 3, str.bytes(line)), " -> ")
+                @tone = "mustard"
+                pick {
+                    (code == "??") {
+                        tone = "comment"
+                    }
+                    (str.contains(code, "A") == yes) {
+                        tone = "comment"
+                    }
+                    (str.contains(code, "D") == yes) {
+                        tone = "down"
+                    }
+                }
+
+                @inner = group.get(moved, group.count(moved) - 1)
+                (root == ".") {
+                    found = group.add(found, [inner, tone])
+                }
+                ((root == ".") == no) {
+                    found = group.add(found, ["{root}/{inner}", tone])
+                }
+            }
+        }
+        out found
+    }
+
+    skill compared_lines(path, context) {
+        @place = root_of(path)
+        @seen = process.capture(["git", "diff", context, "HEAD", "--", group.get(place, 1)], group.get(place, 0), []) rescue |err| {
+            out []
+        }
+        out str.lines(seen.output)
+    }
+}

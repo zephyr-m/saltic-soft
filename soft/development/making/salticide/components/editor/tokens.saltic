@@ -1,0 +1,88 @@
+-- tokens — строка кода жителями: куски своим цветом и стекло курсора поверх буквы.
+--
+-- Tokens — хозяин, без полей; calls_ops — сборщик вызовов JTML от редактора:
+--     line_tokens(calls_ops, pieces, said, cursor) -> [житель…]: pieces — от syntax, said — что показать
+--         вместо каждого куска (naming.code_spoken), cursor — столбец курсора, -1 — его тут нет
+--     glosses(calls_ops, marks) -> [подпись…] над именами, каждая на своём месте (naming.marks_of)
+--     stripe_at(stripes, number) -> тон полоски правок у номера или ""
+-- Внутри: token — кусок, caret — стекло курсора, token_parted — кусок, внутри которого курсор
+
+use core.str
+use core.group
+
+Tokens = Box {
+    skill token(calls_ops, text, tone) {
+        @fade = ""
+        (tone == "info") {
+            fade = "ink"
+        }
+        out calls_ops.jtml_call("code-token", [["text", calls_ops.quoted(text)], ["tone", calls_ops.quoted(tone)], ["fade", calls_ops.quoted(fade)]])
+    }
+
+    skill caret(calls_ops, letter, tone) {
+        out calls_ops.jtml_call("code-glass", [["text", calls_ops.quoted(letter)], ["tone", calls_ops.quoted(tone)]])
+    }
+
+    skill token_parted(calls_ops, piece, at) {
+        @head = str.letter_slice(piece.value, 0, at)
+        @under = str.letter_slice(piece.value, at, at + 1)
+        @tail = str.letter_slice(piece.value, at + 1, str.count(piece.value))
+
+        @made = []
+        (str.bytes(head) > 0) {
+            made = group.add(made, token(calls_ops, head, piece.tone))
+        }
+        made = group.add(made, caret(calls_ops, under, piece.tone))
+        (str.bytes(tail) > 0) {
+            made = group.add(made, token(calls_ops, tail, piece.tone))
+        }
+
+        out made
+    }
+
+    skill line_tokens(calls_ops, pieces, said, cursor) {
+        @placed = (cursor < 0)
+        @made = []
+        @spent = 0
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            @count = str.count(piece.value)
+            pick {
+                ((placed == no) ○ (cursor < spent + count)) {
+                    made = group.concat(made, token_parted(calls_ops, piece, cursor - spent))
+                    placed = yes
+                }
+                {
+                    made = group.add(made, token(calls_ops, group.get(said, beat), piece.tone))
+                }
+            }
+            spent = spent + count
+        }
+
+        (placed == no) {
+            made = group.add(made, caret(calls_ops, " ", "ink"))
+        }
+        out made
+    }
+
+    skill glosses(calls_ops, marks) {
+        @made = []
+        drum (marks) {
+            @mark = group.get(marks, beat)
+            @x = group.get(mark, 0)
+            @word = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(group.get(mark, 1))], ["tone", calls_ops.quoted("quiet")], ["size", "10"]])
+            made = group.add(made, "\{\"box\": \{\"at\": [{x}, 0], \"gap\": 0, \"children\": [{word}]\}\}")
+        }
+        out made
+    }
+
+    skill stripe_at(stripes, number) {
+        drum (stripes) {
+            @stripe = group.get(stripes, beat)
+            ((number >= group.get(stripe, 0)) ○ (number <= group.get(stripe, 1))) {
+                out group.get(stripe, 2)
+            }
+        }
+        out ""
+    }
+}

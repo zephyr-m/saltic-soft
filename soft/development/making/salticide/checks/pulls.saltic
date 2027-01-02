@@ -14,6 +14,9 @@ use core.process
 use craft.mantis
 use craft.protocols.data.json.reader
 use soft.development.making.salticide.page
+use soft.development.making.salticide.page.mouse
+use soft.development.making.salticide.page.keyboard
+use soft.development.making.salticide.page.cover
 use soft.development.making.salticide.components.changes
 use soft.development.making.salticide.components.changes.pulls
 use soft.development.making.salticide.linux.disk
@@ -100,6 +103,9 @@ Twin = Box {
 }
 
 program() {
+    @mouse_ops = Mouse {}
+    @keyboard_ops = Keyboard {}
+    @cover_ops = Cover {}
     @exam = Mantis {}
 
     @place = exam.scratch("twin")
@@ -187,17 +193,17 @@ program() {
     @waiting = view.review.waiting
     waiting.pulls_renewed([good, bad])
 
-    view.click(Spot {
+    mouse_ops.clicked(view, Spot {
         id = "{pulls.PICK}zef/twin#1"
     })
     exam.equal("щелчок раскрывает, первый файл выбран", [waiting.chosen, waiting.path], ["zef/twin#1", "with space.txt"])
 
-    view.click(Spot {
+    mouse_ops.clicked(view, Spot {
         id = pulls.ACCEPT
     })
     exam.equal("«принять» спрашивает, а не принимает", [waiting.open, waiting.order], [yes, no])
 
-    @near = view.page_reach(Plan {
+    @near = cover_ops.page_reach(view, Plan {
         targets = [Spot {
             id = "line-100"
         }, Spot {
@@ -205,21 +211,21 @@ program() {
         }]
     })
     exam.equal("при окошке код под ним не мешает", group.count(near.targets), 1)
-    exam.equal("Esc закрывает", [view.press("escape"), waiting.open, waiting.order], [yes, no, no])
+    exam.equal("Esc закрывает", [keyboard_ops.struck(view, "escape"), waiting.open, waiting.order], [yes, no, no])
 
-    view.click(Spot {
+    mouse_ops.clicked(view, Spot {
         id = pulls.ACCEPT
     })
-    view.click(Spot {
+    mouse_ops.clicked(view, Spot {
         id = pulls.CANCEL
     })
     exam.equal("«отмена» закрывает и не принимает", [waiting.open, waiting.order], [no, no])
 
-    view.click(Spot {
+    mouse_ops.clicked(view, Spot {
         id = pulls.ACCEPT
     })
     waiting.pulls_renewed([bad])
-    view.click(Spot {
+    mouse_ops.clicked(view, Spot {
         id = pulls.GO
     })
 

@@ -1,0 +1,186 @@
+-- mouse — щелчки по странице SalticIDE: кому достаётся щелчок и что он меняет.
+--
+-- Mouse — хозяин, без полей:
+--     clicked(view, touch) -> yes, если щелчок что-то поменял; touch — намерение светлячка:
+--         житель, точка внутри него, размер. Окно поверх страницы берёт щелчок целиком, за ним
+--         меню, мастер, поиск и выбор папки, потом шапка с полосой режимов и сам код
+--     dropped(view, id) -> yes, если id — вкладка или её крестик (щелчок средней) и файл закрыт
+-- Внутри: about_clicked, menu_clicked, maker_clicked, finder_clicked, chooser_clicked,
+--     bar_clicked — шапка, режимы, «правки» и сборка; code_clicked — вкладки, полоса, строка
+
+use core.str
+use core.group
+use soft.development.making.salticide.components.title
+use soft.development.making.salticide.components.status
+use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.builds
+use soft.development.making.salticide.components.editor
+use soft.development.making.salticide.components.dialogs.about
+use soft.development.making.salticide.components.dialogs.folders
+use soft.development.making.salticide.components.dialogs.search
+use soft.development.making.salticide.components.dialogs.wizard
+use soft.development.making.salticide.building.custom
+
+WISHES = [title.LANGUAGE, title.SEARCH, title.ABOUT]
+ORDERS = [builds.BUILD, builds.RUN, custom.OPEN]
+REVIEW = "review"
+
+Mouse = Box {
+    skill about_clicked(view, touch) {
+        @about_2 = view.about
+        @pushed = about_2.about_routed(touch.id)
+        (group.contains([about.COPY, about.RENEWAL, about.UPDATE], pushed) == yes) {
+            view.wanted = pushed
+        }
+        out ((pushed == "") == no)
+    }
+
+    skill menu_clicked(view, touch) {
+        @menus = view.menus
+        @was = menus.open
+        ((was == "") == no) {
+            @chosen = menus.picked(touch.x, touch.y)
+            ((chosen == "") == no) {
+                view.act(chosen)
+                out yes
+            }
+            ((str.starts_with(touch.id, menu.NAME) == no) ○ ((touch.id == title.ABOUT) == no)) {
+                out yes
+            }
+        }
+        (str.starts_with(touch.id, menu.NAME) == no) {
+            out no
+        }
+
+        @name = str.without_prefix(touch.id, menu.NAME)
+        ((name == was) == no) {
+            menus.unfold(name, touch.x - touch.inner_x)
+        }
+        out yes
+    }
+
+    skill maker_clicked(view, touch) {
+        @maker = view.maker
+        @said = maker.guide(touch.id)
+        (said == wizard.CREATE) {
+            view.told(maker.created())
+        }
+        out ((said == "") == no)
+    }
+
+    skill finder_clicked(view, touch) {
+        @finder = view.finder
+        @picked = finder.routed(touch.id)
+        (picked == search.FOUND) {
+            view.wanted = finder.wish
+        }
+        out ((picked == "") == no)
+    }
+
+    skill chooser_clicked(view, touch) {
+        @chooser = view.chooser
+        @went = chooser.routed(touch.id)
+        (went == "") {
+            out no
+        }
+        ((went == folders.CANCEL) == no) {
+            view.wanted = went
+        }
+
+        out yes
+    }
+
+    skill bar_clicked(view, touch) {
+        (group.contains(WISHES, touch.id) == yes) {
+            view.wanted = touch.id
+            out yes
+        }
+
+        @review = view.review
+        (str.starts_with(touch.id, status.MODE) == yes) {
+            view.foot.mode = str.without_prefix(touch.id, status.MODE)
+            (view.foot.mode == status.CHANGES) {
+                view.wanted = REVIEW
+                review.waiting.asked = yes
+            }
+            out yes
+        }
+
+        @heard = review.routed(touch.id)
+        ((heard == "") == no) {
+            view.wanted = heard
+            out yes
+        }
+
+        ((group.contains(ORDERS, touch.id) == yes) ○○ (str.starts_with(touch.id, builds.FAULT) == yes)) {
+            view.act(touch.id)
+            out yes
+        }
+        out no
+    }
+
+    skill code_clicked(view, touch) {
+        (str.starts_with(touch.id, editor.CLOSE) == yes) {
+            view.file_closed(str.without_prefix(touch.id, editor.CLOSE))
+            out yes
+        }
+        (str.starts_with(touch.id, editor.TAB) == yes) {
+            view.show(str.without_prefix(touch.id, editor.TAB))
+            out yes
+        }
+
+        @pane = view.pane
+        (touch.id == editor.TRACK) {
+            pane.jump(touch.inner_y, touch.height)
+            out yes
+        }
+
+        (pane.point(touch.id, touch.inner_x) == no) {
+            out no
+        }
+        view.foot.place = pane.place()
+        out yes
+    }
+
+    skill clicked(view, touch) {
+        (view.about.open == yes) {
+            out about_clicked(view, touch)
+        }
+
+        @custom_2 = view.custom
+        (custom_2.open == yes) {
+            view.act(custom_2.custom_routed(touch.id))
+            out yes
+        }
+
+        @review = view.review
+        (review.waiting.open == yes) {
+            view.wanted = review.routed(touch.id)
+            out yes
+        }
+        (menu_clicked(view, touch) == yes) {
+            out yes
+        }
+
+        pick {
+            (view.maker.open == yes) {
+                out maker_clicked(view, touch)
+            }
+            (view.finder.open == yes) {
+                out finder_clicked(view, touch)
+            }
+            (view.chooser.open == yes) {
+                out chooser_clicked(view, touch)
+            }
+            (bar_clicked(view, touch) == yes) {
+                out yes
+            }
+        }
+        out code_clicked(view, touch)
+    }
+
+    skill dropped(view, id) {
+        @table = view.table
+        out table.toss(view.pane, view.tree, view.foot, id)
+    }
+}

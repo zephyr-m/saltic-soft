@@ -160,7 +160,9 @@ Pulls = Box {
         (due == yes) {
             waiting.asked = no
             looked = time.now()
-            pull_begun(waiting, LOOK, files.repos())
+
+            @git = files.git
+            pull_begun(waiting, LOOK, git.repos())
             out yes
         }
         out no

@@ -28,11 +28,14 @@ use tarantul.luciola.focus
 use tarantul.luciola
 use soft.development.making.salticide.building.orders
 use soft.development.making.salticide.page
+use soft.development.making.salticide.page.mouse
+use soft.development.making.salticide.page.keyboard
 use soft.development.making.salticide.components.project
 use soft.development.making.salticide.components.editor
 use soft.development.making.salticide.components.menu
 use soft.development.making.salticide.linux.disk
-use soft.development.making.salticide.linux.mailbox
+use soft.development.making.salticide.linux.pad.answer
+use soft.development.making.salticide.linux.pad.mailbox
 
 COLORS = [[230, 90, 60], [40, 160, 90], [150, 80, 200], [220, 160, 20], [30, 140, 200], [200, 60, 140]]
 
@@ -54,6 +57,9 @@ Agents = Box {
     advance = 8,
     trouble = "",
     orders_ops = Orders {},
+    mouse_ops = Mouse {},
+    answer_ops = Answer {},
+    keyboard_ops = Keyboard {},
     attacus_ops = uiengine.Attacus {},
     graphics_ops = Graphics {}
 
@@ -145,7 +151,7 @@ Agents = Box {
         }
 
         ((str.starts_with(touch.id, project.FOLDER) == no) ○ (str.starts_with(touch.id, project.FILE) == no)) {
-            shown.click(touch)
+            mouse_ops.clicked(shown, touch)
         }
 
         agent.view = shown
@@ -160,7 +166,9 @@ Agents = Box {
         @guide = agent.aim
 
         (letter.id == "Y") {
-            shown.hunt(drive.everything("."))
+            @finder = shown.finder
+            @tree = drive.tree_ops
+            finder.reveal(tree.everything("."))
             guide.id = ""
         }
 
@@ -185,7 +193,7 @@ Agents = Box {
         guide = agent.aim
         ((letter.text == "") == no) {
             ((shown.finder.open == yes) ○○ (shown.maker.open == yes)) {
-                shown.typed(letter.text)
+                keyboard_ops.keys_written(shown, letter.text)
                 note = "напечатано «{letter.text}»"
             }
         }
@@ -198,7 +206,9 @@ Agents = Box {
                 guide.id = "{editor.TAB}{found}"
             }
             (shown.wanted == "search") {
-                shown.hunt(drive.everything("."))
+                @finder = shown.finder
+                @tree = drive.tree_ops
+                finder.reveal(tree.everything("."))
                 guide.id = ""
             }
             (str.starts_with(shown.wanted, menu.THEME) == yes) {
@@ -252,8 +262,8 @@ Agents = Box {
                 guide.land(usable)
                 agent.aim = guide
 
-                @answer = ops.pad_told(shown, guide, usable, "SalticIDE — проект {root}; ты — агент {agent.name}", agent.said)
-                @sent = post.answer(letter.seq, answer)
+                @told_back = answer_ops.pad_told(shown, guide, usable, "SalticIDE — проект {root}; ты — агент {agent.name}", agent.said)
+                @sent = post.answer(letter.seq, told_back)
                 ((sent == "") == no) {
                     told = group.add(told, sent)
                 }

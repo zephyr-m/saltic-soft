@@ -1,0 +1,219 @@
+-- strokes — клавиши редактора SalticIDE: набор, стирание и движение курсора. Строки и курсор
+-- держит Editor, сюда он приходит параметром pane.
+--
+-- Strokes { scopes_ops } — хозяин:
+--     entered(pane, text) — набран знак: «⌫» — стереть назад, «\n» — новая строка с отступом
+--         прежней, «\t» — INDENT, «&» — звено RING «○» (два раза — «○○»), иначе вставить
+--     moved(pane, name) -> yes, если клавиша — движение или Delete
+-- Внутри: erased / broken / deleted — правка; stepped — на букву, line_moved — на строки;
+--     rewritten / removed — строку заново, убрать; edit_settled — разбор и dirty после правки
+
+use core.str
+use core.group
+use soft.development.making.salticide.syntax.scopes
+
+INDENT = "    "
+RING = "○"
+SIGNS = [["\t", INDENT], ["&", RING]]
+ERASE = "⌫"
+ENTER = "\n"
+
+Strokes = Box {
+    scopes_ops = Scopes {}
+
+    skill letters_in(pane, number) {
+        out str.count(group.get(pane.lines, number - 1))
+    }
+
+    skill rewritten(pane, number, text) {
+        pane.lines = group.replaced(pane.lines, number - 1, text)
+        out none
+    }
+
+    skill removed(pane, number) {
+        @above = group.slice(pane.lines, 0, number - 1)
+        @below = group.slice(pane.lines, number, group.count(pane.lines))
+        pane.lines = group.concat(above, below)
+        out none
+    }
+
+    skill edit_settled(pane) {
+        pane.info = scopes_ops.scan(pane.lines)
+        pane.dirty = yes
+        out pane.follow()
+    }
+
+    skill erased(pane, line) {
+        @tail = str.letter_slice(line, pane.column, str.count(line))
+        (pane.column > 0) {
+            @head = str.letter_slice(line, 0, pane.column - 1)
+            rewritten(pane, pane.light, str.concat(head, tail))
+            pane.column = pane.column - 1
+            out edit_settled(pane)
+        }
+        (pane.light == 1) {
+            out none
+        }
+
+        @upper = pane.light - 1
+        pane.column = letters_in(pane, upper)
+        rewritten(pane, upper, str.concat(group.get(pane.lines, upper - 1), tail))
+        removed(pane, pane.light)
+
+        pane.light = upper
+        out edit_settled(pane)
+    }
+
+    skill broken(pane, line) {
+        @indent = ""
+        @letters = str.letters(line)
+        drum (letters) {
+            ((group.get(letters, beat) == " ") == no) {
+                leave
+            }
+            (beat < pane.column) {
+                indent = str.concat(indent, " ")
+            }
+        }
+
+        @head = str.letter_slice(line, 0, pane.column)
+        @tail = str.letter_slice(line, pane.column, str.count(line))
+        rewritten(pane, pane.light, head)
+
+        @above = group.add(group.slice(pane.lines, 0, pane.light), str.concat(indent, tail))
+        @below = group.slice(pane.lines, pane.light, group.count(pane.lines))
+        pane.lines = group.concat(above, below)
+
+        pane.light = pane.light + 1
+        pane.column = str.bytes(indent)
+        out edit_settled(pane)
+    }
+
+    skill entered(pane, text) {
+        (pane.writable == no) {
+            out none
+        }
+
+        @line = group.get(pane.lines, pane.light - 1)
+        pick {
+            (text == ERASE) {
+                out erased(pane, line)
+            }
+            (text == ENTER) {
+                out broken(pane, line)
+            }
+        }
+
+        @put = text
+        drum (SIGNS) {
+            @sign = group.get(SIGNS, beat)
+            (group.get(sign, 0) == text) {
+                put = group.get(sign, 1)
+            }
+        }
+
+        @head = str.letter_slice(line, 0, pane.column)
+        @tail = str.letter_slice(line, pane.column, str.count(line))
+        rewritten(pane, pane.light, "{head}{put}{tail}")
+        pane.column = pane.column + str.count(put)
+
+        out edit_settled(pane)
+    }
+
+    skill deleted(pane) {
+        (pane.writable == no) {
+            out none
+        }
+
+        @line = group.get(pane.lines, pane.light - 1)
+        @size = str.count(line)
+        (pane.column < size) {
+            @head = str.letter_slice(line, 0, pane.column)
+            @tail = str.letter_slice(line, pane.column + 1, size)
+            rewritten(pane, pane.light, str.concat(head, tail))
+            out edit_settled(pane)
+        }
+        (pane.light < group.count(pane.lines)) {
+            rewritten(pane, pane.light, str.concat(line, group.get(pane.lines, pane.light)))
+            removed(pane, pane.light + 1)
+            out edit_settled(pane)
+        }
+
+        out none
+    }
+
+    skill backward(pane) {
+        pick {
+            (pane.column > 0) {
+                pane.column = pane.column - 1
+            }
+            (pane.light > 1) {
+                pane.light = pane.light - 1
+                pane.column = letters_in(pane, pane.light)
+            }
+        }
+        out none
+    }
+
+    skill forward(pane) {
+        pick {
+            (pane.column < letters_in(pane, pane.light)) {
+                pane.column = pane.column + 1
+            }
+            (pane.light < group.count(pane.lines)) {
+                pane.light = pane.light + 1
+                pane.column = 0
+            }
+        }
+        out pane.follow()
+    }
+
+    skill line_moved(pane, steps) {
+        @bottom = group.count(pane.lines)
+        pane.light = pane.light + steps
+        (pane.light > bottom) {
+            pane.light = bottom
+        }
+        (pane.light < 1) {
+            pane.light = 1
+        }
+
+        out pane.follow()
+    }
+
+    skill moved(pane, name) {
+        pick {
+            (name == "left") {
+                backward(pane)
+            }
+            (name == "right") {
+                forward(pane)
+            }
+            (name == "up") {
+                line_moved(pane, -1)
+            }
+            (name == "down") {
+                line_moved(pane, 1)
+            }
+            (name == "home") {
+                pane.column = 0
+            }
+            (name == "end") {
+                pane.column = letters_in(pane, pane.light)
+            }
+            (name == "page_up") {
+                line_moved(pane, 0 - pane.shown)
+            }
+            (name == "page_down") {
+                line_moved(pane, pane.shown)
+            }
+            (name == "delete") {
+                deleted(pane)
+            }
+            {
+                out no
+            }
+        }
+        out yes
+    }
+}

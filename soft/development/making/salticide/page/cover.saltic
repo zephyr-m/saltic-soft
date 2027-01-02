@@ -1,0 +1,88 @@
+-- cover — окна поверх страницы SalticIDE: что открыто, что под ним не достать, что закроет Esc.
+--
+-- Cover — хозяин, без полей:
+--     page_covered(view) -> yes, если открыто «О программе», «собрать кастом» или «Принять?»
+--     page_reach(view, mounted) -> раскладка для мыши: пока открыто такое окно или меню, в ней
+--         только его цели (у меню ещё шапка) — щелчок мимо, колесо и Ctrl не достают код,
+--         вкладки и «×» под ним
+--     dismissed(view) -> yes, если Esc что-то закрыл: меню, потом окна по одному
+
+use core.str
+use core.group
+use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.changes.pulls
+use soft.development.making.salticide.components.dialogs.about
+use soft.development.making.salticide.building.custom
+
+Cover = Box {
+    skill page_covered(view) {
+        @waiting = view.review.waiting
+        out (view.about.open == yes) ○○ (view.custom.open == yes) ○○ (waiting.open == yes)
+    }
+
+    skill page_reach(view, mounted) {
+        @waiting = view.review.waiting
+        @own = ""
+        @bar = 0
+        pick {
+            (view.about.open == yes) {
+                own = about.OWN
+            }
+            (view.custom.open == yes) {
+                own = custom.OWN
+            }
+            (waiting.open == yes) {
+                own = pulls.OWN
+            }
+            ((view.menus.open == "") == no) {
+                own = menu.ITEM
+                bar = menu.TOP
+            }
+            {
+                out mounted
+            }
+        }
+
+        @near = []
+        drum (mounted.targets) {
+            @target = group.get(mounted.targets, beat)
+            ((target.y < bar) ○○ (str.starts_with(target.id, own) == yes)) {
+                near = group.add(near, target)
+            }
+        }
+
+        mounted.targets = near
+        out mounted
+    }
+
+    skill dismissed(view) {
+        @waiting = view.review.waiting
+        pick {
+            ((view.menus.open == "") == no) {
+                view.menus.open = ""
+            }
+            (view.about.open == yes) {
+                view.about.open = no
+            }
+            (view.custom.open == yes) {
+                view.custom.open = no
+            }
+            (waiting.open == yes) {
+                waiting.open = no
+            }
+            (view.maker.open == yes) {
+                view.maker.open = no
+            }
+            (view.chooser.open == yes) {
+                view.chooser.open = no
+            }
+            (view.finder.open == yes) {
+                view.finder.open = no
+            }
+            {
+                out no
+            }
+        }
+        out yes
+    }
+}

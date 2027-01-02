@@ -7,7 +7,7 @@
 -- Smith { shelf_ops, place, source, repo, output, token, phase, launch, began, seen, marked } —
 --     place — папка этого проекта, output — собранный файл, token — имя файлов сборки:
 --     время и случайное число (два окна с одним проектом друг другу не мешают), phase —
---     IDLE, BUILDING или RUNNING, began — когда начата, seen — сколько строк журнала уже
+--     машина Phase (IDLE —kindle→ BUILDING —fly→ RUNNING, cool — в IDLE), began — когда начата, seen — сколько строк журнала уже
 --     показано, marked — время файла журнала, каким его читали
 --     machine_known(view) — узнать машину; цель по умолчанию — она сама
 --     build_begun(view, files, memo, launch, origin) -> строка журнала окна: начать, вход искать от
@@ -35,9 +35,6 @@ use craft.text.parse
 use soft.development.making.salticide.building.shelf
 
 PLACE = ".cache/salticide/build"
-IDLE = "idle"
-BUILDING = "building"
-RUNNING = "running"
 SCRIPT = #
     mkdir -p "$IDE_PLACE"; find "$IDE_PLACE" -maxdepth 1 -name "[0-9]*-[0-9]*.*" -mtime +0 -delete
     W="$IDE_PLACE/$IDE_TOKEN"
@@ -75,12 +72,26 @@ Smith = Box {
     repo = ".",
     output = "",
     token = "",
-    phase = "idle",
+    phase = Phase.IDLE,
     launch = no,
     began = 0,
     seen = 0,
     marked = [],
     parse_ops = Parse {}
+
+    Phase = machine {
+        IDLE {
+            kindle => BUILDING
+        }
+        BUILDING {
+            cool => IDLE,
+            fly => RUNNING
+        }
+        RUNNING {
+            kindle => BUILDING,
+            cool => IDLE
+        }
+    }
 
     skill machine_known(view) {
         shelf_ops.known()
@@ -95,7 +106,7 @@ Smith = Box {
 
     skill build_begun(view, files, memo, open_after, origin) {
         @works = view.builder
-        (phase == BUILDING) {
+        (phase == Phase.BUILDING) {
             out view.told("уже собираю — подожди итога в журнале")
         }
 
@@ -108,7 +119,8 @@ Smith = Box {
             out view.told("нечего собирать: для цели «{aim}» не нашла program() — открой её файл, выбери программу в шапке или возьми «собрать кастом»")
         }
 
-        @spot = files.root_of(found)
+        @git = files.git
+        @spot = git.root_of(found)
         @lacking = shelf_ops.shelf_found(memo.root, group.get(spot, 0))
         ((lacking == "") == no) {
             out view.told(lacking)
@@ -124,7 +136,7 @@ Smith = Box {
 
         view.foot.mark = "…"
         fire(recipe) rescue |err| {
-            phase = IDLE
+            cool()
             view.foot.mark = works.closed(no, "")
             @said = io.trouble("сборка не запустилась", err)
             out view.told(said)
@@ -137,7 +149,8 @@ Smith = Box {
         repo = group.get(spot, 0)
         source = group.get(spot, 1)
 
-        @home_place = memo.home()
+        @places = memo.places_ops
+        @home_place = places.home()
         @key = str.replaced(str.without_suffix("{memo.root}/{repo}", "/."), "/", "_")
         place = "{home_place}/{PLACE}/{key}"
 
@@ -148,6 +161,7 @@ Smith = Box {
     }
 
     skill fire(recipe) {
+        kindle()
         began = time.now()
 
         @dice = bytes.new(2)
@@ -157,7 +171,6 @@ Smith = Box {
 
         seen = 0
         marked = []
-        phase = BUILDING
 
         @wish = "no"
         (launch == yes) {
@@ -212,7 +225,7 @@ Smith = Box {
     skill entered(view, text) {
         @works = view.builder
         @parts = str.split(text, "|")
-        ((phase == RUNNING) ○○ (group.count(parts) < 4)) {
+        ((phase == Phase.RUNNING) ○○ (group.count(parts) < 4)) {
             out works.journal_put(text, "quiet")
         }
 
@@ -261,13 +274,13 @@ Smith = Box {
     }
 
     skill build_watched(view) {
-        (phase == IDLE) {
+        (phase == Phase.IDLE) {
             out no
         }
 
         @kind = "log"
         @finish = "built"
-        (phase == RUNNING) {
+        (phase == Phase.RUNNING) {
             kind = "out"
             finish = "ended"
         }
@@ -281,7 +294,7 @@ Smith = Box {
         }
 
         pick {
-            (phase == BUILDING) {
+            (phase == Phase.BUILDING) {
                 built(view, words)
             }
             {
@@ -299,11 +312,11 @@ Smith = Box {
         @tenth = spent % 10
         @seconds = "{whole},{tenth} с"
 
-        phase = IDLE
         seen = 0
         marked = []
 
         (((group.get(words, 0) == "0") ○ (group.count(words) == 2)) == no) {
+            cool()
             works.journal_put("✗ не собралось · {seconds}", "down")
             view.foot.mark = works.closed(no, seconds)
             out none
@@ -313,16 +326,17 @@ Smith = Box {
         works.journal_put("✓ собралось · {size} байт · {seconds} · {output}", "up")
         view.foot.mark = works.closed(yes, seconds)
 
-        (launch == yes) {
-            phase = RUNNING
-            works.journal_put("запускаю", "quiet")
+        (launch == no) {
+            cool()
+            out none
         }
-        out none
+        fly()
+        out works.journal_put("запускаю", "quiet")
     }
 
     skill program_ended(view, words) {
         @works = view.builder
-        phase = IDLE
+        cool()
 
         @code = group.get(words, 0)
         (code == "0") {

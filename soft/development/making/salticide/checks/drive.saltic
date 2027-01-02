@@ -9,7 +9,7 @@
 use core.group
 use core.str
 use craft.mantis
-use soft.development.making.salticide.linux.service.drive
+use soft.development.making.salticide.linux.pad.drive
 
 DriveTrial = Box {
     hand = Drive {},

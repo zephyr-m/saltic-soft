@@ -77,7 +77,7 @@ Upkeep = Box {
         }
 
         fresh = 0
-        view.saved()
+        view.pane.dirty = no
         out ""
     }
 
@@ -87,7 +87,9 @@ Upkeep = Box {
         }
         ((view.pane.named == view.pane.active) == no) {
             view.pane.named = view.pane.active
-            @names = view.pane_names()
+
+            @pane = view.pane
+            @names = pane.named_here()
             @said = voice.want(names, view.pane.words)
             ((said == "") == no) {
                 view.told(said)

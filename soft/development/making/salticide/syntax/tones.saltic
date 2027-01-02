@@ -1,0 +1,98 @@
+-- tones — какой цвет у слова кода: цвет несёт смысл (см. syntax).
+--
+-- Tones — хозяин:
+--     tone_of(info, scope, word, around, number) -> тон; around — [после точки, слово до
+--         точки, дальше скобка]; "" — обычный цвет текста
+-- Внутри: spelled(word) -> тон слова языка или ""; faulty — слово про ошибку; tone_defined —
+--     слово здесь определяют; shouted — тон слова большими буквами; tone_reached — зовут навык
+
+use core.str
+use core.group
+use soft.development.making.salticide.syntax.cutter
+use soft.development.making.salticide.syntax.scopes
+
+KEYWORDS = ["out", "drum", "always", "leave", "program", "native", "beat"]
+DATA = ["yes", "no", "none"]
+WORDS = [["use", "use"], ["skill", "up"], ["enum", "name"], ["Box", "name"], ["rescue", "down"]]
+
+Tones = Box {
+    cutter_ops = Cutter {},
+    scopes_ops = Scopes {}
+
+    skill spelled(word) {
+        (str.starts_with(word, "@") == yes) {
+            out "info"
+        }
+        ((str.is_digit(str.get(word, 0)) == yes) ○○ (group.contains(DATA, word) == yes)) {
+            out "string"
+        }
+
+        drum (WORDS) {
+            @pair = group.get(WORDS, beat)
+            (group.get(pair, 0) == word) {
+                out group.get(pair, 1)
+            }
+        }
+        ((str.starts_with(word, "○") == yes) ○○ (group.contains(KEYWORDS, word) == yes)) {
+            out "keyword"
+        }
+        out ""
+    }
+
+    skill faulty(scope, word, dotted, before) {
+        (dotted == yes) {
+            out (word == "error") ○○ (before == "error")
+        }
+        out (word == "error") ○○ (group.contains(scope.errs, word) == yes)
+    }
+
+    skill tone_defined(info, word, number) {
+        out (scopes_ops.defined_skill(info, word, number) == yes) ○○ (scopes_ops.defined_type(info, word, number) == yes)
+    }
+
+    skill shouted(info, word, dotted) {
+        ((dotted == yes) ○○ (group.contains(info.members, word) == yes)) {
+            out "value"
+        }
+        out "string"
+    }
+
+    skill tone_reached(info, word, dotted, call) {
+        (call == no) {
+            out no
+        }
+        out (dotted == yes) ○○ (scopes_ops.known_skill(info, word) == yes)
+    }
+
+    skill tone_of(info, scope, word, around, number) {
+        @dotted = group.get(around, 0)
+        @before = group.get(around, 1)
+        @call = group.get(around, 2)
+
+        @plain = spelled(word)
+        ((plain == "") == no) {
+            out plain
+        }
+        (faulty(scope, word, dotted, before) == yes) {
+            out "down"
+        }
+        (tone_defined(info, word, number) == yes) {
+            out ""
+        }
+
+        (cutter_ops.shouting(word) == yes) {
+            out shouted(info, word, dotted)
+        }
+        (cutter_ops.capital(word) == yes) {
+            out "name"
+        }
+        (tone_reached(info, word, dotted, call) == yes) {
+            out "up"
+        }
+
+        ((dotted == no) ○ (group.contains(scope.vars, word) == yes)) {
+            out "info"
+        }
+        out ""
+    }
+}

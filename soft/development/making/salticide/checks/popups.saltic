@@ -11,6 +11,9 @@ use craft.mantis
 use core.group
 use core.str
 use soft.development.making.salticide.page
+use soft.development.making.salticide.page.mouse
+use soft.development.making.salticide.page.keyboard
+use soft.development.making.salticide.page.cover
 use soft.development.making.salticide.components.menu
 use soft.development.making.salticide.building.custom
 
@@ -26,7 +29,9 @@ Plan = Box {
 }
 
 Stand = Box {
-    view = Page {}
+    view = Page {},
+    mouse_ops = Mouse {},
+    cover_ops = Cover {}
 
     skill reached(ids) {
         @spots = []
@@ -39,7 +44,7 @@ Stand = Box {
         @plan = Plan {
             targets = spots
         }
-        @near = view.page_reach(plan)
+        @near = cover_ops.page_reach(view, plan)
 
         @names = []
         drum (near.targets) {
@@ -52,7 +57,7 @@ Stand = Box {
 
     skill pushed(spot) {
         view.wanted = ""
-        view.click(spot)
+        mouse_ops.clicked(view, spot)
         out view.wanted
     }
 
@@ -66,6 +71,7 @@ Stand = Box {
 }
 
 program() {
+    @keyboard_ops = Keyboard {}
     @exam = Mantis {}
     @stand = Stand {}
     @view = stand.view
@@ -98,7 +104,7 @@ program() {
     exam.equal("щелчок мимо — закрыто", window.open, no)
 
     window.custom_opened()
-    exam.equal("Esc — страница его приняла", view.press("escape"), yes)
+    exam.equal("Esc — страница его приняла", keyboard_ops.struck(view, "escape"), yes)
     exam.equal("и закрыла окошко", window.open, no)
 
     window.custom_opened()
@@ -129,7 +135,7 @@ program() {
     exam.equal("и закрывает список", view.menus.open, "")
 
     stand.pushed(themes)
-    view.press("escape")
+    keyboard_ops.struck(view, "escape")
     exam.equal("Esc закрывает список", view.menus.open, "")
 
     @list = view.menus

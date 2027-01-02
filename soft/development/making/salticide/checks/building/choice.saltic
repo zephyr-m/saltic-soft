@@ -10,14 +10,15 @@
 use craft.mantis
 use core.group
 use soft.development.making.salticide.page
+use soft.development.making.salticide.page.keyboard
 use soft.development.making.salticide.building.orders
 use soft.development.making.salticide.building.smith
 use soft.development.making.salticide.components.builds
 use soft.development.making.salticide.components.menu
-use soft.development.making.salticide.components.search
+use soft.development.making.salticide.components.dialogs.search
 use soft.development.making.salticide.components.status
 use soft.development.making.salticide.linux.disk
-use soft.development.making.salticide.linux.session
+use soft.development.making.salticide.linux.memory
 
 HERE = "soft/development/making/salticide"
 IDE = "soft/development/making/salticide/linux/main.saltic"
@@ -26,7 +27,7 @@ TASKS = "soft/work/tasks/linux/main.saltic"
 Bench = Box {
     view = Page {},
     files = Disk {},
-    memo = Session {},
+    memo = Memory {},
     orders = Orders {},
     smithy = Smith {}
 
@@ -65,8 +66,9 @@ Bench = Box {
 }
 
 program() {
+    @keyboard_ops = Keyboard {}
     @exam = Mantis {}
-    @memo = Session {
+    @memo = Memory {
         root = "/проект",
         base = exam.scratch("home")
     }
@@ -144,9 +146,9 @@ program() {
     exam.equal("и снова сказано в полосе", view.foot.note, "программы «gone» больше нет — собираю как открытый файл")
 
     view.foot.mode = status.CODE
-    exam.equal("F5 с экрана кода — сборка", [view.press("f5"), view.foot.mode, view.wanted], [yes, status.BUILD, builds.BUILD])
+    exam.equal("F5 с экрана кода — сборка", [keyboard_ops.struck(view, "f5"), view.foot.mode, view.wanted], [yes, status.BUILD, builds.BUILD])
 
-    view.hunt(["a.saltic"])
+    finder.reveal(["a.saltic"])
     exam.equal("поиск файла прежний", [finder.wish, finder.names_matching()], [search.OPENED, ["a.saltic"]])
 
     out exam.done()

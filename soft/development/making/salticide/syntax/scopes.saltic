@@ -1,0 +1,146 @@
+-- scopes — что объявлено в файле и где: навыки с их переменными, типы, члены enum.
+--
+-- Scope { name, line, vars, errs } — навык: строка определения, его переменные и имена
+--     ошибок; Info { scopes, types, members }
+-- Scopes — хозяин:
+--     scan(lines) -> Info — один проход по файлу
+--     scope_at(info, number) -> Scope, в котором строка
+--     defined_skill / defined_type(info, word, number) -> yes, если слово здесь определяют
+--     known_skill(info, word) -> yes, если такой навык в файле есть
+
+use core.str
+use core.group
+use soft.development.making.salticide.syntax.cutter
+
+BAR = 124
+
+Scope = Box {
+    name = "",
+    line = 0,
+    vars = [],
+    errs = []
+}
+
+Info = Box {
+    scopes = [],
+    types = [],
+    members = []
+}
+
+Scopes = Box {
+    cutter_ops = Cutter {}
+
+    skill scan(lines) {
+        @info = Info {}
+        @scope = Scope {}
+        @open = no
+        @in_enum = no
+
+        drum (lines) {
+            @text = group.get(lines, beat)
+            @number = beat + 1
+
+            (str.starts_with(text, "skill ") == yes) {
+                scope = Scope {
+                    name = cutter_ops.word_after(text, 6),
+                    line = number,
+                    vars = cutter_ops.params(text)
+                }
+                info.scopes = group.add(info.scopes, scope)
+                open = yes
+            }
+            (str.starts_with(text, "program(") == yes) {
+                scope = Scope {
+                    name = "program",
+                    line = number,
+                    vars = cutter_ops.params(text)
+                }
+                info.scopes = group.add(info.scopes, scope)
+                open = yes
+            }
+
+            (str.contains(text, " = enum") == yes) {
+                info.types = group.add(info.types, [cutter_ops.word_after(text, 0), number])
+                in_enum = yes
+            }
+            (str.contains(text, " = Box") == yes) {
+                info.types = group.add(info.types, [cutter_ops.word_after(text, 0), number])
+            }
+
+            ((in_enum == yes) ○ (str.starts_with(text, "    ") == yes)) {
+                info.members = group.add(info.members, cutter_ops.word_after(text, 4))
+            }
+
+            (open == yes) {
+                @pieces_2 = cutter_ops.pieces(text)
+                drum (pieces_2) {
+                    @piece = group.get(pieces_2, beat)
+                    @part = group.get(piece, 0)
+                    (str.starts_with(part, "@") == yes) {
+                        scope.vars = group.add(scope.vars, str.without_prefix(part, "@"))
+                    }
+                }
+
+                @bar = 0
+                drum (str.bytes(text)) {
+                    ((bar == 0) ○ (str.byte(text, beat) == BAR)) {
+                        bar = beat + 1
+                    }
+                }
+
+                (bar > 0) {
+                    @name = cutter_ops.word_after(text, bar)
+                    scope.vars = group.add(scope.vars, name)
+                    scope.errs = group.add(scope.errs, name)
+                }
+            }
+
+            (str.starts_with(text, "\}") == yes) {
+                open = no
+                in_enum = no
+            }
+        }
+        out info
+    }
+
+    skill scope_at(info, number) {
+        @best = Scope {}
+        drum (info.scopes) {
+            @scope = group.get(info.scopes, beat)
+            (scope.line <= number) {
+                best = scope
+            }
+        }
+        out best
+    }
+
+    skill defined_skill(info, word, number) {
+        drum (info.scopes) {
+            @scope = group.get(info.scopes, beat)
+            ((scope.name == word) ○ (scope.line == number)) {
+                out yes
+            }
+        }
+        out no
+    }
+
+    skill known_skill(info, word) {
+        drum (info.scopes) {
+            @scope = group.get(info.scopes, beat)
+            (scope.name == word) {
+                out yes
+            }
+        }
+        out no
+    }
+
+    skill defined_type(info, word, number) {
+        drum (info.types) {
+            @type = group.get(info.types, beat)
+            ((group.get(type, 0) == word) ○ (group.get(type, 1) == number)) {
+                out yes
+            }
+        }
+        out no
+    }
+}

@@ -11,7 +11,10 @@ use craft.mantis
 use core.group
 use core.str
 use soft.development.making.salticide.page
-use soft.development.making.salticide.components.about
+use soft.development.making.salticide.page.mouse
+use soft.development.making.salticide.page.keyboard
+use soft.development.making.salticide.page.cover
+use soft.development.making.salticide.components.dialogs.about
 
 Spot = Box {
     id = "",
@@ -23,7 +26,9 @@ Plan = Box {
 }
 
 Desk = Box {
-    view = Page {}
+    view = Page {},
+    mouse_ops = Mouse {},
+    cover_ops = Cover {}
 
     skill spotted(id) {
         out Spot {
@@ -39,7 +44,7 @@ Desk = Box {
         @plan = Plan {
             targets = [code, button, card]
         }
-        @near = view.page_reach(plan)
+        @near = cover_ops.page_reach(view, plan)
 
         @ids = []
         drum (near.targets) {
@@ -52,18 +57,20 @@ Desk = Box {
 
     skill pushed(id) {
         view.wanted = ""
-        view.click(spotted(id))
+        mouse_ops.clicked(view, spotted(id))
         out view.wanted
     }
 }
 
 program() {
+    @keyboard_ops = Keyboard {}
     @exam = Mantis {}
     @desk = Desk {}
     @view = desk.view
+    @card = view.about
 
     exam.equal("окно закрыто — мыши доступно всё", desk.reached(), "line-100 about-close about-card")
-    view.about_shown([], [])
+    card.about_opened([], [])
     exam.equal("окно открыто — только оно, код под ним не мешает", desk.reached(), "about-close about-card")
 
     exam.equal("«скопировать» — страница просит копию", desk.pushed(about.COPY), about.COPY)
@@ -75,12 +82,12 @@ program() {
     desk.pushed(about.CLOSE)
     exam.equal("«закрыть» — закрыто", view.about.open, no)
 
-    view.about_shown([], [])
+    card.about_opened([], [])
     desk.pushed("")
     exam.equal("щелчок мимо карточки — закрыто", view.about.open, no)
 
-    view.about_shown([], [])
-    view.press("escape")
+    card.about_opened([], [])
+    keyboard_ops.struck(view, "escape")
     exam.equal("Esc — закрыто", view.about.open, no)
     out exam.done()
 }

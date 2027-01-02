@@ -1,0 +1,135 @@
+-- syntax — подсветка Saltic в теме 1 автора (как paint в docs/site/public/IDE.html):
+-- цвет несёт смысл. Навык красит свои вызовы (up), @ и параметры — переменные
+-- (info), |err| и error.X — ошибки (down), enum и Box — типы (name), значения
+-- enum — value, строки, числа и yes/no/none — string, use — use, out, drum,
+-- always, leave, program, native, beat и звенья ○ ○○ — keyword, комментарий —
+-- comment.
+-- Определение навыка и типа — своим цветом текста (tone "").
+--
+-- line_syntax(text, number, info) -> группа атомов TEXT; info — scopes.scan(lines)
+-- Дети: cutter — куски строки, scopes — что объявлено в файле, tones — цвет слова
+-- Внутри: string_parts / close_of — строка с {имя}
+
+use core.str
+use core.group
+use tarantul.uiengine.jtml.atom
+use soft.development.making.salticide.syntax.cutter
+use soft.development.making.salticide.syntax.scopes
+use soft.development.making.salticide.syntax.tones
+
+OPEN_BRACE = 123
+CLOSE_BRACE = 125
+
+Syntax = Box {
+    atom_ops = Atom {},
+    cutter_ops = Cutter {},
+    scopes_ops = Scopes {},
+    tones_ops = Tones {}
+
+    skill piece(value, tone) {
+        @node = atom_ops.inscription(value)
+        node.tone = tone
+        out node
+    }
+
+    skill close_of(text, start) {
+        drum (str.bytes(text) - start) {
+            (str.byte(text, start + beat) == CLOSE_BRACE) {
+                out start + beat
+            }
+        }
+        out -1
+    }
+
+    skill string_parts(text, scope) {
+        @nodes = []
+        @size = str.bytes(text)
+        @next = 0
+        @from = 0
+
+        drum (size) {
+            @at = beat
+            ((at >= next) ○ (str.byte(text, at) == OPEN_BRACE)) {
+                @end = close_of(text, at)
+                (end > at) {
+                    (at > from) {
+                        nodes = group.add(nodes, piece(str.slice(text, from, at), "string"))
+                    }
+
+                    @name = str.slice(text, at + 1, end)
+                    @tone = "info"
+                    (group.contains(scope.errs, name) == yes) {
+                        tone = "down"
+                    }
+
+                    nodes = group.add(nodes, piece(str.slice(text, at, end + 1), tone))
+                    from = end + 1
+                    next = end + 1
+                }
+            }
+        }
+        (from < size) {
+            nodes = group.add(nodes, piece(str.slice(text, from, size), "string"))
+        }
+        out nodes
+    }
+
+    skill line_syntax(text, number, info) {
+        @trimmed = str.indent(text)
+        (str.starts_at(text, "--", trimmed) == yes) {
+            out [piece(str.slice(text, 0, trimmed), ""), piece(str.slice(text, trimmed, str.bytes(text)), "comment")]
+        }
+
+        @scope = scopes_ops.scope_at(info, number)
+        @parts = cutter_ops.pieces(text)
+
+        @nodes = []
+        @seen = []
+        drum (parts) {
+            @index = beat
+            @part = group.get(parts, index)
+            @value = group.get(part, 0)
+            @sort = group.get(part, 1)
+
+            pick {
+                (sort == cutter.SPACE) {
+                    nodes = group.add(nodes, piece(value, ""))
+                }
+                (sort == cutter.STRING) {
+                    nodes = group.concat(nodes, string_parts(value, scope))
+                    seen = group.add(seen, value)
+                }
+                (sort == cutter.OTHER) {
+                    @tone = ""
+                    ((value == "|") ○ (str.contains(text, "rescue") == yes)) {
+                        tone = "down"
+                    }
+                    nodes = group.add(nodes, piece(value, tone))
+                    seen = group.add(seen, value)
+                }
+                (sort == cutter.WORD) {
+                    @count = group.count(seen)
+                    @dotted = no
+                    @before = ""
+
+                    ((count > 0) ○ (group.get(seen, count - 1) == ".")) {
+                        dotted = yes
+                    }
+                    (count > 1) {
+                        before = group.get(seen, count - 2)
+                    }
+
+                    @call = no
+                    @after = index + 1
+                    ((after < group.count(parts)) ○ (group.get(group.get(parts, after), 0) == "(")) {
+                        call = yes
+                    }
+
+                    nodes = group.add(nodes, piece(value, tones_ops.tone_of(info, scope, value, [dotted, before, call], number)))
+                    seen = group.add(seen, value)
+                }
+            }
+        }
+        out nodes
+    }
+}
