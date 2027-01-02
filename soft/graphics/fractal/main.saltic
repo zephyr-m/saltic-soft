@@ -5,7 +5,6 @@
 -- escape_time(cx, cy) -> шагов до ухода (DEPTH, если не ушла)
 -- shade(screen, count) -> цвет по градиенту STOPS / colors(screen) -> палитра
 -- paint_row(screen, palette, row) — одна строка экрана
--- wait_escape(base, link) — ждёт Esc
 -- program() — вход
 
 use core.mem
@@ -34,8 +33,6 @@ STOPS = [
     [245, 158, 11],
     [255, 247, 237]
 ]
-SCAN_ESCAPE = 23
-PAUSE = 5000
 Fractal = Box {
     remote_ops = remote.RemoteOwner {},
     uefi_ops = Uefi {},
@@ -101,17 +98,6 @@ Fractal = Box {
         }
         out palette
     }
-
-    skill wait_escape(base, link) {
-        always {
-            remote_ops.serve(link)
-            @key = uefi_ops.poll_key(base, PAUSE)
-            (key.scan == SCAN_ESCAPE) {
-                out none
-            }
-        }
-        out none
-    }
 }
 
 program() {
@@ -134,7 +120,7 @@ program() {
         remote_ops.serve(link)
     }
 
-    fractal_tool.wait_escape(base, link)
+    remote_ops.escape_awaited(link, base)
     reply_ops.home("фрактал: {DEPTH} шагов на точку, Esc — назад")
     out none
 }

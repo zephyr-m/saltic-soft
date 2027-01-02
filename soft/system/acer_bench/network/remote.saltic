@@ -24,8 +24,9 @@
 -- Remote — карта, Wi-Fi (или none), via, состояние программы текстом, байты
 --     последнего снимка, meter — счётчик кадров для системной панели
 -- open_remote() -> Remote; нет ни кабеля, ни Wi-Fi от агента — NoLink
--- my_ip(remote) / our_mac(remote) / transmit(remote, frame) — по входу via
+-- transmit(remote, frame) — по входу via
 -- serve(remote) -> группа пакетов Udp для программы
+-- escape_awaited(remote, base) — картинка готова: ждать Esc и обслуживать команды агента
 -- tell(remote, text) — сообщить своё состояние (отвечает на state)
 -- own(remote, place, pages) — страницы прошивки, которые вернуть при quit
 -- offer_remote(remote, commands) — свои команды mRPC (mrpc.Command): видны в help,
@@ -52,6 +53,7 @@ use tarantul.rtl8111
 use tarantul.qca9377.handoff
 use tarantul.qca9377.traffic
 use tarantul.net
+use soft.system.acer_bench.network.uplink
 use soft.system.acer_bench.network.shot
 use craft.text.parse
 use soft.system.acer_bench.network.reply
@@ -67,7 +69,8 @@ use craft.protocols.mrpc
 use craft.text.utf8
 use tarantul.firmware.keys
 
-MY_IP = [10, 0, 0, 2]
+SCAN_ESCAPE = 23
+ESCAPE_PAUSE = 5000
 PORT = 5555
 PART = "shot-part "
 STREAM = "shot-stream"
@@ -114,6 +117,7 @@ Remote = Box {
 }
 
 RemoteOwner = Box {
+    uplink_ops = Uplink {},
     reply_ops = Reply {},
     shot_ops = Shot {},
     stream_ops = Stream {},
@@ -151,18 +155,15 @@ RemoteOwner = Box {
         out remote
     }
 
-    skill my_ip(remote) {
-        (remote.via == "wifi") {
-            out remote.wifi.ip
+    skill escape_awaited(remote, base) {
+        always {
+            serve(remote)
+            @key = uefi_ops.poll_key(base, ESCAPE_PAUSE)
+            (key.scan == SCAN_ESCAPE) {
+                out none
+            }
         }
-        out MY_IP
-    }
-
-    skill our_mac(remote) {
-        (remote.via == "wifi") {
-            out remote.wifi.mac
-        }
-        out remote.card.mac
+        out none
     }
 
     skill transmit(remote, frame) {
@@ -177,7 +178,12 @@ RemoteOwner = Box {
         @journal_ops = Journal {}
         line_logged(remote, journal.SAY, journal_ops.bytes_of(text))
         stream_ops.send(remote.card, "программа: ответ «{text}»")
-        out transmit(remote, net_ops.udp_frame(our_mac(remote), my_ip(remote), packet.from_mac, packet.from_ip, PORT, packet.from_port, text))
+
+        @mac = uplink_ops.link_mac(remote.via, remote.wifi, remote.card)
+        @ip = uplink_ops.link_ip(remote.via, remote.wifi)
+        @frame = net_ops.udp_frame(mac, ip, packet.from_mac, packet.from_ip, PORT, packet.from_port, text)
+
+        out transmit(remote, frame)
     }
 
     skill answer(remote, bytes) {
@@ -186,9 +192,9 @@ RemoteOwner = Box {
         (remote.via == "wifi") {
             traffic_ops.answer_arp(remote.wifi, remote.wifi.point, bytes)
         }
-        (net_ops.is_arp_request_for(bytes, MY_IP) == yes) {
+        (net_ops.is_arp_request_for(bytes, uplink.CABLE_IP) == yes) {
             (remote.via == "cable") {
-                rtl8111_ops.rtl_send(remote.card, net_ops.arp_reply(remote.card.mac, MY_IP, bytes))
+                rtl8111_ops.rtl_send(remote.card, net_ops.arp_reply(remote.card.mac, uplink.CABLE_IP, bytes))
             }
             out none
         }
@@ -382,7 +388,12 @@ RemoteOwner = Box {
         line_logged(remote, journal.SAY, text_bytes)
         @size = group.count(text_bytes)
         stream_ops.send(remote.card, "программа: ответ {size} байт на порт {port}")
-        out transmit(remote, net_ops.udp_frame_bytes(our_mac(remote), my_ip(remote), packet.from_mac, packet.from_ip, PORT, port, text_bytes))
+
+        @mac = uplink_ops.link_mac(remote.via, remote.wifi, remote.card)
+        @ip = uplink_ops.link_ip(remote.via, remote.wifi)
+        @frame = net_ops.udp_frame_bytes(mac, ip, packet.from_mac, packet.from_ip, PORT, port, text_bytes)
+
+        out transmit(remote, frame)
     }
 
     skill tell(remote, text) {

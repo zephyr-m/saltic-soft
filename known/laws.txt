@@ -6,7 +6,7 @@ soft/development/acer/acer_agent/desk.saltic box_crowded Desk 17
 soft/development/acer/acer_agent/feed.saltic box_crowded Feed 13
 soft/development/acer/acer_agent/replies.saltic box_crowded Replies 19
 soft/development/acer/acer_agent/replies.saltic skill_wall Replies.execute 104
-soft/development/acer/acer_agent/trace.saltic box_crowded TraceOwner 23
+soft/development/acer/acer_agent/trace.saltic box_crowded TraceOwner 22
 soft/development/acer/host/snippets folder_crowded - 10
 soft/development/acer/host/snippets/transformer.saltic box_crowded Transformer 19
 soft/development/making/nodus/commands.saltic skill_wall Commands.run 118
@@ -41,7 +41,7 @@ soft/games/snake/main.saltic box_crowded Snake 13
 soft/games/snake/wayland/main.saltic box_crowded Wayland 14
 soft/games/snake/wayland/main.saltic skill_wall Wayland.open_window 67
 soft/games/snake/wayland/main.saltic skill_wall Wayland.take 96
-soft/graphics/raytrace/main.saltic box_crowded Raytrace 14
+soft/graphics/raytrace/main.saltic box_crowded Raytrace 13
 soft/graphics/raytrace/main.saltic skill_wall Raytrace.trace 79
 soft/graphics/scene/scene.saltic skill_wall Scene.sample 85
 soft/graphics/space/main.saltic box_crowded Space 14
@@ -52,7 +52,7 @@ soft/music/piano/main.saltic box_crowded Piano 16
 soft/science/colony/colony_view.saltic box_crowded ColonyView 14
 soft/science/colony/main.saltic box_crowded Colony 21
 soft/system/acer_bench/network/netlog/main.saltic box_crowded Netlog 13
-soft/system/acer_bench/network/remote.saltic box_crowded RemoteOwner 21
+soft/system/acer_bench/network/remote.saltic box_crowded RemoteOwner 20
 soft/system/acer_bench/network/remote.saltic skill_wall RemoteOwner.answer 83
 soft/system/acer_bench/screen/clay/cast.saltic box_crowded CastOwner 19
 soft/system/acer_bench/screen/clay/mesh.saltic box_crowded Mesh 21
@@ -211,11 +211,7 @@ soft/work/tasks/desk/page.saltic view_outside Page.column_jtml 2
 soft/work/tasks/task_view.saltic view_outside TaskView.card 1
 soft/work/tasks/task_view.saltic view_outside TaskView.task_jtml 2
 soft/work/tasks/view.saltic view_outside View.board_jtml 3
-soft/development/acer/acer_agent/inputs.saltic skill_twin Inputs.my_ip 4
-soft/development/acer/acer_agent/inputs.saltic skill_twin Inputs.our_mac 4
 soft/development/acer/acer_agent/inputs.saltic skill_twin Inputs.transmit 5
-soft/development/acer/acer_agent/programs.saltic skill_twin Programs.forget 7
-soft/development/acer/acer_agent/trace.saltic skill_twin TraceOwner.clock_text 4
 soft/development/making/jtmlview/samples.saltic skill_twin Samples.parse_level 5
 soft/development/making/salticide/linux/memory/paper.saltic skill_twin Paper.home 4
 soft/development/seeing/check_board/main.saltic skill_twin CheckBoard.number 5
@@ -229,9 +225,7 @@ soft/games/snake/wayland/main.saltic skill_twin Wayland.cap 7
 soft/games/snake/wayland/main.saltic skill_twin Wayland.socket_path 9
 soft/games/snake/wayland/main.saltic skill_twin Wayland.unix_address 6
 soft/games/snake/wayland/main.saltic skill_twin Wayland.value_of 4
-soft/graphics/fractal/main.saltic skill_twin Fractal.wait_escape 8
 soft/graphics/raytrace/main.saltic skill_twin Raytrace.clamp 7
-soft/graphics/raytrace/main.saltic skill_twin Raytrace.wait_escape 8
 soft/graphics/wire/solids.saltic skill_twin Solids.magnitude 4
 soft/hardware/bridge/android/main.saltic skill_twin Android.canvas 8
 soft/learning/alchemy/android/main.saltic skill_twin Android.canvas 8
@@ -242,12 +236,9 @@ soft/science/colony/colony_field.saltic skill_twin ColonyField.inside 13
 soft/science/colony/colony_field.saltic skill_twin ColonyField.magnitude 4
 soft/system/acer_bench/network/netlog/journal.saltic skill_twin Journal.bytes_of 5
 soft/system/acer_bench/network/netlog/journal.saltic skill_twin Journal.letter_bytes 10
-soft/system/acer_bench/network/remote.saltic skill_twin RemoteOwner.my_ip 4
-soft/system/acer_bench/network/remote.saltic skill_twin RemoteOwner.our_mac 4
 soft/system/acer_bench/network/remote.saltic skill_twin RemoteOwner.transmit 5
 soft/system/acer_bench/screen/clay/forms.saltic skill_twin Forms.magnitude 4
 soft/system/acer_bench/screen/clay/scene.saltic skill_twin SceneOwner.limit 7
-soft/system/acer_bench/storage/notes.saltic skill_twin Notes.drop_note 7
 soft/system/qemu_desk/launcher.saltic skill_twin Launcher.inside 13
 soft/vision/collect/android/main.saltic skill_twin Android.canvas 8
 soft/vision/gaze/android/main.saltic skill_twin Android.canvas 8

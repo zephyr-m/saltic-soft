@@ -22,19 +22,20 @@ use tarantul.qca9377
 use tarantul.qca9377.traffic
 use tarantul.qca9377.handoff
 use tarantul.net
+use soft.system.acer_bench.network.uplink
 use soft.system.acer_bench.screen.system_panel
 use tarantul.files
 use soft.development.acer.acer_agent.trace
 use soft.system.acer_bench.screen.sides
 
 PORT = 5555
-MY_IP = [10, 0, 0, 2]
 FOLDER = "FIRMWARE"
 FILE = "QCA9377.BIN"
 ROOM = 1048576
 PAGE_BYTES = 4096
 
 Inputs = Box {
+    uplink_ops = Uplink {},
     trace_ops = trace.TraceOwner {},
     sides_ops = Sides {},
     files_ops = Files {},
@@ -51,17 +52,11 @@ Inputs = Box {
     }
 
     skill my_ip(agent) {
-        (agent.via == "wifi") {
-            out agent.wifi.ip
-        }
-        out MY_IP
+        out uplink_ops.link_ip(agent.via, agent.wifi)
     }
 
     skill our_mac(agent) {
-        (agent.via == "wifi") {
-            out agent.wifi.mac
-        }
-        out agent.card.mac
+        out uplink_ops.link_mac(agent.via, agent.wifi, agent.card)
     }
 
     skill wifi_line(agent) {

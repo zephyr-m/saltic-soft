@@ -1,0 +1,24 @@
+-- uplink — наш адрес на входе, по которому пришла команда: кабель или Wi-Fi.
+-- Общий для агента (acer_agent/inputs) и программ под ним (remote).
+--
+-- Uplink — хозяин, без полей:
+--     link_ip(via, wifi) / link_mac(via, wifi, card) -> адрес на входе via
+-- CABLE_IP — наш адрес на кабеле
+
+CABLE_IP = [10, 0, 0, 2]
+
+Uplink = Box {
+    skill link_ip(via, wifi) {
+        (via == "wifi") {
+            out wifi.ip
+        }
+        out CABLE_IP
+    }
+
+    skill link_mac(via, wifi, card) {
+        (via == "wifi") {
+            out wifi.mac
+        }
+        out card.mac
+    }
+}
