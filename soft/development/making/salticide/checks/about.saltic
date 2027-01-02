@@ -65,6 +65,7 @@ Desk = Box {
 program() {
     @keyboard_ops = Keyboard {}
     @exam = Mantis {}
+
     @desk = Desk {}
     @view = desk.view
     @card = view.about

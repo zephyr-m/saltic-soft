@@ -92,7 +92,7 @@ Wishes = Box {
         }
 
         view.review.pairs = files.pairs(view.review)
-        view.files(files.rows())
+        view.files(files.disk_rows())
         out none
     }
 

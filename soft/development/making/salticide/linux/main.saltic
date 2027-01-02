@@ -127,7 +127,7 @@ Linux = Box {
         view.review.room = canvas.width
 
         wishes_ops.wishes_ready(view, canvas.width, canvas.height)
-        view.files(files.rows())
+        view.files(files.disk_rows())
 
         @own = places.home()
         memo.root = places.here()

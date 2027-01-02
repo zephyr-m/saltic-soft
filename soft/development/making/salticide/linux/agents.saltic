@@ -117,7 +117,7 @@ Agents = Box {
                 shown.fit(height)
 
                 @drive = Disk {}
-                shown.files(drive.rows())
+                shown.files(drive.disk_rows())
 
                 @fresh = Agent {
                     name = name,
@@ -140,7 +140,7 @@ Agents = Box {
 
         (str.starts_with(touch.id, project.FOLDER) == yes) {
             drive.toggle(str.without_prefix(touch.id, project.FOLDER))
-            shown.files(drive.rows())
+            shown.files(drive.disk_rows())
         }
 
         (str.starts_with(touch.id, project.FILE) == yes) {

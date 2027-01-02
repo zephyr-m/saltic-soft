@@ -59,7 +59,7 @@ Hand = Box {
 
         (str.starts_with(touch.id, project.FOLDER) == yes) {
             files.toggle(str.without_prefix(touch.id, project.FOLDER))
-            view.files(files.rows())
+            view.files(files.disk_rows())
             out yes
         }
         (str.starts_with(touch.id, project.FILE) == yes) {

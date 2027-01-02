@@ -71,9 +71,8 @@ Title = Box {
             language = "EN+RU"
         }
 
-        @space = "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}"
-        @go = calls_ops.jtml_call("pill-go", [["text", calls_ops.quoted("собрать")]])
-        @build = "\{\"box\": \{\"id\": \"{builds.BUILD}\", \"gap\": 0, \"children\": [{go}]\}\}"
+        @space = calls_ops.jtml_call("gap", [["grow", "1"]])
+        @build = calls_ops.jtml_call("pill-go", [["id", calls_ops.quoted(builds.BUILD)], ["text", calls_ops.quoted("собрать")]])
 
         @items = [calls_ops.jtml_call("coin", []), menus, telling(), space, finding(), space]
         (building == yes) {

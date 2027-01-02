@@ -47,7 +47,7 @@ soft/development/making/salticide/components/dialogs/about.saltic 64
 soft/development/making/salticide/components/builds.saltic 128
 soft/development/making/salticide/components/changes/main.saltic 128
 soft/development/making/salticide/components/editor/desk.saltic 64
-soft/development/making/salticide/components/editor/main.saltic 256
+soft/development/making/salticide/components/editor/main.saltic 128
 soft/development/making/salticide/components/dialogs/folders.saltic 64
 soft/development/making/salticide/components/menu.saltic 64
 soft/development/making/salticide/components/editor/tabs.saltic 32
@@ -58,10 +58,10 @@ soft/development/making/salticide/components/title.saltic 32
 soft/development/making/salticide/components/dialogs/wizard.saltic 128
 soft/development/making/salticide/components/editor/naming.saltic 64
 soft/development/making/salticide/linux/agents.saltic 128
-soft/development/making/salticide/linux/pad/buttons.saltic 256
-soft/development/making/salticide/linux/disk/main.saltic 256
+soft/development/making/salticide/linux/pad/buttons.saltic 128
+soft/development/making/salticide/linux/disk/main.saltic 128
 soft/development/making/salticide/linux/pad/mailbox.saltic 64
-soft/development/making/salticide/linux/main.saltic 256
+soft/development/making/salticide/linux/main.saltic 128
 soft/development/making/salticide/linux/marks.saltic 32
 soft/development/making/salticide/linux/memory/parrot.saltic 64
 soft/development/making/salticide/linux/pad/drive.saltic 64
@@ -71,8 +71,8 @@ soft/development/making/salticide/linux/service/renewal.saltic 128
 soft/development/making/salticide/linux/service/upkeep.saltic 64
 soft/development/making/salticide/linux/service/wishes.saltic 128
 soft/development/making/salticide/linux/memory/main.saltic 128
-soft/development/making/salticide/page/main.saltic 256
-soft/development/making/salticide/syntax/main.saltic 256
+soft/development/making/salticide/page/main.saltic 128
+soft/development/making/salticide/syntax/main.saltic 64
 soft/development/making/salticide/uefi/main.saltic 64
 soft/development/making/typography/main.saltic 64
 soft/development/seeing/check_board/board.saltic 256

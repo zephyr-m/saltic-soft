@@ -137,9 +137,9 @@ Project = Box {
             }
         }
 
-        @parts = [drawn, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}"]
+        @parts = [drawn, calls_ops.jtml_call("gap", [["grow", "1"]])]
         ((mark == "") == no) {
-            parts = group.concat(parts, [sign, "\{\"box\": \{\"width\": 4, \"gap\": 0\}\}"])
+            parts = group.concat(parts, [sign, calls_ops.jtml_call("gap", [["width", "4"]])])
         }
 
         @inside = calls_ops.jtml_join(parts)

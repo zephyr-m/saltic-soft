@@ -106,7 +106,7 @@ Upkeep = Box {
         @heard = spoken_view(view, voice)
 
         @was = flat_text(files.changed)
-        @rows = files.rows()
+        @rows = files.disk_rows()
         @stripes = files.stripes(view.pane.active, group.count(view.pane.lines))
 
         @same_files = (was == flat_text(files.changed))

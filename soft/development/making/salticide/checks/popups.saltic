@@ -73,6 +73,7 @@ Stand = Box {
 program() {
     @keyboard_ops = Keyboard {}
     @exam = Mantis {}
+
     @stand = Stand {}
     @view = stand.view
     @window = view.custom

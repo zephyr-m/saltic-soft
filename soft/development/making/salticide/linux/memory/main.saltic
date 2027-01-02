@@ -105,7 +105,7 @@ Memory = Box {
 
         files.opened = alive
         grown = str.join(alive, "\n")
-        view.files(files.rows())
+        view.files(files.disk_rows())
         out ""
     }
 

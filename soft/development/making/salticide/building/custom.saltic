@@ -13,11 +13,12 @@
 --     custom_jtml(calls_ops) -> JTML; calls_ops — Calls страницы
 -- OPEN — id кнопки в шапке; PICK — начало id строки (дальше имя цели); GO, CANCEL — id кнопок; CARD — само
 --     окошко; OWN — начало всех своих id
--- Внутри: custom_row(calls_ops, row) — строка; custom_button(calls_ops, id, text, kind)
+-- Внутри: custom_row(calls_ops, row) — строка
 
 use core.str
 use core.group
 use soft.development.making.salticide.building.aims
+use soft.development.making.salticide.components.dialogs.frame
 
 OPEN = "custom"
 PICK = "custom-pick:"
@@ -34,7 +35,8 @@ Custom = Box {
     goals = Aims {},
     chosen = "",
     wide = 0,
-    tall = 0
+    tall = 0,
+    frame_ops = Frame {}
 
     skill custom_opened() {
         open = yes
@@ -113,19 +115,16 @@ Custom = Box {
         out calls_ops.jtml_call(kind, [["id", calls_ops.quoted(id)], ["icon", calls_ops.quoted(group.get(row, 1))], ["text", text], ["count", calls_ops.quoted(group.get(row, 3))]])
     }
 
-    skill custom_button(calls_ops, id, text, kind) {
-        @look = calls_ops.jtml_call(kind, [["text", calls_ops.quoted(text)]])
-        out "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{look}]\}\}"
-    }
-
     skill custom_jtml(calls_ops) {
         @lines = []
-        @rows = goals.rows()
+        @rows = goals.aims_rows()
         drum (rows) {
             lines = group.add(lines, custom_row(calls_ops, group.get(rows, beat)))
         }
 
-        @buttons = calls_ops.jtml_join(["\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", custom_button(calls_ops, CANCEL, "отмена", "pill"), custom_button(calls_ops, GO, "собрать", "pill-go")])
+        @cancel = frame_ops.pushing(calls_ops, CANCEL, "отмена", no)
+        @go = frame_ops.pushing(calls_ops, GO, "собрать", yes)
+        @buttons = calls_ops.jtml_join([frame_ops.spring(calls_ops), cancel, go])
         lines = group.add(lines, "\{\"box\": \{\"flow\": \"row\", \"padding\": [14, 0, 2, 0], \"gap\": 8, \"children\": [{buttons}]\}\}")
 
         @sheet = calls_ops.jtml_call("piece", [["id", calls_ops.quoted(CARD)], ["width", "{WIDTH}"], ["title", calls_ops.quoted(TITLE)], ["rows", calls_ops.listed(lines)]])

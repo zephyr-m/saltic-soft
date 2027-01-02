@@ -10,11 +10,12 @@
 --     (выбрана chosen), CANCEL (закрыт) или "" — кнопка не его
 -- unveil(place, entries) — открыть на месте place; parent() -> папка выше
 --     («/» — выше некуда); jtml() -> JTML
--- Внутри: row(path) — строка папки; button(id, text, go) — кнопка
+-- Внутри: row(path) — строка папки
 
 use core.str
 use core.group
 use tarantul.uiengine.jtml.calls
+use soft.development.making.salticide.components.dialogs.frame
 
 GO = "folder-go:"
 UP = "folders-up"
@@ -29,7 +30,8 @@ Folders = Box {
     place = "/",
     entries = [],
     chosen = "",
-    calls_ops = Calls {}
+    calls_ops = Calls {},
+    frame_ops = Frame {}
 
     skill unveil(where, inside) {
         open = yes
@@ -79,15 +81,6 @@ Folders = Box {
         out "\{\"box\": \{\"id\": \"{GO}{path}\", \"flow\": \"row\", \"height\": 30, \"align\": \"center\", \"gap\": 10, \"children\": [{icon}, {text}]\}\}"
     }
 
-    skill button(id, text, go) {
-        @kind_name = "pill"
-        (go == yes) {
-            kind_name = "pill-go"
-        }
-        @look = calls_ops.jtml_call(kind_name, [["text", calls_ops.quoted(text)]])
-        out "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{look}]\}\}"
-    }
-
     skill jtml() {
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted("Открыть папку проекта")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
         @where = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(place)], ["tone", calls_ops.quoted("ink")], ["size", "13"]])
@@ -107,11 +100,12 @@ Folders = Box {
             rows = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("папок внутри нет")]])]
         }
 
-        @listed = calls_ops.jtml_join(rows)
-        @buttons = calls_ops.jtml_join([button(UP, "↑ выше", no), "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", button(CANCEL, "отмена", no), button(HERE, "открыть эту", yes)])
-        @inside = "\{\"box\": \{\"width\": 830, \"padding\": 24, \"gap\": 14, \"children\": [{title}, {where}, \{\"box\": \{\"gap\": 2, \"children\": [{listed}]\}\}, \{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{buttons}]\}\}]\}\}"
-
-        @card = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("panel")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
-        out "\{\"box\": \{\"grow\": 1, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{card}]\}\}"
+        @buttons = frame_ops.window_lane(calls_ops, 8, [
+            frame_ops.pushing(calls_ops, UP, "↑ выше", no),
+            frame_ops.spring(calls_ops),
+            frame_ops.pushing(calls_ops, CANCEL, "отмена", no),
+            frame_ops.pushing(calls_ops, HERE, "открыть эту", yes)
+        ])
+        out frame_ops.window_framed(calls_ops, 14, [title, where, frame_ops.pile(calls_ops, 2, rows), buttons])
     }
 }

@@ -12,7 +12,7 @@
 -- Text { lines, whole } — строки файла и прочитан ли он целиком как текст
 -- Disk { opened, changed, git, pulls, tree_ops, diff_ops } — пути раскрытых папок; правки git —
 --     [путь, тон]
--- rows() -> [project.Row] — дерево сверху вниз, с метками правок (mark)
+-- disk_rows() -> [project.Row] — дерево сверху вниз, с метками правок (mark)
 -- mark_of(path, folder) -> тон метки: у папки — если правка внутри; «» — нет
 -- stripes(path, count) -> [[с, по, тон]] — полоски строк файла (diff.hunk); новый файл — все count
 --     строк comment
@@ -85,7 +85,7 @@ Disk = Box {
         }
     }
 
-    skill rows() {
+    skill disk_rows() {
         changed = git.changes()
         out tree_walked(".", 0)
     }
