@@ -11,7 +11,8 @@
 -- FOUND — начало id строки совпадения (дальше путь); CANCEL — id кнопки «закрыть»
 -- reveal(files) — открыть с пустым полем; programs_offered(sources, titles) — открыть выбором программы; typed(text) — набор в поле (⌫ — стереть
 --     букву); names_matching() -> пути совпадений (до SHOWN); routed(id) -> FOUND (выбран
---     chosen), CANCEL (закрыт) или "" — кнопка не его; jtml() -> JTML
+--     chosen), CANCEL (закрыт) или "" — кнопка не его; window_jtml(wide, tall) -> JTML окна
+--     посередине экрана wide × tall
 -- Внутри: row(path) — строка совпадения; program_row(path) — строка программы, житель menu-row
 
 use core.str
@@ -93,9 +94,7 @@ Search = Box {
     }
 
     skill row(path) {
-        @icon = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted("file")], ["tone", calls_ops.quoted("accent")], ["size", "16"]])
-        @text = calls_ops.jtml_call("words", [["text", calls_ops.quoted(path)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
-        out "\{\"box\": \{\"id\": \"{FOUND}{path}\", \"flow\": \"row\", \"height\": 28, \"align\": \"center\", \"gap\": 10, \"children\": [{icon}, {text}]\}\}"
+        out calls_ops.jtml_call("menu-row", [["id", calls_ops.quoted("{FOUND}{path}")], ["icon", calls_ops.quoted("file")], ["text", calls_ops.quoted(path)], ["count", calls_ops.quoted("")]])
     }
 
     skill program_row(path) {
@@ -115,13 +114,13 @@ Search = Box {
         ])
     }
 
-    skill jtml() {
+    skill window_jtml(wide, tall) {
         @heading = "Найти файл"
         (wish == TAKEN) {
             heading = "Что собирать"
         }
 
-        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(heading)], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
+        @title = frame_ops.titled_row(calls_ops, heading)
         @field = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted("{query}▏")], ["hint", calls_ops.quoted("")], ["tone", calls_ops.quoted("accent")]])
 
         @rows = []
@@ -141,7 +140,7 @@ Search = Box {
             rows = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("ничего не нашлось")]])]
         }
 
-        @buttons = frame_ops.window_lane(calls_ops, 8, [frame_ops.spring(calls_ops), frame_ops.pushing(calls_ops, CANCEL, "закрыть", no)])
-        out frame_ops.window_framed(calls_ops, 14, [title, field, frame_ops.pile(calls_ops, 2, rows), buttons])
+        @buttons = [frame_ops.pushing(calls_ops, CANCEL, "закрыть", no)]
+        out frame_ops.window_framed(calls_ops, ["", frame.WIDTH, wide, tall], title, group.concat([field, frame_ops.spaced(calls_ops, 8)], rows), buttons)
     }
 }
