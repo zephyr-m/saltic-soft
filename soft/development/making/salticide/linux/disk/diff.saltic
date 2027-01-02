@@ -1,0 +1,131 @@
+-- diff — строки `git diff` по-человечески: пары «было → стало» и полоски у номеров.
+--
+-- Diff { parse_ops } — хозяин:
+--     compared(lines) -> [changes.Pair]: удалённые и добавленные подряд встают парами, остаток — с
+--         пустой стороной; между кусками — разрыв (оба номера 0)
+--     hunk(line) -> полоска [с, по, тон] из «@@ -a,b +c,d @@»: добавлено — comment, изменено — up,
+--         удалено — down на строке после удалённых
+-- Внутри: head_of(word) -> первая строка куска из «-a,b» / «+c,d»; sides_paired(gone, came) —
+--     накопленные [номер, текст] удалённые и добавленные парами
+
+use core.str
+use core.group
+use craft.text.parse
+use soft.development.making.salticide.components.changes
+
+Diff = Box {
+    parse_ops = Parse {}
+
+    skill compared(lines) {
+        @made = []
+        @gone = []
+        @came = []
+
+        @was = 0
+        @now = 0
+        @inside = no
+
+        drum (lines) {
+            @line = group.get(lines, beat)
+            @body = str.slice(line, 1, str.bytes(line))
+            pick {
+                (str.starts_with(line, "@@ ") == yes) {
+                    made = group.concat(made, sides_paired(gone, came))
+                    gone = []
+                    came = []
+                    (inside == yes) {
+                        made = group.add(made, changes.Pair {})
+                    }
+
+                    @words = str.split(line, " ")
+                    was = head_of(group.get(words, 1))
+                    now = head_of(group.get(words, 2))
+                    inside = yes
+                }
+                (inside == no) {
+                }
+                (str.starts_with(line, "-") == yes) {
+                    gone = group.add(gone, [was, body])
+                    was = was + 1
+                }
+                (str.starts_with(line, "+") == yes) {
+                    came = group.add(came, [now, body])
+                    now = now + 1
+                }
+                (str.starts_with(line, " ") == yes) {
+                    made = group.concat(made, sides_paired(gone, came))
+                    gone = []
+                    came = []
+
+                    @pair = changes.Pair {
+                        before = body,
+                        after = body,
+                        was = was,
+                        now = now
+                    }
+                    made = group.add(made, pair)
+
+                    was = was + 1
+                    now = now + 1
+                }
+            }
+        }
+        out group.concat(made, sides_paired(gone, came))
+    }
+
+    skill sides_paired(gone, came) {
+        @made = []
+        @count = group.count(gone)
+        (group.count(came) > count) {
+            count = group.count(came)
+        }
+
+        drum (count) {
+            @pair = changes.Pair {}
+            (beat < group.count(gone)) {
+                @left = group.get(gone, beat)
+                pair.was = group.get(left, 0)
+                pair.before = group.get(left, 1)
+                pair.gone = yes
+            }
+            (beat < group.count(came)) {
+                @right = group.get(came, beat)
+                pair.now = group.get(right, 0)
+                pair.after = group.get(right, 1)
+                pair.came = yes
+            }
+            made = group.add(made, pair)
+        }
+        out made
+    }
+
+    skill head_of(word) {
+        @parts = str.split(str.slice(word, 1, str.bytes(word)), ",")
+        out parse_ops.parse_size(group.get(parts, 0))
+    }
+
+    skill hunk(line) {
+        @words = str.split(line, " ")
+        @before = str.split(group.get(words, 1), ",")
+        @after = str.split(group.get(words, 2), ",")
+
+        @was = 1
+        (group.count(before) > 1) {
+            was = parse_ops.parse_size(group.get(before, 1))
+        }
+
+        @start = head_of(group.get(words, 2))
+        @size = 1
+        (group.count(after) > 1) {
+            size = parse_ops.parse_size(group.get(after, 1))
+        }
+
+        (size == 0) {
+            out [start + 1, start + 1, "down"]
+        }
+        (was == 0) {
+            out [start, start + size - 1, "comment"]
+        }
+        out [start, start + size - 1, "up"]
+    }
+}

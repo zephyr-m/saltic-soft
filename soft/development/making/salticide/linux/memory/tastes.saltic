@@ -1,0 +1,44 @@
+-- tastes — выбор человека, общий для всех проектов SalticIDE: тема и раскладка геймпада.
+--
+-- Tastes { paper_ops } — хозяин:
+--     themed() -> имя темы прошлого раза (THEME) или ""; theme_kept(name) -> "" или причина,
+--         почему не записала
+--     pad_kind(id) -> раскладка, что человек выбрал геймпаду id (PADS), или ""; pad_kept(id, kind)
+--         -> "" или причина
+
+use io.file
+use core.str
+use soft.development.making.salticide.linux.memory.paper
+
+THEME = ".local/share/salticide/theme.txt"
+PADS = ".local/share/salticide/gamepad"
+
+Tastes = Box {
+    paper_ops = Paper {}
+
+    skill themed() {
+        @place = paper_ops.home()
+        @saved = file.read("{place}/{THEME}") rescue |err| {
+            out ""
+        }
+        out str.trimmed(saved)
+    }
+
+    skill theme_kept(name) {
+        @place = paper_ops.home()
+        out paper_ops.memo_written("{place}/{THEME}", name)
+    }
+
+    skill pad_kind(id) {
+        @place = paper_ops.home()
+        @saved = file.read("{place}/{PADS}/{id}.txt") rescue |err| {
+            out ""
+        }
+        out str.trimmed(saved)
+    }
+
+    skill pad_kept(id, kind) {
+        @place = paper_ops.home()
+        out paper_ops.memo_written("{place}/{PADS}/{id}.txt", kind)
+    }
+}

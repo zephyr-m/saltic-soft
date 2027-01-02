@@ -1,0 +1,86 @@
+-- rolling — прокрутка страницы SalticIDE: колесо, докат по пружине и тяга панелей «правок».
+--
+-- Rolling { cover_ops } — хозяин:
+--     wheeled(view, area, steps, rush, now) — колесо над TREE или CODE: цель сдвигается (быстрое
+--         копит цели), позиция докатывается по пружине (CALM; в разгоне, rush > 2, — SLOW:
+--         дальше и мягче); новый толчок продолжает путь с места, где прокрутка уже сейчас
+--         (drift.riding), иначе при долгом кадре и зажатом стике она стояла бы (ZEP-447)
+--     drifted(view, now) -> yes, если что-то ехало — кадр нужен
+--     slid(view, runtime, x, y, across, steps) -> yes, если колесо сдвинуло окно прокрутки под
+--         точкой (Attacus scroll, у «правок» — review.slides; across — вбок)
+--     towed(view, runtime, x, y, dx) -> yes, если тяга сдвинула ручку панели «правок»
+
+use soft.development.making.salticide.components.status
+use soft.development.making.salticide.page
+use soft.development.making.salticide.page.cover
+use soft.development.making.salticide.page.zones
+
+Rolling = Box {
+    cover_ops = Cover {}
+
+    skill wheeled(view, area, steps, rush, now) {
+        (cover_ops.page_covered(view) == yes) {
+            out none
+        }
+
+        @length = page.CALM
+        (rush > 2) {
+            length = page.SLOW
+        }
+
+        (view.foot.mode == status.BUILD) {
+            @builder = view.builder
+            out builder.scroll(steps)
+        }
+        ((view.foot.mode == status.CHANGES) ○ (area == zones.CODE)) {
+            @review = view.review
+            out review.scroll(steps)
+        }
+
+        (area == zones.TREE) {
+            out swept(view.tree, view.drift, zones.TREE, steps, length, now)
+        }
+        out swept(view.pane, view.drift, zones.CODE, steps, length, now)
+    }
+
+    skill swept(part, drift, area, steps, length, now) {
+        @was = drift.riding(area, now, part.first)
+        part.first = drift.destined(area, was)
+        part.scroll(steps)
+
+        @goal = part.first
+        out drift.sail(area, was, goal, now, length)
+    }
+
+    skill carried(part, drift, area, now) {
+        @was = part.first
+        part.first = drift.riding(area, now, was)
+        part.scroll(0)
+        out ((part.first == was) == no)
+    }
+
+    skill drifted(view, now) {
+        @drift = view.drift
+        @going = drift.moving(now)
+        @grove = carried(view.tree, drift, zones.TREE, now)
+        @sheet = carried(view.pane, drift, zones.CODE, now)
+
+        out (going == yes) ○○ (grove == yes) ○○ (sheet == yes)
+    }
+
+    skill slid(view, runtime, x, y, across, steps) {
+        (cover_ops.page_covered(view) == yes) {
+            out no
+        }
+        @slides = view.review.slides
+        out slides.rolled(runtime, x, y, across, steps)
+    }
+
+    skill towed(view, runtime, x, y, dx) {
+        (view.foot.mode == status.CHANGES) {
+            @review = view.review
+            out review.tugged(runtime, x, y, dx)
+        }
+        out no
+    }
+}

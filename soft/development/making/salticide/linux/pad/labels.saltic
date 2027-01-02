@@ -1,0 +1,202 @@
+-- labels — роль, имя и состояние кнопки экрана по её id: что слышит тот, кто жмёт геймпадом
+-- (протокол saltic/docs/standards/biome/0017-gamepad.md). Строки кода и полоса прокрутки — не
+-- кнопки (тексту нужен textbox).
+--
+-- PLAIN — кнопки с постоянным именем: [id, имя]
+-- Labels — хозяин, без полей:
+--     labeled(view, id) -> [роль, имя, состояние] или [] — не кнопка
+-- Внутри, каждый -> то же или []: about_labeled — «О программе», menu_labeled — меню,
+--     code_labeled — режимы и вкладки, tree_labeled — дерево, window_labeled — мастер, поиск и
+--     выбор папки, erred — pull request'ы, ошибка журнала сборки и «собрать кастом»
+
+use core.str
+use core.group
+use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.title
+use soft.development.making.salticide.components.status
+use soft.development.making.salticide.components.builds
+use soft.development.making.salticide.components.editor
+use soft.development.making.salticide.components.project
+use soft.development.making.salticide.components.dialogs.wizard
+use soft.development.making.salticide.components.dialogs.folders
+use soft.development.making.salticide.components.dialogs.search
+use soft.development.making.salticide.components.dialogs.about
+
+PLAIN = [
+    ["close", "закрыть окно"],
+    ["minimize", "свернуть окно"],
+    [title.LANGUAGE, "вид кода: EN, RU, EN+RU"],
+    ["gamepad-turn", "раскладка геймпада — следующая"],
+    [title.SEARCH, "найти файл"],
+    [title.ABOUT, "о программе"],
+    [builds.BUILD, "собрать"],
+    [builds.RUN, "запустить"],
+    [wizard.NEXT, "мастер: дальше"],
+    [wizard.BACK, "мастер: назад"],
+    [wizard.CREATE, "мастер: создать"],
+    [wizard.CANCEL, "мастер: отмена"],
+    [wizard.PLACE, "мастер: следующая папка"],
+    [about.COPY, "о программе: скопировать"],
+    [about.CLOSE, "о программе: закрыть"],
+    [folders.UP, "выбор папки: выше"],
+    [folders.HERE, "выбор папки: открыть эту"],
+    [folders.CANCEL, "выбор папки: отмена"],
+    [search.CANCEL, "поиск: закрыть"]
+]
+
+Labels = Box {
+    skill about_labeled(view, id) {
+        (id == about.UPDATE) {
+            out ["button", "о программе: обновить — {view.about.renewal}", ""]
+        }
+        (id == about.RENEWAL) {
+            @habit = ""
+            (view.about.automatic == yes) {
+                habit = "selected"
+            }
+            out ["switch", "о программе: автообновление раз в сутки", habit]
+        }
+        out []
+    }
+
+    skill menu_labeled(view, id) {
+        @menus = view.menus
+        (str.starts_with(id, menu.ITEM) == yes) {
+            @action = str.without_prefix(id, menu.ITEM)
+            @rows = menus.items()
+            drum (rows) {
+                @row = group.get(rows, beat)
+                (group.get(row, 0) == action) {
+                    @text = group.get(row, 2)
+                    out ["button", "пункт меню: {text}", menus.item_state(action, view.head.theme)]
+                }
+            }
+            out []
+        }
+
+        (str.starts_with(id, menu.NAME) == yes) {
+            @label = str.without_prefix(id, menu.NAME)
+            @open = ""
+            (menus.open == label) {
+                open = "expanded"
+            }
+            out ["button", "меню «{label}»", open]
+        }
+        out []
+    }
+
+    skill code_labeled(view, id) {
+        @chosen = ""
+        (str.starts_with(id, status.MODE) == yes) {
+            @mode = str.without_prefix(id, status.MODE)
+            (view.foot.mode == mode) {
+                chosen = "selected"
+            }
+            out ["tab", "режим «{mode}»", chosen]
+        }
+
+        (str.starts_with(id, editor.TAB) == yes) {
+            @path = str.without_prefix(id, editor.TAB)
+            @name = str.after_last(path, "/")
+            (view.pane.active == path) {
+                chosen = "selected"
+            }
+            out ["tab", "вкладка {name}", chosen]
+        }
+
+        (str.starts_with(id, editor.CLOSE) == yes) {
+            @shut = str.after_last(str.without_prefix(id, editor.CLOSE), "/")
+            out ["button", "закрыть вкладку {shut}", ""]
+        }
+        out []
+    }
+
+    skill tree_labeled(view, id) {
+        (str.starts_with(id, project.FOLDER) == yes) {
+            @folder = str.without_prefix(id, project.FOLDER)
+            @open = ""
+            drum (view.tree.rows) {
+                @row = group.get(view.tree.rows, beat)
+                ((row.path == folder) ○ (row.open == yes)) {
+                    open = "expanded"
+                }
+            }
+            out ["listitem", "папка {folder}", open]
+        }
+
+        (str.starts_with(id, project.FILE) == yes) {
+            @file = str.without_prefix(id, project.FILE)
+            out ["listitem", "файл {file}", ""]
+        }
+        out []
+    }
+
+    skill window_labeled(view, id) {
+        (str.starts_with(id, wizard.KIND) == yes) {
+            @kind = str.without_prefix(id, wizard.KIND)
+            @picked = ""
+            (view.maker.kind == kind) {
+                picked = "selected"
+            }
+            out ["switch", "мастер: вид «{kind}»", picked]
+        }
+
+        (str.starts_with(id, search.FOUND) == yes) {
+            @hit = str.without_prefix(id, search.FOUND)
+            out ["listitem", "найдено: {hit}", ""]
+        }
+        (str.starts_with(id, folders.GO) == yes) {
+            @place = str.after_last(str.without_prefix(id, folders.GO), "/")
+            out ["listitem", "выбор папки: зайти в {place}", ""]
+        }
+        out []
+    }
+
+    skill erred(view, id) {
+        @waiting = view.review.waiting
+        @pulled = waiting.pull_labeled(id)
+        (group.count(pulled) > 0) {
+            out pulled
+        }
+
+        (str.starts_with(id, builds.FAULT) == no) {
+            @window = view.custom
+            out window.custom_labeled(id)
+        }
+
+        @works = view.builder
+        @spot = works.faulted(id)
+
+        @place = group.get(spot, 0)
+        @line = group.get(spot, 1)
+        out ["listitem", "ошибка: {place}:{line}", ""]
+    }
+
+    skill labeled(view, id) {
+        drum (PLAIN) {
+            @pair = group.get(PLAIN, beat)
+            (group.get(pair, 0) == id) {
+                out ["button", group.get(pair, 1), ""]
+            }
+        }
+
+        @made = about_labeled(view, id)
+        (group.count(made) == 0) {
+            made = menu_labeled(view, id)
+        }
+        (group.count(made) == 0) {
+            made = code_labeled(view, id)
+        }
+
+        (group.count(made) == 0) {
+            made = tree_labeled(view, id)
+        }
+        (group.count(made) == 0) {
+            made = window_labeled(view, id)
+        }
+        (group.count(made) == 0) {
+            made = erred(view, id)
+        }
+        out made
+    }
+}

@@ -1,0 +1,128 @@
+-- cutter — строка кода на куски: слова, строки в кавычках, пробелы и одиночные знаки.
+--
+-- Cutter — хозяин, без полей:
+--     pieces(text) -> [[кусок, WORD | STRING | SPACE | OTHER]…] — @ прилипает к своему слову
+--     word_after(text, start) -> слово с байта start
+--     params(text) -> имена в скобках определения
+--     capital(word) / shouting(word) -> yes: с большой буквы / всё большими
+-- Внутри: kind(byte), run_end(text, start, sort) — чем кусок начался и где кончился
+
+use core.str
+use core.group
+
+QUOTE = 34
+AT = 64
+OPEN = 40
+OTHER = 0
+WORD = 1
+STRING = 2
+SPACE = 3
+
+Cutter = Box {
+    skill kind(byte) {
+        pick {
+            (byte == QUOTE) {
+                out STRING
+            }
+            (byte == 32) {
+                out SPACE
+            }
+        }
+        (str.is_name(byte) == yes) {
+            out WORD
+        }
+        out OTHER
+    }
+
+    skill run_end(text, start, sort) {
+        @size = str.bytes(text)
+        pick {
+            (sort == STRING) {
+                drum (size - start - 1) {
+                    ((str.byte(text, start + 1 + beat) == QUOTE) ○ ((str.byte(text, start + beat) == 92) == no)) {
+                        out start + 2 + beat
+                    }
+                }
+                out size
+            }
+            (sort == OTHER) {
+                out start + 1
+            }
+        }
+        drum (size - start - 1) {
+            ((kind(str.byte(text, start + 1 + beat)) == sort) == no) {
+                out start + 1 + beat
+            }
+        }
+        out size
+    }
+
+    skill pieces(text) {
+        @found = []
+        @size = str.bytes(text)
+        @next = 0
+
+        drum (size) {
+            (beat >= next) {
+                @sort = kind(str.byte(text, beat))
+                @end = run_end(text, beat, sort)
+                ((str.byte(text, beat) == AT) ○ (beat + 1 < size) ○ (kind(str.byte(text, beat + 1)) == WORD)) {
+                    end = run_end(text, beat + 1, WORD)
+                    sort = WORD
+                }
+
+                found = group.add(found, [str.slice(text, beat, end), sort])
+                next = end
+            }
+        }
+        out found
+    }
+
+    skill word_after(text, start) {
+        @size = str.bytes(text)
+        @end = start
+        drum (size - start) {
+            ((end == start + beat) ○ (kind(str.byte(text, start + beat)) == WORD)) {
+                end = start + beat + 1
+            }
+        }
+        out str.slice(text, start, end)
+    }
+
+    skill params(text) {
+        @open = 0
+        drum (str.bytes(text)) {
+            ((open == 0) ○ (str.byte(text, beat) == OPEN)) {
+                open = beat + 1
+            }
+        }
+
+        @names = []
+        @found_pieces = pieces(str.slice(text, open, str.bytes(text)))
+        drum (found_pieces) {
+            @piece = group.get(found_pieces, beat)
+            @part = group.get(piece, 0)
+            (part == ")") {
+                leave
+            }
+            (group.get(piece, 1) == WORD) {
+                names = group.add(names, part)
+            }
+        }
+        out names
+    }
+
+    skill capital(word) {
+        out str.is_upper(str.code_of(word))
+    }
+
+    skill shouting(word) {
+        drum (str.bytes(word)) {
+            @byte = str.byte(word, beat)
+            ((byte >= 97) ○ (byte <= 122)) {
+                out no
+            }
+        }
+        out capital(word)
+    }
+}

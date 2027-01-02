@@ -1,0 +1,175 @@
+-- memory — память SalticIDE о проекте между запусками: открытые вкладки
+-- (OPEN/<путь проекта>.txt: активная, потом все), раскрытые папки дерева (….tree.txt) и ширины
+-- панелей «правок» (….grips.txt: «ручка ширина» строками). Пишется, только когда поменялось; при
+-- старте открывается обратно; пропавшее не воскресает — вкладки в полосу, папки молча (дерево и
+-- так их не покажет). Что собирать (….program.txt), пишет и читает building/choice.
+--
+-- Memory { root, base, kept, grown, sized } — папка проекта, домашняя папка, что о вкладках, о
+--     дереве и о ширинах панелей уже записано
+-- stored(tail) -> файл памяти проекта с окончанием tail
+-- jot(view, files) -> "" или причина, почему не записала (в журнал)
+-- recall(view, files) -> "" или что не прочиталось (в журнал) — открыть вкладки и раскрыть папки
+--     прошлого раза
+-- Внутри: bloom(view, files) -> "" или причина — раскрыть папки
+-- Дети: places — папки и переход в другой проект, tastes — тема и раскладка геймпада, paper —
+--     запись, parrot — русский вид
+
+use io
+use io.file
+use core.str
+use core.group
+use craft.text.parse
+use soft.development.making.salticide.linux.memory.paper
+use soft.development.making.salticide.linux.memory.places
+use soft.development.making.salticide.linux.memory.tastes
+
+OPEN = ".local/share/salticide/open"
+
+Memory = Box {
+    root = "",
+    base = "",
+    kept = "",
+    grown = "",
+    sized = "",
+    paper_ops = Paper {},
+    places_ops = Places {},
+    tastes_ops = Tastes {},
+    parse_ops = Parse {}
+
+    skill stored(tail) {
+        @key = str.replaced(root, "/", "_")
+        out "{base}/{OPEN}/{key}{tail}"
+    }
+
+    skill jot(view, files) {
+        @paths = [view.pane.active]
+        drum (view.table.docs) {
+            @doc = group.get(view.table.docs, beat)
+            paths = group.add(paths, doc.path)
+        }
+
+        @tabs = str.join(paths, "\n")
+        @folders = str.join(files.opened, "\n")
+
+        @measures = []
+        @sizes = view.review.handles.sizes
+        drum (sizes) {
+            @entry = group.get(sizes, beat)
+            @name = group.get(entry, 0)
+            @value = group.get(entry, 1)
+            measures = group.add(measures, "{name} {value}")
+        }
+
+        @widths = str.join(measures, "\n")
+        @said = ""
+        ((widths == sized) == no) {
+            sized = widths
+            said = paper_ops.memo_written(stored(".grips.txt"), widths)
+        }
+
+        ((tabs == kept) == no) {
+            kept = tabs
+            said = paper_ops.memo_written(stored(".txt"), tabs)
+        }
+        ((folders == grown) == no) {
+            grown = folders
+            @more = paper_ops.memo_written(stored(".tree.txt"), folders)
+            (said == "") {
+                said = more
+            }
+        }
+        out said
+    }
+
+    skill bloom(view, files) {
+        @place = stored(".tree.txt")
+        @tree = file.read(place) rescue |err| {
+            (err == error.FileMissing) {
+                out "папок прошлого раза ещё нет, {place}"
+            }
+            out io.trouble("папки прошлого раза не прочитаны, {place}", err)
+        }
+
+        @alive = []
+        @folders = str.lines(tree)
+        drum (folders) {
+            @folder = group.get(folders, beat)
+            @there = yes
+            file.list(folder) rescue |err| {
+                there = no
+            }
+            (there == yes) {
+                alive = group.add(alive, folder)
+            }
+        }
+
+        files.opened = alive
+        grown = str.join(alive, "\n")
+        view.files(files.disk_rows())
+        out ""
+    }
+
+    skill recall(view, files) {
+        @said = bloom(view, files)
+
+        @measured = file.read(stored(".grips.txt")) rescue |err| {
+            ""
+        }
+
+        @sizes = []
+        @rows = str.lines(measured)
+        drum (rows) {
+            @parts = str.split(group.get(rows, beat), " ")
+            (group.count(parts) == 2) {
+                sizes = group.add(sizes, [group.get(parts, 0), parse_ops.parse_size(group.get(parts, 1)), 0, 100000])
+            }
+        }
+
+        view.review.handles.sizes = sizes
+        sized = measured
+
+        @place = stored(".txt")
+        @saved = file.read(place) rescue |err| {
+            @reason = "вкладок прошлого раза ещё нет, {place}"
+            ((err == error.FileMissing) == no) {
+                reason = io.trouble("вкладки прошлого раза не прочитаны, {place}", err)
+            }
+            (said == "") {
+                out reason
+            }
+            out "{said}; {reason}"
+        }
+
+        @lines = str.lines(saved)
+        (group.count(lines) < 2) {
+            out said
+        }
+
+        @gone = []
+        drum (group.count(lines) - 1) {
+            @path = group.get(lines, beat + 1)
+            file.read(path) rescue |err| {
+                gone = group.add(gone, path)
+            }
+            (group.contains(gone, path) == no) {
+                @text = files.read(path)
+                view.file_opened(path, text.lines, text.whole)
+            }
+        }
+
+        @active = group.get(lines, 0)
+        ((active == "") ○○ (group.contains(gone, active) == yes)) {
+            active = ""
+        }
+        ((active == "") == no) {
+            view.show(active)
+        }
+
+        kept = saved
+        (group.count(gone) > 0) {
+            @missing = str.join(gone, ", ")
+            view.told("с прошлого раза нет файлов: {missing}")
+        }
+        out said
+    }
+}

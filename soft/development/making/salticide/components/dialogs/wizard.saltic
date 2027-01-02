@@ -19,6 +19,7 @@
 use core.str
 use core.group
 use tarantul.uiengine.jtml.calls
+use soft.development.making.salticide.components.dialogs.frame
 
 KIND = "kind:"
 NEXT = "wizard-next"
@@ -36,7 +37,8 @@ Wizard = Box {
     draft = "",
     places = ["."],
     place = 0,
-    calls_ops = Calls {}
+    calls_ops = Calls {},
+    frame_ops = Frame {}
 
     skill launch(choices) {
         open = yes
@@ -138,7 +140,7 @@ Wizard = Box {
         }
 
         @icon = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted(group.get(item, 1))], ["tone", calls_ops.quoted("accent")], ["size", "22"]])
-        @left = "\{\"box\": \{\"flow\": \"row\", \"gap\": 0, \"children\": [{icon}]\}\}"
+        @left = frame_ops.window_lane(calls_ops, 0, [icon])
 
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(group.get(item, 2))], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
         @note = calls_ops.jtml_call("hint", [["text", calls_ops.quoted(group.get(item, 3))]])
@@ -146,15 +148,6 @@ Wizard = Box {
         @inside = "\{\"box\": \{\"height\": 110, \"padding\": 14, \"gap\": 8, \"children\": [{left}, {title}, {note}]\}\}"
         @look = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted(fill)], ["edge", calls_ops.quoted(edge)], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
         out "\{\"box\": \{\"id\": \"{KIND}{name}\", \"width\": {CARD}, \"gap\": 0, \"children\": [{look}]\}\}"
-    }
-
-    skill button(id, text, go) {
-        @kind_name = "pill"
-        (go == yes) {
-            kind_name = "pill-go"
-        }
-        @look = calls_ops.jtml_call(kind_name, [["text", calls_ops.quoted(text)]])
-        out "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"gap\": 0, \"children\": [{look}]\}\}"
     }
 
     skill steps() {
@@ -168,7 +161,7 @@ Wizard = Box {
         @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted("Новый проект")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "1"]])
         @first_step = calls_ops.jtml_call("words", [["text", calls_ops.quoted("① что")], ["tone", calls_ops.quoted(one)], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
         @second_step = calls_ops.jtml_call("words", [["text", calls_ops.quoted("② как зовут и где")], ["tone", calls_ops.quoted(two)], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
-        out "\{\"box\": \{\"flow\": \"row\", \"gap\": 16, \"align\": \"center\", \"children\": [{title}, {first_step}, {second_step}]\}\}"
+        out frame_ops.window_lane(calls_ops, 16, [title, first_step, second_step])
     }
 
     skill first() {
@@ -178,10 +171,9 @@ Wizard = Box {
             cards = group.add(cards, card(choice))
         }
 
-        @row = calls_ops.jtml_join(cards)
         @question = calls_ops.jtml_call("caption", [["text", calls_ops.quoted("что делаем")]])
-        @buttons = calls_ops.jtml_join(["\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", button(CANCEL, "отмена", no), button(NEXT, "дальше →", yes)])
-        out "{question}, \{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"children\": [{row}]\}\}, \{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{buttons}]\}\}"
+        @buttons = [frame_ops.spring(calls_ops), frame_ops.pushing(calls_ops, CANCEL, "отмена", no), frame_ops.pushing(calls_ops, NEXT, "дальше →", yes)]
+        out [question, frame_ops.window_lane(calls_ops, 12, cards), frame_ops.window_lane(calls_ops, 8, buttons)]
     }
 
     skill labeled(text, value) {
@@ -196,7 +188,7 @@ Wizard = Box {
         @named = labeled("имя", field)
 
         @base = group.get(places, place)
-        @placed = labeled("папка", button(PLACE, "{base}/  ▾", no))
+        @placed = labeled("папка", frame_ops.pushing(calls_ops, PLACE, "{base}/  ▾", no))
 
         @made = folder()
         @lines = [calls_ops.jtml_call("caption", [["text", calls_ops.quoted("будет создано")]]), calls_ops.jtml_call("console-line", [["text", calls_ops.quoted("{made}/")], ["tone", calls_ops.quoted("ink")], ["size", "13"]])]
@@ -208,8 +200,9 @@ Wizard = Box {
         }
 
         @shown = calls_ops.jtml_join(lines)
-        @buttons = calls_ops.jtml_join(["\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}", button(BACK, "← назад", no), button(CREATE, "создать", yes)])
-        out "{named}, {placed}, \{\"box\": \{\"gap\": 6, \"padding\": [8, 0, 8, 0], \"children\": [{shown}]\}\}, \{\"box\": \{\"flow\": \"row\", \"gap\": 8, \"children\": [{buttons}]\}\}"
+        @created_list = "\{\"box\": \{\"gap\": 6, \"padding\": [8, 0, 8, 0], \"children\": [{shown}]\}\}"
+        @buttons = [frame_ops.spring(calls_ops), frame_ops.pushing(calls_ops, BACK, "← назад", no), frame_ops.pushing(calls_ops, CREATE, "создать", yes)]
+        out [named, placed, created_list, frame_ops.window_lane(calls_ops, 8, buttons)]
     }
 
     skill jtml() {
@@ -218,9 +211,6 @@ Wizard = Box {
             body = second()
         }
 
-        @head = steps()
-        @inside = "\{\"box\": \{\"width\": 830, \"padding\": 24, \"gap\": 18, \"children\": [{head}, {body}]\}\}"
-        @card = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("panel")], ["edge", calls_ops.quoted("line")], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
-        out "\{\"box\": \{\"grow\": 1, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{card}]\}\}"
+        out frame_ops.window_framed(calls_ops, 18, group.concat([steps()], body))
     }
 }

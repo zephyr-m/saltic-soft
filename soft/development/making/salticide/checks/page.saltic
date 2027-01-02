@@ -8,26 +8,29 @@
 use craft.mantis
 use core.group
 use soft.development.making.salticide.page
+use soft.development.making.salticide.page.zones
+use soft.development.making.salticide.page.rolling
 
 LINES = 400
 TURNS = 10
 
 Hold = Box {
-    view = Page {}
+    view = Page {},
+    rolling_ops = Rolling {}
 
     skill held(area, frame) {
         drum (TURNS) {
-            view.wheel(area, 1, 1, 1000 + beat * frame)
-            view.drifting(1000 + beat * frame)
+            rolling_ops.wheeled(view, area, 1, 1, 1000 + beat * frame)
+            rolling_ops.drifted(view, 1000 + beat * frame)
         }
-        (area == page.TREE) {
+        (area == zones.TREE) {
             out view.tree.first
         }
         out view.pane.first
     }
 
     skill rested(now) {
-        view.drifting(now)
+        rolling_ops.drifted(view, now)
         out view.pane.first
     }
 }
@@ -42,18 +45,18 @@ program() {
     }
     hold.view.pane.lines = text
 
-    @slow = hold.held(page.CODE, 100)
+    @slow = hold.held(zones.CODE, 100)
     exam.equal("кадр 100 мс, держат — код едет, а не ждёт отпускания", (slow > 20), yes)
     exam.equal("отпустили — докатился до цели", hold.rested(9000), 31)
 
     @quick_hold = Hold {}
     quick_hold.view.pane.lines = text
-    exam.equal("кадр 16 мс, шаг в каждом — тоже едет", (quick_hold.held(page.CODE, 16) > 5), yes)
+    exam.equal("кадр 16 мс, шаг в каждом — тоже едет", (quick_hold.held(zones.CODE, 16) > 5), yes)
 
     @grove = Hold {}
     grove.view.tree.rows = text
     grove.view.tree.space = 400
-    exam.equal("дерево файлов при кадре 100 мс едет так же", (grove.held(page.TREE, 100) > 20), yes)
+    exam.equal("дерево файлов при кадре 100 мс едет так же", (grove.held(zones.TREE, 100) > 20), yes)
 
     out exam.done()
 }

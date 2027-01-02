@@ -7,6 +7,11 @@
 --     name_spoken(text, tone, russian, words, modules) -> кусок для показа: слово из words,
 --         если russian = yes и имя не модуль; иначе text как есть
 --     gloss_of(text, tone, using, words, modules) -> подпись над именем или ""
+--     code_spoken(pieces, using, russian, words, modules) -> что показать вместо каждого куска; using —
+--         это строка use: в ней словами только само «use»
+--     marks_of(pieces, using, advance, words, modules) -> [[x, подпись]…] над именами: колонки не
+--         сдвигаются; не влезает до следующей — обрезана «…» (GLOSS_LETTER точек на букву моно
+--         10 px, зазор GLOSS_GAP), меньше двух букв — пропущена; gloss_fitted(marks) — эта обрезка
 --     modules_of(lines) -> словарь последних слов строк use (имена модулей)
 --     listed_names(lines, info, modules) -> имена файла без повторов, без модулей
 
@@ -14,6 +19,9 @@ use core.str
 use core.group
 use core.dict
 use soft.development.making.salticide.syntax
+
+GLOSS_LETTER = 6
+GLOSS_GAP = 4
 
 Naming = Box {
     syntax_ops = Syntax {}
@@ -70,6 +78,62 @@ Naming = Box {
             out ""
         }
         out heard
+    }
+
+    skill code_spoken(pieces, using, russian, words, modules) {
+        @made = []
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            @said = piece.value
+            ((using == no) ○○ (piece.value == "use")) {
+                said = name_spoken(piece.value, piece.tone, russian, words, modules)
+            }
+            made = group.add(made, said)
+        }
+        out made
+    }
+
+    skill marks_of(pieces, using, advance, words, modules) {
+        @marks = []
+        @spent = 0
+        drum (pieces) {
+            @piece = group.get(pieces, beat)
+            @heard = gloss_of(piece.value, piece.tone, using, words, modules)
+            ((heard == "") == no) {
+                @start = spent
+                (str.starts_with(piece.value, "@") == yes) {
+                    start = spent + 1
+                }
+                marks = group.add(marks, [start * advance, heard])
+            }
+            spent = spent + str.count(piece.value)
+        }
+        out gloss_fitted(marks)
+    }
+
+    skill gloss_fitted(marks) {
+        @made = []
+        drum (marks) {
+            @mark = group.get(marks, beat)
+            @x = group.get(mark, 0)
+
+            @heard = group.get(mark, 1)
+            @letters = str.count(heard)
+            (beat + 1 < group.count(marks)) {
+                @next = group.get(marks, beat + 1)
+                letters = (group.get(next, 0) - x - GLOSS_GAP) / GLOSS_LETTER
+            }
+
+            pick {
+                (str.count(heard) <= letters) {
+                    made = group.add(made, mark)
+                }
+                (letters >= 2) {
+                    made = group.add(made, [x, str.clipped(heard, letters - 1, "…")])
+                }
+            }
+        }
+        out made
     }
 
     skill modules_of(lines) {

@@ -1,0 +1,176 @@
+-- page — страница SalticIDE, уровень 5: Box Page ставит компоненты
+-- salticide/components по местам — заголовок (head) сверху, дерево (tree) и
+-- редактор (pane) в ряд, режим «сборка» (builder) или «правки» (review), а пока открыт мастер
+-- нового проекта (maker), выбор папки (chooser) или поиск (finder) — он; полоса режимов
+-- (foot) внизу, меню (menus) в шапке и поверх; about, custom и corner (JTML окошка геймпада) —
+-- поверх всего. По краю — линия в 1 точку: у окна нет рамки композитора. Открытые файлы — стол
+-- (table, editor/desk). Диск, тема, сборка и запуск — у хозяина окна.
+-- Дети берут страницу параметром view: mouse — щелчки, keyboard — клавиши, rolling — прокрутка,
+--     zones — зоны кадра, cover — окна поверх.
+--
+-- Page { …компоненты, drift, wanted, corner } — wanted — просьба хозяину окна: new (мастер со
+--     своими папками: maker.launch), open (chooser.unveil), browse (папки для chooser.place),
+--     reopen (chooser.chosen), quit, build, run, custom, custom-go, builds.FAULT… (к строке
+--     ошибки), language, search (файлы: finder.reveal), found (finder.chosen), menu.THEME…,
+--     about (сведения: about.about_opened), about.COPY (about.about_plain — в буфер обмена),
+--     about.RENEWAL, about.UPDATE
+-- act(name) — действие меню: new, open, close, quit, build, run
+-- files(rows) — строки дерева проекта (project.Row)
+-- file_opened / show / file_closed — у стола (doc_adopted / bring / shut) с частями страницы;
+--     reach(path, lines, writable, line, column) — открыть и поставить курсор
+-- told(text) — в полосу; jtml() -> текст страницы
+-- fit(height) — экран высотой height: строк кода — сколько влезет между заголовком, вкладками и
+--     полосой (CHROME точек на них), дереву — всё между заголовком и полосой (FRAME)
+-- CALM, SLOW — докат прокрутки: обычный и в разгоне
+
+use core.group
+use tarantul.uiengine.jtml.calls
+use soft.development.making.salticide.components.title
+use soft.development.making.salticide.components.project
+use soft.development.making.salticide.components.editor
+use soft.development.making.salticide.components.status
+use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.builds
+use soft.development.making.salticide.components.dialogs.wizard
+use soft.development.making.salticide.components.dialogs.folders
+use soft.development.making.salticide.components.dialogs.search
+use soft.development.making.salticide.components.editor.desk
+use soft.development.making.salticide.components.changes
+use soft.development.making.salticide.components.dialogs.about
+use soft.development.making.salticide.building.custom
+use tarantul.luciola.motion
+
+CHROME = 155
+FRAME = 98
+CALM = motion.CALM
+SLOW = motion.SLOW
+
+Page = Box {
+    head = Title {},
+    tree = Project {},
+    pane = Editor {},
+    foot = Status {},
+    menus = Menu {},
+    builder = Builds {},
+    maker = Wizard {},
+    chooser = Folders {},
+    finder = Search {},
+    table = Desk {},
+    review = Changes {},
+    about = About {},
+    custom = Custom {},
+    drift = Motion {},
+    wanted = "",
+    corner = "",
+    calls_ops = Calls {}
+
+    skill act(name) {
+        pick {
+            (name == "close") {
+                (pane.active == "") {
+                    out none
+                }
+                out file_closed(pane.active)
+            }
+            ((name == builds.BUILD) ○○ (name == builds.RUN) ○○ (name == custom.GO)) {
+                foot.mode = status.BUILD
+            }
+        }
+        wanted = name
+        out none
+    }
+
+    skill files(rows) {
+        tree.rows = rows
+        out tree.scroll(0)
+    }
+
+    skill file_opened(path, lines, writable) {
+        out table.doc_adopted(pane, tree, foot, path, lines, writable)
+    }
+
+    skill show(path) {
+        out table.bring(pane, tree, foot, path)
+    }
+
+    skill file_closed(path) {
+        out table.shut(pane, tree, foot, path)
+    }
+
+    skill reach(path, lines, writable, line, column) {
+        file_opened(path, lines, writable)
+
+        pane.light = line
+        pane.column = column
+        pane.follow()
+
+        foot.place = pane.place()
+        out none
+    }
+
+    skill told(text) {
+        foot.note = text
+        out none
+    }
+
+    skill fit(height) {
+        pane.room = height - CHROME
+        pane.shown = pane.room / editor.ROW
+
+        review.shown = pane.shown
+        builder.shown = (height - FRAME - builds.EDGE) / builds.ROW
+
+        tree.fit(height - FRAME)
+        out pane.scroll(0)
+    }
+
+    skill jtml() {
+        @line = calls_ops.jtml_call("bar", [["height", "1"], ["tone", calls_ops.quoted("line")]])
+        @upright = calls_ops.jtml_call("bar", [["width", "1"], ["tone", calls_ops.quoted("line")]])
+
+        @middle = calls_ops.jtml_join([tree.jtml(), upright, pane.jtml()])
+        @body = "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{middle}]\}\}"
+
+        (foot.mode == status.BUILD) {
+            body = builder.jtml()
+        }
+        (foot.mode == status.CHANGES) {
+            body = review.jtml()
+        }
+
+        (maker.open == yes) {
+            body = maker.jtml()
+        }
+        (chooser.open == yes) {
+            body = chooser.jtml()
+        }
+        (finder.open == yes) {
+            body = finder.jtml()
+        }
+
+        head.building = (foot.mode == status.BUILD)
+        foot.awaited = group.count(review.waiting.items)
+
+        @parts = [head.titled(menus.titles()), line, body, line, foot.jtml()]
+        ((menus.open == "") == no) {
+            parts = group.add(parts, menus.drop(head.theme))
+        }
+        (about.open == yes) {
+            parts = group.add(parts, about.card(calls_ops))
+        }
+        (custom.open == yes) {
+            parts = group.add(parts, custom.custom_jtml(calls_ops))
+        }
+
+        (review.waiting.open == yes) {
+            @waiting = review.waiting
+            parts = group.add(parts, waiting.pull_dialog(calls_ops))
+        }
+        ((corner == "") == no) {
+            parts = group.add(parts, corner)
+        }
+
+        @inside = calls_ops.jtml_join(parts)
+        out "\{\"box\": \{\"fill\": \"ground\", \"edge\": \"line\", \"border\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
+    }
+}

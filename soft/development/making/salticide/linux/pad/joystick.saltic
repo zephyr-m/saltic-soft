@@ -4,14 +4,14 @@
 -- Чтение — adapter/evdev, вид — житель gamepad (adapter/uiengine).
 --
 -- Шапка — имя от ядра; буквы — по имени и номеру (evdev/kinds). Дешёвый геймпад называет себя
--- Xbox 360 — щелчок по шапке меняет раскладку, и session помнит её для этого номера.
+-- Xbox 360 — щелчок по шапке меняет раскладку, и memory/tastes помнит её для этого номера.
 --
 -- Joystick { shown, said } — shown — JTML окошка ("" — геймпада нет); said — что записать в
 --     журнал: подключён, отключён, почему не читается ("" — нечего)
 --     watched(now, width, height) -> yes, если окошко стало другим; width, height — окно IDE
 --     head_turned() -> строка для журнала: щелчок по шапке (id TURN) — следующая раскладка
 --     stick_letter(live, now) -> письмо, как от агента (mailbox): кнопка, которую пора нажать; id "" —
---         нечего; stick_rolled(view, ops, aim, targets, live, now) -> yes, если правый стик пролистал; live — окно активно (service/drive)
+--         нечего; stick_rolled(view, ops, aim, targets, live, now) -> yes, если правый стик пролистал; live — окно активно (pad/drive)
 -- raw — зажатые, как их дал evdev: раскладка в шапке меняет только вид, не управление
 -- Внутри: redrawn() — нажатия в окошко и JTML заново
 -- RIGHT, BELOW — от окошка до края окна: прокрутка кода и нижняя полоса не закрыты
@@ -19,9 +19,9 @@
 use core.group
 use soft.development.making.adapter.evdev
 use soft.development.making.adapter.uiengine
-use soft.development.making.salticide.linux.session
-use soft.development.making.salticide.linux.mailbox
-use soft.development.making.salticide.linux.service.drive
+use soft.development.making.salticide.linux.memory.tastes
+use soft.development.making.salticide.linux.pad.mailbox
+use soft.development.making.salticide.linux.pad.drive
 
 RIGHT = 32
 BELOW = 62
@@ -37,7 +37,7 @@ Joystick = Box {
     high = 0,
     hands = evdev.Joypad {},
     attacus_ops = uiengine.Attacus {},
-    memo_ops = Session {},
+    tastes_ops = Tastes {},
     drive_ops = Drive {}
 
     skill watched(now, width, height) {
@@ -52,7 +52,7 @@ Joystick = Box {
         @name = hands.joypad_name()
         @id = hands.joypad_id()
         ((here == no) ○ (hands.joypad_here() == yes)) {
-            @kind = memo_ops.pad_kind(id)
+            @kind = tastes_ops.pad_kind(id)
             (kind == "") {
                 kind = hands.joypad_kind()
             }
@@ -84,7 +84,7 @@ Joystick = Box {
         @id = hands.joypad_id()
         redrawn()
 
-        @failed = memo_ops.pad_kept(id, kind)
+        @failed = tastes_ops.pad_kept(id, kind)
         (failed == "") {
             out "раскладка геймпада {id}: {kind}"
         }

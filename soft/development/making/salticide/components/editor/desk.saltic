@@ -5,7 +5,7 @@
 -- Doc { path, lines, first, light, column, writable } — файл: строки, первая
 --     показанная строка, курсор, можно ли писать
 -- Desk { docs } — открытые файлы по порядку вкладок
--- adopt(pane, tree, foot, path, lines, writable) — открыть (уже открыт —
+-- doc_adopted(pane, tree, foot, path, lines, writable) — открыть (уже открыт —
 --     переключиться); writable no — только читать (не текст или не целиком)
 -- bring(pane, tree, foot, path) — сделать открытый файл активным: прежний
 --     активный запоминает строки и курсор, редактор, вкладки, путь в полосе, дерево
@@ -16,7 +16,7 @@
 
 use core.str
 use core.group
-use soft.development.making.salticide.syntax
+use soft.development.making.salticide.syntax.scopes
 use soft.development.making.salticide.components.editor
 
 Doc = Box {
@@ -30,9 +30,9 @@ Doc = Box {
 
 Desk = Box {
     docs = [],
-    syntax_ops = Syntax {}
+    scopes_ops = Scopes {}
 
-    skill adopt(pane, tree, foot, path, lines, writable) {
+    skill doc_adopted(pane, tree, foot, path, lines, writable) {
         @known = no
         drum (docs) {
             @doc = group.get(docs, beat)
@@ -72,7 +72,7 @@ Desk = Box {
 
         docs = made
         pane.lines = chosen.lines
-        pane.info = syntax_ops.scan(chosen.lines)
+        pane.info = scopes_ops.scan(chosen.lines)
 
         pane.first = chosen.first
         pane.light = chosen.light
@@ -117,7 +117,7 @@ Desk = Box {
         }
 
         pane.lines = []
-        pane.info = syntax.Info {}
+        pane.info = scopes.Info {}
         pane.active = ""
 
         pane.first = 1

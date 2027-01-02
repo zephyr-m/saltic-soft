@@ -7,7 +7,7 @@
 --     файл), recent — последние, что собирали (до KEPT), lost — имя выбранной, чей файл пропал
 --     choice_origin(view) -> файл, от которого искать вход: выбранная или открытый
 --     choice_taken(source) — выбрать ("" — как открытый файл)
---     choice_kept_for(memo) -> "" или причина, почему не записала выбор в память проекта (linux/session)
+--     choice_kept_for(memo) -> "" или причина, почему не записала выбор в память проекта (linux/memory)
 --     choice_recalled(memo) — взять выбор прошлого запуска; пропавший файл отпускает choice_origin,
 --         запись остаётся: её меняет только человек
 --     choice_built(source) — запомнить в последних
@@ -46,7 +46,8 @@ Choice = Box {
 
     skill choice_kept_for(memo) {
         @place = memo.stored(PROGRAM)
-        out memo.memo_written(place, pinned)
+        @paper = memo.paper_ops
+        out paper.memo_written(place, pinned)
     }
 
     skill choice_recalled(memo) {
@@ -109,7 +110,8 @@ Choice = Box {
 
     skill choice_found(files) {
         @made = []
-        @all = files.everything(".")
+        @tree = files.tree_ops
+        @all = tree.everything(".")
         drum (all) {
             @path = group.get(all, beat)
             @name = str.after_last(path, "/")
@@ -117,6 +119,7 @@ Choice = Box {
                 made = group.add(made, path)
             }
         }
+
         out made
     }
 

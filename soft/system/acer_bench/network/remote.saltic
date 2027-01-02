@@ -37,7 +37,7 @@
 --     их рисует программа сама (пульт)
 -- Панели по бокам рисует screen/sides; палитра со шрифтами агента — skin(),
 --     собирается один раз на программу (кэш букв у шрифтов свой)
--- Внутри: logged(remote, kind, bytes) — строка в журнал по panels и drawn;
+-- Внутри: line_logged(remote, kind, bytes) — строка в журнал по panels и drawn;
 --     painted(remote) -> палитра панелей
 -- reply_text(remote, packet, text) — ответить отправителю
 -- send_to(remote, packet, port, text_bytes) — ответить на другой порт
@@ -175,7 +175,7 @@ RemoteOwner = Box {
 
     skill reply_text(remote, packet, text) {
         @journal_ops = Journal {}
-        logged(remote, journal.SAY, journal_ops.bytes_of(text))
+        line_logged(remote, journal.SAY, journal_ops.bytes_of(text))
         stream_ops.send(remote.card, "программа: ответ «{text}»")
         out transmit(remote, net_ops.udp_frame(our_mac(remote), my_ip(remote), packet.from_mac, packet.from_ip, PORT, packet.from_port, text))
     }
@@ -208,7 +208,7 @@ RemoteOwner = Box {
             shot_ops.send_chunk(remote.card, remote.shot_bytes, packet, parse_ops.parse_size(str.without_prefix(packet.text, PART)))
             out none
         }
-        logged(remote, journal.ASK, packet.payload)
+        line_logged(remote, journal.ASK, packet.payload)
 
         (mrpc_ops.is_request(packet.payload) == yes) {
             (theirs(remote, packet) == yes) {
@@ -379,7 +379,7 @@ RemoteOwner = Box {
     }
 
     skill send_to(remote, packet, port, text_bytes) {
-        logged(remote, journal.SAY, text_bytes)
+        line_logged(remote, journal.SAY, text_bytes)
         @size = group.count(text_bytes)
         stream_ops.send(remote.card, "программа: ответ {size} байт на порт {port}")
         out transmit(remote, net_ops.udp_frame_bytes(our_mac(remote), my_ip(remote), packet.from_mac, packet.from_ip, PORT, port, text_bytes))
@@ -436,7 +436,7 @@ RemoteOwner = Box {
         out remote.skin
     }
 
-    skill logged(remote, kind, bytes) {
+    skill line_logged(remote, kind, bytes) {
         @netlog_ops = Netlog {}
         (remote.panels == no) {
             out none

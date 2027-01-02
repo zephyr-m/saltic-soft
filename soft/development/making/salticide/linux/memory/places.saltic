@@ -1,0 +1,95 @@
+-- places — где SalticIDE живёт и какой проект открыт: папка запуска, папка шрифтов, переход в
+-- другой проект.
+--
+-- Places { paper_ops } — хозяин:
+--     home() -> $HOME; here() -> папка проекта (pwd)
+--     stock() -> папка шрифтов и значков (ASSETS в окружении; here, если там есть FONTS; иначе
+--         SHELF — поставленная версия)
+--     move(folder) -> строка для журнала — запустить IDE в folder (запомнив её в LAST): HERE и
+--         ASSETS новой копии
+--     resume() -> "" или строка: запуск из меню ушёл в последний проект («проект: …») или почему нет
+
+use io
+use io.file
+use core.str
+use core.group
+use core.process
+use soft.development.making.salticide.linux.memory.paper
+
+SELF = "/proc/self/exe"
+LAST = ".local/share/salticide/last.txt"
+HERE = "SALTICIDE_HERE=1"
+ASSETS = "SALTICIDE_ASSETS="
+FONTS = "tarantul/fonts"
+SHELF = ".local/share/tarantul/apps/salticide/current"
+
+Places = Box {
+    paper_ops = Paper {}
+
+    skill home() {
+        out paper_ops.home()
+    }
+
+    skill here() {
+        @shown = process.capture(["pwd"], "", []) rescue |err| {
+            out "/"
+        }
+        @lines = str.lines(shown.output)
+        (group.count(lines) == 0) {
+            out "/"
+        }
+        out group.get(lines, 0)
+    }
+
+    skill stock() {
+        @found = process.variable("SALTICIDE_ASSETS") rescue |err| {
+            file.list(FONTS) rescue |absent| {
+                @place = paper_ops.home()
+                out "{place}/{SHELF}"
+            }
+            out here()
+        }
+        out found
+    }
+
+    skill move(folder) {
+        @home_place = paper_ops.home()
+        @place = "{home_place}/{LAST}"
+        paper_ops.ensure(place)
+
+        @said = "проект: {folder} — перезапуск там"
+        file.write(place, folder) rescue |err| {
+            @lost = io.trouble("не запомнила его", err)
+            said = "{said}; {lost}"
+        }
+
+        @stocked = stock()
+        process.open(SELF, [SELF], folder, no, process.environment_with([HERE, "{ASSETS}{stocked}"]), no) rescue |err| {
+            out io.trouble("не перезапустилась в {folder}", err)
+        }
+        out said
+    }
+
+    skill resume() {
+        @all = process.environment()
+        (group.contains(all, HERE) == yes) {
+            out ""
+        }
+
+        @home_place = paper_ops.home()
+        @saved = file.read("{home_place}/{LAST}") rescue |err| {
+            out ""
+        }
+
+        @lines = str.lines(saved)
+        (group.count(lines) == 0) {
+            out ""
+        }
+
+        @folder = group.get(lines, 0)
+        file.list(folder) rescue |err| {
+            out io.trouble("последнего проекта {folder} нет", err)
+        }
+        out move(folder)
+    }
+}

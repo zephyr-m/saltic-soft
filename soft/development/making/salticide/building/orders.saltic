@@ -17,7 +17,7 @@ use soft.development.making.salticide.building.choice
 use soft.development.making.salticide.building.custom
 use soft.development.making.salticide.components.builds
 use soft.development.making.salticide.components.menu
-use soft.development.making.salticide.components.search
+use soft.development.making.salticide.components.dialogs.search
 
 BUILDING = [builds.BUILD, builds.RUN, custom.OPEN, custom.GO]
 CHOOSING = [menu.ALL, search.TAKEN]

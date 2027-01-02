@@ -20,7 +20,7 @@ program() {
     exam.equal("единственная система — без номера", goals.titled("acer"), "Без системы")
     exam.equal("журналу — с процессором", goals.detailed("linux-arm64"), "Linux 1 · ARM64")
 
-    @rows = goals.rows()
+    @rows = goals.aims_rows()
     exam.equal("первой — группа этой машины", group.get(rows, 0), ["", "", "эта машина", ""])
 
     exam.equal("умеет — выбирается", group.get(rows, 1), ["linux", "laptop", "Linux", ""])
@@ -30,7 +30,7 @@ program() {
     @far = Aims {
         home = "linux-arm64"
     }
-    exam.equal("на другой машине родная цель — её", group.get(group.get(far.rows(), 1), 2), "Linux")
+    exam.equal("на другой машине родная цель — её", group.get(group.get(far.aims_rows(), 1), 2), "Linux")
     exam.equal("а эта — с номером", far.titled("linux"), "Linux 1")
 
     out exam.done()

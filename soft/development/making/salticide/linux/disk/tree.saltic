@@ -1,0 +1,86 @@
+-- tree — папки и файлы проекта на диске: скрытые (с точки) не видны, порядок — по алфавиту байтов.
+--
+-- Tree — хозяин, без полей:
+--     visible(place) -> пути внутри place ("." — от корня проекта); не читается — []
+--     everything(place) -> все файлы под place — для поиска
+--     folders_in(place) -> папки внутри place
+--     project_places() -> папки для нового проекта: корень «.», папки корня и их папки
+--     is_folder(path) -> yes, если папка
+
+use io.file
+use core.str
+use core.group
+
+HIDDEN = 46
+
+Tree = Box {
+    skill visible(place) {
+        @names = file.list(place) rescue |err| {
+            out []
+        }
+
+        @found = []
+        @ordered = str.in_order(names)
+        drum (ordered) {
+            @name = group.get(ordered, beat)
+            pick {
+                (str.byte(name, 0) == HIDDEN) {
+                }
+                (place == ".") {
+                    found = group.add(found, name)
+                }
+                {
+                    found = group.add(found, "{place}/{name}")
+                }
+            }
+        }
+        out found
+    }
+
+    skill everything(place) {
+        @made = []
+        @paths = visible(place)
+        drum (paths) {
+            @path = group.get(paths, beat)
+            pick {
+                (is_folder(path) == yes) {
+                    made = group.concat(made, everything(path))
+                }
+                {
+                    made = group.add(made, path)
+                }
+            }
+        }
+        out made
+    }
+
+    skill folders_in(place) {
+        @found = []
+        @paths = visible(place)
+        drum (paths) {
+            @path = group.get(paths, beat)
+            (is_folder(path) == yes) {
+                found = group.add(found, path)
+            }
+        }
+        out found
+    }
+
+    skill project_places() {
+        @found = ["."]
+        @entries = folders_in(".")
+        drum (entries) {
+            @entry = group.get(entries, beat)
+            found = group.add(found, entry)
+            found = group.concat(found, folders_in(entry))
+        }
+        out found
+    }
+
+    skill is_folder(path) {
+        file.list(path) rescue |err| {
+            out no
+        }
+        out yes
+    }
+}

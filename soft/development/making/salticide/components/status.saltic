@@ -54,7 +54,7 @@ Status = Box {
             items = group.add(items, calls_ops.jtml_call("status", [["icon", calls_ops.quoted("info")], ["text", calls_ops.quoted(note)], ["tone", calls_ops.quoted("ink")], ["mono", calls_ops.quoted("no")]]))
         }
 
-        items = group.add(items, "\{\"box\": \{\"grow\": 1, \"gap\": 0\}\}")
+        items = group.add(items, calls_ops.jtml_call("gap", [["grow", "1"]]))
         ((path == "") == no) {
             items = group.add(items, calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(path)], ["tone", calls_ops.quoted("quiet")], ["size", "13"]]))
         }

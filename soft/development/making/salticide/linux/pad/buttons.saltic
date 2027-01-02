@@ -1,0 +1,302 @@
+-- buttons — SalticIDE под протокол «геймпад» (saltic/docs/standards/biome/0017-gamepad.md): ИИ (и
+-- человек с геймпадом) стоит фокусом на одной кнопке экрана и жмёт кнопки геймпада.
+-- Кнопки экрана — жители с id (runtime.targets), у которых есть роль и имя (labels); пока открыто
+-- меню, поиск, мастер или выбор папки — только их кнопки.
+-- Кнопки геймпада: up / down / left / right — фокус по направлению (luciola focus), A — нажать
+-- кнопку в фокусе, B — назад (закрыть меню, мастер, выбор папки; на верхнем уровне — выход,
+-- протокол §4), LB / RB — соседняя вкладка, LT / RT — в дереве прыжок фокуса на LEAP строк (у
+-- края — с прокруткой), в остальном — прокрутка того, где фокус; start — меню «Файл»; Y — поиск
+-- файла (набор — поле text инструмента); X — закрыть активную вкладку; select — запустить
+-- проект; LT+RT вместе — собрать; L3, R3 — без назначения (решение автора).
+--
+-- PAD — кнопки геймпада по порядку протокола
+-- Buttons — хозяин: usable(view, targets) -> цели-кнопки шага; pushed(view, aim, targets, button,
+--     now) -> [что сказать, намерение] (намерение id "" — нажимать нечего);
+--     scrolled(view, here, steps, now) -> что сказать: прокрутить дерево или код — где фокус here;
+--     texted(view, text) -> что сказать: набрать текст в открытое поле (G-23, G-24)
+-- Внутри: owned(view, id) -> yes, если кнопка из открытого окна; по кнопке геймпада:
+--     fired (A), turned (LB, RB), pulled_by и leap (LT, RT), shut_active (X), menu_started (start)
+-- Ответ словами — answer
+
+use core.str
+use core.group
+use tarantul.luciola.focus
+use tarantul.luciola
+use soft.development.making.salticide.page.zones
+use soft.development.making.salticide.page.rolling
+use soft.development.making.salticide.page.keyboard
+use soft.development.making.salticide.components.menu
+use soft.development.making.salticide.components.builds
+use soft.development.making.salticide.components.project
+use soft.development.making.salticide.components.dialogs.wizard
+use soft.development.making.salticide.components.dialogs.folders
+use soft.development.making.salticide.components.dialogs.search
+use soft.development.making.salticide.components.changes.pulls
+use soft.development.making.salticide.linux.pad.labels
+
+PAD = ["up", "down", "left", "right", "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "start", "select", "L3", "R3", "LT+RT"]
+WAYS = [focus.UP, focus.DOWN, focus.LEFT, focus.RIGHT]
+CLOSE = "close"
+SCROLL = 3
+LEAP = 8
+
+Buttons = Box {
+    labels_ops = Labels {},
+    keyboard_ops = Keyboard {},
+    rolling_ops = Rolling {}
+
+    skill owned(view, id) {
+        @waiting = view.review.waiting
+        pick {
+            (waiting.open == yes) {
+                out str.starts_with(id, pulls.OWN)
+            }
+            (view.custom.open == yes) {
+                out str.starts_with(id, "custom-")
+            }
+            (view.about.open == yes) {
+                out str.starts_with(id, "about-")
+            }
+            (view.maker.open == yes) {
+                out (str.starts_with(id, wizard.KIND) == yes) ○○ (str.starts_with(id, "wizard-") == yes)
+            }
+            (view.chooser.open == yes) {
+                out (str.starts_with(id, folders.GO) == yes) ○○ (group.contains([folders.UP, folders.HERE, folders.CANCEL], id) == yes)
+            }
+            (view.finder.open == yes) {
+                out (str.starts_with(id, search.FOUND) == yes) ○○ (id == search.CANCEL)
+            }
+            ((view.menus.open == "") == no) {
+                out (str.starts_with(id, menu.ITEM) == yes) ○○ (str.starts_with(id, menu.NAME) == yes)
+            }
+        }
+        out yes
+    }
+
+    skill usable(view, targets) {
+        @made = []
+        drum (targets) {
+            @target = group.get(targets, beat)
+            @said = labels_ops.labeled(view, target.id)
+            ((group.count(said) == 3) ○ (owned(view, target.id) == yes)) {
+                made = group.add(made, target)
+            }
+        }
+        out made
+    }
+
+    skill leap(aim, targets, here, button, view, now) {
+        @rows = []
+        drum (targets) {
+            @target = group.get(targets, beat)
+            ((str.starts_with(target.id, project.FOLDER) == yes) ○○ (str.starts_with(target.id, project.FILE) == yes)) {
+                rows = group.add(rows, target)
+            }
+        }
+
+        @at = 0
+        drum (rows) {
+            @row = group.get(rows, beat)
+            (row.id == here.id) {
+                at = beat
+            }
+        }
+
+        @goal = at + LEAP
+        (button == "LT") {
+            goal = at - LEAP
+        }
+
+        @edge = no
+        (goal < 0) {
+            goal = 0
+            edge = yes
+        }
+        (goal >= group.count(rows)) {
+            goal = group.count(rows) - 1
+            edge = yes
+        }
+
+        @landed = group.get(rows, goal)
+        aim.id = landed.id
+
+        (edge == yes) {
+            @steps = SCROLL
+            (button == "LT") {
+                steps = 0 - SCROLL
+            }
+            rolling_ops.wheeled(view, zones.TREE, steps, 1, now)
+            out "прыжок до края видимого дерева, дерево прокручено"
+        }
+        out "прыжок на {LEAP} строк"
+    }
+
+    skill texted(view, text) {
+        (view.finder.open == yes) {
+            keyboard_ops.keys_written(view, text)
+            out "напечатано «{text}» в поиск"
+        }
+        (view.maker.open == yes) {
+            keyboard_ops.keys_written(view, text)
+            out "напечатано «{text}» в имя проекта (оно — на втором шаге мастера)"
+        }
+        out "печатать некуда: поле ввода не открыто (поиск — кнопка Y)"
+    }
+
+    skill scrolled(view, here, steps, now) {
+        @area = zones.CODE
+        (((here.id == "") == no) ○ (here.x < project.WIDTH)) {
+            area = zones.TREE
+        }
+        rolling_ops.wheeled(view, area, steps, 1, now)
+        out "прокрутка «{area}»"
+    }
+
+    skill fired(view, aim, here) {
+        @idle = luciola.Intent {}
+        (here.id == "") {
+            out ["фокуса нет — нажимать нечего", idle]
+        }
+        (str.starts_with(here.id, menu.ITEM) == yes) {
+            view.menus.open = ""
+            view.act(str.without_prefix(here.id, menu.ITEM))
+            aim.id = ""
+            out ["нажата {here.id}", idle]
+        }
+
+        @touch = luciola.Intent {
+            id = here.id,
+            x = here.x + here.width / 2,
+            y = here.y + here.height / 2,
+            inner_x = here.width / 2,
+            inner_y = here.height / 2,
+            width = here.width,
+            height = here.height
+        }
+        ((view.menus.open == "") == no) {
+            touch.zone = zones.MENU
+        }
+
+        (str.starts_with(here.id, project.FILE) == yes) {
+            @opened = str.after_last(str.without_prefix(here.id, project.FILE), "/")
+            out ["открыт {opened} — его вкладка среди вкладок, она активна", touch]
+        }
+        out ["нажата {here.id}", touch]
+    }
+
+    skill turned(view, button) {
+        @tabs = view.pane.tabs
+        @count = group.count(tabs)
+        (count == 0) {
+            out "вкладок нет"
+        }
+
+        @at = 0
+        drum (tabs) {
+            (group.get(tabs, beat) == view.pane.active) {
+                at = beat
+            }
+        }
+
+        @move = 1
+        (button == "LB") {
+            move = count - 1
+        }
+
+        @path = group.get(tabs, (at + move) % count)
+        view.show(path)
+
+        @name = str.after_last(path, "/")
+        out "вкладка {name}"
+    }
+
+    skill pulled_by(view, aim, targets, button, now) {
+        @here = aim.held(targets)
+        ((str.starts_with(here.id, project.FOLDER) == yes) ○○ (str.starts_with(here.id, project.FILE) == yes)) {
+            out leap(aim, targets, here, button, view, now)
+        }
+
+        @steps = SCROLL
+        (button == "LT") {
+            steps = 0 - SCROLL
+        }
+        out scrolled(view, here, steps, now)
+    }
+
+    skill menu_started(view, aim, targets) {
+        @first = group.get(menu.NAMES, 0)
+        @left = 0
+        drum (targets) {
+            @target = group.get(targets, beat)
+            (target.id == "{menu.NAME}{first}") {
+                left = target.x
+            }
+        }
+
+        @menus = view.menus
+        menus.unfold(first, left)
+        aim.id = "{menu.ITEM}new"
+        out "открыто меню «{first}»"
+    }
+
+    skill shut_active(view) {
+        @active = view.pane.active
+        (active == "") {
+            out "вкладок нет — закрывать нечего"
+        }
+
+        @shut = str.after_last(active, "/")
+        view.act(CLOSE)
+        out "закрыта вкладка {shut}"
+    }
+
+    skill pushed(view, aim, targets, button, now) {
+        @said = "нет такой кнопки геймпада: {button}"
+        pick {
+            (group.contains(WAYS, button) == yes) {
+                said = ""
+                (aim.nudge(targets, button) == no) {
+                    said = "в эту сторону кнопок нет — фокус стоит"
+                }
+            }
+            (button == "A") {
+                out fired(view, aim, aim.held(targets))
+            }
+            (button == "B") {
+                (keyboard_ops.struck(view, "escape") == no) {
+                    out ["нажата {CLOSE}", luciola.Intent {
+                        id = CLOSE
+                    }]
+                }
+                said = "назад"
+            }
+            ((button == "LB") ○○ (button == "RB")) {
+                said = turned(view, button)
+            }
+            ((button == "LT") ○○ (button == "RT")) {
+                said = pulled_by(view, aim, targets, button, now)
+            }
+            (button == "X") {
+                said = shut_active(view)
+            }
+            (button == "LT+RT") {
+                view.act(builds.BUILD)
+                said = "сборка"
+            }
+            (button == "select") {
+                view.act(builds.RUN)
+                said = "запуск проекта"
+            }
+            (button == "Y") {
+                said = "открыт поиск файла: набирай имя (поле text), A — открыть найденное"
+            }
+            (button == "start") {
+                said = menu_started(view, aim, targets)
+            }
+            (group.contains(PAD, button) == yes) {
+                said = "кнопка {button} пока без назначения (решение автора)"
+            }
+        }
+        out [said, luciola.Intent {}]
+    }
+}

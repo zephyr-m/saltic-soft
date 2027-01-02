@@ -1,0 +1,74 @@
+-- keyboard — клавиши страницы SalticIDE: кому достаётся набор и что делает клавиша.
+--
+-- Keyboard { strokes_ops, cover_ops } — хозяин:
+--     keys_written(view, text) — набор: мастеру (Enter — дальше), поиску или редактору
+--     struck(view, name) -> yes, если клавиша что-то сделала: Esc — закрыть верхнее (cover),
+--         F5 — собрать, остальное — редактору
+-- Внутри: editing(view) — набор идёт в код: режим «код», файл открыт, вид не русский
+
+use soft.development.making.salticide.components.status
+use soft.development.making.salticide.components.builds
+use soft.development.making.salticide.components.editor.strokes
+use soft.development.making.salticide.page.cover
+
+Keyboard = Box {
+    strokes_ops = Strokes {},
+    cover_ops = Cover {}
+
+    skill editing(view) {
+        @pane = view.pane
+        out (view.foot.mode == status.CODE) ○ (pane.russian == no) ○ ((pane.active == "") == no)
+    }
+
+    skill keys_written(view, text) {
+        (cover_ops.page_covered(view) == yes) {
+            out none
+        }
+
+        @maker = view.maker
+        (maker.open == yes) {
+            (maker.typed(text) == yes) {
+                view.told(maker.created())
+            }
+            out none
+        }
+        (view.chooser.open == yes) {
+            out none
+        }
+
+        @finder = view.finder
+        (finder.open == yes) {
+            out finder.typed(text)
+        }
+        (editing(view) == no) {
+            out none
+        }
+
+        @pane = view.pane
+        strokes_ops.entered(pane, text)
+        view.foot.place = pane.place()
+        out none
+    }
+
+    skill struck(view, name) {
+        pick {
+            (name == "escape") {
+                out cover_ops.dismissed(view)
+            }
+            (name == "f5") {
+                view.act(builds.BUILD)
+                out yes
+            }
+        }
+        ((cover_ops.page_covered(view) == yes) ○○ (editing(view) == no)) {
+            out no
+        }
+
+        @pane = view.pane
+        (strokes_ops.moved(pane, name) == no) {
+            out no
+        }
+        view.foot.place = pane.place()
+        out yes
+    }
+}

@@ -1,0 +1,42 @@
+-- paper — файлы памяти SalticIDE: домашняя папка и запись с созданием папок.
+--
+-- Paper — хозяин, без полей: home() -> $HOME или ""; ensure(place) — создать папки до файла
+--     place; memo_written(place, text) -> "" или причина, почему не записала
+
+use io
+use io.file
+use core.str
+use core.group
+use core.process
+
+Paper = Box {
+    skill home() {
+        @found = process.variable("HOME") rescue |err| {
+            ""
+        }
+        out found
+    }
+
+    skill ensure(place) {
+        @parts = str.split(place, "/")
+        @made = ""
+        drum (group.count(parts) - 1) {
+            @part = group.get(parts, beat)
+            (str.bytes(part) > 0) {
+                made = "{made}/{part}"
+                file.list(made) rescue |err| {
+                    file.make_folder(made)
+                }
+            }
+        }
+        out none
+    }
+
+    skill memo_written(place, text) {
+        ensure(place)
+        file.write(place, text) rescue |err| {
+            out io.trouble("не записала {place}", err)
+        }
+        out ""
+    }
+}
