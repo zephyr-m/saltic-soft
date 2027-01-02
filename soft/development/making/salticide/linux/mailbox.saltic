@@ -13,6 +13,7 @@
 --     в него дописывается seq
 -- Внутри: plain(item, name) -> строка поля; whole(item, name) -> число поля
 
+use io
 use io.file
 use core.str
 use core.group
@@ -39,7 +40,7 @@ Mailbox = Box {
     skill unlock(home) {
         place = "{home}/{BOX}"
         process.run(["mkdir", "-p", place], "", []) rescue |err| {
-            out "ящик {place} не создан: {err}"
+            out io.trouble("ящик {place} не создан", err)
         }
         letter_taken()
         out ""
@@ -118,10 +119,10 @@ Mailbox = Box {
         @text = "\{\"seq\": {seq}, {inside}"
 
         file.write("{place}/response.json.part", text) rescue |err| {
-            out "ответ {seq} не записан: {err}"
+            out io.trouble("ответ {seq} не записан", err)
         }
         process.run(["mv", "-f", "{place}/response.json.part", "{place}/response.json"], "", []) rescue |err| {
-            out "ответ {seq} не положен в ящик: {err}"
+            out io.trouble("ответ {seq} не положен в ящик", err)
         }
         out ""
     }

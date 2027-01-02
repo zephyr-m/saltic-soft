@@ -23,6 +23,7 @@ use core.str
 use core.num
 use core.group
 use core.process
+use io
 use io.file
 use tarantul.uiengine.library
 use tarantul.uiengine.jtml.calls
@@ -63,7 +64,7 @@ Project = Box {
 
     skill counted(name, root) {
         @listed = process.capture(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.saltic"], root, []) rescue |err| {
-            trouble = "git не запустился в {root} — {err}"
+            trouble = io.trouble("git не запустился в {root}", err)
             out [name, 0, 0, 0, 0, []]
         }
 

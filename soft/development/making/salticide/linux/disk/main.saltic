@@ -38,6 +38,7 @@
 --     (скрытые не видны); folders_in(place) -> папки внутри place по алфавиту
 -- Внутри: tree_walked(folder, depth) -> строки поддерева; is_folder(path) -> yes, если папка
 
+use io
 use io.file
 use core.str
 use core.group
@@ -510,8 +511,9 @@ Disk = Box {
         }
 
         @text = file.read(path) rescue |err| {
+            @said = io.trouble("-- {path}: не прочитан", err)
             out Text {
-                lines = ["-- {path}: не прочитан ({err})"]
+                lines = [said]
             }
         }
 

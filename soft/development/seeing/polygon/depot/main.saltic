@@ -11,7 +11,7 @@
 --     refresh() — перечитать; jtml() -> список JTML экрана
 -- Внутри: specs(path) -> пути пакета для git (сам git — git.Git, git_ops.output
 --     в REGISTRY; ряды и столбики — layout.Layout, layout_ops.shelf);
---     checked(path, listed) -> состояние проверки пакета; author(filled) ->
+--     proof_state(path, listed) -> состояние проверки пакета; author(filled) ->
 --     кто заполнил паспорт; floors() — пакеты по этажам; alerts() — тревоги;
 --     fresh() — свежие пакеты таблицей; count(role) -> пакетов роли
 -- REGISTRY — путь реестра от корня софта; FRESH — строк в таблице; ORDER —
@@ -19,6 +19,7 @@
 
 use core.str
 use core.group
+use io
 use io.file
 use craft.text.parse
 use tarantul.uiengine.jtml.calls
@@ -50,7 +51,7 @@ Depot = Box {
         out ["--", "{path}/"]
     }
 
-    skill checked(path, listed) {
+    skill proof_state(path, listed) {
         @state = "нет проверки"
         drum (listed) {
             @line = group.get(listed, beat)
@@ -74,7 +75,7 @@ Depot = Box {
             @entry = group.get(registry.CATALOGS, beat)
             @list = group.get(entry, 1)
             @listed = file.read("{REGISTRY}/{list}") rescue |err| {
-                trouble = "реестр не прочитался — {err}"
+                trouble = io.trouble("реестр не прочитался", err)
                 out none
             }
 
@@ -127,7 +128,7 @@ Depot = Box {
             }
 
             @unsent = git_ops.output(group.concat(["log", "-1", "--format=%h", "origin/main..HEAD"], specs(one.path)), REGISTRY)
-            marks = group.add(marks, [stamp, day, (str.bytes(unsent) > 0), checked(one.path, tests)])
+            marks = group.add(marks, [stamp, day, (str.bytes(unsent) > 0), proof_state(one.path, tests)])
 
             @touched = no
             drum (recent) {

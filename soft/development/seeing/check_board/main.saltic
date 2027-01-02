@@ -35,6 +35,7 @@ use core.time
 use core.bytes
 use core.group
 use core.process
+use io
 use io.file
 use tarantul.icons
 use tarantul.fonts.ttf
@@ -293,7 +294,8 @@ CheckBoard = Box {
         log_asked = time.now()
         @script = "( echo \"seq $2\"; if [ -e \"$1\" ]; then wc -c < \"$1\"; {sifted} | grep -av '^[[:space:]]*$' | tail -n {page.LOG_LINES}; fi ) > \"$0.part\" && mv -f \"$0.part\" \"$0\" &"
         process.run(["bash", "-c", script, TAIL_ANSWER, path, "{log_asked}"], "", []) rescue |err| {
-            log.lines = ["журнал не прочитан: {err}"]
+            @said = io.trouble("журнал не прочитан", err)
+            log.lines = [said]
             out none
         }
 

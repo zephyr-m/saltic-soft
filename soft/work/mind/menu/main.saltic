@@ -9,8 +9,8 @@
 --
 -- Menu { shown, x, y, hover, piece, archive } — открыто ли, угол на экране, пункт под
 --     указателем; piece — id куска под указателем при открытии (0 — пусто), archive —
---     открыт ли архив (их ставит окно до opened)
---     opened(spot_x, spot_y, wide, high) — открыть у точки, не вылезая за окно wide × high
+--     открыт ли архив (их ставит окно до opened_at)
+--     opened_at(spot_x, spot_y, wide, high) — открыть у точки, не вылезая за окно wide × high
 --         (пунктов нет — не открывается); closed() — закрыть
 --     hovered(id) -> yes, если пункт под указателем сменился
 --     card() -> текст JTML меню
@@ -56,7 +56,7 @@ Menu = Box {
         out found
     }
 
-    skill opened(spot_x, spot_y, wide, high) {
+    skill opened_at(spot_x, spot_y, wide, high) {
         @count = group.count(items())
         @tall = count * ROW + EDGE
         @left = spot_x

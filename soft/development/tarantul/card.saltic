@@ -76,7 +76,8 @@ Card = Box {
         }
 
         process.run(["kbuildsycoca6"], "", []) rescue |err| {
-            out io.show("tarantul: меню KDE не обновлено ({err}) — другое окружение найдёт визитку само")
+            @said = io.trouble("tarantul: меню KDE не обновлено — другое окружение найдёт визитку само", err)
+            out io.show(said)
         }
         out none
     }

@@ -54,11 +54,13 @@ Android = Box {
     skill dressed(screen) {
         @plain = themes_ops.theme_named("cocoa", screen)
         @typed = atoms_ops.with_faces(themes_ops.theme_named("cocoa", screen), face_android("INTER.TTF"), face_android("INTERB.TTF"), face_android("MONO.TTF")) rescue |err| {
-            io.show("alchemy: шрифтов нет в {FILES} ({err}), рисую Spleen")
+            @said = io.trouble("alchemy: шрифтов нет в {FILES}, рисую Spleen", err)
+            io.show(said)
             out plain
         }
         @sheet = file.read_bytes("{FILES}ICONS.TXT") rescue |err| {
-            io.show("alchemy: значков нет в {FILES} ({err}), рисую без них")
+            @said = io.trouble("alchemy: значков нет в {FILES}, рисую без них", err)
+            io.show(said)
             out typed
         }
         out atoms_ops.with_icons(typed, icons_ops.icon_open(ttf_ops.from_bytes(sheet), bytes.count(sheet)))

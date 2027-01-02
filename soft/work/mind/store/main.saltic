@@ -23,7 +23,7 @@
 --     touched() -> yes, если текст файла не свой (без паузы PERIOD)
 --     where() -> путь файла; on_disk() -> yes, если файл есть в папке
 -- Внутри: board_of(source) -> Board из текста; BoardBroken; snapshot(sheet) -> глубокая
---     копия доски для base (Merge.copied); spare() -> путь своего временного файла
+--     копия доски для base (Merge.piece_copied); spare() -> путь своего временного файла
 -- FOLDER, NAME — где файл от корня saltic-soft; PERIOD — мс между проверками; RETRIES —
 -- попыток слить, пока файл меняют;
 -- дети: format — JSON доски, merge — слияние трёх досок
@@ -66,7 +66,8 @@ Store = Box {
     skill board_of(source) {
         @sheet = format_ops.decoded(source) rescue |err| {
             cause = str.concat(where(), ": {format_ops.cause}")
-            io.show("Infinity Mind: файл холста битый — {cause} ({err})")
+            @said = io.trouble("Infinity Mind: файл холста битый — {cause}", err)
+            io.show(said)
             out error.BoardBroken
         }
         out sheet
@@ -83,7 +84,7 @@ Store = Box {
         }
         drum (sheet.pieces) {
             @piece = group.get(sheet.pieces, beat)
-            copy.pieces = group.add(copy.pieces, merge_ops.copied(piece, piece.id))
+            copy.pieces = group.add(copy.pieces, merge_ops.piece_copied(piece, piece.id))
         }
         out copy
     }

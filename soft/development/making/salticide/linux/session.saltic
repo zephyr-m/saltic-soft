@@ -23,6 +23,7 @@
 -- Внутри: stored(tail) -> файл памяти проекта с окончанием tail; memo_written(place,
 --     text) -> "" или причина; bloom(view, files) -> "" или причина — раскрыть папки
 
+use io
 use io.file
 use core.str
 use core.group
@@ -83,12 +84,13 @@ Session = Box {
 
         @said = "проект: {folder} — перезапуск там"
         file.write(place, folder) rescue |err| {
-            said = "{said}; не запомнила его: {err}"
+            @lost = io.trouble("не запомнила его", err)
+            said = "{said}; {lost}"
         }
 
         @stocked = stock()
         process.open(SELF, [SELF], folder, no, process.environment_with([HERE, "{ASSETS}{stocked}"]), no) rescue |err| {
-            out "не перезапустилась в {folder}: {err}"
+            out io.trouble("не перезапустилась в {folder}", err)
         }
         out said
     }
@@ -111,7 +113,7 @@ Session = Box {
 
         @folder = group.get(lines, 0)
         file.list(folder) rescue |err| {
-            out "последнего проекта {folder} нет: {err}"
+            out io.trouble("последнего проекта {folder} нет", err)
         }
         out move(folder)
     }
@@ -165,7 +167,7 @@ Session = Box {
     skill memo_written(place, text) {
         ensure(place)
         file.write(place, text) rescue |err| {
-            out "не записала {place}: {err}"
+            out io.trouble("не записала {place}", err)
         }
         out ""
     }
@@ -213,7 +215,10 @@ Session = Box {
     skill bloom(view, files) {
         @place = stored(".tree.txt")
         @tree = file.read(place) rescue |err| {
-            out "папки прошлого раза не прочитаны, {place}: {err}"
+            (err == error.FileMissing) {
+                out "папок прошлого раза ещё нет, {place}"
+            }
+            out io.trouble("папки прошлого раза не прочитаны, {place}", err)
         }
 
         @alive = []
@@ -256,7 +261,10 @@ Session = Box {
 
         @place = stored(".txt")
         @saved = file.read(place) rescue |err| {
-            @reason = "вкладки прошлого раза не прочитаны, {place}: {err}"
+            @reason = "вкладок прошлого раза ещё нет, {place}"
+            ((err == error.FileMissing) == no) {
+                reason = io.trouble("вкладки прошлого раза не прочитаны, {place}", err)
+            }
             (said == "") {
                 out reason
             }

@@ -209,7 +209,7 @@ program() {
         none
     }
 
-    exam.equal("нет правил — причина, clingo не зовётся", why, "нет правил порядка /нет/order.lp (FileMissing)")
+    exam.equal("нет правил — причина, clingo не зовётся", why, "нет правил порядка /нет/order.lp")
     checks.many(exam, solver)
     out exam.done()
 }

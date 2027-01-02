@@ -12,13 +12,14 @@
 --     из depot); jtml() -> список JTML экрана
 -- Внутри: menu_of(text) -> строки PROGRAMS установщика; behind_of(text,
 --     packages) -> отставшие; built(row) -> [дата сборки, ⚠ ли]; home() -> HOME;
---     kinds_panel(), packages_panel(), table(); ряды и столбики —
+--     kinds_panel(), packages_panel(), latest(); ряды и столбики —
 --     layout.Layout (layout_ops.shelf)
 -- INSTALLER, MANIFEST — файлы софта; BIN — куда ставит установщик
 
 use core.str
 use core.group
 use core.process
+use io
 use io.file
 use craft.text.parse
 use tarantul.uiengine.jtml.calls
@@ -104,7 +105,7 @@ Programs = Box {
         phone = 0
 
         @names = file.list("soft") rescue |err| {
-            trouble = "нет папки soft — {err}"
+            trouble = io.trouble("нет папки soft", err)
             out none
         }
         drum (names) {
@@ -181,7 +182,7 @@ Programs = Box {
         out calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("пакеты: у нас → в реестре")], ["note", calls_ops.quoted("tarantul.json")], ["radius", "16"], ["grow", "1"], ["children", calls_ops.listed([layout_ops.shelf("column", 4, rows)])]])
     }
 
-    skill table() {
+    skill latest() {
         @rows = []
         drum (menu) {
             @row = group.get(menu, beat)
@@ -226,6 +227,6 @@ Programs = Box {
 
         @head = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Софт")], ["note", calls_ops.quoted("программы Saltic — числа из saltic-soft")], ["badge", calls_ops.quoted(badge)], ["tone", calls_ops.quoted(tone)]])
         @stats = layout_ops.shelf("row", 14, [calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("программ")], ["value", calls_ops.quoted("{listed}")], ["tone", calls_ops.quoted("accent")], ["size", "34"], ["note", calls_ops.quoted("папок в soft/")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("в меню")], ["value", calls_ops.quoted("{installed}")], ["tone", calls_ops.quoted("up")], ["size", "34"], ["note", calls_ops.quoted("ставит just install")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("на телефоне")], ["value", calls_ops.quoted("{phone}")], ["tone", calls_ops.quoted("info")], ["size", "34"], ["note", calls_ops.quoted("есть android/")], ["grow", "1"]]), calls_ops.jtml_call("stat-panel", [["label", calls_ops.quoted("категорий")], ["value", calls_ops.quoted("{groups}")], ["tone", calls_ops.quoted("mustard")], ["size", "34"], ["note", calls_ops.quoted("верхние папки soft/")], ["grow", "1"]])])
-        out calls_ops.listed([head, stats, layout_ops.shelf("row", 14, [kinds_panel(), packages_panel()]), table()])
+        out calls_ops.listed([head, stats, layout_ops.shelf("row", 14, [kinds_panel(), packages_panel()]), latest()])
     }
 }

@@ -6,6 +6,7 @@
 -- History { trouble } — fill(calendar) — построить календарь до сегодня и
 --     отметить в нём каждый коммит; причина сбоя или ""
 
+use io
 use core.str
 use core.process
 use soft.development.seeing.polygon.builds.day
@@ -16,7 +17,7 @@ History = Box {
 
     skill fill(calendar) {
         @asked = process.capture(["date", "+%F"], "", []) rescue |err| {
-            trouble = "date не ответил — {err}"
+            trouble = io.trouble("date не ответил", err)
             out none
         }
 
@@ -26,7 +27,7 @@ History = Box {
 
         @weeks = calendar.span()
         @log = process.capture(["git", "log", "--since={weeks} weeks ago", "--format=%cd", "--date=short"], "", []) rescue |err| {
-            trouble = "git не запустился — {err}"
+            trouble = io.trouble("git не запустился", err)
             out none
         }
         ((log.code == 0) == no) {

@@ -20,6 +20,7 @@
 -- Внутри: seconds() -> секунд с начала; ended_with(why) — конец с причиной или без
 -- TAKE — цель кнопки «Взять лучшее сейчас»; READS — чтений трубы за кадр
 
+use io
 use core.str
 use core.descriptor
 use core.time
@@ -73,7 +74,8 @@ Run = Box {
 
         @script = "clingo --time-limit={limit} '{rules}' - <<< '{facts}'"
         @talk = process.lines(["nix-shell", "-p", "clingo", "--run", script], "", []) rescue |err| {
-            out failed("clingo не найден: нет nix-shell ({err})")
+            @said = io.trouble("clingo не найден: нет nix-shell", err)
+            out failed(said)
         }
         @stream = talk.stream
         pid = stream.pid

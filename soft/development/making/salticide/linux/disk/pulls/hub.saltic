@@ -6,6 +6,7 @@
 --     pull_field(item, names) -> текст поля по пути имён (число — тоже текстом); нет — ""
 --     text_cleaned(source) -> текст, где вместо управляющих знаков (0–31, 127–159) пробелы
 
+use io
 use core.group
 use craft.protocols.data.json
 use craft.protocols.data.json.text
@@ -60,7 +61,8 @@ Hub = Box {
 
     skill github_read(path) {
         @answer = web.page_fetched(HOST, path, HEADERS) rescue |err| {
-            out ["GitHub не отвечает: {err}", json.Value {}]
+            @said = io.trouble("GitHub не отвечает", err)
+            out [said, json.Value {}]
         }
         @code = group.get(answer, 0)
         ((code == 403) ○○ (code == 429)) {

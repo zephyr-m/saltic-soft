@@ -60,7 +60,8 @@ Shelf = Box {
         }
         @place = folder(name)
         @card = passport_ops.read("{place}/{which}/app.json") rescue |err| {
-            io.show("tarantul: {place}/{which} без визитки ({err}) — ставлю заново")
+            @said = io.trouble("tarantul: {place}/{which} без визитки — ставлю заново", err)
+            io.show(said)
             out ""
         }
         out passport_ops.field(card, "version")

@@ -13,6 +13,7 @@
 --     flat_text(items) -> группа групп строкой, для сравнения
 --     rowed(targets, path) -> цель-строка дерева, под которой лежит path (самая длинная)
 
+use io
 use core.str
 use core.time
 use core.group
@@ -70,8 +71,9 @@ Upkeep = Box {
         }
 
         files.write(path, view.pane.lines) rescue |err| {
-            view.told("не записан {path}: {err}")
-            out "не записан {path}: {err}"
+            @said = io.trouble("не записан {path}", err)
+            view.told(said)
+            out said
         }
 
         fresh = 0

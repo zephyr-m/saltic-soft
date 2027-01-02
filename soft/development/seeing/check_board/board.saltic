@@ -36,6 +36,7 @@ use core.str
 use core.time
 use core.group
 use core.process
+use io
 use io.file
 use soft.development.seeing.check_board.lineup
 use soft.development.seeing.check_board.probe
@@ -221,7 +222,7 @@ Board = Box {
             @made = checks()
             @total = group.get(made, 0) + group.get(made, 1)
             file.write("{home}/{WORK}/{EXPECTED}-{mode}", "{total}\n") rescue |err| {
-                driver.last = "число проверок не записано: {err}"
+                driver.last = io.trouble("число проверок не записано", err)
                 none
             }
         }

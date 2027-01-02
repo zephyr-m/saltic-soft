@@ -17,6 +17,7 @@
 -- Внутри: mounted(agent, canvas, palette) — раскладка вида агента; acted(agent, letter,
 --     ops, now) -> заметка — одно письмо; obey(agent, touch) — нажатие жителя
 
+use io
 use io.file
 use core.str
 use core.group
@@ -79,12 +80,12 @@ Agents = Box {
 
     skill muster(canvas, palette, stale) {
         @names = file.list(box) rescue |err| {
-            @reason = "ящик агентов {box} не читается: {err}"
+            @reason = "ящик агентов {box} не читается"
             (reason == trouble) {
                 out ""
             }
             trouble = reason
-            out reason
+            out io.trouble(reason, err)
         }
         trouble = ""
         drum (names) {

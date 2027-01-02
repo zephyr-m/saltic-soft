@@ -10,7 +10,7 @@
 --
 -- Side { naming, draft, hover } — идёт ли ввод имени, набранное имя, цель под указателем
 --     shelf(sheet, high) -> текст JTML меню для доски sheet и окна высотой high
---     chosen(id) -> id страницы цели page-<id> или −1
+--     page_hit(id) -> id страницы цели page-<id> или −1
 --     hovered(id) -> yes, если строка под указателем сменилась
 --     typed(text) -> имя новой страницы, когда нажат Enter (ввод кончен), иначе ""
 -- Внутри: entry(id, icon, text, count, open) -> строка меню (open — страница открыта)
@@ -39,7 +39,7 @@ Side = Box {
     calls_ops = Calls {},
     parse_ops = Parse {}
 
-    skill chosen(id) {
+    skill page_hit(id) {
         ((str.starts_with(id, PAGE) == no) ○○ (id == NEW)) {
             out 0 - 1
         }

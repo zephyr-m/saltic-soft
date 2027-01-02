@@ -15,7 +15,7 @@
 --
 -- Merge { moves } — moves — пары [id mine, новый id] перенумерованных страниц mine
 --     reconciled(base, mine, theirs) -> Board
---     copied(piece, id) -> глубокая копия куска с этим id (ею же Store.snapshot)
+--     piece_copied(piece, id) -> глубокая копия куска с этим id (ею же Store.snapshot)
 -- Внутри: same_rows(a, b) -> yes, если строки равны; blended(before, ours, their) ->
 --     кусок по полю; piece_with(pieces, id) -> группа из одного куска с этим id или [];
 --     pages_blended(before, ours, their) -> Pages по полю; renumbered(page) -> id страницы
@@ -52,7 +52,7 @@ Merge = Box {
         out yes
     }
 
-    skill copied(piece, id) {
+    skill piece_copied(piece, id) {
         @lines = []
         drum (piece.rows) {
             @row = group.get(piece.rows, beat)
@@ -79,8 +79,8 @@ Merge = Box {
     }
 
     skill blended(before, ours, their) {
-        @made = copied(their, their.id)
-        @own = copied(ours, ours.id)
+        @made = piece_copied(their, their.id)
+        @own = piece_copied(ours, ours.id)
         ((ours.x == before.x) == no) {
             made.x = ours.x
         }
@@ -238,7 +238,7 @@ Merge = Box {
                     id = result.next_id()
                 }
 
-                @copy = copied(our, id)
+                @copy = piece_copied(our, id)
                 copy.page = renumbered(our.page)
                 result.pieces = group.add(result.pieces, copy)
                 (id >= result.next) {

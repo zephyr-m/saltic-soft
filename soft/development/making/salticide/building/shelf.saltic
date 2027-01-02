@@ -17,6 +17,7 @@
 -- Внутри: present(path) -> есть ли файл; runs(path) -> есть ли в нём program();
 --     homes(root, repo) -> где искать дом; folder_named(path) -> имя папки файла
 
+use io
 use io.file
 use core.str
 use core.group
@@ -37,7 +38,7 @@ Shelf = Box {
 
     skill known() {
         @shown = process.capture(["uname", "-sm"], "", []) rescue |err| {
-            system = "не узнала: {err}"
+            system = io.trouble("не узнала", err)
             out none
         }
         system = str.trimmed(str.replaced(shown.output, "\n", ""))

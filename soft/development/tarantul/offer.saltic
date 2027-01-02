@@ -61,7 +61,8 @@ Offer = Box {
         @place = "{folder}/{name}"
         @from = source_address()
         @code = process.run(["curl", "-fsSL", "--connect-timeout", "10", "--retry", "2", "-o", place, "{from}/{name}"], "", []) rescue |err| {
-            io.show("tarantul: curl не запустился ({err}) — нужен curl в PATH")
+            @said = io.trouble("tarantul: curl не запустился — нужен curl в PATH", err)
+            io.show(said)
             out error.NoOffer
         }
         ((code == 0) == no) {

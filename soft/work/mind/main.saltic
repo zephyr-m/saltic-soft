@@ -308,7 +308,7 @@ Mind = Box {
             popup.closed()
             out yes
         }
-        @page = sidebar.chosen(id)
+        @page = sidebar.page_hit(id)
         (page >= 0) {
             popup.closed()
             book.turned_to(field, page)
@@ -475,7 +475,7 @@ Mind = Box {
                     }
 
                     popup.archive = (book.current == pages.ARCHIVE)
-                    popup.opened(gesture.x, gesture.y, canvas.width, canvas.height)
+                    popup.opened_at(gesture.x, gesture.y, canvas.width, canvas.height)
                     changed = yes
                 }
                 ((gesture.kind == gestures.Kind.TYPE) ○ (sidebar.naming == yes)) {

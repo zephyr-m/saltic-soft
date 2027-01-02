@@ -95,7 +95,8 @@ Android = Box {
     skill dressed(screen) {
         @plain = themes_ops.theme_named("light", screen)
         @typed = atoms_ops.with_faces(themes_ops.theme_named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
-            io.show("collect: шрифтов нет в {FILES} ({err}), рисую Spleen")
+            @said = io.trouble("collect: шрифтов нет в {FILES}, рисую Spleen", err)
+            io.show(said)
             out plain
         }
         out typed
@@ -235,13 +236,15 @@ program() {
     @palette = android_tool.dressed(screen)
 
     @bridge = clib_ops.clib_open() rescue |err| {
-        out io.show("collect: нет памяти под мост ({err})")
+        @said = io.trouble("collect: нет памяти под мост", err)
+        out io.show(said)
     }
     @eye = camera_android.Camera {
         bridge = bridge
     }
     camera_ops.camera_open(eye) rescue |err| {
-        out io.show("collect: камера не открылась: {eye.problem} ({err})")
+        @said = io.trouble("collect: камера не открылась: {eye.problem}", err)
+        out io.show(said)
     }
 
     @started = time.now()

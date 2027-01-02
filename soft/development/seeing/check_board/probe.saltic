@@ -8,16 +8,19 @@
 --     from_probe(branch, fields, launched) — строка PROBE в ветку: ok, bad, last, случаи или
 --         шаги (scan), код и время (took — только если launched = yes)
 --     scan(branch) — шаги самосборки, кодировщиков и платы по строкам журнала
--- DAY — мс в сутках; CASES / CASE — метки списка случаев и текущего случая в журнале
+-- DAY — мс в сутках; CASES / CASE — метки списка случаев и текущего случая в журнале;
+-- UNREAD — слова ветке, чей журнал не открылся: одна и та же беда пишется в журнал один раз
 
 use core.str
 use core.time
 use core.group
+use io
 use io.file
 
 DAY = 86400000
 CASES = "случаи: "
 CASE = "случай: "
+UNREAD = "журнал не прочитан"
 
 Step = Box {
     name = "",
@@ -114,8 +117,8 @@ Probe = Box {
             out none
         }
         @text = file.read(branch.log) rescue |err| {
-            ((err == error.FileMissing) == no) {
-                branch.last = "журнал не прочитан: {err}"
+            (((err == error.FileMissing) ○○ (branch.last == UNREAD)) == no) {
+                branch.last = io.trouble(UNREAD, err)
             }
             out none
         }

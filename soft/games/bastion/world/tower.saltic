@@ -1,7 +1,7 @@
 -- tower — башня «Бастиона» на клетке поля: вид, радиус, урон, перезарядка.
 --
 -- Tower { column, row, kind, level, wait } — башня; Kind — ARCHER, CANNON, FROST
---     tone() / title() / icon() -> вид; reach() / power() / pause() -> радиус,
+--     tone() / title() / icon() -> вид; reach() / damage() / pause() -> радиус,
 --     урон, перезарядка без улучшений; splashes() / chills() -> бьёт ли по
 --     соседям, замедляет ли; code() -> 0, 1, 2
 --     tower_of(code, across, down, rank) -> новая башня по коду вида на клетке
@@ -59,7 +59,7 @@ Tower = Box {
         out cells
     }
 
-    skill power() {
+    skill damage() {
         @hit = 0
         (kind) {
             .ARCHER => hit = 12,
