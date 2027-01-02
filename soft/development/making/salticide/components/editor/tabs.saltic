@@ -5,15 +5,19 @@
 --     tab(path, active, dirty, tab_prefix, close_prefix) -> житель вкладки: id —
 --         tab_prefix и путь, крестик — close_prefix и путь; активная — с точкой при
 --         правках; значок и цвет — как в дереве (project.look)
---     greeting() -> [житель с приветствием] — когда файлов нет
--- WELCOME — строки приветствия
+--     greeting() -> [строка приветствия…] — когда файлов нет
+-- WELCOME — строки приветствия: [значок, текст]
 
 use core.str
 use core.group
 use tarantul.uiengine.jtml.calls
 use soft.development.making.salticide.components.project
 
-WELCOME = ["Открой файл в дереве слева — он появится во вкладке.", "Колесо над деревом листает файлы, над кодом — код.", "Правки пишутся на диск сразу, крестик на вкладке закрывает файл; меню «Файл» — другая папка."]
+WELCOME = [
+    ["folder-open", "Открой файл в дереве слева — он появится во вкладке."],
+    ["mouse", "Колесо над деревом листает файлы, над кодом — код."],
+    ["save", "Правки пишутся на диск сразу, крестик на вкладке закрывает файл; меню «Файл» — другая папка."]
+]
 
 Tabs = Box {
     calls_ops = Calls {},
@@ -41,12 +45,13 @@ Tabs = Box {
     }
 
     skill greeting() {
-        @rows = [calls_ops.jtml_call("headline", [["text", calls_ops.quoted("SalticIDE")]])]
+        @rows = [calls_ops.jtml_call("lab-saltic-row", [["id", calls_ops.quoted("")], ["name", calls_ops.quoted("SalticIDE")], ["indent", "12"]])]
         drum (WELCOME) {
             @entry = group.get(WELCOME, beat)
-            rows = group.add(rows, calls_ops.jtml_call("hint", [["text", calls_ops.quoted(entry)]]))
+            @icon = group.get(entry, 0)
+            @text = group.get(entry, 1)
+            rows = group.add(rows, calls_ops.jtml_call("lab-file-row", [["id", calls_ops.quoted("")], ["name", calls_ops.quoted(text)], ["indent", "12"], ["icon", calls_ops.quoted(icon)], ["tint", calls_ops.quoted("quiet")]]))
         }
-        @inside = calls_ops.jtml_join(rows)
-        out ["\{\"box\": \{\"padding\": [24, 24, 24, 24], \"gap\": 10, \"children\": [{inside}]\}\}"]
+        out rows
     }
 }

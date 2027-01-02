@@ -3,7 +3,7 @@
 -- стало» — пары строк Pair (от хозяина окна: salticide/linux/disk.pairs). Строка — житель code-line: удалённое на
 -- фоне down_soft с полоской down, добавленное — up_soft с полоской comment,
 -- пустая сторона — raise; между кусками — строка «⋯». Щелчок по файлу —
--- выбрать его (PICK), по строке — открыть файл в редакторе на ней (LINE).
+-- выбрать его (PICK), по строке — открыть файл в редакторе на ней (columns.LINE).
 --
 -- Pair { before, after, was, now, gone, came } — текст слева и справа, номера
 --     строк (0 — стороны нет), удалена ли левая и добавлена ли правая; номера
@@ -20,21 +20,23 @@
 --     сколько» (REPO, щелчок — fold_repo: свернуть / развернуть), под ней пути внутри
 --     репо с отступом; репо без правок не показан; одно репо — плоский список
 -- PICK — начало id строки файла (дальше путь); REPO — строки-папки репо (дальше
---     репо); LINE — начало id строки кода (дальше номер в новом файле)
--- GRIP — ширина ручки, DECK — поля и промежутки console-deck вокруг колонок
+--     репо); сами колонки и id их строк — ребёнок columns
+-- GRIP — ширина ручки, EDGE — линия между частями страницы, DECK — поля и промежутки console-deck
+--     вокруг колонок, FIELDS — его поля сверху и снизу
 -- handles — двигаемые панели (Attacus, jtml/grips, 03.12.2026; новую тягу начинает страница): ручка LIST_GRIP — ширина
 --     списка, SPLIT_GRIP — ширина «было» («стало» — остаток), не уже LEAST; room —
 --     ширина окна (даёт хозяин); tugged(runtime, x, y, dx) -> yes, если тяга сдвинула
 --     ручку
 -- slides — сдвиги окон прокрутки (Attacus, jtml/scrolls): колонки — одно окно
---     SIDEWAYS (двигаются вместе), список — NAMES; колесо крутит страница
+--     columns.SIDEWAYS (двигаются вместе), список — NAMES; колесо крутит страница
 -- scroll(steps) — прокрутка на STEP пар за шаг колеса; список —
 --     окно по обеим осям: файлов больше, чем влезает, — листается, а не вылезает
---     под полосу режимов (03.12.2026); jtml() -> JTML
+--     под полосу режимов (03.12.2026)
+-- names_side() -> [список, его ручка] — левая часть страницы; columns_deck() -> правая: «было» и
+--     «стало», над ними шапка раскрытого pull request'а
 -- Внутри: change_row(item, label, indent) — строка файла; owner_of(path) -> репо файла;
 --     by_repo() -> строки списка по репо; rows_fitting() -> сколько пар влезает (под шапкой pull request'а —
---     на HEADED меньше); paired_rows() -> [строки «было», строки «стало»]; cell_of(id, number, text, tone, stripe) —
---     строка одной колонки; column(title, rows) — колонка с подписью
+--     на HEADED меньше); list_width() — ширина списка
 
 use core.str
 use core.group
@@ -42,24 +44,23 @@ use craft.text.parse
 use tarantul.uiengine.jtml.calls
 use tarantul.uiengine.jtml.scrolls
 use tarantul.uiengine.jtml.grips
-use soft.development.making.salticide.syntax
-use soft.development.making.salticide.syntax.scopes
 use soft.development.making.salticide.components.project
 use soft.development.making.salticide.components.changes.pulls
+use soft.development.making.salticide.components.changes.columns
 
 PICK = "change:"
 REPO = "change-repo:"
-LINE = "change-line:"
 STEP = 3
 SHOWN = 30
 WIDTH = 260
-SIDEWAYS = "change-sideways"
 NAMES = "change-names"
 LIST_GRIP = "change-grip-list"
 SPLIT_GRIP = "change-grip-split"
 LEAST = 140
 GRIP = 9
 DECK = 48
+EDGE = 1
+FIELDS = 24
 HEADED = 5
 
 Pair = Box {
@@ -86,7 +87,7 @@ Changes = Box {
     room = 1600,
     calls_ops = Calls {},
     parse_ops = Parse {},
-    syntax_ops = Syntax {},
+    columns_ops = Columns {},
     looks_ops = Project {}
 
     skill scroll(steps) {
@@ -111,7 +112,7 @@ Changes = Box {
 
     skill change_row(item, label, indent) {
         @path = group.get(item, 0)
-        out looks_ops.lined("{PICK}{path}", looks_ops.leaf("", label, indent, no), group.get(item, 1), (path == chosen), no)
+        out looks_ops.leaf("{PICK}{path}", label, indent, (path == chosen), group.get(item, 1))
     }
 
     skill owner_of(path) {
@@ -144,7 +145,7 @@ Changes = Box {
                 }
 
                 @many = group.count(mine)
-                rows = group.add(rows, looks_ops.bough("{REPO}{root}", "{title} · {many}", 0, open))
+                rows = group.add(rows, looks_ops.bough("{REPO}{root}", "{title} · {many}", 0, open, ""))
                 (open == yes) {
                     drum (mine) {
                         @item = group.get(mine, beat)
@@ -183,8 +184,8 @@ Changes = Box {
                 first = 0
                 out pulls.SHOWN
             }
-            ((str.starts_with(id, LINE) == yes) ○ (waiting.chosen == "")) {
-                aimed = parse_ops.parse_size(str.without_prefix(id, LINE))
+            ((str.starts_with(id, columns.LINE) == yes) ○ (waiting.chosen == "")) {
+                aimed = parse_ops.parse_size(str.without_prefix(id, columns.LINE))
                 out "reach"
             }
         }
@@ -197,89 +198,16 @@ Changes = Box {
         out said
     }
 
-    skill cell_of(id, number, text, tone, stripe) {
-        @tokens = []
-        @shown_number = ""
-        (number > 0) {
-            shown_number = "{number}"
-            @pieces = syntax_ops.line_syntax(text, number, scopes.Info {})
-            drum (pieces) {
-                @piece = group.get(pieces, beat)
-                tokens = group.add(tokens, calls_ops.jtml_call("code-token", [["text", calls_ops.quoted(piece.value)], ["tone", calls_ops.quoted(piece.tone)], ["fade", calls_ops.quoted("")]]))
-            }
-        }
-        out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted(id)], ["number", calls_ops.quoted(shown_number)], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe)]])
-    }
-
-    skill column(title, rows, wide) {
-        @head = calls_ops.jtml_call("caption", [["text", calls_ops.quoted(title)]])
-        @listed = calls_ops.jtml_join(rows)
-        @shift = slides.x_of(SIDEWAYS)
-
-        @sized = "\"grow\": 1"
-        (wide > 0) {
-            sized = "\"width\": {wide}"
-        }
-
-        out "\{\"box\": \{{sized}, \"gap\": 0, \"children\": [\{\"box\": \{\"padding\": [12, 10, 8, 12], \"gap\": 0, \"children\": [{head}]\}\}, \{\"box\": \{\"id\": \"{SIDEWAYS}\", \"scroll\": \"x\", \"offset_x\": {shift}, \"grow\": 1, \"gap\": 0, \"children\": [{listed}]\}\}]\}\}"
-    }
-
-    skill paired_rows() {
-        @left = []
-        @right = []
-
-        @count = rows_fitting()
-        (group.count(pairs) - first < count) {
-            count = group.count(pairs) - first
-        }
-
-        drum (count) {
-            @pair = group.get(pairs, first + beat)
-            @id = "{LINE}{pair.now}"
-            pick {
-                ((pair.was == 0) ○ (pair.now == 0)) {
-                    left = group.add(left, cell_of(id, 0, "", "raise", ""))
-                    right = group.add(right, cell_of(id, 0, "", "raise", ""))
-                }
-                {
-                    @left_tone = ""
-                    @left_stripe = ""
-                    (pair.gone == yes) {
-                        left_tone = "down_soft"
-                        left_stripe = "down"
-                    }
-                    (pair.was == 0) {
-                        left_tone = "raise"
-                    }
-
-                    @right_tone = ""
-                    @right_stripe = ""
-                    (pair.came == yes) {
-                        right_tone = "up_soft"
-                        right_stripe = "comment"
-                    }
-                    (pair.now == 0) {
-                        right_tone = "raise"
-                    }
-
-                    left = group.add(left, cell_of(id, pair.was, pair.before, left_tone, left_stripe))
-                    right = group.add(right, cell_of(id, pair.now, pair.after, right_tone, right_stripe))
-                }
-            }
-        }
-
-        (group.count(pairs) == 0) {
-            left = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("выбери файл слева")]])]
-        }
-        out [left, right]
-    }
-
     skill tugged(runtime, x, y, dx) {
         out handles.pulled(runtime, x, y, dx)
     }
 
-    skill jtml() {
-        @list_wide = handles.size_of(LIST_GRIP, WIDTH, LEAST, room / 2)
+    skill list_width() {
+        out handles.size_of(LIST_GRIP, WIDTH, LEAST, room / 2)
+    }
+
+    skill names_side() {
+        @list_wide = list_width()
         @awaited = waiting.pulls_rows(calls_ops, looks_ops, list_wide)
         @own = group.count(files)
         @names = group.add(awaited, calls_ops.jtml_call("caption", [["text", calls_ops.quoted("мои правки · {own}")]]))
@@ -299,33 +227,38 @@ Changes = Box {
             names = group.add(names, calls_ops.jtml_call("hint", [["text", calls_ops.quoted("правок нет — или папка не в git")]]))
         }
 
-        @listed = calls_ops.jtml_join(names)
-        @half = (room - list_wide - 20) / 2
-        @before_wide = handles.size_of(SPLIT_GRIP, half, LEAST, room - list_wide - LEAST)
+        @right = slides.x_of(NAMES)
+        @down = slides.y_of(NAMES)
+        @list = calls_ops.jtml_call("side-list", [
+            ["id", calls_ops.quoted(NAMES)],
+            ["scroll", calls_ops.quoted("xy")],
+            ["offset_x", "{right}"],
+            ["offset_y", "{down}"],
+            ["width", "{list_wide}"],
+            ["title", calls_ops.quoted(waiting.pulls_titled())],
+            ["rows", calls_ops.listed(names)],
+            ["hint", calls_ops.quoted("")]
+        ])
+        out [list, calls_ops.jtml_call("grip", [["id", calls_ops.quoted(LIST_GRIP)]])]
+    }
 
-        @names_shift = slides.x_of(NAMES)
-        @names_down = slides.y_of(NAMES)
-        @list = calls_ops.jtml_call("plate", [["tone", calls_ops.quoted("panel")], ["children", "[\{\"box\": \{\"id\": \"{NAMES}\", \"scroll\": \"xy\", \"offset_x\": {names_shift}, \"offset_y\": {names_down}, \"grow\": 1, \"width\": {list_wide}, \"padding\": [12, 10, 12, 10], \"gap\": 3, \"children\": [{listed}]\}\}]"]])
+    skill columns_deck() {
+        @beside = room - list_width() - GRIP - EDGE
+        @free = beside - GRIP - DECK
+        @before_wide = handles.size_of(SPLIT_GRIP, free / 2, LEAST, free - LEAST)
 
-        @sides = paired_rows()
-        @left = group.get(sides, 0)
-        @right = group.get(sides, 1)
+        @shift = slides.x_of(columns.SIDEWAYS)
+        @sides = columns_ops.paired_rows(calls_ops, pairs, first, rows_fitting())
 
-        @list_grip = calls_ops.jtml_call("grip", [["id", calls_ops.quoted(LIST_GRIP)]])
+        @before = columns_ops.column(calls_ops, "было", group.get(sides, 0), shift, before_wide)
+        @after = columns_ops.column(calls_ops, "стало", group.get(sides, 1), shift, free - before_wide)
         @split_grip = calls_ops.jtml_call("grip", [["id", calls_ops.quoted(SPLIT_GRIP)]])
-        @before = column("было", left, before_wide)
 
-        @parts = [list, list_grip, before, split_grip, column("стало", right, 0)]
+        @parts = [["left", before], ["middle", split_grip], ["right", after]]
         ((waiting.chosen == "") == no) {
-            @beside = room - list_wide - GRIP
-            @after = column("стало", right, beside - before_wide - GRIP - DECK)
             @head = waiting.pull_headed(calls_ops, beside)
-            @deck = calls_ops.jtml_call("console-deck", [["top", head], ["left", before], ["middle", split_grip], ["right", after]])
-
-            parts = [list, list_grip, deck]
+            parts = group.add(parts, ["top", head])
         }
-
-        @inside = calls_ops.jtml_join(parts)
-        out "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
+        out calls_ops.jtml_call("console-deck", parts)
     }
 }

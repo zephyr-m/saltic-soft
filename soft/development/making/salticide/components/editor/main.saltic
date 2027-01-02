@@ -228,7 +228,7 @@ Editor = Box {
         }
 
         (group.count(lines) == 0) {
-            out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(tabs_ops.greeting())], ["scroll", bar()]])
+            out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(tabs_ops.greeting())], ["scroll", bar()], ["grow", "1"]])
         }
 
         @rows = []
@@ -240,6 +240,6 @@ Editor = Box {
         drum (count) {
             rows = group.add(rows, row(first + beat))
         }
-        out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(rows)], ["scroll", bar()]])
+        out calls_ops.jtml_call("editor", [["tabs", calls_ops.listed(heads)], ["lines", calls_ops.listed(rows)], ["scroll", bar()], ["grow", "1"]])
     }
 }

@@ -65,7 +65,7 @@ Stand = Box {
         out Spot {
             id = "line-100",
             x = view.menus.left + 20,
-            y = menu.TOP + menu.PAD + 1 + row * menu.ROW + menu.ROW / 2
+            y = menu.TOP + menu.PAD + row * menu.ROW + menu.ROW / 2
         }
     }
 }

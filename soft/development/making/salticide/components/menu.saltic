@@ -12,7 +12,7 @@
 --     значок, подпись]; THEME — начало действия «поставить тему» (дальше её имя)
 -- PROGRAM — имя меню «что собирать», его кнопка — в шапке режима «сборка» (title); PICKED — начало
 --     действия «собирать эту» (дальше её вход, пусто — как открытый файл); ALL — «все программы»
--- titles() -> JTML имён для шапки; drop(theme) -> JTML списка ("" — закрыто), пункт
+-- titles() -> [JTML имени…] для шапки, SIGNS — их значки, раскрытое — житель mode-active; drop(theme) -> JTML списка ("" — закрыто), пункт
 --     нынешней темы theme и выбранной программы — житель menu-row-current
 -- item_state(action, theme) -> "selected", если пункт action — нынешняя тема theme или выбранная
 --     программа, иначе ""
@@ -35,6 +35,7 @@ THEMES = [["lab", "palette", "синяя"], ["cream", "sun", "тёплая"], ["
     ["mocha", "moon", "Mocha"], ["latte", "sun", "Latte"], ["onedark", "moon", "One Dark"],
     ["githubdark", "moon", "GitHub Dark"], ["githublight", "sun", "GitHub Light"]]
 NAMES = ["Файл", "Сборка"]
+SIGNS = ["folder", "hammer"]
 FILE_ITEMS = [["new", "folder-plus", "Новый проект", ""], ["open", "folder-open", "Открыть папку…", ""], ["close", "x", "Закрыть вкладку", "X"], ["quit", "log-out", "Выход", "B"]]
 BUILD_ITEMS = [["build", "hammer", "Собрать", "LT+RT"], ["run", "play", "Запустить", "select"], ["custom", "settings-2", "Собрать кастом…", ""]]
 TOP = 50
@@ -112,8 +113,8 @@ Menu = Box {
             out ""
         }
 
-        @at = (y - TOP - PAD - 1) / ROW
-        (y < TOP + PAD + 1) {
+        @at = (y - TOP - PAD) / ROW
+        (y < TOP + PAD) {
             out ""
         }
         (at >= group.count(rows)) {
@@ -127,15 +128,15 @@ Menu = Box {
         @made = []
         drum (NAMES) {
             @name = group.get(NAMES, beat)
-            @tone = "quiet"
+            @kind = "mode"
             (name == open) {
-                tone = "ink"
+                kind = "mode-active"
             }
 
-            @words = calls_ops.jtml_call("words", [["text", calls_ops.quoted(name)], ["tone", calls_ops.quoted(tone)], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
-            made = group.add(made, "\{\"box\": \{\"id\": \"{NAME}{name}\", \"height\": 30, \"padding\": [0, 10, 0, 10], \"justify\": \"center\", \"gap\": 0, \"children\": [{words}]\}\}")
+            @icon = group.get(SIGNS, beat)
+            made = group.add(made, calls_ops.jtml_call(kind, [["id", calls_ops.quoted("{NAME}{name}")], ["text", calls_ops.quoted(name)], ["icon", calls_ops.quoted(icon)]]))
         }
-        out calls_ops.jtml_join(made)
+        out made
     }
 
     skill drop(theme) {

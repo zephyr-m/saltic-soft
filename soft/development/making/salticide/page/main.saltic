@@ -3,8 +3,7 @@
 -- редактор (pane) в ряд, режим «сборка» (builder) или «правки» (review), а пока открыт мастер
 -- нового проекта (maker), выбор папки (chooser) или поиск (finder) — он; полоса режимов
 -- (foot) внизу, меню (menus) в шапке и поверх; about, custom и corner (JTML окошка геймпада) —
--- поверх всего. По краю — линия в 1 точку: у окна нет рамки композитора. Открытые файлы — стол
--- (table, editor/desk). Диск, тема, сборка и запуск — у хозяина окна.
+-- поверх всего. Раскладка — житель nodus-deck. Открытые файлы — стол (table, editor/desk). Диск, тема, сборка и запуск — у хозяина окна.
 -- Дети берут страницу параметром view: mouse — щелчки, keyboard — клавиши, rolling — прокрутка,
 --     zones — зоны кадра, cover — окна поверх.
 --
@@ -117,7 +116,7 @@ Page = Box {
         pane.room = height - CHROME
         pane.shown = pane.room / editor.ROW
 
-        review.shown = pane.shown
+        review.shown = (pane.room - changes.FIELDS) / editor.ROW
         builder.shown = (height - FRAME - builds.EDGE) / builds.ROW
 
         tree.fit(height - FRAME)
@@ -126,16 +125,16 @@ Page = Box {
 
     skill jtml() {
         @line = calls_ops.jtml_call("bar", [["height", "1"], ["tone", calls_ops.quoted("line")]])
-        @upright = calls_ops.jtml_call("bar", [["width", "1"], ["tone", calls_ops.quoted("line")]])
-
-        @middle = calls_ops.jtml_join([tree.jtml(), upright, pane.jtml()])
-        @body = "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{middle}]\}\}"
+        @list = [tree.jtml()]
+        @cards = [pane.jtml()]
 
         (foot.mode == status.BUILD) {
-            body = builder.jtml()
+            list = [builder.side()]
+            cards = [builder.journal()]
         }
         (foot.mode == status.CHANGES) {
-            body = review.jtml()
+            list = review.names_side()
+            cards = [review.columns_deck()]
         }
 
         @dialog = ""
@@ -150,13 +149,15 @@ Page = Box {
         }
 
         ((dialog == "") == no) {
-            body = calls_ops.jtml_call("gap", [["grow", "1"]])
+            list = []
+            cards = []
         }
 
         head.building = (foot.mode == status.BUILD)
         foot.awaited = group.count(review.waiting.items)
 
-        @parts = [head.titled(menus.titles()), line, body, line, foot.jtml()]
+        @top = [head.titled(menus.titles()), line]
+        @parts = [foot.jtml()]
         ((dialog == "") == no) {
             parts = group.add(parts, dialog)
         }
@@ -179,7 +180,6 @@ Page = Box {
             parts = group.add(parts, corner)
         }
 
-        @inside = calls_ops.jtml_join(parts)
-        out "\{\"box\": \{\"fill\": \"ground\", \"edge\": \"line\", \"border\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
+        out calls_ops.jtml_call("nodus-deck", [["top", calls_ops.listed(top)], ["list", calls_ops.listed(list)], ["cards", calls_ops.listed(cards)], ["bar", calls_ops.listed(parts)]])
     }
 }
