@@ -36,13 +36,6 @@ CatalogOwner = Box {
     graph_ops = graph.GraphOwner {},
     notes_ops = Notes {}
 
-    skill plain(text) {
-        (str.starts_with(text, "=") == yes) {
-            out str.without_prefix(text, "=")
-        }
-        out text
-    }
-
     skill load_catalog(base) {
         @text = notes_ops.load_note(base, CATALOG) rescue |err| { "" }
         @catalog = Catalog {}
@@ -56,7 +49,7 @@ CatalogOwner = Box {
                 (kind == "program") {
                     (group.count(parts) == 3) { catalog.entries = group.add(catalog.entries, Entry {
                         file = group.get(parts, 1),
-                        name = plain(group.get(parts, 2))
+                        name = str.without_prefix(group.get(parts, 2), "=")
                     }) }
                 }
                 (kind == "open") {

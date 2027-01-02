@@ -62,7 +62,6 @@ HIGH = 1020
 TURN = 800
 READ = 1000
 TAIL_ANSWER = "../saltic/.cache/build/workbench/board-tail.txt"
-DAY = 86400000
 PROGRESS = "/home/zephyr/.cache/saltic-index/progress"
 
 CheckBoard = Box {
@@ -257,14 +256,6 @@ CheckBoard = Box {
         out yes
     }
 
-    skill gone(moment) {
-        @spent = time.now() - moment
-        (spent < 0) {
-            spent = spent + DAY
-        }
-        out spent
-    }
-
     skill fresh_log() {
         log_pending = no
         out ask_log()
@@ -428,7 +419,7 @@ CheckBoard = Box {
         @made = checks.checks()
         @now_target = (group.get(made, 0) + group.get(made, 1)) * 1000
 
-        @spent = gone(counted_at)
+        @spent = time.since(counted_at)
         counted_at = time.now()
         ((now_target > target) ○ (spent > 0)) {
             @measured = (now_target - target) / spent
@@ -514,7 +505,7 @@ CheckBoard = Box {
             changed = no
         }
 
-        (gone(read_at) >= READ) {
+        (time.since(read_at) >= READ) {
             read_at = time.now()
             checks.ask()
             ask_log()
@@ -537,7 +528,7 @@ CheckBoard = Box {
             changed = yes
         }
 
-        @frame = gone(spun_at)
+        @frame = time.since(spun_at)
         spun_at = time.now()
         (glide(frame) == yes) {
             changed = yes

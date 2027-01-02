@@ -38,7 +38,7 @@ Trainer = Box {
 
     skill step_once() {
         @state = game.state()
-        @action = student.chosen(state)
+        @action = student.action_chosen(state)
         @reward = game.move(action)
         student.observe(state, action, reward, game.state(), game.over())
 

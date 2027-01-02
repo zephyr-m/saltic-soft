@@ -5,7 +5,7 @@
 -- Порядок: find_target → write_table → write_fat → reconnect.
 --
 -- Target { handle, device, media, last, megabytes } — выбранный диск
--- zeros(count) / le16 / le32 / le64(bytes, value) / ascii(bytes, line) /
+-- le16 / le32 / le64(bytes, value) / ascii(bytes, line) /
 --     pad_to(bytes, size) -> группа байтов
 -- protective_mbr(last) / gpt_header(own, other, entries_at, last, entries_crc) /
 --     esp_entry() / fat_boot_sector() / fat_info_sector() / fat_first_sector()
@@ -86,14 +86,6 @@ Disk = Box {
     firmware_ops = Firmware {},
     uefi_ops = Uefi {}
 
-    skill zeros(count) {
-        @bytes = []
-        drum (count) {
-            bytes = group.add(bytes, 0)
-        }
-        out bytes
-    }
-
     skill le16(bytes, value) {
         out group.add(group.add(bytes, value % 256), value / 256)
     }
@@ -115,7 +107,7 @@ Disk = Box {
 
     skill pad_to(bytes, size) {
         (group.count(bytes) < size) {
-            out group.concat(bytes, zeros(size - group.count(bytes)))
+            out group.concat(bytes, group.filled(0, size - group.count(bytes)))
         }
         out bytes
     }
@@ -173,7 +165,7 @@ Disk = Box {
 
         bytes = le32(bytes, firmware_ops.number(ROOT_CLUSTER))
         bytes = le16(le16(bytes, 1), 6)
-        bytes = group.concat(bytes, zeros(12))
+        bytes = group.concat(bytes, group.filled(0, 12))
         bytes = group.concat(bytes, [128, 0, 41, 1, 0, 76, 83])
 
         bytes = ascii(ascii(bytes, FAT_LABEL), FAT_TYPE)

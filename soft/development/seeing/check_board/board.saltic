@@ -29,8 +29,8 @@
 --     phase() -> что идёт словами; running() -> идущие ветки;
 --     spent() -> мс прогона (кончился — замер на конце; -1 — не знаю); finished() -> yes, когда прогон кончился;
 --     tail(branch) -> хвост журнала без [ok]
--- Внутри: since / number / from_probe / scan — разбор строки PROBE и время — probe.Probe
---     (probe_ops); Step, DAY, CASES — там же
+-- Внутри: number / from_probe / scan — разбор строки PROBE и время — probe.Probe
+--     (probe_ops); Step, CASES — там же
 
 use core.str
 use core.time
@@ -218,7 +218,7 @@ Board = Box {
         }
 
         ((finished() == yes) ○ (launched == yes)) {
-            ended = probe_ops.since(started)
+            ended = time.since(started)
             @made = checks()
             @total = group.get(made, 0) + group.get(made, 1)
             file.write("{home}/{WORK}/{EXPECTED}-{mode}", "{total}\n") rescue |err| {
@@ -287,7 +287,7 @@ Board = Box {
             (later.seen == yes) {
                 @gap = later.since - item.since
                 (gap < 0) {
-                    gap = gap + probe.DAY
+                    gap = gap + time.DAY_MILLISECONDS
                 }
                 out gap
             }
@@ -295,7 +295,7 @@ Board = Box {
         (branch.done == yes) {
             out -1
         }
-        out probe_ops.since(item.since)
+        out time.since(item.since)
     }
 
     skill counts() {
@@ -464,7 +464,7 @@ Board = Box {
         (ended >= 0) {
             out ended
         }
-        out probe_ops.since(started)
+        out time.since(started)
     }
 
     skill tail(branch) {

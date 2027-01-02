@@ -55,15 +55,8 @@ Disk = Box {
         out notes_ops.save_note(base, file, str.join(lines, "\n"))
     }
 
-    skill plain(text) {
-        (str.starts_with(text, "=") == yes) {
-            out str.without_prefix(text, "=")
-        }
-        out text
-    }
-
     skill names(text) {
-        @bare = plain(text)
+        @bare = str.without_prefix(text, "=")
         (str.bytes(bare) == 0) {
             out []
         }
@@ -100,18 +93,18 @@ Disk = Box {
                 (kind == "node") {
                     @called = ""
                     (group.count(parts) == 10) {
-                        called = plain(group.get(parts, 9))
+                        called = str.without_prefix(group.get(parts, 9), "=")
                     }
                     (group.count(parts) >= 9) { nodes = group.add(nodes, graph.Node {
                         called = called,
-                        title = plain(group.get(parts, 1)),
+                        title = str.without_prefix(group.get(parts, 1), "="),
                         x = field_disk(parts, 2),
                         y = field_disk(parts, 3),
                         width = field_disk(parts, 4),
                         kind = field_disk(parts, 5),
                         inputs = names(group.get(parts, 6)),
                         outputs = names(group.get(parts, 7)),
-                        value = plain(group.get(parts, 8))
+                        value = str.without_prefix(group.get(parts, 8), "=")
                     }) }
                 }
                 (kind == "link") {

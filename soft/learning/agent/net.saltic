@@ -10,7 +10,7 @@
 -- values(weights, state) -> [скрытый слой, ценности действий]
 -- best(values) -> номер действия с наибольшей ценностью; most(values) -> она
 -- learned(weights, state, action, target, rate) -> новые веса
--- Внутри: spread(dice, count, limit), zeros_of(count), root(value) — корень
+-- Внутри: spread(dice, count, limit), root(value) — корень
 --     Ньютоном, sizes(weights) -> [входов, скрытых, действий]
 
 use core.group
@@ -21,14 +21,6 @@ Net = Box {
         @made = []
         drum (count) {
             made = group.add(made, fraction.from(dice.below(2001) - 1000) / 1000.0 * limit)
-        }
-        out made
-    }
-
-    skill zeros_of(count) {
-        @made = []
-        drum (count) {
-            made = group.add(made, 0.0)
         }
         out made
     }
@@ -44,7 +36,7 @@ Net = Box {
     skill fresh_net(dice, inputs, hidden, actions) {
         @limit_in = root(6.0 / fraction.from(inputs))
         @limit_hidden = root(6.0 / fraction.from(hidden))
-        out [spread(dice, hidden * inputs, limit_in), zeros_of(hidden), spread(dice, actions * hidden, limit_hidden), zeros_of(actions)]
+        out [spread(dice, hidden * inputs, limit_in), group.filled(0.0, hidden), spread(dice, actions * hidden, limit_hidden), group.filled(0.0, actions)]
     }
 
     skill sizes(weights) {

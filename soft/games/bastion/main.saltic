@@ -126,13 +126,8 @@ Bastion = Box {
     }
 
     skill elapsed() {
-        @now = time.now()
-        @spent = now - clock
-        (spent < 0) {
-            spent = spent + time.DAY_MILLISECONDS
-        }
-
-        clock = now
+        @spent = time.since(clock)
+        clock = (clock + spent) % time.DAY_MILLISECONDS
         out spent
     }
 
