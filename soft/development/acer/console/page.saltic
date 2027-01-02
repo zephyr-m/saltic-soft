@@ -1,5 +1,5 @@
 -- page — экран пульта текстом JTML на жителях UIEngine
--- (registry/libraries/uiengine/library): console-deck — шапка strip (название,
+-- (registry/libraries/graphics/draw/uiengine/library): console-deck — шапка strip (название,
 -- четыре вида chip, часы), слева console-panel «Сеть» — строки журнала агента
 -- (netlog.entries, новые снизу, перенос journal.wrap по ширине моноширинного
 -- шрифта), справа console-panel «Система» — Wi-Fi и кабель (link-row), память,

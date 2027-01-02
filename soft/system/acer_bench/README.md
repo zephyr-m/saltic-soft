@@ -186,7 +186,7 @@ mRPC/1.0, 04.11.2026: агент и программы с `remote` понима�
 из реестра `agent/commands.saltic`, из него же строятся `help` и `describe`;
 у программ — `state`, `quit`. Текстовые команды работают как прежде. `ms` — с
 точностью часов прошивки: у Acer нет долей секунды, поэтому почти всегда 0.
-`soft/development/acer/host/mrpc_bridge.py` — MCP-сервер для Claude Code (`.mcp.json` в корне):
+`soft/development/acer/host/mrpc_bridge.py` — MCP-сервер для Claude Code (`.mcp.json` в корне репозитория языка `saltic`):
 команды реестра становятся инструментами `acer_*`, плюс `acer_upload`,
 `acer_run`, `acer_quit`, `acer_shot` (снимок картинкой) и `acer_snippet`.
 Клавиши по сети: команда `key` (`{"cmd":"key","key":"esc"}` или `key esc`)

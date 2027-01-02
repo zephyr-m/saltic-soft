@@ -1,4 +1,4 @@
--- smbios — кусок для tools/snippet.py: BIOS, компьютер, плата, процессор и
+-- smbios — кусок для soft/development/acer/host/snippet.py: BIOS, компьютер, плата, процессор и
 -- планки памяти из таблиц SMBIOS 3 (конфигурационная таблица прошивки).
 --
 -- find_smbios(base) -> адрес точки входа; NoSmbios

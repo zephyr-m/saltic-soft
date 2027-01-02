@@ -1,7 +1,7 @@
 -- Wi-Fi на Acer: поднять QCA9377, залить прошивку, открыть WMI, показать паспорт.
--- Запуск (посылку собирает tools/wifi_pack.py):
---   python3 tools/wifi_pack.py /tmp/wifi-pack.bin
---   SNIPPET_DATA=/tmp/wifi-pack.bin python3 tools/snippet.py -f tools/snippets/wifi.saltic
+-- Запуск (посылку собирает soft/development/acer/host/wifi_pack.py):
+--   python3 soft/development/acer/host/wifi_pack.py /tmp/wifi-pack.bin
+--   SNIPPET_DATA=/tmp/wifi-pack.bin python3 soft/development/acer/host/snippet.py -f soft/development/acer/host/snippets/wifi.saltic
 -- Wifi — хозяин навыков файла; snippet() — вход куска
 
 use tarantul.firmware
