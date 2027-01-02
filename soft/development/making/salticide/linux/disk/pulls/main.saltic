@@ -17,6 +17,7 @@
 --     pull_unpacked(line) — обратно; elapsed(moment) -> мс
 -- SWEEP — папка поручений без вчерашних файлов и имя нового
 
+use io
 use io.file
 use core.str
 use core.num
@@ -104,7 +105,7 @@ Pulls = Box {
         }
         (group.get(lines, 0) == ACCEPT) {
             @words = worker.pull_accepted(pull_unpacked(group.get(rest, 0))) rescue |err| {
-                "{err}"
+                io.trouble("сбой при слиянии", err)
             }
             said = ["{REFUSED}{TAB}{words}"]
             (words == "") {
@@ -181,7 +182,7 @@ Pulls = Box {
         pid = process.open(SELF, [SELF], "", no, process.environment_with(["{ERRAND}={slip}"]), no) rescue |err| {
             slip = ""
             waiting.order = no
-            waiting.state = "не смотрю GitHub: {err}"
+            waiting.state = io.trouble("не смотрю GitHub", err)
             0
         }
         out none
@@ -199,7 +200,7 @@ Pulls = Box {
             }
 
             process.run(["kill", "{pid}"], "", [])
-            "{REFUSED}{TAB}ответа так и нет ({err}) — попробую ещё раз"
+            io.trouble("{REFUSED}{TAB}ответа так и нет — попробую ещё раз", err)
         }
         process.wait(pid)
         slip = ""

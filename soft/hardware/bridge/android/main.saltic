@@ -56,7 +56,8 @@ Android = Box {
     skill dressed(screen) {
         @plain = themes_ops.theme_named("light", screen)
         @typed = atoms_ops.with_faces(themes_ops.theme_named("light", screen), face_android("INTER.TTF"), face_android("INTERB.TTF"), face_android("MONO.TTF")) rescue |err| {
-            io.show("bridge: шрифтов нет в {FILES} ({err}), рисую Spleen")
+            @said = io.trouble("bridge: шрифтов нет в {FILES}, рисую Spleen", err)
+            io.show(said)
             out plain
         }
         out typed
@@ -97,7 +98,8 @@ program() {
     @android_tool = Android {}
 
     @bridge = clib_ops.clib_open() rescue |err| {
-        out io.show("bridge: нет памяти под мост ({err})")
+        @said = io.trouble("bridge: нет памяти под мост", err)
+        out io.show(said)
     }
     @lines = android_tool.tried(bridge)
     @card = calls_ops.jtml_call("card", [["gap", "10"], ["padding", "16"], ["children", calls_ops.listed(group.slice(lines, 1, group.count(lines)))]])

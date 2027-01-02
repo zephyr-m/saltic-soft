@@ -37,7 +37,7 @@ soft/development/seeing/check_board/board.saltic box_crowded Board 16
 soft/development/seeing/check_board/main.saltic box_crowded CheckBoard 16
 soft/development/seeing/check_board/main.saltic skill_wall CheckBoard.step 74
 soft/development/seeing/check_board/page.saltic box_crowded Page 27
-soft/development/seeing/check_board/receipt.saltic skill_wall Receipt.parse 78
+soft/development/seeing/check_board/receipt.saltic skill_wall Receipt.cells_read 78
 soft/development/seeing/polygon folder_crowded - 11
 soft/development/seeing/polygon/builds/calendar.saltic box_crowded Calendar 13
 soft/development/seeing/polygon/depot/main.saltic skill_wall Depot.refresh 68
@@ -158,13 +158,13 @@ soft/development/seeing/polygon/depot/main.saltic view_outside Depot.alerts 1
 soft/development/seeing/polygon/depot/main.saltic view_outside Depot.floors 1
 soft/development/seeing/polygon/depot/main.saltic view_outside Depot.fresh 1
 soft/development/seeing/polygon/layout.saltic view_outside Layout.shelf 1
-soft/development/seeing/polygon/overview/main.saltic view_outside Overview.table 1
+soft/development/seeing/polygon/overview/main.saltic view_outside Overview.latest 1
 soft/development/seeing/polygon/packages/main.saltic view_outside Packages.jtml 1
 soft/development/seeing/polygon/packages/package.saltic view_outside Package.details 3
 soft/development/seeing/polygon/page.saltic view_outside Page.side 1
 soft/development/seeing/polygon/programs/main.saltic view_outside Programs.kinds_panel 1
 soft/development/seeing/polygon/programs/main.saltic view_outside Programs.packages_panel 1
-soft/development/seeing/polygon/programs/main.saltic view_outside Programs.table 1
+soft/development/seeing/polygon/programs/main.saltic view_outside Programs.latest 1
 soft/development/seeing/polygon/project.saltic view_outside Project.code 1
 soft/development/seeing/polygon/project.saltic view_outside Project.floors 1
 soft/development/seeing/polygon/project.saltic view_outside Project.pace 1

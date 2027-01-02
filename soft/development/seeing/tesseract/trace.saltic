@@ -22,7 +22,7 @@
 --     canvas_of(name, width, height, format) -> graphics.Screen в своей памяти (memfd);
 --     CanvasFailed — память не дали
 --     put_trace(from, to, x, y) — холст from целиком на холст to в (x, y), за краем — ничего
---     copied(from, to, x, y, width, height) — кусок с from на то же место to
+--     patch_copied(from, to, x, y, width, height) — кусок с from на то же место to
 --     (холсты одного размера), за краем — ничего
 -- FOREVER — отметка «навсегда»; FIRST — отметка первого кадра; CROSS — точки
 --     крестика; LINE, DOT — виды штриха; STROKES — штрихов в банке
@@ -237,7 +237,7 @@ Trace = Box {
         }
     }
 
-    skill copied(from, to, x, y, width, height) {
+    skill patch_copied(from, to, x, y, width, height) {
         @source = address.from(from.memory)
         @target = address.from(to.memory)
 

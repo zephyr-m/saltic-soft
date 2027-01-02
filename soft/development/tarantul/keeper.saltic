@@ -75,7 +75,8 @@ Keeper = Box {
         }
 
         @entry = offer.offered(name) rescue |err| {
-            out io.show("tarantul: {name} в выпуске нет ({err}) — стоит как есть")
+            @said = io.trouble("tarantul: {name} в выпуске нет — стоит как есть", err)
+            out io.show(said)
         }
         (entry.version == now) {
             out io.show("tarantul: {name} {now} — свежая")

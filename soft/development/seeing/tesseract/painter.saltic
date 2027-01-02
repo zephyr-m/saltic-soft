@@ -296,13 +296,13 @@ Painter = Box {
 
         @card_x = screen.width - 16 - CARD_WIDE
         canvas = trace_ops.view_of(back)
-        trace_ops.copied(clean, back, old_x, old_y, old_w, old_h)
-        trace_ops.copied(clean, back, card_x, 16, CARD_WIDE, CARD_HIGH)
+        trace_ops.patch_copied(clean, back, old_x, old_y, old_w, old_h)
+        trace_ops.patch_copied(clean, back, card_x, 16, CARD_WIDE, CARD_HIGH)
 
         highlighted()
-        trace_ops.copied(back, screen, old_x, old_y, old_w, old_h)
-        trace_ops.copied(back, screen, lit_x, lit_y, lit_w, lit_h)
-        trace_ops.copied(back, screen, card_x, 16, CARD_WIDE, CARD_HIGH)
+        trace_ops.patch_copied(back, screen, old_x, old_y, old_w, old_h)
+        trace_ops.patch_copied(back, screen, lit_x, lit_y, lit_w, lit_h)
+        trace_ops.patch_copied(back, screen, card_x, 16, CARD_WIDE, CARD_HIGH)
 
         @corner_x = screen.width - 16 - frames.WIDE
         @corner_y = screen.height - 16 - frames.HIGH

@@ -72,7 +72,8 @@ Android = Box {
     skill dressed(screen) {
         @plain = themes_ops.theme_named("light", screen)
         @typed = atoms_ops.with_faces(themes_ops.theme_named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
-            io.show("gaze: шрифтов нет в {FILES} ({err}), рисую Spleen")
+            @said = io.trouble("gaze: шрифтов нет в {FILES}, рисую Spleen", err)
+            io.show(said)
             out plain
         }
         out typed
@@ -127,7 +128,8 @@ program() {
     }
 
     @bridge = clib_ops.clib_open() rescue |err| {
-        out io.show("gaze: нет памяти под мост ({err})")
+        @said = io.trouble("gaze: нет памяти под мост", err)
+        out io.show(said)
     }
     @eye = camera_android.Camera {
         bridge = bridge

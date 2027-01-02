@@ -257,7 +257,7 @@ Indexer = Box {
                     (asked.method == "tools/call") {
                         @query = wire.words(asked.arguments, "query")
                         @found = found_text(query) rescue |err| {
-                            "поиск не удался: {err} (llama-server с эмбеддером на 127.0.0.1:8097 запущен?)"
+                            io.trouble("поиск не удался (llama-server с эмбеддером на 127.0.0.1:8097 запущен?)", err)
                         }
                         said = wire.called(asked, found, no)
                     }

@@ -33,6 +33,7 @@
 
 use core.bytes
 use core.group
+use io
 use io.file
 use tarantul.icons
 use tarantul.fonts.ttf
@@ -605,7 +606,9 @@ program() {
         out none
     }
     app.start() rescue |err| {
-        app.note("не стартовала: {err} — {err.where}")
+        @said = io.trouble("не стартовала", err)
+        io.show(said)
+        app.note(said)
         out none
     }
 

@@ -20,6 +20,7 @@
 --     version_dated() -> она же с днём сборки: «0.1.0 · 1 января 2027»
 -- Внутри: choice_kept() — записать MEMORY; keeping_concluded(code) — итог по коду и журналу keeper
 
+use io
 use io.file
 use core.str
 use core.num
@@ -94,10 +95,10 @@ Renewal = Box {
         }
 
         process.run(["mkdir", "-p", "{home}/.local/share/salticide"], "", []) rescue |err| {
-            out "выбор автообновления не записан: {err}"
+            out io.trouble("выбор автообновления не записан", err)
         }
         file.write("{home}/{MEMORY}", "{word}\n{checked}\n") rescue |err| {
-            out "выбор автообновления не записан: {err}"
+            out io.trouble("выбор автообновления не записан", err)
         }
         out ""
     }
@@ -123,7 +124,7 @@ Renewal = Box {
 
         process.open("/bin/sh", ["sh", "-c", COMMAND, "{home}/{SHELF}", "{home}/{LOG}", "{home}/{DONE}", "{token}"], home, no, process.environment_with([]), no) rescue |err| {
             token = 0
-            state = "не вышло: {err}"
+            state = io.trouble("не вышло", err)
         }
         out "обновление: {state} — {LOG}"
     }
@@ -141,7 +142,7 @@ Renewal = Box {
 
         @said = ""
         @text = file.read("{home}/{LOG}") rescue |err| {
-            "{SPEAKER}журнал не читается: {err}"
+            io.trouble("{SPEAKER}журнал не читается", err)
         }
 
         @rows = str.lines(text)

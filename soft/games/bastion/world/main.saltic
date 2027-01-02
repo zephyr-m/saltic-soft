@@ -350,7 +350,7 @@ World = Box {
     }
 
     skill damage_of(shooter) {
-        out shooter.power() * (100 + damage_level * DAMAGE_STEP) / 100
+        out shooter.damage() * (100 + damage_level * DAMAGE_STEP) / 100
     }
 
     skill firepower() {
@@ -373,7 +373,7 @@ World = Box {
             (tower_2.wait <= 0) {
                 @target = aim(tower_2)
                 (target) |victim| {
-                    hurt(tower_2, victim, tower_2.power() * boost / 100)
+                    hurt(tower_2, victim, tower_2.damage() * boost / 100)
                     tower_2.wait = tower_2.pause() * 100 / haste
                 }
             }

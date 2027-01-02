@@ -17,6 +17,7 @@
 --     git_told(folder, seconds, args) -> "" или последние слова git об ошибке
 -- KEEP — положить правки файлом: без управляющих и битых байтов, не больше 4 МБ
 
+use io
 use io.file
 use core.str
 use core.num
@@ -60,7 +61,8 @@ Clerk = Box {
             (group.contains(slugs, slug) == no) {
                 slugs = group.add(slugs, slug)
                 @found = repo_looked(folder, slug) rescue |err| {
-                    [[TROUBLE, slug, "{err}"]]
+                    @said = io.trouble("не посмотрела", err)
+                    [[TROUBLE, slug, said]]
                 }
                 made = group.concat(made, found)
             }

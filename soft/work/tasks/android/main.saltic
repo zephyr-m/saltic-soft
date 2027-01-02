@@ -80,7 +80,8 @@ Android = Box {
     skill dressed(screen) {
         @plain = themes_ops.theme_named("light", screen)
         @typed = atoms_ops.with_faces(themes_ops.theme_named("light", screen), face("INTER.TTF"), face("INTERB.TTF"), face("MONO.TTF")) rescue |err| {
-            io.show("taskdesk: шрифтов нет в {FILES} ({err}), рисую Spleen")
+            @said = io.trouble("taskdesk: шрифтов нет в {FILES}, рисую Spleen", err)
+            io.show(said)
             out plain
         }
         out typed

@@ -17,6 +17,7 @@
 --     table, — в очередь WANTED; не записанные попросит снова
 -- Внутри: path(name) -> файл в папке; lines_of(name) -> строки файла ([] — нет)
 
+use io
 use io.file
 use core.str
 use core.dict
@@ -104,7 +105,7 @@ Parrot = Box {
 
         @place = path(WANTED)
         file.write(place, queue) rescue |err| {
-            out "очередь перевода не записана, {place}: {err}"
+            out io.trouble("очередь перевода не записана, {place}", err)
         }
 
         drum (fresh) {

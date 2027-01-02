@@ -27,6 +27,7 @@ use core.str
 use core.time
 use core.group
 use core.process
+use io
 use io.file
 use soft.work.mind.board
 use soft.work.mind.store
@@ -148,12 +149,14 @@ Order = Box {
 
     skill solved(facts, seconds) {
         @text = file.read(rules) rescue |err| {
-            out rejected("нет правил порядка {rules} ({err})")
+            @said = io.trouble("нет правил порядка {rules}", err)
+            out rejected(said)
         }
 
         @script = "clingo --time-limit={seconds} '{rules}' - <<< '{facts}'"
         @ran = process.capture(["nix-shell", "-p", "clingo", "--run", script], "", []) rescue |err| {
-            out rejected("clingo не найден: нет nix-shell ({err})")
+            @said = io.trouble("clingo не найден: нет nix-shell", err)
+            out rejected(said)
         }
         (str.contains(ran.output, "clingo version") == no) {
             out rejected("clingo не найден: nix-shell -p clingo — код {ran.code}")
@@ -171,7 +174,8 @@ Order = Box {
         }
 
         @text = file.read(rules) rescue |err| {
-            out solver.failed("нет правил порядка {rules} ({err})")
+            @said = io.trouble("нет правил порядка {rules}", err)
+            out solver.failed(said)
         }
         out solver.begun(rules, facts, WINDOW, LIMIT)
     }

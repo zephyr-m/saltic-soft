@@ -12,6 +12,7 @@
 --     number_of(text) -> число из десятичного текста со знаком
 --     value_of(line) -> текст после «=»
 
+use io
 use io.file
 use core.str
 use core.num
@@ -48,7 +49,7 @@ Save = Box {
     skill restore(realm, clock) {
         @text = file.read(path) rescue |err| {
             ((err == error.FileMissing) == no) {
-                realm.news = "сохранение не прочитано: {err}"
+                realm.news = io.trouble("сохранение не прочитано", err)
             }
             out none
         }

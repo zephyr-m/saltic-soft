@@ -12,7 +12,7 @@
 --     даты), старые — на покой в folder/RESTING
 -- Cell { code, ink, paper, bold } — клетка: код символа, номера цветов, жирный
 -- Paint { colors } — палитра: группа "r;g;b", номер 0 — фон; Row { cells } — строка
--- Внутри: parse — строка в клетки, color_of — номер цвета, mask_of — 16 строк
+-- Внутри: cells_read — строка в клетки, color_of — номер цвета, mask_of — 16 строк
 --     маски символа, draw_cell — клетка в пиксели
 -- Receipt — хозяин навыков модуля (СОП, 29.11.2026): зовут через его экземпляр
 
@@ -95,7 +95,7 @@ Receipt = Box {
         out value
     }
 
-    skill parse(paint, text) {
+    skill cells_read(paint, text) {
         @row = Row {}
         @ink = color_of(paint, TEXT)
         @paper = 0
@@ -231,7 +231,7 @@ Receipt = Box {
         @columns = 0
         drum (lines) {
             @line_2 = group.get(lines, beat)
-            @cells = parse(paint, line_2)
+            @cells = cells_read(paint, line_2)
             (group.count(cells) > columns) {
                 columns = group.count(cells)
             }

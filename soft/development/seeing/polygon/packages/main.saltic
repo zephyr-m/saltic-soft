@@ -12,7 +12,7 @@
 --     jtml() -> список JTML экрана
 --     fold(role) / unfold(name) — свернуть или развернуть группу, раскрыть
 --     или закрыть паспорт пакета; столбик — layout.Layout (layout_ops.shelf)
--- Внутри: rows() — строки дерева; found() — сколько подходит
+-- Внутри: tree_rows() — строки дерева; found() — сколько подходит
 
 use core.str
 use core.group
@@ -117,7 +117,7 @@ Packages = Box {
         out many
     }
 
-    skill rows() {
+    skill tree_rows() {
         @asked = str.lower(query)
         @made = []
         drum (ROLES) {
@@ -176,7 +176,7 @@ Packages = Box {
         }
 
         @search = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted(shown)], ["hint", calls_ops.quoted(hint)], ["tone", calls_ops.quoted(rim)]])
-        @tree = calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("реестр")], ["note", calls_ops.quoted("щёлкни по пакету — его паспорт")], ["radius", "16"], ["children", calls_ops.listed([layout_ops.shelf("column", 0, rows())])]])
+        @tree = calls_ops.jtml_call("console-panel", [["title", calls_ops.quoted("реестр")], ["note", calls_ops.quoted("щёлкни по пакету — его паспорт")], ["radius", "16"], ["children", calls_ops.listed([layout_ops.shelf("column", 0, tree_rows())])]])
         ((registry.trouble == "") == no) {
             tree = calls_ops.jtml_call("page-head", [["title", calls_ops.quoted("Реестр не прочитался")], ["note", calls_ops.quoted(registry.trouble)], ["badge", calls_ops.quoted("ошибка")], ["tone", calls_ops.quoted("down")]])
         }

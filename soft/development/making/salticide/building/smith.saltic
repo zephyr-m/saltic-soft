@@ -23,6 +23,7 @@
 --     built(view, words) / program_ended(view, words) — итог сборки и программы; located(label) ->
 --     файл модуля от папки проекта или ""; cleaned(text) — без управляющих байтов
 
+use io
 use io.file
 use core.str
 use core.bytes
@@ -125,7 +126,8 @@ Smith = Box {
         fire(recipe) rescue |err| {
             phase = IDLE
             view.foot.mark = works.closed(no, "")
-            out view.told("сборка не запустилась: {err}")
+            @said = io.trouble("сборка не запустилась", err)
+            out view.told(said)
         }
 
         out view.told("")

@@ -10,6 +10,7 @@
 
 use core.str
 use core.group
+use io
 use io.file
 use craft.protocols.data.json
 use craft.protocols.data.json.value
@@ -50,7 +51,7 @@ Registry = Box {
 
             @where = place.where(group.get(catalog_2, 1))
             @listed = file.read(where) rescue |err| {
-                trouble = "{where} не прочитался — {err}"
+                trouble = io.trouble("{where} не прочитался", err)
                 ""
             }
 

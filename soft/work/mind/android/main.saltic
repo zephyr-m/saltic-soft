@@ -27,7 +27,7 @@
 -- Внутри: whole() -> окно у телефона; inner() -> область window; area_now() -> [left, top,
 --     right, bottom]; dressed(screen) — палитра (шрифты и значки из FILES); present() — показ;
 --     focused(wide, high) — страница и камера; built() — дерево; felt(now) -> жесты кадра;
---     acted(gesture) -> yes, если кадр сменился; chosen(id) — пункт меню
+--     acted(gesture) -> yes, если кадр сменился; menu_chosen(id) — пункт меню
 -- FILES — папка приложения; MDPI — плотность масштаба 100; EDGE, SLOP — поля и сдвиг до тяги, точки
 -- при 100; IDLE, TICK_EVERY — мс ожидания; WAKE — кусок firmware с трубой; NUDGES — байт за чтение
 
@@ -266,7 +266,7 @@ Phone = Box {
         out drained.gestures
     }
 
-    skill chosen(id) {
+    skill menu_chosen(id) {
         popup.closed()
         @book = field.pages
 
@@ -277,7 +277,8 @@ Phone = Box {
             }
             (id == menu.ORDER) {
                 order_ops.quick(field) rescue |err| {
-                    io.show("mind: порядок — отказ: {order_ops.cause} ({err})")
+                    @said = io.trouble("mind: порядок — отказ: {order_ops.cause}", err)
+                    io.show(said)
                 }
             }
             ((id == menu.ARCHIVE) ○ (index >= 0)) {
@@ -318,13 +319,13 @@ Phone = Box {
                 }
 
                 popup.archive = (book.current == pages.ARCHIVE)
-                popup.opened(gesture.x * 100 / scale, gesture.y * 100 / scale, wide * 100 / scale, high * 100 / scale)
+                popup.opened_at(gesture.x * 100 / scale, gesture.y * 100 / scale, wide * 100 / scale, high * 100 / scale)
             }
             ((gesture.kind == gestures.Kind.CLICK) == no) {
                 out no
             }
             (popup.shown == yes) {
-                chosen(drawing_ops.target_under(runtime.targets, gesture.x, gesture.y))
+                menu_chosen(drawing_ops.target_under(runtime.targets, gesture.x, gesture.y))
             }
             ((book.current == pages.ARCHIVE) ○○ (field.ticked(drawing_ops.row_under(runtime.targets, gesture.x, gesture.y)) == no)) {
                 out no
