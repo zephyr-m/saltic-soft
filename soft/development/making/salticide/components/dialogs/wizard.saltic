@@ -1,5 +1,5 @@
 -- wizard — мастер нового проекта SalticIDE, два шага на всю рабочую область:
--- ① что делаем — вид проекта карточкой (KINDS: окно, консоль, библиотека,
+-- ① что делаем — вид проекта строкой списка (KINDS: окно, консоль, библиотека,
 -- железо; от вида — файлы и пакеты), ② как зовут и где — имя (набор с
 -- клавиатуры), папка (щелчок — следующая из places) и что будет создано.
 -- Цель сборки здесь не выбирается: она у сборки (решение автора 27.11.2026).
@@ -7,15 +7,15 @@
 -- Wizard { open, step, kind, draft, places, place } — открыт ли, шаг 1 или 2,
 --     вид, набранное имя, папки на выбор и номер выбранной;
 --     window_jtml(wide, tall) -> JTML окна посередине экрана wide × tall
--- KIND — начало id карточки вида; NEXT, BACK, CREATE, CANCEL, PLACE — id кнопок
+-- KIND — начало id строки вида; NEXT, BACK, CREATE, CANCEL — id кнопок; PLACE — строка папки,
+--     щелчок по ней — следующая; NAME, WHERE — поля имени и папки
 -- launch(places) — открыть с первого шага; folder() -> папка нового проекта;
 -- typed(text) -> yes, если набор просит создать (Enter на втором шаге; Enter на
 --     первом — дальше, ⌫ — стереть букву); guide(id) -> id своей кнопки (KIND у
---     карточки) или "" — не его; created() -> строка для полосы (мастер закрыт)
+--     вида) или "" — не его; created() -> строка для полосы (мастер закрыт)
 --     planned() -> [[файл, что в нём]] по виду
--- Внутри: card(item) — карточка вида; button(id, text, go) — кнопка;
---     labeled(text, value) — строка с подписью слева; first(),
---     second() -> [строки, кнопки] шага; steps() — строка шагов
+-- Внутри: card(item) — строка вида; first(), second() -> [строки, кнопки] шага;
+--     steps() — шапка с номером шага
 
 use core.str
 use core.group
@@ -29,7 +29,8 @@ CREATE = "wizard-create"
 CANCEL = "wizard-cancel"
 PLACE = "wizard-place"
 KINDS = [["window", "app-window", "Окно", "программа с экраном"], ["console", "square-terminal", "Консоль", "ввод и вывод текстом"], ["library", "package", "Библиотека", "пакет для реестра"], ["hardware", "cpu", "Железо", "ESP32, Acer — без ОС"]]
-CARD = 186
+NAME = "wizard-name"
+WHERE = "wizard-folder"
 
 Wizard = Box {
     open = no,
@@ -133,36 +134,19 @@ Wizard = Box {
 
     skill card(item) {
         @name = group.get(item, 0)
-        @fill = "raise"
-        @edge = "line"
+        @look = "menu-row"
         (name == kind) {
-            fill = "accent_soft"
-            edge = "accent"
+            look = "menu-row-lit"
         }
 
-        @icon = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted(group.get(item, 1))], ["tone", calls_ops.quoted("accent")], ["size", "22"]])
-        @left = frame_ops.window_lane(calls_ops, 0, [icon])
-
-        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted(group.get(item, 2))], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "0"]])
-        @note = calls_ops.jtml_call("hint", [["text", calls_ops.quoted(group.get(item, 3))]])
-
-        @inside = "\{\"box\": \{\"height\": 110, \"padding\": 14, \"gap\": 8, \"children\": [{left}, {title}, {note}]\}\}"
-        @look = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted(fill)], ["edge", calls_ops.quoted(edge)], ["border", "1"], ["grow", "0"], ["children", "[{inside}]"]])
-        out "\{\"box\": \{\"id\": \"{KIND}{name}\", \"width\": {CARD}, \"gap\": 0, \"children\": [{look}]\}\}"
+        @icon = group.get(item, 1)
+        @title = group.get(item, 2)
+        @note = group.get(item, 3)
+        out calls_ops.jtml_call(look, [["id", calls_ops.quoted("{KIND}{name}")], ["icon", calls_ops.quoted(icon)], ["text", calls_ops.quoted(title)], ["count", calls_ops.quoted(note)]])
     }
 
     skill steps() {
-        @one = "quiet"
-        @two = "ink"
-        (step == 1) {
-            one = "ink"
-            two = "quiet"
-        }
-
-        @title = calls_ops.jtml_call("words", [["text", calls_ops.quoted("Новый проект")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("bold")], ["grow", "1"]])
-        @first_step = calls_ops.jtml_call("words", [["text", calls_ops.quoted("① что")], ["tone", calls_ops.quoted(one)], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
-        @second_step = calls_ops.jtml_call("words", [["text", calls_ops.quoted("② как зовут и где")], ["tone", calls_ops.quoted(two)], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
-        out frame_ops.window_lane(calls_ops, 16, [title, first_step, second_step])
+        out calls_ops.jtml_call("board-head", [["title", calls_ops.quoted("Новый проект")], ["note", calls_ops.quoted("шаг {step} из 2")]])
     }
 
     skill first() {
@@ -174,22 +158,14 @@ Wizard = Box {
 
         @question = calls_ops.jtml_call("caption", [["text", calls_ops.quoted("что делаем")]])
         @buttons = [frame_ops.pushing(calls_ops, CANCEL, "отмена", no), frame_ops.pushing(calls_ops, NEXT, "дальше →", yes)]
-        out [[question, frame_ops.spaced(calls_ops, 12), frame_ops.window_lane(calls_ops, 12, cards)], buttons]
-    }
-
-    skill labeled(text, value) {
-        @label = calls_ops.jtml_call("label", [["text", calls_ops.quoted(text)]])
-        out "\{\"box\": \{\"flow\": \"row\", \"gap\": 12, \"align\": \"center\", \"children\": [\{\"box\": \{\"width\": 70, \"gap\": 0, \"children\": [{label}]\}\}, {value}]\}\}"
+        out [group.concat([question, frame_ops.spaced(calls_ops, 8)], cards), buttons]
     }
 
     skill second() {
-        @typed = calls_ops.jtml_call("words", [["text", calls_ops.quoted("{draft}▏")], ["tone", calls_ops.quoted("ink")], ["weight", calls_ops.quoted("regular")], ["grow", "1"]])
-        @line = "\{\"box\": \{\"flow\": \"row\", \"height\": 36, \"padding\": [0, 12, 0, 12], \"align\": \"center\", \"gap\": 0, \"children\": [{typed}]\}\}"
-        @field = calls_ops.jtml_call("cell", [["fill", calls_ops.quoted("well")], ["edge", calls_ops.quoted("accent")], ["border", "1"], ["grow", "1"], ["children", "[{line}]"]])
-        @named = labeled("имя", field)
+        @named = calls_ops.jtml_call("labeled-field", [["label", calls_ops.quoted("имя")], ["id", calls_ops.quoted(NAME)], ["value", calls_ops.quoted(draft)]])
 
         @base = group.get(places, place)
-        @placed = labeled("папка", frame_ops.pushing(calls_ops, PLACE, "{base}/  ▾", no))
+        @placed = calls_ops.jtml_call("labeled-field", [["label", calls_ops.quoted("папка")], ["id", calls_ops.quoted(WHERE)], ["value", calls_ops.quoted("{base}/")], ["spot", calls_ops.quoted(PLACE)]])
 
         @made = folder()
         @lines = [calls_ops.jtml_call("caption", [["text", calls_ops.quoted("будет создано")]]), calls_ops.jtml_call("console-line", [["text", calls_ops.quoted("{made}/")], ["tone", calls_ops.quoted("ink")], ["size", "13"]])]
@@ -200,10 +176,8 @@ Wizard = Box {
             lines = group.add(lines, calls_ops.jtml_call("log-line", [["time", calls_ops.quoted("    {file_name}")], ["text", calls_ops.quoted(group.get(entry, 1))], ["tone", calls_ops.quoted("quiet")]]))
         }
 
-        @shown = calls_ops.jtml_join(lines)
-        @created_list = "\{\"box\": \{\"gap\": 6, \"padding\": [8, 0, 8, 0], \"children\": [{shown}]\}\}"
         @buttons = [frame_ops.pushing(calls_ops, BACK, "← назад", no), frame_ops.pushing(calls_ops, CREATE, "создать", yes)]
-        out [[named, frame_ops.spaced(calls_ops, 12), placed, frame_ops.spaced(calls_ops, 12), created_list], buttons]
+        out [group.concat([named, frame_ops.spaced(calls_ops, 12), placed, frame_ops.spaced(calls_ops, 12)], lines), buttons]
     }
 
     skill window_jtml(wide, tall) {

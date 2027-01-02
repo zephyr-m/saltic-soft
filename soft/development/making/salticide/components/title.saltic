@@ -1,16 +1,15 @@
--- title — заголовок окна SalticIDE: значок, меню программы (components/menu) и «О программе» сразу за ними, поиск
+-- title — заголовок окна SalticIDE: меню программы (components/menu) и «О программе» сразу за ними, поиск
 -- файла посередине, в режиме «сборка» — что собирать, «собрать», «запустить» и «собрать кастом»
 -- (building/custom; решение автора 01.01.2027: на экране кода они лишние), вид кода, тема и значки окна
 -- (minimize, close). Всё — готовые жители Attacus (01.01.2027, решение автора: без
--- кастомизации): кнопка — mode, главная — pill-go, поиск — search-box, значок — glyph.
+-- кастомизации): шапка — mode-bar, кнопка — mode, главная — pill-go, поиск — search-box.
 --
 -- Title { russian, glossed, building, program_name, theme } — русский ли вид кода, подстрочник ли, открыт ли
 --     режим «сборка» (ставит page), имя программы, что соберётся (building/choice), имя темы из menu.THEMES (ставит хозяин окна); titled(menus) -> текст
---     JTML, menus — имена меню (menu.titles)
+--     JTML, menus — [имя меню…] (menu.titles)
 -- LANGUAGE, SEARCH, ABOUT — id кнопок вида кода, поиска и «о программе»
--- Внутри: button(id, text, icon) — кнопка-житель mode; sign(id, icon) — значок окна;
---     finding() — поиск; themed() — кнопка темы, раскрывает список тем (menu.LOOK);
---     telling() — «О программе» словом, как имена меню
+-- Внутри: button(id, text, icon) — кнопка-житель mode; finding() — поиск;
+--     themed() — кнопка темы, раскрывает список тем (menu.LOOK)
 
 use core.group
 use tarantul.uiengine.jtml.calls
@@ -21,7 +20,7 @@ use soft.development.making.salticide.building.custom
 LANGUAGE = "language"
 SEARCH = "search"
 ABOUT = "about"
-FINDER = 360
+FINDER = 240
 
 Title = Box {
     russian = no,
@@ -32,23 +31,11 @@ Title = Box {
     calls_ops = Calls {}
 
     skill button(id, text, icon) {
-        @look = calls_ops.jtml_call("mode", [["text", calls_ops.quoted(text)], ["icon", calls_ops.quoted(icon)]])
-        out "\{\"box\": \{\"id\": \"{id}\", \"gap\": 0, \"children\": [{look}]\}\}"
-    }
-
-    skill sign(id, icon) {
-        @look = calls_ops.jtml_call("glyph", [["icon", calls_ops.quoted(icon)], ["tone", calls_ops.quoted("quiet")], ["size", "16"]])
-        out "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"width\": 32, \"height\": 30, \"justify\": \"center\", \"align\": \"center\", \"gap\": 0, \"children\": [{look}]\}\}"
+        out calls_ops.jtml_call("mode", [["id", calls_ops.quoted(id)], ["text", calls_ops.quoted(text)], ["icon", calls_ops.quoted(icon)]])
     }
 
     skill finding() {
-        @look = calls_ops.jtml_call("search-box", [["text", calls_ops.quoted("Найти файл")], ["hint", calls_ops.quoted("Y")], ["tone", calls_ops.quoted("line")]])
-        out "\{\"box\": \{\"id\": \"{SEARCH}\", \"width\": {FINDER}, \"gap\": 0, \"children\": [{look}]\}\}"
-    }
-
-    skill telling() {
-        @look = calls_ops.jtml_call("words", [["text", calls_ops.quoted("О программе")], ["tone", calls_ops.quoted("quiet")], ["weight", calls_ops.quoted("regular")], ["grow", "0"]])
-        out "\{\"box\": \{\"id\": \"{ABOUT}\", \"height\": 30, \"padding\": [0, 10, 0, 10], \"justify\": \"center\", \"gap\": 0, \"children\": [{look}]\}\}"
+        out calls_ops.jtml_call("search-box", [["id", calls_ops.quoted(SEARCH)], ["width", "{FINDER}"], ["text", calls_ops.quoted("Найти файл")], ["hint", calls_ops.quoted("Y")], ["tone", calls_ops.quoted("line")]])
     }
 
     skill themed() {
@@ -74,16 +61,16 @@ Title = Box {
         @space = calls_ops.jtml_call("gap", [["grow", "1"]])
         @build = calls_ops.jtml_call("pill-go", [["id", calls_ops.quoted(builds.BUILD)], ["text", calls_ops.quoted("собрать")]])
 
-        @items = [calls_ops.jtml_call("coin", []), menus, telling(), space, finding(), space]
+        @items = [space, finding(), space]
         (building == yes) {
             @chosen = button("{menu.NAME}{menu.PROGRAM}", program_name, "package")
             @launch = button(builds.RUN, "запустить", "play")
             @special = button(custom.OPEN, custom.TITLE, "settings-2")
             items = group.concat(items, [chosen, build, launch, special])
         }
-        items = group.concat(items, [button(LANGUAGE, language, "languages"), themed(), sign("minimize", "minus"), sign("close", "x")])
+        items = group.concat(items, [button(LANGUAGE, language, "languages"), themed(), button("minimize", "", "minus"), button("close", "", "x")])
 
-        @inside = calls_ops.jtml_join(items)
-        out "\{\"plate\": \{\"tone\": \"panel\", \"children\": [\{\"box\": \{\"flow\": \"row\", \"height\": {menu.TOP}, \"padding\": [0, 10, 0, 14], \"gap\": 4, \"align\": \"center\", \"children\": [{inside}]\}\}]\}\}"
+        @modes = group.add(menus, button(ABOUT, "О программе", "info"))
+        out calls_ops.jtml_call("mode-bar", [["height", "{menu.TOP}"], ["gap", "4"], ["modes", calls_ops.listed(modes)], ["items", calls_ops.listed(items)]])
     }
 }

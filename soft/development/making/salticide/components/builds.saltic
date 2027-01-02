@@ -8,14 +8,14 @@
 --     "" — строка никуда не ведёт)
 -- Builds { runs, target, shown, above } — сборки и цель; shown — сколько строк журнала
 --     влезает, wide — сколько букв в строке (длиннее — продолжение строкой ниже, время у неё
---     REST), above — на сколько строк журнал отмотан вверх от конца; jtml() -> текст JTML
+--     REST), above — на сколько строк журнал отмотан вверх от конца; side() -> список запусков,
+--     journal() -> журнал последней
 -- Ведёт сборку хозяин окна (building/smith): opened(text) — новая запись; journal_put(text, tone) —
 --     строка в её журнал; fault(text, path, line, column) — строка-ошибка; closed(ok, seconds) ->
 --     отметка для полосы («✓», «✗3»). FAULT — начало id ошибки (дальше номер строки журнала):
 --     faulted(id) -> [файл, строка, столбец]; scroll(steps) — мотать журнал
 -- BUILD, RUN — id кнопок. Какие бывают цели и как их зовут — building/aims
--- Внутри: side() — список запусков; journal() — журнал последней; journal_row(line, number) — её
---     строка; journal_added(line) — дописать
+-- Внутри: journal_row(line, number) — строка журнала; journal_added(line) — дописать
 
 use io.clock
 use core.str
@@ -29,8 +29,8 @@ SIDE = 230
 KEPT = 19
 FAULT = "fault:"
 REST = "        "
-ROW = 23
-EDGE = 32
+ROW = 19
+EDGE = 72
 MARGIN = 110
 LETTER = 7
 
@@ -166,11 +166,11 @@ Builds = Box {
     }
 
     skill journal_row(line, number) {
-        @look = calls_ops.jtml_call("log-line", [["time", calls_ops.quoted(group.get(line, 0))], ["text", calls_ops.quoted(group.get(line, 1))], ["tone", calls_ops.quoted(group.get(line, 2))]])
+        @id = "{FAULT}{number}"
         (group.get(line, 3) == "") {
-            out look
+            id = ""
         }
-        out "\{\"box\": \{\"id\": \"{FAULT}{number}\", \"gap\": 0, \"children\": [{look}]\}\}"
+        out calls_ops.jtml_call("log-line", [["id", calls_ops.quoted(id)], ["time", calls_ops.quoted(group.get(line, 0))], ["text", calls_ops.quoted(group.get(line, 1))], ["tone", calls_ops.quoted(group.get(line, 2))]])
     }
 
     skill journal() {
@@ -189,13 +189,6 @@ Builds = Box {
                 lines = group.add(lines, journal_row(group.get(last.lines, from + beat), from + beat))
             }
         }
-        @inside = calls_ops.jtml_join(lines)
-        out "\{\"plate\": \{\"tone\": \"ground\", \"grow\": 1, \"children\": [\{\"box\": \{\"padding\": 16, \"gap\": 6, \"grow\": 1, \"children\": [{inside}]\}\}]\}\}"
-    }
-
-    skill jtml() {
-        @upright = calls_ops.jtml_call("bar", [["width", "1"], ["tone", calls_ops.quoted("line")]])
-        @inside = calls_ops.jtml_join([side(), upright, journal()])
-        out "\{\"box\": \{\"flow\": \"row\", \"grow\": 1, \"gap\": 0, \"children\": [{inside}]\}\}"
+        out calls_ops.jtml_call("side-list", [["title", calls_ops.quoted("журнал")], ["rows", calls_ops.listed(lines)], ["hint", calls_ops.quoted("")], ["grow", "1"]])
     }
 }
