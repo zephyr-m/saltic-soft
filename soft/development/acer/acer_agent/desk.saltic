@@ -36,6 +36,7 @@ use soft.system.acer_bench.screen.sides
 use soft.development.acer.acer_agent.programs
 use soft.development.acer.acer_agent.front
 use soft.development.acer.acer_agent.saver
+use soft.development.acer.acer_agent.trace
 use soft.development.acer.acer_agent.inputs
 
 COUNTDOWN = 5
@@ -79,6 +80,7 @@ Desk = Box {
     programs_ops = Programs {},
     saver_ops = Saver {},
     sides_ops = Sides {},
+    trace_ops = trace.TraceOwner {},
     firmware_ops = Firmware {},
     arena_map_ops = arena_map.ArenaMap {},
     uefi_ops = Uefi {},
@@ -165,8 +167,8 @@ Desk = Box {
 
         refresh_shelf(agent)
         @tracer = agent.trace
-        sides_ops.log(agent.card.base, tracer.skin) rescue |err| { none }
-        sides_ops.system_sides(agent.card.base, agent.card, agent.meter, yes, tracer.skin) rescue |err| { none }
+        sides_ops.log(agent.card.base, tracer.skin) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: network not drawn ({err})") }
+        sides_ops.system_sides(agent.card.base, agent.card, agent.meter, yes, tracer.skin) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: sides not drawn ({err})") }
 
         out "экран очищен"
     }
@@ -212,6 +214,7 @@ Desk = Box {
             saver_ops.again(dream, agent.card.base)
         }
         (agent.dream == none) { agent.dream = saver_ops.start(agent.card.base) rescue |err| {
+            trace_ops.event(agent.trace, agent.card.base, "saver: not started ({err})")
             out none
         } }
 

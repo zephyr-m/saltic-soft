@@ -58,6 +58,9 @@ Serve = Box {
 
     skill planted() {
         @home = process.variable(HOME_KEY) rescue |err| {
+            ((err == error.NoVariable) == no) {
+                out err
+            }
             out none
         }
         work.keeper.folder = "{home}{SOFT}{store.FOLDER}"

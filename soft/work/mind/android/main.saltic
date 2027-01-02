@@ -277,7 +277,7 @@ Phone = Box {
             }
             (id == menu.ORDER) {
                 order_ops.quick(field) rescue |err| {
-                    io.show("mind: порядок — отказ: {order_ops.cause}")
+                    io.show("mind: порядок — отказ: {order_ops.cause} ({err})")
                 }
             }
             ((id == menu.ARCHIVE) ○ (index >= 0)) {

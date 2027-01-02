@@ -199,7 +199,7 @@ Pulls = Box {
             }
 
             process.run(["kill", "{pid}"], "", [])
-            "{REFUSED}{TAB}ответа так и нет — попробую ещё раз"
+            "{REFUSED}{TAB}ответа так и нет ({err}) — попробую ещё раз"
         }
         process.wait(pid)
         slip = ""

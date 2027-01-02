@@ -23,7 +23,7 @@ Looking = Box {
     skill itemizing(desk, session, parts) {
         @mrpc_ops = Mrpc {}
         @number = answers_ops.asked_number(desk, parts) rescue |err| {
-            out answers_ops.told("как: tasks items <номер> [с]; нет такой задачи")
+            out answers_ops.told("как: tasks items <номер> [с]; нет такой задачи ({err})")
         }
         seen_task(desk, session, number, "пункты")
         @list = board_ops.items_of(desk, number)
@@ -42,7 +42,7 @@ Looking = Box {
     skill happening(desk, session, parts) {
         @mrpc_ops = Mrpc {}
         @number = answers_ops.asked_number(desk, parts) rescue |err| {
-            out answers_ops.told("как: tasks events <номер> [с]; нет такой задачи")
+            out answers_ops.told("как: tasks events <номер> [с]; нет такой задачи ({err})")
         }
         seen_task(desk, session, number, "события")
 
@@ -64,7 +64,7 @@ Looking = Box {
     skill talking(desk, session, parts) {
         @mrpc_ops = Mrpc {}
         @number = answers_ops.asked_number(desk, parts) rescue |err| {
-            out answers_ops.told("как: tasks messages <номер> [с]; нет такой задачи")
+            out answers_ops.told("как: tasks messages <номер> [с]; нет такой задачи ({err})")
         }
         seen_task(desk, session, number, "сообщения")
         @said = board_ops.messages_of(desk, number)

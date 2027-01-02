@@ -143,7 +143,7 @@ Programs = Box {
         @binary = "{root}/{BIN}/{name}"
 
         @day = process.capture(["date", "-r", binary, "+%d.%m"], "", []) rescue |err| {
-            out ["не собрана", yes]
+            out ["не собрана ({err})", yes]
         }
         ((day.code == 0) == no) {
             out ["не собрана", yes]

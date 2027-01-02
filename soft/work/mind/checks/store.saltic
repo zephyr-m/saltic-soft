@@ -28,6 +28,9 @@ Checks = Box {
     skill place(exam, tail) {
         @folder = exam.scratch("mind-store-{tail}")
         file.make_folder(folder) rescue |err| {
+            ((err == error.File) == no) {
+                out err
+            }
             none
         }
         out Store {

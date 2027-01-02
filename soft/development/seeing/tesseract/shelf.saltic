@@ -21,6 +21,7 @@
 use core.str
 use core.dict
 use core.group
+use io
 use io.file
 use craft.protocols.data.json
 use craft.protocols.data.json.text
@@ -89,6 +90,7 @@ Shelf = Box {
 
     skill cataloged(root, list, seed) {
         @catalog = file.read("{root}/{list}") rescue |err| {
+            io.show("тессеракт: список {root}/{list} не прочитан: {err}")
             out none
         }
         @rows = str.lines(catalog)

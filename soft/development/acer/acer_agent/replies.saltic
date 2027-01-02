@@ -86,7 +86,7 @@ Replies = Box {
 
         agent.expected = 0
         desk_ops.take_bay(agent, size) rescue |err| {
-            out "нет памяти под {size} байт"
+            out "нет памяти под {size} байт ({err})"
         }
 
         agent.expected = size
@@ -112,7 +112,7 @@ Replies = Box {
         @size = agent.expected
         desk_ops.log(agent, "run: starting uploaded image, {size} bytes")
 
-        system_panel_ops.flush(agent.card.base, agent.card) rescue |err| { none }
+        system_panel_ops.flush(agent.card.base, agent.card) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: counters not saved ({err})") }
         (agent.wifi) |wifi| {
             handoff_ops.write_counters(wifi)
         }
@@ -135,16 +135,16 @@ Replies = Box {
         agent.spent = yes
 
         rtl8111_ops.configure(agent.card)
-        rtl8111_ops.wait_link(agent.card) rescue |err| { none }
+        @link = rtl8111_ops.wait_link(agent.card) rescue |err| { "no link ({err})" }
         agent.linked = desk_ops.has_link(agent.card)
 
         desk_ops.log(agent, "run: card configured again, listening")
-        trace_ops.urgent(agent.trace, agent.card.base, "program returned code {code}, firmware failure {outcome.failed}; card configured again")
+        trace_ops.urgent(agent.trace, agent.card.base, "program returned code {code}, firmware failure {outcome.failed}; card configured again, {link}")
         (agent.wifi) |wifi| {
             handoff_ops.take_back(wifi)
             (inputs_ops.wifi_alive(agent) == no) {
                 desk_ops.log(agent, "run: Wi-Fi was reset by the program, bringing it up again")
-                inputs_ops.wifi_up(agent, desk.WIFI_NETWORK, desk.VERSION) rescue |err| { none }
+                inputs_ops.wifi_up(agent, desk.WIFI_NETWORK, desk.VERSION) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "wifi: not brought up ({err})") }
             }
         }
 
@@ -171,7 +171,7 @@ Replies = Box {
         @name = group.get(words, 1)
         @written = programs_ops.keep(agent.card.base, agent.bay, agent.expected, name)
 
-        system_panel_ops.measure_disk(agent.card.base) rescue |err| { none }
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: disk not measured ({err})") }
         (agent.lent == no) {
             desk_ops.refresh_shelf(agent)
         }
@@ -190,7 +190,7 @@ Replies = Box {
             out "{name} на полке нет"
         }
 
-        system_panel_ops.measure_disk(agent.card.base) rescue |err| { none }
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: disk not measured ({err})") }
         (agent.lent == no) {
             desk_ops.refresh_shelf(agent)
         }
@@ -279,7 +279,7 @@ Replies = Box {
         }
 
         @written = files_ops.install(agent.card.base, agent.bay, agent.expected)
-        system_panel_ops.measure_disk(agent.card.base) rescue |err| { none }
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: disk not measured ({err})") }
         out "записал \\EFI\\BOOT\\BOOTX64.EFI на том SALTIC: {written} байт"
     }
 
@@ -363,7 +363,7 @@ Replies = Box {
         @name = str.upper(group.get(words, 2))
 
         @written = programs_ops.keep_file(agent.card.base, agent.bay, agent.expected, folder, name)
-        system_panel_ops.measure_disk(agent.card.base) rescue |err| { none }
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: disk not measured ({err})") }
         out "сохранил {written} байт в \\SALTIC\\{folder}\\{name}"
     }
 

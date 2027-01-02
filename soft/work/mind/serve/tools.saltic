@@ -46,7 +46,7 @@ Tools = Box {
             out rejected("нет аргумента «{name}»")
         }
         @number = num.from_text(word) rescue |err| {
-            out rejected("аргумент «{name}» — не целое число: «{word}»")
+            out rejected("аргумент «{name}» — не целое число: «{word}» ({err})")
         }
         out number
     }

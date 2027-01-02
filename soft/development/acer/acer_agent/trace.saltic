@@ -164,7 +164,7 @@ TraceOwner = Box {
                 trace.screen = beat
             }
         }
-        set_clock(trace, uefi_ops.uefi_now(base)) rescue |err| { none }
+        set_clock(trace, uefi_ops.uefi_now(base)) rescue |err| { event(trace, base, "clock: not read ({err})") }
 
         @handles = files_ops.file_systems(base)
         @seen = ""
@@ -237,16 +237,16 @@ TraceOwner = Box {
         (trace.screen == 0) {
             out none
         }
-        netlog_ops.ask_netlog(base, bytes)
-        out sides_ops.log(base, trace.skin) rescue |err| { none }
+        netlog_ops.ask_netlog(base, bytes) rescue |err| { line_trace(trace, base, "panel: command not written ({err})", no) }
+        out sides_ops.log(base, trace.skin) rescue |err| { line_trace(trace, base, "panel: network not drawn ({err})", no) }
     }
 
     skill say_trace(trace, base, bytes) {
         (trace.screen == 0) {
             out none
         }
-        netlog_ops.say(base, bytes)
-        out sides_ops.log(base, trace.skin) rescue |err| { none }
+        netlog_ops.say(base, bytes) rescue |err| { line_trace(trace, base, "panel: reply not written ({err})", no) }
+        out sides_ops.log(base, trace.skin) rescue |err| { line_trace(trace, base, "panel: network not drawn ({err})", no) }
     }
 
     skill level(trace, base, words) {
@@ -268,8 +268,8 @@ TraceOwner = Box {
 
         trace.screen = known
         (wanted == "quiet") {
-            netlog_ops.clear(base) rescue |err| { none }
-            sides_ops.log(base, trace.skin) rescue |err| { none }
+            netlog_ops.clear(base) rescue |err| { line_trace(trace, base, "panel: network not cleared ({err})", no) }
+            sides_ops.log(base, trace.skin) rescue |err| { line_trace(trace, base, "panel: network not drawn ({err})", no) }
         }
 
         urgent(trace, base, "log: screen level {wanted}")
@@ -289,15 +289,24 @@ TraceOwner = Box {
         @count = trace.count
         @bytes = journal_ops.bytes_of("{moment} #{count} {text}")
 
+        @lost = ""
         (trace.wired == yes) {
-            stream_ops.send(trace.card, "агент: {moment} #{count} {text}")
+            @unsent = stream_ops.send(trace.card, "агент: {moment} #{count} {text}")
+            (str.bytes(unsent) > 0) {
+                lost = " [cable: {unsent}]"
+            }
         }
         (shown == yes) {
-            netlog_ops.note(base, bytes)
+            netlog_ops.note(base, bytes) rescue |err| {
+                lost = "{lost} [panel: {err}]"
+                none
+            }
             trace.dirty = yes
         }
+
         (trace.file > 0) {
-            write_file(base, trace.file, group.add(bytes, 10)) rescue |err| {
+            @line = group.concat(bytes, journal_ops.bytes_of("{lost}\n"))
+            write_file(base, trace.file, line) rescue |err| {
                 trace.file = 0
                 line_trace(trace, base, "log file: write failed ({err}), file logging off", yes)
                 none
@@ -307,7 +316,7 @@ TraceOwner = Box {
     }
 
     skill urgent(trace, base, text) {
-        set_clock(trace, uefi_ops.uefi_now(base)) rescue |err| { none }
+        set_clock(trace, uefi_ops.uefi_now(base)) rescue |err| { event(trace, base, "clock: not read ({err})") }
         event(trace, base, text)
         out flush(trace, base)
     }
@@ -315,7 +324,7 @@ TraceOwner = Box {
     skill flush(trace, base) {
         (trace.dirty == yes) {
             trace.dirty = no
-            sides_ops.log(base, trace.skin) rescue |err| { none }
+            sides_ops.log(base, trace.skin) rescue |err| { line_trace(trace, base, "panel: network not drawn ({err})", no) }
         }
         out none
     }

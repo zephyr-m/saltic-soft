@@ -114,6 +114,9 @@ Probe = Box {
             out none
         }
         @text = file.read(branch.log) rescue |err| {
+            ((err == error.FileMissing) == no) {
+                branch.last = "журнал не прочитан: {err}"
+            }
             out none
         }
 

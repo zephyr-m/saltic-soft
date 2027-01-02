@@ -64,7 +64,7 @@ Format = Box {
     skill number_of(item, key) {
         @got = member_of(item, key, json.JsonKind.NUMBER)
         @number = num.from_text(got.number) rescue |err| {
-            out broken("поле «{key}» — не целое число: {got.number}")
+            out broken("поле «{key}» — не целое число: {got.number} ({err})")
         }
         out number
     }
@@ -111,7 +111,7 @@ Format = Box {
                 }
 
                 @id = num.from_text(entry.number) rescue |err| {
-                    out broken("у куска «{piece.title}» в after не целое: {entry.number}")
+                    out broken("у куска «{piece.title}» в after не целое: {entry.number} ({err})")
                 }
                 (id < 1) {
                     out broken("у куска «{piece.title}» в after id {id}, а нужен 1 и больше")

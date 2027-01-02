@@ -39,7 +39,7 @@ Queue = Box {
         drum (parts) {
             @word = str.trimmed(group.get(parts, beat))
             @id = num.from_text(word) rescue |err| {
-                out work.rejected("after: «{word}» — не id куска")
+                out work.rejected("after: «{word}» — не id куска ({err})")
             }
             (id == piece.id) {
                 out work.rejected("after: кусок {id} не может идти после себя")

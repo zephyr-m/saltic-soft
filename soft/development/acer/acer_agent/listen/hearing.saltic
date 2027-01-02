@@ -160,7 +160,7 @@ Hearing = Box {
         }
 
         (agent.restart == yes) {
-            countdown(agent, desk.COUNTDOWN) rescue |err| { none }
+            countdown(agent, desk.COUNTDOWN) rescue |err| { trace_ops.urgent(agent.trace, agent.card.base, "restart: countdown failed ({err})") }
             uefi_ops.restart(agent.card.base)
         }
         out agent

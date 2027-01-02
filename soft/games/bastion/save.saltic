@@ -8,7 +8,7 @@
 -- Save { path } — где лежит файл
 --     store(realm, clock) — записать мир и время clock (time.now)
 --     restore(realm, clock) — прочитать, если есть, и начислить отлучку; нет
---         файла — мир остаётся первым запуском
+--         файла — мир остаётся первым запуском; не прочитался — причина в realm.news
 --     number_of(text) -> число из десятичного текста со знаком
 --     value_of(line) -> текст после «=»
 
@@ -46,7 +46,10 @@ Save = Box {
     }
 
     skill restore(realm, clock) {
-        @text = file.read(path) rescue |missing| {
+        @text = file.read(path) rescue |err| {
+            ((err == error.FileMissing) == no) {
+                realm.news = "сохранение не прочитано: {err}"
+            }
             out none
         }
         @saved = clock

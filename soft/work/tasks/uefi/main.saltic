@@ -230,7 +230,7 @@ Uefi = Box {
 
         @now = stamp()
         @place = board_ops.post(desk, number, now, author, text) rescue |err| {
-            out answers_ops.told("нет задачи №{number}")
+            out answers_ops.told("нет задачи №{number} ({err})")
         }
         looking_ops.seen_task(desk, session, number, "сообщения")
         session.note = "{author}: сообщение в №{number}"
@@ -257,7 +257,7 @@ Uefi = Box {
 
                 @now = stamp()
                 @place = board_ops.add_item(desk, number, text, now) rescue |err| {
-                    out answers_ops.told("нет задачи №{number}")
+                    out answers_ops.told("нет задачи №{number} ({err})")
                 }
                 board_ops.note_event(desk, number, now, "пункт {place} добавлен")
                 looking_ops.seen_task(desk, session, number, "пункты")
@@ -272,7 +272,7 @@ Uefi = Box {
                 @item = parse_ops.parse_size(group.get(parts, 4))
                 @now = stamp()
                 @done = board_ops.tick_item(desk, number, item, now) rescue |err| {
-                    out answers_ops.told("нет задачи №{number} или пункта {item}")
+                    out answers_ops.told("нет задачи №{number} или пункта {item} ({err})")
                 }
 
                 @said = "снята галочка"

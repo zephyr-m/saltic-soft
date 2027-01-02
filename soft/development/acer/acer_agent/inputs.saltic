@@ -177,7 +177,7 @@ Inputs = Box {
         handoff_ops.set_stage(agent.card.base, step, text)
         @tracer = agent.trace
         (agent.console == no) {
-            sides_ops.system_sides(agent.card.base, agent.card, agent.meter, yes, tracer.skin) rescue |err| { none }
+            sides_ops.system_sides(agent.card.base, agent.card, agent.meter, yes, tracer.skin) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: sides not drawn ({err})") }
         }
         out none
     }

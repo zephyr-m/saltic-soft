@@ -52,8 +52,7 @@ Disk = Box {
             @link = group.get(nodes_graph.links, beat)
             lines = group.add(lines, "link|{link.from}|{link.exit}|{link.to}|{link.entry}")
         }
-        notes_ops.save_note(base, file, str.join(lines, "\n")) rescue |err| { none }
-        out none
+        out notes_ops.save_note(base, file, str.join(lines, "\n"))
     }
 
     skill plain(text) {

@@ -148,7 +148,7 @@ Order = Box {
 
     skill solved(facts, seconds) {
         @text = file.read(rules) rescue |err| {
-            out rejected("нет правил порядка {rules}")
+            out rejected("нет правил порядка {rules} ({err})")
         }
 
         @script = "clingo --time-limit={seconds} '{rules}' - <<< '{facts}'"
@@ -171,7 +171,7 @@ Order = Box {
         }
 
         @text = file.read(rules) rescue |err| {
-            out solver.failed("нет правил порядка {rules}")
+            out solver.failed("нет правил порядка {rules} ({err})")
         }
         out solver.begun(rules, facts, WINDOW, LIMIT)
     }

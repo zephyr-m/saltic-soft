@@ -11,12 +11,12 @@
 -- [вид, длина, байты строки]. Новые строки — внизу, длинные переносятся.
 --
 -- ask_netlog(base, bytes) / say(base, bytes) / say_text(base, text) — записать запрос
---     или ответ; ошибок не бросают; перерисовать — sides.log
+--     или ответ; не записалось — ошибка зовущему; перерисовать — sides.log
 -- clear(base) — забыть строки
 -- find_netlog(base) -> адрес журнала; новый, если его нет или он вне окна
 -- add_netlog(base, kind, bytes) — записать строку со временем; put(base, kind, line)
 --     — готовую строку; note(base, bytes) — строка журнала агента
---     (agent.trace), ошибок не бросает
+--     (agent.trace)
 -- entries(base) -> [[вид, [байты]], …] — строки журнала, новые первыми
 -- number_at(base, log, offset) / set_number(base, log, offset, value) —
 --     число до 2^28 в заголовке, offset от NUMBERS до HEADER
@@ -85,7 +85,7 @@ Netlog = Box {
 
     skill note(base, bytes) {
         @journal_ops = Journal {}
-        out put(base, journal.NOTE, journal_ops.cut_journal(bytes, SLOT - 2)) rescue |err| { none }
+        out put(base, journal.NOTE, journal_ops.cut_journal(bytes, SLOT - 2))
     }
 
     skill put(base, kind, line) {
@@ -114,11 +114,11 @@ Netlog = Box {
     }
 
     skill ask_netlog(base, bytes) {
-        out add_netlog(base, journal.ASK, bytes) rescue |err| { none }
+        out add_netlog(base, journal.ASK, bytes)
     }
 
     skill say(base, bytes) {
-        out add_netlog(base, journal.SAY, bytes) rescue |err| { none }
+        out add_netlog(base, journal.SAY, bytes)
     }
 
     skill say_text(base, text) {
