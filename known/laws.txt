@@ -1,6 +1,5 @@
 # Известные нарушения законов (храповик, compiler.architect.ratchet): «путь код имя число».
 # Числа поднимать нельзя, строки только вычёркиваются; новое нарушение — ошибка сборки.
-soft/communication/mail/mailbox.saltic skill_wall Mailbox.sample 78
 soft/development/acer/acer_agent folder_crowded - 10
 soft/development/acer/acer_agent/desk.saltic box_crowded Desk 17
 soft/development/acer/acer_agent/feed.saltic box_crowded Feed 13
@@ -20,19 +19,15 @@ soft/development/seeing/check_board/board.saltic box_crowded Board 16
 soft/development/seeing/check_board/main.saltic box_crowded CheckBoard 16
 soft/development/seeing/check_board/main.saltic skill_wall CheckBoard.step 74
 soft/development/seeing/check_board/page.saltic box_crowded Page 27
-soft/development/seeing/check_board/receipt.saltic skill_wall Receipt.cells_read 78
 soft/development/seeing/polygon folder_crowded - 11
 soft/development/seeing/polygon/builds/calendar.saltic box_crowded Calendar 13
-soft/development/seeing/polygon/depot/main.saltic skill_wall Depot.refresh 68
 soft/development/seeing/tesseract/painter.saltic box_crowded Painter 23
 soft/development/seeing/tesseract/painter.saltic file_long - 547
 soft/development/seeing/tesseract/trace.saltic box_crowded Trace 14
 soft/development/tarantul/checks/releases.saltic box_crowded Case 13
-soft/games/bastion/shop/main.saltic box_crowded Shop 16
-soft/games/bastion/shop/main.saltic skill_wall Shop.tend 66
+soft/games/bastion/shop/main.saltic box_crowded Shop 13
 soft/games/bastion/world/main.saltic box_crowded World 22
-soft/games/gems/board/main.saltic box_crowded Board 15
-soft/games/gems/board/main.saltic skill_wall Board.settle 82
+soft/games/gems/board/main.saltic box_crowded Board 13
 soft/games/jumper/main.saltic box_crowded Jumper 21
 soft/games/ruler/page.saltic box_crowded Page 19
 soft/games/ruler/save.saltic skill_wall Save.world_of 87
@@ -67,7 +62,6 @@ soft/work/mind/android/main.saltic skill_wall Phone.step 84
 soft/work/mind/board/main.saltic box_crowded Board 14
 soft/work/mind/checks folder_crowded - 10
 soft/work/mind/main.saltic skill_wall Mind.step 164
-soft/work/mind/order/smith.saltic skill_wall Smith.ranked 69
 soft/work/tasks/board.saltic box_crowded BoardOwner 19
 soft/work/todo/main.saltic box_crowded Todo 19
 soft/communication/mail/client.saltic view_outside Client.head 4

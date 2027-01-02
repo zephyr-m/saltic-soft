@@ -1,0 +1,131 @@
+-- steward — мастер «Бастиона»: работает всегда, игра идёт сама. Раз в MASTER_GAP мс
+-- берёт то, что даёт больше урона в секунду на монету (новая башня, уровень любой
+-- башни, урон, скорость), и копит на это, если не хватает; доход — когда он не
+-- дороже четверти кошелька. Покупает в лавке (shop.Shop).
+--
+-- Steward { store, best } — best — лучшая покупка этого хода:
+--     tend(realm, ms) — ход мастера
+-- Bargain { name, place, cost, worth } — покупка: что нажать, номер башни, цена, выгода
+-- Внутри: new_towers(realm) / standing_towers(realm) / boosts(realm) — взвесить покупки;
+--     weighed(name, place, cost, gain) — запомнить, если выгоднее лучшей;
+--     bargain_struck(realm) — купить лучшее, если хватает золота;
+--     dps_of(realm, shooter) -> урон башни в секунду; spoken(realm) — подписать новость
+-- WORTH — множитель «урон в секунду на монету» (целые числа)
+
+use core.group
+use soft.games.bastion.world
+use soft.games.bastion.world.tower
+use soft.games.bastion.shop
+
+MASTER_GAP = 1000
+WORTH = 1000000
+
+Bargain = Box {
+    name = "",
+    place = -1,
+    cost = 0,
+    worth = -1
+}
+
+Steward = Box {
+    store = Shop {},
+    tower_ops = Tower {},
+    best = Bargain {}
+
+    skill tend(realm, ms) {
+        realm.master_wait = realm.master_wait - ms
+        (realm.master_wait > 0) {
+            out none
+        }
+
+        realm.master_wait = MASTER_GAP
+        @income_price = store.upgrade_price(300, realm.income_level)
+        ((income_price * 4) <= realm.gold) {
+            store.press(realm, "up-income")
+            out spoken(realm)
+        }
+
+        best = Bargain {}
+        new_towers(realm)
+        standing_towers(realm)
+        boosts(realm)
+
+        out bargain_struck(realm)
+    }
+
+    skill new_towers(realm) {
+        (group.count(realm.free_spot()) == 0) {
+            out none
+        }
+
+        @ids = ["buy-archer", "buy-cannon", "buy-frost"]
+        drum (ids) {
+            @sample = tower_ops.tower_of(beat, 0, 0, 1)
+            @price = store.tower_price(realm, beat)
+            weighed(group.get(ids, beat), -1, price, dps_of(realm, sample))
+        }
+        out none
+    }
+
+    skill standing_towers(realm) {
+        drum (realm.towers) {
+            @standing = group.get(realm.towers, beat)
+            @price = store.level_price(standing)
+            weighed("up-tower", beat, price, dps_of(realm, standing) / standing.level)
+        }
+        out none
+    }
+
+    skill boosts(realm) {
+        @fire = realm.firepower()
+
+        @damage_price = store.upgrade_price(200, realm.damage_level)
+        @damage_gain = fire * world.DAMAGE_STEP / (100 + realm.damage_level * world.DAMAGE_STEP)
+        weighed("up-damage", -1, damage_price, damage_gain)
+
+        @speed_price = store.upgrade_price(150, realm.speed_level)
+        @speed_gain = fire * world.SPEED_STEP / (100 + realm.speed_level * world.SPEED_STEP)
+        weighed("up-speed", -1, speed_price, speed_gain)
+        out none
+    }
+
+    skill weighed(name, place, cost, gain) {
+        @worth = gain * WORTH / cost
+        (worth > best.worth) {
+            best = Bargain {
+                name = name,
+                place = place,
+                cost = cost,
+                worth = worth
+            }
+        }
+        out none
+    }
+
+    skill bargain_struck(realm) {
+        ((best.worth < 0) ○○ (realm.gold < best.cost)) {
+            out none
+        }
+
+        pick {
+            (best.name == "up-tower") {
+                store.raised_tower(realm, best.place)
+            }
+            {
+                store.press(realm, best.name)
+            }
+        }
+        out spoken(realm)
+    }
+
+    skill dps_of(realm, shooter) {
+        @haste = 100 + realm.speed_level * world.SPEED_STEP
+        out realm.damage_of(shooter) * 1000 * haste / 100 / shooter.pause()
+    }
+
+    skill spoken(realm) {
+        @said = realm.news
+        realm.news = "мастер — {said}"
+        out none
+    }
+}
