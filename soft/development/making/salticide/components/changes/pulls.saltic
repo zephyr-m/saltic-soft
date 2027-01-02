@@ -11,7 +11,7 @@
 --     не ответил; asked — пора обновить; order — принять asking; open — окошко открыто,
 --     asking — о чём оно спрашивает: каким pull request был, когда его открыли; wide, tall — окно
 --     pull_key(pull) -> «хозяин/имя#номер»; pull_held() -> раскрытый Pull (number 0 — нет)
---     pulls_rows(calls_ops, looks_ops, room) -> строки списка шириной room
+--     pulls_titled() -> подпись списка; pulls_rows(calls_ops, looks_ops, room) -> его строки шириной room
 --     pull_headed(calls_ops, room) -> шапка шириной room; pull_dialog(calls_ops) -> окошко
 --     pulls_routed(id) -> SHOWN (сменилось, что справа), DONE или "" — чужой щелчок
 --     pull_labeled(id) -> [роль, имя, состояние] для геймпада или []
@@ -143,9 +143,13 @@ Pulls = Box {
         out "{count} {word}, +{pull.plus} −{pull.minus}"
     }
 
-    skill pulls_rows(calls_ops, looks_ops, room) {
+    skill pulls_titled() {
         @count = group.count(items)
-        @rows = [calls_ops.jtml_call("caption", [["text", calls_ops.quoted("ждут тебя · {count}")]])]
+        out "ждут тебя · {count}"
+    }
+
+    skill pulls_rows(calls_ops, looks_ops, room) {
+        @rows = []
         ((state == "") == no) {
             rows = group.add(rows, calls_ops.jtml_call("hint", [["text", calls_ops.quoted(state)]]))
         }
@@ -187,9 +191,8 @@ Pulls = Box {
             @entry = group.get(pull.files, beat)
             @name = group.get(entry, 0)
             @mark = group.get(entry, 1)
-            @drawn = looks_ops.leaf("", name, project.INDENT, no)
 
-            rows = group.add(rows, looks_ops.lined("{FILE}{name}", drawn, mark, (name == path), no))
+            rows = group.add(rows, looks_ops.leaf("{FILE}{name}", name, project.INDENT, (name == path), mark))
         }
         out rows
     }

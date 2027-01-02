@@ -1,0 +1,99 @@
+-- columns — колонки «было» и «стало» режима «правки» (ребёнок changes, 02.01.2027: Box Changes перерос
+-- 12 навыков). Колонка — житель editor, строка — code-line; calls_ops даёт хозяин.
+--
+-- Columns — хозяин:
+--     paired_rows(calls_ops, pairs, first, room) -> [строки «было», строки «стало»] пар pairs (changes.Pair)
+--         с номера first, не больше room
+--     column(calls_ops, title, rows, shift, wide) — колонка с подписью: shift — сдвиг вбок, wide — её
+--         доля ширины
+-- LINE — начало id строки кода (дальше номер в новом файле); SIDEWAYS — окно прокрутки вбок, одно на
+--     обе колонки; HEAD — высота подписи
+-- Внутри: cell_of(calls_ops, id, number, text, tone, stripe) — строка одной колонки
+
+use core.group
+use soft.development.making.salticide.syntax
+use soft.development.making.salticide.syntax.scopes
+
+LINE = "change-line:"
+SIDEWAYS = "change-sideways"
+HEAD = 36
+
+Columns = Box {
+    syntax_ops = Syntax {}
+
+    skill cell_of(calls_ops, id, number, text, tone, stripe) {
+        @tokens = []
+        @shown_number = ""
+        (number > 0) {
+            shown_number = "{number}"
+            @pieces = syntax_ops.line_syntax(text, number, scopes.Info {})
+            drum (pieces) {
+                @piece = group.get(pieces, beat)
+                tokens = group.add(tokens, calls_ops.jtml_call("code-token", [["text", calls_ops.quoted(piece.value)], ["tone", calls_ops.quoted(piece.tone)], ["fade", calls_ops.quoted("")]]))
+            }
+        }
+        out calls_ops.jtml_call("code-line", [["id", calls_ops.quoted(id)], ["number", calls_ops.quoted(shown_number)], ["tokens", calls_ops.listed(tokens)], ["tone", calls_ops.quoted(tone)], ["stripe", calls_ops.quoted(stripe)]])
+    }
+
+    skill column(calls_ops, title, rows, shift, wide) {
+        @head = calls_ops.jtml_call("value-line", [["text", calls_ops.quoted(title)], ["tone", calls_ops.quoted("quiet")], ["height", "{HEAD}"]])
+        out calls_ops.jtml_call("editor", [
+            ["tabs", calls_ops.listed([head])],
+            ["lines", calls_ops.listed(rows)],
+            ["id", calls_ops.quoted(SIDEWAYS)],
+            ["slide", calls_ops.quoted("x")],
+            ["offset_x", "{shift}"],
+            ["grow", "{wide}"]
+        ])
+    }
+
+    skill paired_rows(calls_ops, pairs, first, room) {
+        @left = []
+        @right = []
+
+        @count = room
+        (group.count(pairs) - first < count) {
+            count = group.count(pairs) - first
+        }
+
+        drum (count) {
+            @pair = group.get(pairs, first + beat)
+            @id = "{LINE}{pair.now}"
+            pick {
+                ((pair.was == 0) ○ (pair.now == 0)) {
+                    left = group.add(left, cell_of(calls_ops, id, 0, "", "raise", ""))
+                    right = group.add(right, cell_of(calls_ops, id, 0, "", "raise", ""))
+                }
+                {
+                    @left_tone = ""
+                    @left_stripe = ""
+                    (pair.gone == yes) {
+                        left_tone = "down_soft"
+                        left_stripe = "down"
+                    }
+                    (pair.was == 0) {
+                        left_tone = "raise"
+                    }
+
+                    @right_tone = ""
+                    @right_stripe = ""
+                    (pair.came == yes) {
+                        right_tone = "up_soft"
+                        right_stripe = "comment"
+                    }
+                    (pair.now == 0) {
+                        right_tone = "raise"
+                    }
+
+                    left = group.add(left, cell_of(calls_ops, id, pair.was, pair.before, left_tone, left_stripe))
+                    right = group.add(right, cell_of(calls_ops, id, pair.now, pair.after, right_tone, right_stripe))
+                }
+            }
+        }
+
+        (group.count(pairs) == 0) {
+            left = [calls_ops.jtml_call("hint", [["text", calls_ops.quoted("выбери файл слева")]])]
+        }
+        out [left, right]
+    }
+}

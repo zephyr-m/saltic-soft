@@ -8,7 +8,7 @@
 --
 -- Row { kind, name, path, depth, open, mark } — строка дерева: kind — FOLDER или
 --     FILE, depth — вложенность, open — папка раскрыта, mark — тон метки
---     правки (lined), «» — без метки
+--     правки (marked), «» — без метки
 -- Project { rows, current, first, space } — строки дерева, путь открытого
 --     файла, первая показанная строка дерева, высота панели в точках (0 —
 --     показать все); jtml() -> текст JTML
@@ -17,12 +17,11 @@
 -- scroll(steps) — прокрутка дерева на STEP строк за шаг колеса
 -- NATIVE — окончание файлов Saltic: у них родной значок (lab-saltic-row: <> в кружке,
 --     как житель coin во вкладках); LOOKS — [окончание, значок, тон] остальных; PLAIN — прочие
--- lined(id, drawn, mark, chosen, folder) — строка на всю ширину (01.01.2027): id — у всей
---     строки, выбранная — на plate тона select, справа метка правки: у файла буква (LETTERS,
---     житель tag), у папки точка (dot); mark «» — без метки
+-- leaf(id, name, indent, chosen, mark) / bough(id, name, indent, open, mark) — строка файла / папки
+--     на всю ширину: id — у всей строки, mark — тон метки правки справа, «» — без метки
 -- LETTERS — [тон метки, буква]: A — новый, D — удалён, M — изменён
--- Внутри: leaf(id, name, indent, chosen) / bough(id, name, indent, open) —
---     строка файла / папки; look(name) -> запись LOOKS; row(item) — строка
+-- Внутри: marked(tone, folder) -> [["mark", житель]] или []: у файла буква (LETTERS, житель tag), у
+--     папки точка (dotted, житель dot); look(name) -> запись LOOKS; row(item) — строка
 --     дерева; room() -> сколько строк дерева влезает в панель
 
 use core.str
@@ -97,13 +96,14 @@ Project = Box {
         out PLAIN
     }
 
-    skill leaf(id, name, indent, chosen) {
+    skill leaf(id, name, indent, chosen, mark) {
+        @sign = marked(mark, no)
         (str.ends_with(name, NATIVE) == yes) {
             @own = "lab-saltic-row"
             (chosen == yes) {
                 own = "lab-saltic-row-current"
             }
-            out calls_ops.jtml_call(own, [["id", calls_ops.quoted(id)], ["name", calls_ops.quoted(name)], ["indent", "{indent}"]])
+            out calls_ops.jtml_call(own, group.concat([["id", calls_ops.quoted(id)], ["name", calls_ops.quoted(name)], ["indent", "{indent}"]], sign))
         }
 
         @kind = "lab-file-row"
@@ -112,54 +112,51 @@ Project = Box {
         }
 
         @seen = look(name)
-        out calls_ops.jtml_call(kind, [["id", calls_ops.quoted(id)], ["name", calls_ops.quoted(name)], ["indent", "{indent}"], ["icon", calls_ops.quoted(group.get(seen, 1))], ["tint", calls_ops.quoted(group.get(seen, 2))]])
+        out calls_ops.jtml_call(kind, group.concat([["id", calls_ops.quoted(id)], ["name", calls_ops.quoted(name)], ["indent", "{indent}"], ["icon", calls_ops.quoted(group.get(seen, 1))], ["tint", calls_ops.quoted(group.get(seen, 2))]], sign))
     }
 
-    skill bough(id, name, indent, open) {
+    skill bough(id, name, indent, open, mark) {
         @arrow = "play"
         @icon = "folder"
         (open == yes) {
             arrow = "triangle-right"
             icon = "folder-open"
         }
-        out calls_ops.jtml_call("lab-folder-row", [["id", calls_ops.quoted(id)], ["name", calls_ops.quoted(name)], ["indent", "{indent}"], ["arrow", calls_ops.quoted(arrow)], ["icon", calls_ops.quoted(icon)]])
+
+        @sign = marked(mark, yes)
+        out calls_ops.jtml_call("lab-folder-row", group.concat([["id", calls_ops.quoted(id)], ["name", calls_ops.quoted(name)], ["indent", "{indent}"], ["arrow", calls_ops.quoted(arrow)], ["icon", calls_ops.quoted(icon)]], sign))
     }
 
-    skill lined(id, drawn, mark, chosen, folder) {
-        @sign = ""
+    skill marked(tone, folder) {
         (folder == yes) {
-            sign = calls_ops.jtml_call("dot", [["tone", calls_ops.quoted(mark)]])
+            out dotted(tone)
         }
         drum (LETTERS) {
             @entry = group.get(LETTERS, beat)
-            ((folder == no) ○ (group.get(entry, 0) == mark)) {
-                sign = calls_ops.jtml_call("tag", [["text", calls_ops.quoted(group.get(entry, 1))], ["fill", calls_ops.quoted("")], ["tone", calls_ops.quoted(mark)]])
+            (group.get(entry, 0) == tone) {
+                out [["mark", calls_ops.jtml_call("tag", [["text", calls_ops.quoted(group.get(entry, 1))], ["fill", calls_ops.quoted("")], ["tone", calls_ops.quoted(tone)]])]]
             }
         }
+        out []
+    }
 
-        @parts = [drawn, calls_ops.jtml_call("gap", [["grow", "1"]])]
-        ((mark == "") == no) {
-            parts = group.concat(parts, [sign, calls_ops.jtml_call("gap", [["width", "4"]])])
+    skill dotted(tone) {
+        (tone == "") {
+            out []
         }
-
-        @inside = calls_ops.jtml_join(parts)
-        @whole = "\{\"box\": \{\"id\": \"{id}\", \"flow\": \"row\", \"height\": 22, \"align\": \"center\", \"gap\": 0, \"children\": [{inside}]\}\}"
-        (chosen == no) {
-            out whole
-        }
-        out calls_ops.jtml_call("plate", [["tone", calls_ops.quoted("select")], ["grow", "0"], ["children", "[{whole}]"]])
+        out [["mark", calls_ops.jtml_call("dot", [["tone", calls_ops.quoted(tone)]])]]
     }
 
     skill row(item) {
         @indent = item.depth * INDENT
         (item.kind == FOLDER) {
-            out lined("{FOLDER}{item.path}", bough("", item.name, indent, item.open), item.mark, no, yes)
+            out bough("{FOLDER}{item.path}", item.name, indent, item.open, item.mark)
         }
-        out lined("{FILE}{item.path}", leaf("", item.name, indent, no), item.mark, (item.path == current), no)
+        out leaf("{FILE}{item.path}", item.name, indent, (item.path == current), item.mark)
     }
 
     skill jtml() {
-        @files = [bough("", "soul/seed", 0, yes), leaf("", "time.saltic", INDENT, no), bough("", "workbench", 0, yes), leaf("", "actor.saltic", INDENT, yes), leaf("", "stamp.saltic", INDENT, no)]
+        @files = [bough("", "soul/seed", 0, yes, ""), leaf("", "time.saltic", INDENT, no, ""), bough("", "workbench", 0, yes, ""), leaf("", "actor.saltic", INDENT, yes, ""), leaf("", "stamp.saltic", INDENT, no, "")]
         (group.count(rows) > 0) {
             files = []
             @count = room()

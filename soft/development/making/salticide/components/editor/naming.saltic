@@ -20,7 +20,7 @@ use core.group
 use core.dict
 use soft.development.making.salticide.syntax
 
-GLOSS_LETTER = 6
+GLOSS_LETTER = 7
 GLOSS_GAP = 4
 
 Naming = Box {

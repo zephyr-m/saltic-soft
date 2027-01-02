@@ -70,8 +70,7 @@ Tokens = Box {
         drum (marks) {
             @mark = group.get(marks, beat)
             @x = group.get(mark, 0)
-            @word = calls_ops.jtml_call("console-line", [["text", calls_ops.quoted(group.get(mark, 1))], ["tone", calls_ops.quoted("quiet")], ["size", "10"]])
-            made = group.add(made, "\{\"box\": \{\"at\": [{x}, 0], \"gap\": 0, \"children\": [{word}]\}\}")
+            made = group.add(made, calls_ops.jtml_call("wire-label", [["x", "{x}"], ["y", "-2"], ["text", calls_ops.quoted(group.get(mark, 1))]]))
         }
         out made
     }

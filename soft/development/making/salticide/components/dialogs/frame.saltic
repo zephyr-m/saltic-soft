@@ -7,7 +7,6 @@
 --         высота экрана]
 --     spaced(calls_ops, height) -> пустая строка высотой height
 --     titled_row(calls_ops, text) -> заголовок окна
---     window_lane(calls_ops, gap, items) -> ряд
 --     pushing(calls_ops, id, text, go) -> кнопка; go — главная
 -- WIDTH — ширина большого окна
 
@@ -16,10 +15,6 @@ use core.group
 WIDTH = 830
 
 Frame = Box {
-    skill window_lane(calls_ops, gap, items) {
-        out calls_ops.jtml_call("strip", [["gap", "{gap}"], ["children", calls_ops.listed(items)]])
-    }
-
     skill spaced(calls_ops, height) {
         out calls_ops.jtml_call("gap", [["height", "{height}"]])
     }
