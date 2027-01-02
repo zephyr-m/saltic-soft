@@ -400,7 +400,10 @@ Look = Box {
             }
         }
         @bar = calls_ops.jtml_call("status-bar", [["text", calls_ops.quoted(status)], ["height", "{BAR}"]])
-        out calls_ops.jtml_call("nodus-deck", [["list", programs_list(programs)], ["cards", calls_ops.listed(cards)], ["bar", bar]])
+
+        @edge = calls_ops.jtml_call("divider", [["width", "1"]])
+        @list = [programs_list(programs), edge]
+        out calls_ops.jtml_call("nodus-deck", [["list", calls_ops.listed(list)], ["cards", calls_ops.listed(cards)], ["bar", bar]])
     }
 
     skill ring(screen, node, view, palette, skin, chosen) {
