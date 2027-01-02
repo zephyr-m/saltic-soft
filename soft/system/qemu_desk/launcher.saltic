@@ -3,12 +3,12 @@
 -- активному приложению. Shell возвращается из каждого навыка обновлённым.
 -- Координаты карточек зашиты под экран 1920×1080.
 --
--- App — HOME, TASKS, TYPOGRAPHY, SNAKE, COLONY, PIANO, SPACE
+-- App — машина Shell: HOME —open_…→ TASKS, TYPOGRAPHY, SNAKE, COLONY, PIANO, SPACE —go_home→ HOME
 -- Shell { active, task_model, task_ui, type_ui, snake_model, colony_model,
 --     piano_model, space_model, sound_device, last_tick }
 -- new_launcher(screen, sound_device) -> Shell
 -- draw(screen, shell) — активный экран целиком
--- click(screen, shell, x, y) / release(screen, shell, x, y) -> Shell
+-- click(screen, shell, x, y) / release(screen, shell) -> Shell
 -- key(screen, shell, code, shift, value) -> Shell; value 1/0 — нажата/отпущена
 -- tick_due(shell, now) -> yes, если приложению пора шагнуть
 -- tick_launcher(screen, shell, now) -> Shell — шаг змейки, колонии или space
@@ -47,16 +47,6 @@ HOME_Y = 12
 HOME_WIDTH = 120
 HOME_HEIGHT = 40
 
-App = enum {
-    HOME,
-    TASKS,
-    TYPOGRAPHY,
-    SNAKE,
-    COLONY,
-    PIANO,
-    SPACE
-}
-
 Shell = Box {
     active = App.HOME,
     task_model = todo.Model {},
@@ -68,6 +58,35 @@ Shell = Box {
     space_model = space.Model {},
     sound_device = Sound {},
     last_tick = 0
+
+    App = machine {
+        HOME {
+            open_tasks => TASKS,
+            open_typography => TYPOGRAPHY,
+            open_snake => SNAKE,
+            open_colony => COLONY,
+            open_piano => PIANO,
+            open_space => SPACE
+        }
+        TASKS {
+            go_home => HOME
+        }
+        TYPOGRAPHY {
+            go_home => HOME
+        }
+        SNAKE {
+            go_home => HOME
+        }
+        COLONY {
+            go_home => HOME
+        }
+        PIANO {
+            go_home => HOME
+        }
+        SPACE {
+            go_home => HOME
+        }
+    }
 }
 
 Launcher = Box {
@@ -237,30 +256,30 @@ Launcher = Box {
         @colony_ops = Colony {}
 
         pick {
-            (shell.active == App.HOME) {
+            (shell.active == Shell.App.HOME) {
                 draw_home(screen)
             }
-            (shell.active == App.TASKS) {
+            (shell.active == Shell.App.TASKS) {
                 jtml_ops.jtml_draw(screen, shell.task_ui)
                 draw_home_button(screen)
             }
-            (shell.active == App.TYPOGRAPHY) {
+            (shell.active == Shell.App.TYPOGRAPHY) {
                 jtml_ops.jtml_draw(screen, shell.type_ui)
                 draw_home_button(screen)
             }
-            (shell.active == App.SNAKE) {
+            (shell.active == Shell.App.SNAKE) {
                 snake_ops.draw_snake(screen, shell.snake_model)
                 draw_home_button(screen)
             }
-            (shell.active == App.COLONY) {
+            (shell.active == Shell.App.COLONY) {
                 colony_ops.draw(screen, shell.colony_model)
                 draw_home_button(screen)
             }
-            (shell.active == App.PIANO) {
+            (shell.active == Shell.App.PIANO) {
                 piano_ops.draw_piano(screen, shell.piano_model)
                 draw_home_button(screen)
             }
-            (shell.active == App.SPACE) {
+            (shell.active == Shell.App.SPACE) {
                 space_ops.draw_space(screen, shell.space_model)
                 draw_home_button(screen)
             }
@@ -271,34 +290,34 @@ Launcher = Box {
     skill open_at(screen, shell, x, y) {
         @typography_ops = Typography {}
         (inside(x, y, TASKS_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
-            shell.active = App.TASKS
+            shell.open_tasks()
             draw(screen, shell)
             out shell
         }
         (inside(x, y, SNAKE_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
-            shell.active = App.SNAKE
+            shell.open_snake()
             shell.last_tick = timer_ops.timer_now()
             draw(screen, shell)
             out shell
         }
         (inside(x, y, COLONY_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
-            shell.active = App.COLONY
+            shell.open_colony()
             shell.last_tick = timer_ops.timer_now()
             draw(screen, shell)
             out shell
         }
 
         (inside(x, y, TYPE_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
-            shell.active = App.TYPOGRAPHY
+            shell.open_typography()
             shell.type_ui = jtml_ops.mount(screen, typography_ops.view_typography())
             draw(screen, shell)
         }
         (inside(x, y, PIANO_CARD_X, PIANO_CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
-            shell.active = App.PIANO
+            shell.open_piano()
             draw(screen, shell)
         }
         (inside(x, y, SPACE_CARD_X, SPACE_CARD_Y, CARD_WIDTH, CARD_HEIGHT) == yes) {
-            shell.active = App.SPACE
+            shell.open_space()
             shell.last_tick = timer_ops.timer_now()
             draw(screen, shell)
         }
@@ -348,33 +367,33 @@ Launcher = Box {
     skill click(screen, shell, x, y) {
         @piano_ops = Piano {}
         @colony_ops = Colony {}
-        (shell.active == App.HOME) {
+        (shell.active == Shell.App.HOME) {
             out open_at(screen, shell, x, y)
         }
         (inside(x, y, HOME_X, HOME_Y, HOME_WIDTH, HOME_HEIGHT) == yes) {
             sound_ops.sound_all_notes_off(shell.sound_device)
-            shell.active = App.HOME
+            shell.go_home()
             draw_home(screen)
             out shell
         }
 
         pick {
-            (shell.active == App.TASKS) {
+            (shell.active == Shell.App.TASKS) {
                 out task_click(screen, shell, x, y)
             }
-            (shell.active == App.COLONY) {
+            (shell.active == Shell.App.COLONY) {
                 shell.colony_model = colony_ops.click(screen, shell.colony_model, x, y)
             }
-            (shell.active == App.PIANO) {
+            (shell.active == Shell.App.PIANO) {
                 shell.piano_model = piano_ops.click_piano(screen, shell.piano_model, shell.sound_device, x, y)
             }
         }
         out shell
     }
 
-    skill release(screen, shell, x, y) {
+    skill release(screen, shell) {
         @piano_ops = Piano {}
-        (shell.active == App.PIANO) {
+        (shell.active == Shell.App.PIANO) {
             shell.piano_model = piano_ops.release_click(screen, shell.piano_model, shell.sound_device)
         }
         out shell
@@ -403,7 +422,7 @@ Launcher = Box {
         @piano_ops = Piano {}
         @snake_ops = Snake {}
         @colony_ops = Colony {}
-        (shell.active == App.PIANO) {
+        (shell.active == Shell.App.PIANO) {
             (value == 1) {
                 shell.piano_model = piano_ops.key_down(screen, shell.piano_model, shell.sound_device, code)
             }
@@ -417,10 +436,10 @@ Launcher = Box {
             out shell
         }
         pick {
-            (shell.active == App.TASKS) {
+            (shell.active == Shell.App.TASKS) {
                 out task_key(screen, shell, code, shift)
             }
-            (shell.active == App.SNAKE) {
+            (shell.active == Shell.App.SNAKE) {
                 ((code == keymap_us.KEY_ENTER) ○ (shell.snake_model.alive == no)) {
                     shell.snake_model = snake_ops.new_snake()
                     shell.last_tick = timer_ops.timer_now()
@@ -431,7 +450,7 @@ Launcher = Box {
                     shell.snake_model = snake_ops.turn_snake(shell.snake_model, code)
                 }
             }
-            (shell.active == App.COLONY) {
+            (shell.active == Shell.App.COLONY) {
                 (code == keymap_us.KEY_ENTER) {
                     shell.colony_model = colony_ops.new()
                     shell.last_tick = timer_ops.timer_now()
@@ -445,7 +464,7 @@ Launcher = Box {
 
     skill tick_due(shell, now) {
         pick {
-            (shell.active == App.SNAKE) {
+            (shell.active == Shell.App.SNAKE) {
                 (shell.snake_model.alive == yes) {
                     @elapsed = time.elapsed(shell.last_tick, now)
                     (elapsed >= snake.TICK_TICKS) {
@@ -453,13 +472,13 @@ Launcher = Box {
                     }
                 }
             }
-            (shell.active == App.COLONY) {
+            (shell.active == Shell.App.COLONY) {
                 @elapsed = time.elapsed(shell.last_tick, now)
                 (elapsed >= colony.TICK_TICKS) {
                     out yes
                 }
             }
-            (shell.active == App.SPACE) {
+            (shell.active == Shell.App.SPACE) {
                 @elapsed = time.elapsed(shell.last_tick, now)
                 (elapsed >= space.TICK_TICKS) {
                     out yes
@@ -475,7 +494,7 @@ Launcher = Box {
         @colony_ops = Colony {}
 
         pick {
-            (shell.active == App.SNAKE) {
+            (shell.active == Shell.App.SNAKE) {
                 @result = snake_ops.step(shell.snake_model)
                 shell.snake_model = result.model
                 shell.last_tick = now
@@ -483,11 +502,11 @@ Launcher = Box {
                 snake_ops.draw_tick(screen, result)
                 out shell
             }
-            (shell.active == App.COLONY) {
+            (shell.active == Shell.App.COLONY) {
                 shell.colony_model = colony_ops.tick(screen, shell.colony_model)
                 shell.last_tick = now
             }
-            (shell.active == App.SPACE) {
+            (shell.active == Shell.App.SPACE) {
                 shell.space_model = space_ops.tick_space(screen, shell.space_model)
                 shell.last_tick = now
             }

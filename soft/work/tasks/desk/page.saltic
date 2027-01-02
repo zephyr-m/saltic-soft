@@ -8,7 +8,7 @@
 -- название в задаче (назад на доску). Ошибка связи — значок «нет связи» и
 -- причина строкой под шапкой.
 --
--- View { column, inside } — колонка доски, открыта ли задача
+-- Look { column, inside } — колонка доски, открыта ли задача
 -- source(desk, look) -> JTML экрана; look — View
 -- act(desk, look, id) -> yes, если касание что-то поменяло (запросы — mirror)
 -- swipe(desk, look, step) -> yes, если сменилась колонка (доска) или задача
@@ -26,14 +26,14 @@ use soft.work.tasks.desk.mirror
 
 WIDE = 374
 
-View = Box {
+Look = Box {
     column = 1,
     inside = no
 }
 
 Page = Box {
     task_view_ops = task_view.TaskView {},
-    view_ops = view.View {},
+    view_ops = View {},
     calls_ops = Calls {}
 
     skill note_of(desk) {

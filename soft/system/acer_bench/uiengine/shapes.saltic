@@ -9,7 +9,7 @@
 -- shadow(screen, x, y, width, height, radius, under, blur) — тень под рамкой
 -- soft_shadow(screen, x, y, width, height, radius, blur) — мягкая тень через glass
 -- dim(screen, keep) — затемнить весь экран до keep процентов
--- stroke(screen, x0, y0, x1, y1, width, color, under) — сглаженный отрезок любой толщины
+-- stroke(screen, x0, y0, x1, y1, width, color) — сглаженный отрезок любой толщины
 -- glass(screen, x, y, width, height, radius, tint, amount) — полупрозрачная заливка, amount в %
 -- gradient_box(screen, x, y, size, radius, top, bottom) — квадрат с вертикальным градиентом
 -- keep_rows(screen, x, y, width, rows) -> адрес сохранённых строк; MemoryExhausted
@@ -162,7 +162,7 @@ Shapes = Box {
         out inside
     }
 
-    skill stroke(screen, x0, y0, x1, y1, width, color, under) {
+    skill stroke(screen, x0, y0, x1, y1, width, color) {
         @canvas_ops = Canvas {}
         @half = width * 2
         @left = x0

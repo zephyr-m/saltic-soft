@@ -2,26 +2,19 @@
 -- каскады идут до покоя; проверяет, что ряды находятся верно, очки растут,
 -- уровни сменяются и поле всегда без готовых рядов и пустот.
 --
--- program() — проверки, итог «пройдено N, провалено M»
+-- program() — проверки, провал хоть одной — TestsFailed
 -- TURNS — ходов бота; SEED — засев
 
 use io
 use core.group
+use craft.mantis
 use soft.games.gems.board
 use soft.games.gems.board.runs
 
 TURNS = 200
 SEED = 7
-Selfplay = Box {
-    skill verdict(title, value, good) {
-        @mark = "ok"
-        (good == no) {
-            mark = "ПРОВАЛ"
-        }
-        io.show("{title} -> {value}  [{mark}]")
-        out good
-    }
 
+Selfplay = Box {
     skill settled(game) {
         drum (500) {
             (game.settle() == no) {
@@ -38,14 +31,12 @@ program() {
     @row = [0, 0, 0, 1, 2, 3, 3, 3]
     @found = finder.runs(group.concat(row, [4, 4, 4, 4, 5, 5, 5, 5]), 8, 2)
 
-    @passed = 0
-    @failed = 0
-    @results = []
-    results = group.add(results, selfplay_tool.verdict("ряды в строках находятся", group.count(found), (group.count(found) == 4)))
+    @exam = Mantis {}
+    exam.equal("ряды в строках находятся", group.count(found), 4)
 
     @game = Board {}
     game.fresh(SEED)
-    results = group.add(results, selfplay_tool.verdict("новое поле без готовых рядов", group.count(finder.runs(game.cells, 8, 8)), (group.count(finder.runs(game.cells, 8, 8)) == 0)))
+    exam.equal("новое поле без готовых рядов", group.count(finder.runs(game.cells, 8, 8)), 0)
 
     @broken = 0
     @played = 0
@@ -62,7 +53,7 @@ program() {
             broken = broken + 1
         }
         drum (game.cells) {
-            (beat < 0) {
+            (group.get(game.cells, beat) < 0) {
                 broken = broken + 1
             }
         }
@@ -71,24 +62,14 @@ program() {
         }
     }
 
-    results = group.add(results, selfplay_tool.verdict("бот сделал ходы", played, (played > 100)))
-    results = group.add(results, selfplay_tool.verdict("поле в покое без рядов и пустот", broken, (broken == 0)))
-    results = group.add(results, selfplay_tool.verdict("уровни сменяются", game.level, (game.level > 1)))
-    drum (results) {
-        @result = group.get(results, beat)
-        pick {
-            (result == yes) {
-                passed = passed + 1
-            }
-            {
-                failed = failed + 1
-            }
-        }
-    }
+    exam.confirms("бот сделал ходы", (played > 100))
+    exam.equal("поле в покое без рядов и пустот", broken, 0)
+    exam.confirms("уровни сменяются", (game.level > 1))
 
     drum (game.log) {
         @entry = group.get(game.log, beat)
         io.show("журнал: {entry}")
     }
-    io.show("итог: пройдено {passed}, провалено {failed}")
+
+    out exam.done()
 }

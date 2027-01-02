@@ -26,7 +26,7 @@
 -- Graph { nodes, links } — граф
 -- HEADER / ROW / FOOTER — высота заголовка, ряда портов, строки значения
 -- rows(node) -> рядов портов; height(node) -> высота карточки
--- port_y(node, index) -> высота кружка порта номер index от верха карточки
+-- port_y(index) -> высота кружка порта номер index от верха карточки
 -- example() -> Graph из рисунка: время → синус → график, 3 и 4 → сложить → показать
 
 use core.str
@@ -158,7 +158,7 @@ GraphOwner = Box {
         out HEADER + rows(node) * ROW + body + 6
     }
 
-    skill port_y(node, index) {
+    skill port_y(index) {
         out HEADER + 4 + index * ROW + ROW / 2
     }
 

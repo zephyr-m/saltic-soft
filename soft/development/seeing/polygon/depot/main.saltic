@@ -24,7 +24,7 @@ use craft.text.parse
 use tarantul.uiengine.jtml.calls
 use soft.development.seeing.polygon.layout
 use soft.development.seeing.polygon.git
-use soft.development.seeing.polygon.packages.catalog
+use soft.development.seeing.polygon.packages.registry
 use soft.development.seeing.polygon.packages.package
 
 REGISTRY = "../saltic-registry"
@@ -70,8 +70,8 @@ Depot = Box {
     skill refresh() {
         trouble = ""
         @found = []
-        drum (catalog.CATALOGS) {
-            @entry = group.get(catalog.CATALOGS, beat)
+        drum (registry.CATALOGS) {
+            @entry = group.get(registry.CATALOGS, beat)
             @list = group.get(entry, 1)
             @listed = file.read("{REGISTRY}/{list}") rescue |err| {
                 trouble = "реестр не прочитался — {err}"

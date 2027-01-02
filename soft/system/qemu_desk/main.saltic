@@ -86,7 +86,7 @@ program() {
                     shell = launcher_ops.click(screen, shell, pointer_event.x, pointer_event.y)
                 }
                 (pointer_event.released == yes) {
-                    shell = launcher_ops.release(screen, shell, pointer_event.x, pointer_event.y)
+                    shell = launcher_ops.release(screen, shell)
                 }
                 pointer_device = pointer_ops.pointer_cursor_show(screen, pointer_device)
             }

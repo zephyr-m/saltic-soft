@@ -21,7 +21,7 @@ use soft.games.bastion.world.tower
 
 Save = Box {
     path = ".cache/bastion.save",
-    tower_ops = tower.Tower {}
+    tower_ops = Tower {}
 
     skill store(realm, clock) {
         @lines = [

@@ -1,0 +1,185 @@
+-- notes — ноты «пианино»: 21 клавиша A3…F5 по порядку.
+--
+-- Note { name, shortcut, code, half_frames, black, slot } — имя, подпись и код клавиши
+--     клавиатуры, высота тона, чёрная ли, место на экране
+-- SCALE — звукоряд, все 21; индекс ноты — голос звука
+
+Note = Box {
+    name = "A",
+    shortcut = "1",
+    code = 2,
+    half_frames = 109,
+    black = no,
+    slot = 0
+}
+
+SCALE = [
+    Note {
+        name = "A3",
+        shortcut = "1",
+        code = 2,
+        half_frames = 109,
+        black = no,
+        slot = 0
+    },
+    Note {
+        name = "A#3",
+        shortcut = "2",
+        code = 3,
+        half_frames = 103,
+        black = yes,
+        slot = 1
+    },
+    Note {
+        name = "B3",
+        shortcut = "3",
+        code = 4,
+        half_frames = 97,
+        black = no,
+        slot = 1
+    },
+    Note {
+        name = "C4",
+        shortcut = "4",
+        code = 5,
+        half_frames = 92,
+        black = no,
+        slot = 2
+    },
+    Note {
+        name = "C#4",
+        shortcut = "5",
+        code = 6,
+        half_frames = 87,
+        black = yes,
+        slot = 3
+    },
+    Note {
+        name = "D4",
+        shortcut = "6",
+        code = 7,
+        half_frames = 82,
+        black = no,
+        slot = 3
+    },
+    Note {
+        name = "D#4",
+        shortcut = "7",
+        code = 8,
+        half_frames = 77,
+        black = yes,
+        slot = 4
+    },
+    Note {
+        name = "E4",
+        shortcut = "8",
+        code = 9,
+        half_frames = 73,
+        black = no,
+        slot = 4
+    },
+    Note {
+        name = "F4",
+        shortcut = "9",
+        code = 10,
+        half_frames = 69,
+        black = no,
+        slot = 5
+    },
+    Note {
+        name = "F#4",
+        shortcut = "0",
+        code = 11,
+        half_frames = 65,
+        black = yes,
+        slot = 6
+    },
+    Note {
+        name = "G4",
+        shortcut = "-",
+        code = 12,
+        half_frames = 61,
+        black = no,
+        slot = 6
+    },
+    Note {
+        name = "G#4",
+        shortcut = "=",
+        code = 13,
+        half_frames = 58,
+        black = yes,
+        slot = 7
+    },
+    Note {
+        name = "A4",
+        shortcut = "Q",
+        code = 16,
+        half_frames = 55,
+        black = no,
+        slot = 7
+    },
+    Note {
+        name = "A#4",
+        shortcut = "W",
+        code = 17,
+        half_frames = 52,
+        black = yes,
+        slot = 8
+    },
+    Note {
+        name = "B4",
+        shortcut = "E",
+        code = 18,
+        half_frames = 49,
+        black = no,
+        slot = 8
+    },
+    Note {
+        name = "C5",
+        shortcut = "R",
+        code = 19,
+        half_frames = 46,
+        black = no,
+        slot = 9
+    },
+    Note {
+        name = "C#5",
+        shortcut = "T",
+        code = 20,
+        half_frames = 43,
+        black = yes,
+        slot = 10
+    },
+    Note {
+        name = "D5",
+        shortcut = "Y",
+        code = 21,
+        half_frames = 41,
+        black = no,
+        slot = 10
+    },
+    Note {
+        name = "D#5",
+        shortcut = "U",
+        code = 22,
+        half_frames = 39,
+        black = yes,
+        slot = 11
+    },
+    Note {
+        name = "E5",
+        shortcut = "I",
+        code = 23,
+        half_frames = 36,
+        black = no,
+        slot = 11
+    },
+    Note {
+        name = "F5",
+        shortcut = "O",
+        code = 24,
+        half_frames = 34,
+        black = no,
+        slot = 12
+    }
+]

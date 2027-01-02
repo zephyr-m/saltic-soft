@@ -1,0 +1,105 @@
+-- mesh — сетка скруглённого куба: четырёхугольники по вершинам с нормалями.
+--
+-- Vertex { x, y, z }
+-- Mesh { places, normals, quads, columns }
+--     build_mesh() — построить: points() — вершины и нормали, faces() — четырёхугольники
+-- Внутри: side(angle_cos) -> ±1; surface(phi, theta, sx, sy, sz) -> [точка, нормаль]
+-- INNER, ROUND — половина ребра без скругления и его радиус; SEGMENTS, QUARTER — шаги четверти
+
+use core.group
+use soft.graphics.cube.uefi.sines
+
+INNER = 400
+ROUND = 200
+SEGMENTS = 4
+QUARTER = [0, 22, 45, 68, 90]
+
+Vertex = Box {
+    x = 0,
+    y = 0,
+    z = 0
+}
+
+Mesh = Box {
+    places = [],
+    normals = [],
+    quads = [],
+    columns = 4 * (SEGMENTS + 1),
+    rows = 2 * SEGMENTS + 2,
+    sines_ops = Sines {}
+
+    skill side(angle_cos) {
+        (angle_cos < 0) {
+            out -1
+        }
+        out 1
+    }
+
+    skill surface(phi, theta, sx, sy, sz) {
+        @ct = sines_ops.cosine(theta)
+        @nx = ct * sines_ops.cosine(phi) / 1024
+        @ny = ct * sines_ops.sine(phi) / 1024
+
+        @nz = sines_ops.sine(theta)
+        out [Vertex {
+            x = INNER * sx + ROUND * nx / 1024,
+            y = INNER * sy + ROUND * ny / 1024,
+            z = INNER * sz + ROUND * nz / 1024
+        }, Vertex {
+            x = nx,
+            y = ny,
+            z = nz
+        }]
+    }
+
+    skill points() {
+        drum (rows) {
+            @row = beat
+            @sz = -1
+            @theta = 0
+            pick {
+                (row > SEGMENTS) {
+                    sz = 1
+                    theta = group.get(QUARTER, row - SEGMENTS - 1)
+                }
+                {
+                    theta = -90 + group.get(QUARTER, row)
+                }
+            }
+
+            drum (4) {
+                @quadrant = beat
+                @sx = side(sines_ops.cosine(quadrant * 90 + 45))
+                @sy = side(sines_ops.sine(quadrant * 90 + 45))
+                drum (SEGMENTS + 1) {
+                    @pair = surface(quadrant * 90 + group.get(QUARTER, beat), theta, sx, sy, sz)
+                    places = group.add(places, group.get(pair, 0))
+                    normals = group.add(normals, group.get(pair, 1))
+                }
+            }
+        }
+        out none
+    }
+
+    skill faces() {
+        drum (rows - 1) {
+            @row = beat
+            drum (columns) {
+                @next = (beat + 1) % columns
+                quads = group.add(quads, [row * columns + beat, row * columns + next, (row + 1) * columns + next, (row + 1) * columns + beat])
+            }
+        }
+
+        @top = (rows - 1) * columns
+        quads = group.add(quads, [top + SEGMENTS, top + 2 * SEGMENTS + 1, top + 3 * SEGMENTS + 2, top + 4 * SEGMENTS + 3])
+        quads = group.add(quads, [3 * SEGMENTS + 2, 2 * SEGMENTS + 1, SEGMENTS, 4 * SEGMENTS + 3])
+
+        out none
+    }
+
+    skill build_mesh() {
+        points()
+        faces()
+        out none
+    }
+}

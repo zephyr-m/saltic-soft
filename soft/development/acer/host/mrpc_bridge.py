@@ -126,7 +126,7 @@ EXTRA = {
     "quit": ("Выйти из запущенной программы на главный экран агента (программы с сетью понимают quit).", {"type": "object", "properties": {}}),
     "upload": ("Залить .efi на агента; run = true — сразу запустить (ответ не ждём).", {"type": "object", "properties": {"path": {"type": "string"}, "run": {"type": "boolean"}}, "required": ["path"]}),
     "shot": ("Снимок экрана Acer: картинка PNG; path — куда ещё сохранить.", {"type": "object", "properties": {"path": {"type": "string"}}}),
-    "snippet": ("Собрать и запустить кусок Saltic на Acer (тело skill snippet() или файл целиком через file).", {"type": "object", "properties": {"code": {"type": "string"}, "file": {"type": "string"}}}),
+    "snippet": ("Собрать и запустить кусок Saltic на Acer (тело навыка или файл целиком через file: Box с навыком snippet()).", {"type": "object", "properties": {"code": {"type": "string"}, "file": {"type": "string"}}}),
 }
 
 

@@ -167,7 +167,7 @@ Jumper = Box {
         draw_hud(screen, game)
 
         @line = ground(screen)
-        shapes_ops.stroke(screen, 0, line, screen.width - 1, line, 2, canvas.ZINC_500, canvas.PAPER)
+        shapes_ops.stroke(screen, 0, line, screen.width - 1, line, 2, canvas.ZINC_500)
         out none
     }
 
