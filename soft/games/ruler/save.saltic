@@ -10,7 +10,8 @@
 -- place() -> папка ($HOME/.local/share/ruler); store(world) — записать мир
 -- ensure(path) — создать недостающие папки пути по уровням (отказ — File)
 -- load() -> World из файла или новый
--- Внутри: text_of(world) -> текст файла; world_of(text) -> World; number(text) ->
+-- Внутри: text_of(world) -> текст файла; world_of(text) -> World (строка —
+--     record_read: записи и цели, land_read: запасы и земля, people_read: дни и люди); number(text) ->
 --     число из десятичных цифр (минус спереди — отрицательное)
 -- Save — хозяин навыков файла
 
@@ -83,86 +84,106 @@ Save = Box {
             (group.count(parts) >= 2) {
                 @key = group.get(parts, 0)
                 @raw = str.join(group.slice(parts, 1, group.count(parts)), "=")
-                pick {
-                    (key == CHRONICLE_KEY) {
-                        home.chronicle = group.add(home.chronicle, raw)
-                    }
-                    (key == BUILT_KEY) {
-                        home.built = group.add(home.built, raw)
-                    }
-                    (key == LEARNED_KEY) {
-                        home.learned = group.add(home.learned, raw)
-                    }
-                    (key == "project") {
-                        home.project = raw
-                    }
-                    (key == "project_left") {
-                        home.project_left = number(raw)
-                    }
-                    (key == "card") {
-                        home.card = number(raw)
-                    }
-                    (key == "seed") {
-                        home.seed = number(raw)
-                    }
-                    (key == "goal") {
-                        home.goal = number(raw)
-                    }
-                    (key == "stone") {
-                        home.stone = number(raw)
-                    }
-                    (key == "tools") {
-                        home.tools = number(raw)
-                    }
-                    (key == "quarry") {
-                        home.quarry = number(raw)
-                    }
-                    (key == "day") {
-                        home.day = number(raw)
-                    }
-                    (key == "last") {
-                        home.last = number(raw)
-                    }
-                    (key == "step") {
-                        home.step = number(raw)
-                    }
-                    (key == "people") {
-                        home.people = number(raw)
-                    }
-                    (key == "grain") {
-                        home.grain = number(raw)
-                    }
-                    (key == "wood") {
-                        home.wood = number(raw)
-                    }
-                    (key == "field") {
-                        home.field = number(raw)
-                    }
-                    (key == "forest") {
-                        home.forest = number(raw)
-                    }
-                    (key == "study") {
-                        home.study = number(raw)
-                    }
-                    (key == "knowledge") {
-                        home.knowledge = number(raw)
-                    }
-                    (key == "fed") {
-                        home.fed = number(raw)
-                    }
-                    (key == "warm") {
-                        home.warm = number(raw)
-                    }
-                    (key == "healthy") {
-                        home.healthy = number(raw)
-                    }
-                    (key == "streak") {
-                        home.streak = number(raw)
-                    }
-                }
+
+                record_read(home, key, raw)
+                land_read(home, key, raw)
+                people_read(home, key, raw)
             }
         }
         out home
+    }
+
+    skill record_read(home, key, raw) {
+        pick {
+            (key == CHRONICLE_KEY) {
+                home.chronicle = group.add(home.chronicle, raw)
+            }
+            (key == BUILT_KEY) {
+                home.built = group.add(home.built, raw)
+            }
+            (key == LEARNED_KEY) {
+                home.learned = group.add(home.learned, raw)
+            }
+            (key == "project") {
+                home.project = raw
+            }
+            (key == "project_left") {
+                home.project_left = number(raw)
+            }
+            (key == "card") {
+                home.card = number(raw)
+            }
+            (key == "seed") {
+                home.seed = number(raw)
+            }
+            (key == "goal") {
+                home.goal = number(raw)
+            }
+        }
+        out none
+    }
+
+    skill land_read(home, key, raw) {
+        pick {
+            (key == "stone") {
+                home.stone = number(raw)
+            }
+            (key == "tools") {
+                home.tools = number(raw)
+            }
+            (key == "quarry") {
+                home.quarry = number(raw)
+            }
+            (key == "grain") {
+                home.grain = number(raw)
+            }
+            (key == "wood") {
+                home.wood = number(raw)
+            }
+            (key == "field") {
+                home.field = number(raw)
+            }
+            (key == "forest") {
+                home.forest = number(raw)
+            }
+        }
+        out none
+    }
+
+    skill people_read(home, key, raw) {
+        pick {
+            (key == "day") {
+                home.day = number(raw)
+            }
+            (key == "last") {
+                home.last = number(raw)
+            }
+            (key == "step") {
+                home.step = number(raw)
+            }
+            (key == "people") {
+                home.people = number(raw)
+            }
+            (key == "study") {
+                home.study = number(raw)
+            }
+            (key == "knowledge") {
+                home.knowledge = number(raw)
+            }
+            (key == "fed") {
+                home.fed = number(raw)
+            }
+            (key == "warm") {
+                home.warm = number(raw)
+            }
+            (key == "healthy") {
+                home.healthy = number(raw)
+            }
+            (key == "streak") {
+                home.streak = number(raw)
+            }
+        }
+        out none
     }
 
     skill ensure(path) {

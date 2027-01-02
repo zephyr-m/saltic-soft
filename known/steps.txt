@@ -36,7 +36,7 @@ soft/development/making/nodus/disk.saltic 64
 soft/development/making/nodus/graph.saltic 128
 soft/development/making/nodus/look.saltic 256
 soft/development/making/nodus/main.saltic 256
-soft/development/making/nodus/node_values.saltic 256
+soft/development/making/nodus/values/node_values.saltic 256
 soft/development/making/nodus/paint/strokes.saltic 64
 soft/development/making/nodus/run.saltic 256
 soft/development/making/salticide/building/shelf.saltic 128

@@ -1,0 +1,115 @@
+-- words — слова и сравнения узлов Nodus: что отвечает узел по заголовку, если это не
+-- счёт и не картинка (те — в node_values).
+--
+-- Words — хозяин:
+--     words(title, args) -> [Val] или none: список, длина, равно, склеить, добавить,
+--         взять (с 0), меньше, или, и, исключающее или; args — пришедшие Val
+-- Внутри: length(a) — длина; joined_pair(title, a, b) — пара любых значений;
+--     numbers_compared(title, a, b) — пара чисел; truth(fact) -> [Val]: «да» — 1, «нет» — 0
+
+use core.str
+use core.group
+use soft.development.making.nodus.values.node_values
+
+Words = Box {
+    values_ops = node_values.NodeValues {}
+
+    skill words(title, args) {
+        (title == "список") {
+            out [node_values.Val {
+                kind = node_values.LIST
+            }]
+        }
+        (group.count(args) == 0) {
+            out none
+        }
+
+        @a = group.get(args, 0)
+        (title == "длина") {
+            out length(a)
+        }
+        (group.count(args) < 2) {
+            out none
+        }
+
+        @b = group.get(args, 1)
+        (group.contains(["равно", "склеить", "добавить", "взять"], title) == yes) {
+            out joined_pair(title, a, b)
+        }
+        (values_ops.numbers(args, 2) == yes) {
+            out numbers_compared(title, a, b)
+        }
+        out none
+    }
+
+    skill length(a) {
+        pick {
+            (a.kind == node_values.TEXT) {
+                out [values_ops.numeric(str.count(a.text) * node_values.MILLI)]
+            }
+            (a.kind == node_values.LIST) {
+                out [values_ops.numeric(group.count(a.items) * node_values.MILLI)]
+            }
+        }
+        out none
+    }
+
+    skill joined_pair(title, a, b) {
+        pick {
+            (title == "равно") {
+                out truth(values_ops.same(a, b))
+            }
+            (title == "склеить") {
+                @left = values_ops.plain(a)
+                @right = values_ops.plain(b)
+                out [values_ops.textual("{left}{right}")]
+            }
+        }
+        ((a.kind == node_values.LIST) == no) {
+            out none
+        }
+
+        (title == "добавить") {
+            out [node_values.Val {
+                kind = node_values.LIST,
+                items = group.add(a.items, b)
+            }]
+        }
+        ((b.kind == node_values.NUMBER) == no) {
+            out none
+        }
+
+        @at = b.number / node_values.MILLI
+        ((at < 0) ○○ (at >= group.count(a.items))) {
+            out none
+        }
+        out [group.get(a.items, at)]
+    }
+
+    skill numbers_compared(title, a, b) {
+        @a_zero = (a.number == 0)
+        @b_zero = (b.number == 0)
+        pick {
+            (title == "меньше") {
+                out truth((a.number < b.number))
+            }
+            (title == "или") {
+                out truth(((a_zero ○ b_zero) == no))
+            }
+            (title == "и") {
+                out truth(((a_zero ○○ b_zero) == no))
+            }
+            (title == "исключающее или") {
+                out truth(((a_zero == b_zero) == no))
+            }
+        }
+        out none
+    }
+
+    skill truth(fact) {
+        (fact == yes) {
+            out [values_ops.numeric(node_values.MILLI)]
+        }
+        out [values_ops.numeric(0)]
+    }
+}

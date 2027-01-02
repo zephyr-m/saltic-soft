@@ -5,6 +5,8 @@
 --
 -- capture(card) -> байтов в снимке; ShotTooBig
 -- caption(card, bytes) -> заголовок ответа
+-- reported(holder) -> [ответ текстом, байтов] — снять и запомнить в holder.shot_bytes
+--     (holder — агент или Remote: card, shot_bytes); не вышло — причина и 0
 -- send_chunk(card, bytes, packet, index) — отправить кусок снимка по кабелю
 -- chunk_frame(mac, ip, base, total, packet, index) -> кадр Ethernet куска
 --     группой байтов — для Wi-Fi (своего буфера отправки у неё нет)
@@ -70,6 +72,14 @@ Shot = Box {
             }
         }
         out shot_bytes(screen)
+    }
+
+    skill reported(holder) {
+        @taken = capture(holder.card) rescue |err| {
+            out ["снимок не сделан: {err} (участок shot — половина экрана до 1920 × 1080)", 0]
+        }
+        holder.shot_bytes = taken
+        out [caption(holder.card, taken), taken]
     }
 
     skill caption(card, total) {

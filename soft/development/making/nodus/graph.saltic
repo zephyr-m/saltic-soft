@@ -163,7 +163,14 @@ GraphOwner = Box {
     }
 
     skill example() {
-        @nodes = [
+        out Graph {
+            nodes = example_nodes(),
+            links = example_links()
+        }
+    }
+
+    skill example_nodes() {
+        out [
             Node {
                 title = "время",
                 x = 40,
@@ -218,7 +225,10 @@ GraphOwner = Box {
                 value = "7"
             }
         ]
-        @links = [
+    }
+
+    skill example_links() {
+        out [
             Link {
                 from = 0,
                 exit = 0,
@@ -250,9 +260,5 @@ GraphOwner = Box {
                 entry = 0
             }
         ]
-        out Graph {
-            nodes = nodes,
-            links = links
-        }
     }
 }

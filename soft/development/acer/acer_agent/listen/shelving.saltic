@@ -1,0 +1,149 @@
+-- shelving — приём и полка агента Acer: ответы на команды, которые принимают файл по
+-- сети и кладут его на диск (ребёнок replies).
+--
+-- Shelving — хозяин:
+--     shelf_reply(agent, name, words) -> текст ответа на команду из COMMANDS
+-- Внутри: begin_upload — ждать файл; keep_program / drop_program — положить на полку и
+--     убрать; open_by_word — открыть программу по имени; keep_file_command — keep-file
+--     <папка> <имя>: принятый файл в \SALTIC\папка\имя (шрифты в FONTS, данные программ)
+
+use core.str
+use core.group
+use craft.text.parse
+use soft.system.acer_bench.screen.system_panel
+use soft.development.acer.acer_agent.desk
+use soft.development.acer.acer_agent.trace
+use soft.development.acer.acer_agent.programs
+
+COMMANDS = ["upload", "keep", "drop", "open", "keep-file"]
+
+Shelving = Box {
+    desk_ops = Desk {},
+    programs_ops = Programs {},
+    system_panel_ops = system_panel.SystemPanel {},
+    trace_ops = trace.TraceOwner {}
+
+    skill begin_upload(agent, words) {
+        @parse_ops = Parse {}
+        (group.count(words) < 2) {
+            out "как: upload <байт>"
+        }
+
+        @size = parse_ops.parse_size(group.get(words, 1))
+        (size < 1) {
+            out "плохой размер"
+        }
+        (size > agent.limit) {
+            @limit = agent.limit
+            out "слишком много: предел {limit} байт"
+        }
+
+        agent.expected = 0
+        desk_ops.take_bay(agent, size) rescue |err| {
+            out "нет памяти под {size} байт ({err})"
+        }
+
+        agent.expected = size
+        agent.received = 0
+        agent.total = 0
+        agent.spent = no
+
+        desk_ops.log(agent, "upload: waiting for {size} bytes on port 5556")
+        out "жду {size} байт на порту 5556"
+    }
+
+    skill keep_program(agent, words) {
+        (group.count(words) < 2) {
+            out "как: keep <имя>"
+        }
+        (agent.expected == 0) {
+            out "ничего не принято"
+        }
+
+        @name = group.get(words, 1)
+        @written = programs_ops.keep(agent.card.base, agent.bay, agent.expected, name)
+
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: disk not measured ({err})") }
+        (agent.lent == no) {
+            desk_ops.refresh_shelf(agent)
+        }
+
+        out "сохранил {name}: {written} байт в \\SALTIC\\BIN"
+    }
+
+    skill drop_program(agent, words) {
+        (group.count(words) < 2) {
+            out "как: drop <имя>"
+        }
+
+        @name = group.get(words, 1)
+        @removed = programs_ops.drop(agent.card.base, name)
+        (removed == no) {
+            out "{name} на полке нет"
+        }
+
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: disk not measured ({err})") }
+        (agent.lent == no) {
+            desk_ops.refresh_shelf(agent)
+        }
+        out "удалил {name} с полки \\SALTIC\\BIN"
+    }
+
+    skill open_by_word(agent, words) {
+        (group.count(words) < 2) {
+            out "как: open <имя>"
+        }
+
+        @wanted = str.upper(group.get(words, 1))
+        drum (agent.names) {
+            (group.get(agent.names, beat) == wanted) {
+                agent.chosen = beat
+                agent.opening = wanted
+                out "открываю {wanted}"
+            }
+        }
+
+        @known = str.join(agent.names, ", ")
+        out "нет программы {wanted} в панели; есть: {known}"
+    }
+
+    skill keep_file_command(agent, words) {
+        (group.count(words) < 3) {
+            out "как: keep-file <папка> <имя>"
+        }
+        (agent.expected == 0) {
+            out "ничего не принято"
+        }
+        ((agent.received == agent.expected) == no) {
+            out str.concat("приём не закончен: ", desk_ops.upload_state(agent))
+        }
+
+        @folder = str.upper(group.get(words, 1))
+        @name = str.upper(group.get(words, 2))
+
+        @written = programs_ops.keep_file(agent.card.base, agent.bay, agent.expected, folder, name)
+        system_panel_ops.measure_disk(agent.card.base) rescue |err| { trace_ops.event(agent.trace, agent.card.base, "panel: disk not measured ({err})") }
+        out "сохранил {written} байт в \\SALTIC\\{folder}\\{name}"
+    }
+
+    skill shelf_reply(agent, name, words) {
+        pick {
+            (name == "upload") {
+                out begin_upload(agent, words)
+            }
+            (name == "keep") {
+                out keep_program(agent, words)
+            }
+            (name == "drop") {
+                out drop_program(agent, words)
+            }
+            (name == "open") {
+                out open_by_word(agent, words)
+            }
+            (name == "keep-file") {
+                out keep_file_command(agent, words)
+            }
+        }
+        out none
+    }
+}

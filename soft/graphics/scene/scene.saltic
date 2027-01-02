@@ -5,6 +5,7 @@
 -- Scene { nodes, chosen, tool, mode } — объекты, номер выбранного, имена
 --     инструмента и режима
 -- sample() — наполнить образцом: камера, свет, комната, стол, лампа
+--     (stage_nodes — камера и свет, room_nodes — комната, garden_nodes — сад)
 -- tree() -> JTML панели дерева; inspector() -> JTML панели инспектора
 -- choose(id) -> yes, если щелчок что-то поменял: NODE и номер — объект,
 --     TOOL и имя — инструмент, MODE и имя — режим
@@ -32,7 +33,12 @@ Scene = Box {
     calls_ops = Calls {}
 
     skill sample() {
-        nodes = [Node {
+        nodes = group.concat(group.concat(stage_nodes(), room_nodes()), garden_nodes())
+        out none
+    }
+
+    skill stage_nodes() {
+        out [Node {
             name = "камера",
             kind = "камера",
             icon = "camera",
@@ -47,7 +53,11 @@ Scene = Box {
             rotation = "-55 20 0",
             light = 92,
             tags = ["тени", "тёплый"]
-        }, Node {
+        }]
+    }
+
+    skill room_nodes() {
+        out [Node {
             name = "комната",
             kind = "группа",
             group = yes
@@ -98,7 +108,11 @@ Scene = Box {
             icon = "aperture",
             triangles = 220,
             light = 60
-        }, Node {
+        }]
+    }
+
+    skill garden_nodes() {
+        out [Node {
             name = "сад",
             kind = "группа",
             group = yes
@@ -116,7 +130,6 @@ Scene = Box {
             triangles = 6200,
             rough = 100
         }]
-        out none
     }
 
     skill triangles() {

@@ -21,6 +21,7 @@ use core.group
 use core.bytes
 use core.fraction
 use soft.vision.gaze.gazenet
+use soft.vision.gaze.gradient
 
 DATA = ".cache/gaze/data"
 WEIGHTS = ".cache/gaze/weights.bin"
@@ -158,6 +159,7 @@ Linux = Box {
 program() {
     @linux_tool = Linux {}
     @gazenet_ops = Gazenet {}
+    @gradient_ops = Gradient {}
     io.show("обучение взгляда: читаю {DATA}")
 
     @all = linux_tool.sessions()
@@ -200,7 +202,7 @@ program() {
             drum (BATCH) {
                 (at < trained) {
                     @sample = group.get(train, group.get(order, at))
-                    @grad = gazenet_ops.grads(net, gazenet_ops.forward(net, sample.input), sample.target)
+                    @grad = gradient_ops.grads(net, gazenet_ops.forward(net, sample.input), sample.target)
                     pick {
                         (first == yes) {
                             sum = grad

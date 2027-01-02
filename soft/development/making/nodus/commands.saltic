@@ -13,7 +13,8 @@
 --     catalog, wanted); ошибки — NoSuchCommand, NoSuchNode, NoSuchLink,
 --     NoSuchPort, NotNumber, NeedTitle, NeedName, NoSuchKind, NoSuchProgram
 -- listing(nodes_graph) -> узлы и связи текстом
--- Внутри: given / number / names — поля запроса; drop(nodes_graph, index) — убрать узел и его связи
+-- Внутри: run раздаёт — programs_run (PROGRAM_COMMANDS) и links_run (LINK_COMMANDS), узлы и
+--     холст — сам; given / number / names — поля запроса; drop(nodes_graph, index) — убрать узел и его связи
 
 use core.str
 use core.group
@@ -106,6 +107,9 @@ COMMANDS = [
         about = "вставить программу номер program узлом: входы и выходы — её узлы «вход» и «выход»"
     }
 ]
+
+PROGRAM_COMMANDS = ["programs", "new", "open", "rename", "use"]
+LINK_COMMANDS = ["link", "unlink"]
 
 Commands = Box {
     disk_ops = Disk {},
@@ -310,9 +314,73 @@ Commands = Box {
     }
 
     skill run(desk, call) {
-        @catalog_ops = catalog.CatalogOwner {}
+        (group.contains(PROGRAM_COMMANDS, call.cmd) == yes) {
+            out programs_run(desk, call)
+        }
+        (group.contains(LINK_COMMANDS, call.cmd) == yes) {
+            out links_run(desk.nodes, call)
+        }
+
         @nodes_graph = desk.nodes
         @view = desk.view
+        pick {
+            (call.cmd == "nodes") {
+                out listing(nodes_graph)
+            }
+            (call.cmd == "node") {
+                @title = given(call, "title")
+                (title) |named| {
+                    @count = group.count(nodes_graph.nodes)
+                    @node = fill(desk, graph.Node {
+                        x = 40 + count * 30,
+                        y = 40 + count * 30
+                    }, call)
+                    nodes_graph.nodes = group.add(nodes_graph.nodes, node)
+                    out "#{count}"
+                }
+                out error.NeedTitle
+            }
+            (call.cmd == "set") {
+                @index = number_commands(call, "id", -1)
+                fill(desk, node_at(nodes_graph, index), call)
+                out "#{index}"
+            }
+            (call.cmd == "remove") {
+                @index = number_commands(call, "id", -1)
+                node_at(nodes_graph, index)
+
+                drop(nodes_graph, index)
+                (view.chosen >= group.count(nodes_graph.nodes)) {
+                    view.chosen = -1
+                }
+                out "убран #{index}"
+            }
+            (call.cmd == "clear") {
+                nodes_graph.nodes = []
+                nodes_graph.links = []
+                view.chosen = -1
+                out "холст пуст"
+            }
+            (call.cmd == "view") {
+                view.x = number_commands(call, "x", view.x)
+                view.y = number_commands(call, "y", view.y)
+
+                view.zoom = number_commands(call, "zoom", view.zoom)
+                (view.zoom < 30) {
+                    view.zoom = 30
+                }
+                (view.zoom > 150) {
+                    view.zoom = 150
+                }
+
+                out "холст сдвинут"
+            }
+        }
+        out error.NoSuchCommand
+    }
+
+    skill programs_run(desk, call) {
+        @catalog_ops = catalog.CatalogOwner {}
         @registry = desk.catalog
 
         pick {
@@ -348,22 +416,12 @@ Commands = Box {
             (call.cmd == "use") {
                 out embed(desk, call)
             }
-            (call.cmd == "nodes") {
-                out listing(nodes_graph)
-            }
-            (call.cmd == "node") {
-                @title = given(call, "title")
-                (title) |named| {
-                    @count = group.count(nodes_graph.nodes)
-                    @node = fill(desk, graph.Node {
-                        x = 40 + count * 30,
-                        y = 40 + count * 30
-                    }, call)
-                    nodes_graph.nodes = group.add(nodes_graph.nodes, node)
-                    out "#{count}"
-                }
-                out error.NeedTitle
-            }
+        }
+        out error.NoSuchCommand
+    }
+
+    skill links_run(nodes_graph, call) {
+        pick {
             (call.cmd == "link") {
                 @from = node_at(nodes_graph, number_commands(call, "from", -1))
                 @to = node_at(nodes_graph, number_commands(call, "to", -1))
@@ -387,21 +445,6 @@ Commands = Box {
                 })
                 out "связь #{count}"
             }
-            (call.cmd == "set") {
-                @index = number_commands(call, "id", -1)
-                fill(desk, node_at(nodes_graph, index), call)
-                out "#{index}"
-            }
-            (call.cmd == "remove") {
-                @index = number_commands(call, "id", -1)
-                node_at(nodes_graph, index)
-
-                drop(nodes_graph, index)
-                (view.chosen >= group.count(nodes_graph.nodes)) {
-                    view.chosen = -1
-                }
-                out "убран #{index}"
-            }
             (call.cmd == "unlink") {
                 @index = number_commands(call, "id", -1)
                 (index < 0) {
@@ -413,26 +456,6 @@ Commands = Box {
 
                 nodes_graph.links = group.concat(group.slice(nodes_graph.links, 0, index), group.slice(nodes_graph.links, index + 1, group.count(nodes_graph.links)))
                 out "убрана связь #{index}"
-            }
-            (call.cmd == "clear") {
-                nodes_graph.nodes = []
-                nodes_graph.links = []
-                view.chosen = -1
-                out "холст пуст"
-            }
-            (call.cmd == "view") {
-                view.x = number_commands(call, "x", view.x)
-                view.y = number_commands(call, "y", view.y)
-
-                view.zoom = number_commands(call, "zoom", view.zoom)
-                (view.zoom < 30) {
-                    view.zoom = 30
-                }
-                (view.zoom > 150) {
-                    view.zoom = 150
-                }
-
-                out "холст сдвинут"
             }
         }
         out error.NoSuchCommand

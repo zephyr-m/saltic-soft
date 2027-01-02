@@ -1,0 +1,28 @@
+-- standing — что программа сообщила о себе и что вернуть прошивке при выходе (ребёнок
+-- remote: одно и то же нужно командам текстом и по mRPC).
+--
+-- Standing — хозяин:
+--     state_told(state) -> текст состояния; программа молчит — QUIET_STATE
+--     pages_freed(owned, uefi_ops, base) — вернуть страницы [[место, сколько]]
+
+use core.str
+use core.group
+
+QUIET_STATE = "программа не рассказала о себе (нет remote.tell)"
+
+Standing = Box {
+    skill state_told(state) {
+        (str.bytes(state) == 0) {
+            out QUIET_STATE
+        }
+        out state
+    }
+
+    skill pages_freed(owned, uefi_ops, base) {
+        drum (owned) {
+            @entry = group.get(owned, beat)
+            uefi_ops.free_pages(base, group.get(entry, 0), group.get(entry, 1))
+        }
+        out none
+    }
+}
