@@ -3,7 +3,6 @@
 -- Имя приводится к верхнему регистру; размеры — числа до 2^32 через hi/lo.
 --
 -- shelf_path() -> "SALTIC\BIN" / file_name(name) -> "ИМЯ.EFI"
--- forget(base, folder, entry) — удаляет файл entry из папки, если есть
 -- keep(base, image, size, name) -> записано байт; WriteFailed
 -- drop(base, name) -> yes, если программа была и удалена с полки; нет — no
 -- keep_file(base, image, size, folder, file) -> так же в \SALTIC\folder\file
@@ -15,14 +14,14 @@ use core.str
 use core.group
 use tarantul.firmware
 use tarantul.files
+use soft.system.acer_bench.storage.notes
 
 HOME = "SALTIC"
 SHELF = "BIN"
 TAIL = ".EFI"
-FILE_DELETE = 24
-MODE_READ_WRITE = 3
 
 Programs = Box {
+    notes_ops = Notes {},
     files_ops = Files {},
     firmware_ops = Firmware {}
 
@@ -34,23 +33,12 @@ Programs = Box {
         out str.concat(str.upper(name), TAIL)
     }
 
-    skill forget(base, shelf, entry) {
-        @child_at = firmware_ops.fw_scratch(base, files.SCRATCH_POINTER)
-        @opened = firmware_ops.fw_call(base, firmware_ops.pointer(shelf, base, files.FILE_OPEN), [shelf, child_at, files_ops.wide_name(base, entry), firmware_ops.number(MODE_READ_WRITE), firmware_ops.number(0)])
-        (opened.failed == yes) {
-            out none
-        }
-
-        @file = firmware_ops.pointer(child_at, base, 0)
-        out firmware_ops.fw_call(base, firmware_ops.pointer(file, base, FILE_DELETE), [file])
-    }
-
     skill drop(base, name) {
         @root = files_ops.saltic_root(base)
         @home = files_ops.files_create(base, root, HOME, files.DIRECTORY)
         @shelf = files_ops.files_create(base, home, SHELF, files.DIRECTORY)
 
-        @removed = forget(base, shelf, file_name(name))
+        @removed = notes_ops.file_erased(base, shelf, file_name(name))
 
         files_ops.close_file(base, shelf)
         files_ops.close_file(base, home)
@@ -74,7 +62,7 @@ Programs = Box {
         @home = files_ops.files_create(base, root, HOME, files.DIRECTORY)
         @shelf = files_ops.files_create(base, home, folder, files.DIRECTORY)
 
-        forget(base, shelf, name)
+        notes_ops.file_erased(base, shelf, name)
         @file = files_ops.files_create(base, shelf, name, 0)
 
         @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)

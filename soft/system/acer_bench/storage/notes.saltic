@@ -5,6 +5,7 @@
 --
 -- save_note(base, name, text) -> байт записано; NoteTooBig, WriteFailed
 -- load_note(base, name) -> текст; нет файла — ""
+-- file_erased(base, folder, name) — удаляет файл из открытой папки, если он есть (и для полки агента)
 
 use core.str
 use core.group
@@ -31,7 +32,7 @@ Notes = Box {
         out room.bytes
     }
 
-    skill drop_note(base, folder, name) {
+    skill file_erased(base, folder, name) {
         @child_at = firmware_ops.fw_scratch(base, files.SCRATCH_POINTER)
         @opened = firmware_ops.fw_call(base, firmware_ops.pointer(folder, base, files.FILE_OPEN), [folder, child_at, files_ops.wide_name(base, name), firmware_ops.number(MODE_READ_WRITE), firmware_ops.number(0)])
         (opened.failed == yes) {
@@ -56,7 +57,7 @@ Notes = Box {
 
         @root = files_ops.saltic_root(base)
         @folder = files_ops.files_create(base, root, FOLDER, files.DIRECTORY)
-        drop_note(base, folder, name)
+        file_erased(base, folder, name)
         @file = files_ops.files_create(base, folder, name, 0)
 
         @size_at = firmware_ops.fw_scratch(base, files.SCRATCH_SIZE)

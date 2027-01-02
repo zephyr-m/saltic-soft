@@ -11,7 +11,7 @@
 -- trace(ray, depth) -> Shade
 -- sample(quarter_x, quarter_y, quarter_height) -> Shade точки экрана
 -- blended(col, row, width, height) -> Shade из двух выборок
--- trace_row(screen, row) — одна строка / wait_escape(base, link)
+-- trace_row(screen, row) — одна строка
 -- program() — вход
 
 use core.mem
@@ -39,8 +39,6 @@ SPHERES = [
     [-300, 420, -900, 420, 235, 235, 240, 80]
 ]
 DEPTH = 2
-SCAN_ESCAPE = 23
-PAUSE = 5000
 
 Ray = Box {
     ox = 0,
@@ -367,17 +365,6 @@ Raytrace = Box {
         }
         out none
     }
-
-    skill wait_escape(base, link) {
-        always {
-            remote_ops.serve(link)
-            @key = uefi_ops.poll_key(base, PAUSE)
-            (key.scan == SCAN_ESCAPE) {
-                out none
-            }
-        }
-        out none
-    }
 }
 
 program() {
@@ -399,7 +386,7 @@ program() {
         remote_ops.serve(link)
     }
 
-    raytrace_tool.wait_escape(base, link)
+    remote_ops.escape_awaited(link, base)
     reply_ops.home("трассировка: {DEPTH} отражения на луч, Esc — назад")
     out none
 }

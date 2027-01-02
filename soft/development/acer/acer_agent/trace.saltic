@@ -32,7 +32,7 @@
 --     label_of(base, handle) -> метка тома; attempt(trace, base, handle, where)
 --     -> yes, если файл открылся; phy_text(raw); ip(bytes, at);
 --     line_trace(trace, base, text, shown) — строка в файл и, если shown, на экран;
---     clock_text(trace) / set_clock(trace, moment) / level_text(trace)
+--     set_clock(trace, moment) / level_text(trace)
 
 use core.str
 use core.num
@@ -214,13 +214,6 @@ TraceOwner = Box {
         out none
     }
 
-    skill clock_text(trace) {
-        @hours = time.two(trace.hour)
-        @minutes = time.two(trace.minute)
-        @seconds = time.two(trace.second)
-        out "{hours}:{minutes}:{seconds}"
-    }
-
     skill level_text(trace) {
         out group.get(LEVELS, trace.screen)
     }
@@ -284,7 +277,7 @@ TraceOwner = Box {
 
     skill line_trace(trace, base, text, shown) {
         trace.count = trace.count + 1
-        @moment = clock_text(trace)
+        @moment = clock_ops.local_clock_text(trace)
 
         @count = trace.count
         @bytes = journal_ops.bytes_of("{moment} #{count} {text}")
